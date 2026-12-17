@@ -1,11 +1,11 @@
 // The help window's content at run time: this client's own topics (bundled) and the installed help package, which the Go
 // side reads (engine.ReadHelpPackage: window.go.main.HelpApp.HelpPackage in the help window's process, App.HelpPackage in
 // the main window), built with the same code the tests use (build/core.mjs). Nothing of the help package is bundled.
+import { appKind } from '../lib/caps';
 import { buildHelp } from './build/core.mjs';
 import extra from './build/extra-aliases.json';
 import { HOME_ID } from './home';
 import { setHelpData } from './data';
-import { isWebApp } from '../lib/host';
 import type { HelpTopicsFile, SearchIndexFile } from './types';
 
 /** What the Go side returns (engine.HelpPackage). */
@@ -83,7 +83,7 @@ export function installHelp(pkg: HelpPackage | undefined, extraAuthored: [string
       sharedFiles: Object.entries(pkg.topics),
       extra,
       clientVersion: pkg.client,
-      frontEnd: isWebApp() ? 'web' : 'gui',
+      frontEnd: appKind() !== 'desktop' ? 'web' : 'gui',
     });
     setHelpData(out.topicsFile as HelpTopicsFile, out.indexFile as SearchIndexFile);
     return true;

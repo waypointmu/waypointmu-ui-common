@@ -1,6 +1,7 @@
 // Preferences > Scripting: the scripts folders, the languages (TF always on; Lua and JavaScript on
 // or off, globally or per world; the world's Lua dialect), every script limit, where script errors
 // show, and the installed libraries with a registry check for updates.
+import { can } from '../../../lib/caps';
 import { useEffect, useState } from 'react';
 import type { LibEntry, ScriptErrorsWhere } from '../../../api/scripting';
 import type { AddonCommandDecision } from '../../../api/types';
@@ -9,7 +10,6 @@ import { LIMITS, limitText } from '../../../lib/scriptLimits';
 import type { LimitDef } from '../../../lib/scriptLimits';
 import type { RowDef, SectionDef } from './model';
 import type { PrefsCtx } from './tabs';
-import { isWebApp } from '../../../lib/host';
 import './scripting.css';
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/^Error: /, '');
@@ -236,7 +236,7 @@ export function LibrariesTable({ openFolder }: { openFolder(path: string): void 
             Libraries...
           </button>
         )}
-        {!isWebApp() && (
+        {can('localFiles') && (
           <button
             type="button"
             onClick={() =>
@@ -250,7 +250,7 @@ export function LibrariesTable({ openFolder }: { openFolder(path: string): void 
           </button>
         )}
       </span>
-      {!isWebApp() && (
+      {can('localFiles') && (
         <span className="hint">
           Decisions are shared with wpmu (in <code>state.json</code> in the data folder); a <code>/set wpstate_…</code> line in a
           startup file overrides one for a session. See Help: How the clients start.
@@ -276,7 +276,7 @@ export function LibrariesTable({ openFolder }: { openFolder(path: string): void 
 /** The Scripting tab's sections; on the web without the disk folders, JavaScript and the Mudlet limits. */
 export function scriptingSections(c: PrefsCtx): SectionDef[] {
   const all = desktopScriptingSections(c);
-  if (!isWebApp()) return all;
+  if (can('localFiles')) return all;
   return all
     .filter((sec) => sec.id !== 'files')
     .map((sec) => ({
@@ -536,7 +536,7 @@ function desktopScriptingSections(c: PrefsCtx): SectionDef[] {
         {
           id: 'stack-traces',
           label: 'Show stack traces',
-          hint: isWebApp()
+          hint: !can('localFiles')
             ? 'Off: an error is one line, without the Lua traceback.'
             : 'Off: an error is one line, without the Lua traceback or the JavaScript call frames.',
           keys: ['scriptStackTraces', 'traceback', 'stack'],
@@ -558,7 +558,7 @@ function desktopScriptingSections(c: PrefsCtx): SectionDef[] {
         {
           id: 'developer-mode',
           label: 'Developer mode',
-          hint: isWebApp()
+          hint: !can('localFiles')
             ? 'Unsigned package files may run code, and plain-http games may connect. For people writing packages or running a local game.'
             : 'Unsigned package files and folders may run code. For people writing packages.',
           keys: ['developer', 'unsigned', 'mudcpk', 'gmcp', 'studio'],
@@ -573,7 +573,7 @@ function desktopScriptingSections(c: PrefsCtx): SectionDef[] {
         {
           id: 'builtin-libs',
           label: 'Installed libraries',
-          hint: isWebApp()
+          hint: !can('localFiles')
             ? 'The libraries built into this page.'
             : 'Downloaded from the WaypointMU registry and shared with wpmu (wpmu --libs shows the same).',
           keys: ['library', 'tf-lib', 'mudlet-lua', 'update'],

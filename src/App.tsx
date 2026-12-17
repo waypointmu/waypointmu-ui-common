@@ -1,3 +1,4 @@
+import { can } from './lib/caps';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { GplusFrame } from './gplus/GplusFrame';
 import { LayoutSettings } from './gplus/LayoutSettings';
@@ -23,7 +24,6 @@ import { AddonCommandsBar } from './components/AddonCommandsBar';
 import { TabBar } from './components/tabs/TabBar';
 import { useMenuShortcuts } from './components/menu/worldMenus';
 import { detectPlatform } from './lib/platform';
-import { isWebApp } from './lib/host';
 import { uiOverrides } from './lib/ui';
 import { Pass, parts } from './parts';
 import { QuickConnect } from './components/dialogs/QuickConnect';
@@ -288,7 +288,7 @@ export function App({ engine }: { engine: EngineAPI }) {
   const TopChrome = uiOverrides().TopChrome;
   const { DesktopHeader, MenuBar, WindowControls, RemoteControl, DevToolsRow = Pass } = parts();
   // the desktop's single-row header (components/chrome); the browser build keeps its own (TopChrome / host adapter)
-  const desktopHeader = !!DesktopHeader && !isWebApp() && !TopChrome;
+  const desktopHeader = !!DesktopHeader && can('nativeWindow') && !TopChrome;
   // an empty part of the title bar: double-click does what the system does, right-click (Windows) opens the system menu
   const onTitleBarDouble = (e: React.MouseEvent): void => {
     if (isTitleBarDrag(e.target as Element)) titleBarDoubleClick();
@@ -343,7 +343,7 @@ export function App({ engine }: { engine: EngineAPI }) {
             // Windows and Linux, integrated: one frameless title row with the menus, the tabs and the window buttons
             <header className="titlebar-row" onDoubleClick={onTitleBarDouble} onContextMenu={onTitleBarMenu}>
               {tb.buttons === 'left' && WindowControls && <WindowControls />}
-              {(platform !== 'mac' || isWebApp()) && MenuBar && <MenuBar platform={menuPlatform} />}
+              {(platform !== 'mac' || !can('nativeWindow')) && MenuBar && <MenuBar platform={menuPlatform} />}
               {view === 'terminal' ? <TabBar /> : <span className="tbspace" />}
               {tb.buttons !== 'left' && WindowControls && <WindowControls />}
             </header>
@@ -351,7 +351,7 @@ export function App({ engine }: { engine: EngineAPI }) {
             <TopChrome />
           ) : (
             <>
-              {(platform !== 'mac' || isWebApp()) && MenuBar && <MenuBar platform={menuPlatform} />}
+              {(platform !== 'mac' || !can('nativeWindow')) && MenuBar && <MenuBar platform={menuPlatform} />}
               {view === 'terminal' && (
                 <header
                   onDoubleClick={
@@ -386,7 +386,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <AskPromptHost />
           <PackagePromptHost />
           <SpeechConsentHost />
-          {!isWebApp() && <TlsPromptHost />}
+          {can('directConnect') && <TlsPromptHost />}
           {RemoteControl && <RemoteControl />}
         </div>
       </GfxProvider>

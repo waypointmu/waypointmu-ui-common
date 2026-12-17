@@ -1,6 +1,7 @@
 // A world's GMCP+ screens around the player's own output and input line. The text is one element
 // that is never remounted, hidden or covered by a package: it is placed over the screen's textport,
 // or where the player's settings put it. Only a widget the player floats may lie over it.
+import { can } from '../lib/caps';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer, type ReactNode } from 'react';
 import { GpScreenView, type GpModel, type GpWidget, type GpZone } from '../../packages/model-view/src/gplus';
 import { useSessions, useSettings, useUi } from '../state/stores';
@@ -13,7 +14,6 @@ import { WidgetBox } from './WidgetBox';
 import { Viewscreen } from './Viewscreen';
 import { useShape } from './shape';
 import { parts } from '../parts';
-import { isWebApp } from '../lib/host';
 import { LayoutButton } from './LayoutPanel';
 import { useWidgetsOwned } from '../widgets/owned';
 import { useContext } from 'react';
@@ -264,7 +264,7 @@ function Stage({
 
   // a small or upright window (web only): no immersive screens and no docks. The engine shows such
   // a place's widgets without changing what the player chose.
-  const shape = useShape(isWebApp());
+  const shape = useShape(can('adaptiveLayout'));
   const compact = shape !== 'wide';
   const { CompactWidgets } = parts();
   const engine = useUi((s) => s.engine);

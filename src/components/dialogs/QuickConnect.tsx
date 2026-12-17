@@ -1,7 +1,7 @@
+import { can } from '../../lib/caps';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useUi } from '../../state/stores';
-import { isWebApp } from '../../lib/host';
 import { showConnected } from '../../state/controller';
 import { isLoopback } from '../../lib/loopback';
 import { Dialog, Field } from './Dialog';
@@ -80,8 +80,8 @@ export function QuickConnect() {
         </Field>
         <label className="check">
           <input type="checkbox" checked={tls} onChange={(e) => setTls(e.target.checked)} />{' '}
-          <span title={isWebApp() ? 'The relay connects to the game with TLS. Your browser to the relay is always secure.' : undefined}>
-            {isWebApp() ? 'TLS to game' : 'Use TLS'}
+          <span title={!can('directConnect') ? 'The relay connects to the game with TLS. Your browser to the relay is always secure.' : undefined}>
+            {!can('directConnect') ? 'TLS to game' : 'Use TLS'}
           </span>
         </label>
         {relays.length > 0 && (

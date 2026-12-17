@@ -1,8 +1,8 @@
+import { can } from '../../lib/caps';
 import { useEffect, useState } from 'react';
 import { Dialog } from './Dialog';
 import { useUi } from '../../state/stores';
 import type { EngineAPI, LibStatus } from '../../api/types';
-import { isWebApp } from '../../lib/host';
 import { BeaconLoader, BrandArt } from '../brand/Brand';
 
 /** What each library is for, in a line. */
@@ -64,7 +64,7 @@ export function LibrariesDialog() {
         {st && missing.length > 0 && !done && (
           <>
             <p>
-              {isWebApp() ? (
+              {!can('localFiles') ? (
                 <>WaypointMU needs these libraries, which are not part of the page. They are kept in this browser.</>
               ) : (
                 <>
@@ -90,7 +90,7 @@ export function LibrariesDialog() {
             <p className="dim">
               Each download is checked against the WaypointMU registry&apos;s signature and its SHA-256 before it is
               installed. You can also download them later from{' '}
-              {isWebApp() ? (
+              {!can('localFiles') ? (
                 <>Scripts &amp; Packages &gt; Libraries</>
               ) : (
                 <>

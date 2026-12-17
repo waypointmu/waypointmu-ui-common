@@ -1,12 +1,12 @@
 // The object editor's entry points (View > Object Editor, the top bar, Cmd/Ctrl-E). The editor
 // itself is a package (waypointmu/object-editor-client) with its own screen; the client only knows where
 // to ask for it, and says what is wrong while it is not there. /objedit is the engine's.
+import { can } from '../lib/caps';
 import { OBJECT_EDITOR, sessionHasModule } from '../lib/modules';
 import type { ScreenInfo, SessionInfo } from '../api/types';
 import { useSessions, useUi } from '../state/stores';
 import { useScreens } from './store';
 import { currentShape } from '../gplus/shape';
-import { isWebApp } from '../lib/host';
 
 export const NOT_A_MUSH =
   'The Object Editor is for MU* games (PennMUSH, CobraMUSH, TinyMUX, TinyMUSH...). The foreground world is not one, or its type is not known yet.';
@@ -20,7 +20,7 @@ export function openObjectEditor(arg = ''): void {
   const ui = useUi.getState();
   const fg = useSessions.getState().fg;
   // a phone or a tablet held upright (web only) has no editor; its entry points are not shown either
-  if (currentShape(isWebApp()) !== 'wide') {
+  if (currentShape(can('adaptiveLayout')) !== 'wide') {
     ui.toast('info', NO_ROOM);
     return;
   }

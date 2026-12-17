@@ -1,11 +1,11 @@
 // Preferences > Display > GMCP+ > Layout Settings: the default view, offer notices, where the game text goes beside a
 // screen, its hide key, and putting a world's layouts back.
+import { can } from '../lib/caps';
 import { useState } from 'react';
 import type { Settings } from '../api/types';
 import { Dialog, Field } from '../components/dialogs/Dialog';
 import { useSessions, useSettings, useUi } from '../state/stores';
 import { arrange, useGplus } from './store';
-import { isWebApp } from '../lib/host';
 
 const KEYS = ['F2', 'F3', 'F4', 'F6', 'F7', 'F9', 'F10', 'F11', 'F12'];
 /** The browser owns F5, F11 and F12. */
@@ -82,7 +82,7 @@ export function LayoutSettings() {
           onChange={(e) => save({ gplusTextCols: Math.max(60, Math.min(120, Number(e.target.value) || 80)) })}
         />
       </Field>
-      {select('Hide or show the screen or widgets', settings.gplusOffKey || 'F4', (isWebApp() ? WEB_KEYS : KEYS).map((k) => [k, k]), 'gplusOffKey')}
+      {select('Hide or show the screen or widgets', settings.gplusOffKey || 'F4', (!can('nativeWindow') ? WEB_KEYS : KEYS).map((k) => [k, k]), 'gplusOffKey')}
       <fieldset className="gpf-reset">
         <legend>Reset</legend>
         {!screens && <p className="hint">Connect a world with screens to reset its layouts.</p>}

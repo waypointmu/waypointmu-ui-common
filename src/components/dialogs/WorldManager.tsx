@@ -1,3 +1,4 @@
+import { appKind, can } from '../../lib/caps';
 import { WorldPackagesSection } from './WorldPackagesSection';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -18,7 +19,7 @@ import { showConnected } from '../../state/controller';
 import { squatterLabel } from '../../lib/tfcontrol';
 import { Dialog, Field } from './Dialog';
 import { fieldValue, selectOptions, withFieldValue } from '../../lib/worldFields';
-import { host, hostSupport, isWebApp } from '../../lib/host';
+import { host, hostSupport } from '../../lib/host';
 import { SHOW_MUDLET } from '../../lib/features';
 import { EmptyArt } from '../brand/Brand';
 import { useShape } from '../../gplus/shape';
@@ -396,10 +397,10 @@ export function WorldManager() {
   const [qcTls, setQcTls] = useState(false);
   const [qcErr, setQcErr] = useState('');
   // phone and tablet (the browser build only): cards, a sheet for one world, a menu on a long press
-  const shape = useShape(isWebApp());
+  const shape = useShape(can('adaptiveLayout'));
   const { useLandscape, useCoarse, useVisibleHeight } = parts().worlds ?? noWorlds;
   const landscape = useLandscape(shape === 'tablet');
-  const finger = useCoarse(shape === 'wide' && isWebApp());
+  const finger = useCoarse(shape === 'wide' && can('adaptiveLayout'));
   const mode: WorldsMode | null = !parts().worlds
     ? null
     : shape === 'wide' ? (finger ? 'split' : null) : shape === 'phone' ? 'phone' : landscape ? 'split' : 'portrait';
@@ -764,7 +765,7 @@ export function WorldManager() {
         />
         <label className="check">
           <input type="checkbox" checked={qcTls} onChange={(e) => setQcTls(e.target.checked)} />{' '}
-          <span title={isWebApp() ? WEB_TLS_TITLE : undefined}>{isWebApp() ? 'TLS to game' : 'TLS'}</span>
+          <span title={!can('directConnect') ? WEB_TLS_TITLE : undefined}>{!can('directConnect') ? 'TLS to game' : 'TLS'}</span>
         </label>
         <button type="button" className="primary" onClick={() => void quickConnect()}>
           Connect now
@@ -810,7 +811,7 @@ export function WorldManager() {
           ) : newGroup === null ? (
             <button
               type="button"
-              title={isWebApp() ? 'A group of your worlds' : undefined}
+              title={!can('pairedRelays') ? 'A group of your worlds' : undefined}
               onClick={() => (relayConfig ? setGroupKind(true) : setNewGroup(''))}
             >
               + New group...
@@ -969,7 +970,7 @@ export function WorldManager() {
                     <option value="latin1">Latin-1</option>
                   </select>
                 </Field>
-                {isWebApp() && (
+                {!can('directConnect') && (
                   <Choice
                     label="Compression"
                     value={draft.compression ?? ''}
@@ -990,13 +991,13 @@ export function WorldManager() {
                       disabled={locked('tls')}
                       onChange={(e) => set('tls', e.target.checked)}
                     />{' '}
-                    {isWebApp() ? (
+                    {!can('directConnect') ? (
                       <span title={WEB_TLS_HINT}>Use TLS to the game</span>
                     ) : (
                       'TLS (an encrypted connection)'
                     )}
                   </label>
-                  {isWebApp() && <span className="hint">{WEB_TLS_HINT}</span>}
+                  {!can('directConnect') && <span className="hint">{WEB_TLS_HINT}</span>}
                   {!hidden('tlsVerify') && (
                     <label className="check">
                       Certificate{' '}
@@ -1023,7 +1024,7 @@ export function WorldManager() {
                       checked={!!draft.autoConnect}
                       onChange={(e) => set('autoConnect', e.target.checked)}
                     />{' '}
-                    {isWebApp() ? 'Connect when the page opens' : 'Auto-connect at startup'}
+                    {appKind() !== 'desktop' ? 'Connect when the page opens' : 'Auto-connect at startup'}
                   </label>
                 </div>
                 {!hidden('tlsVerify') && pinMode && (
@@ -1252,7 +1253,7 @@ export function WorldManager() {
                   onChange={(v) => set('lua', v)}
                   hint="TinyFugue scripts always run."
                 />
-                {!isWebApp() && (
+                {can('directConnect') && (
                   <Choice
                     label="JavaScript"
                     value={draft.js}
@@ -1714,7 +1715,7 @@ export function WorldManager() {
             onChange={(e) => setFilter(e.target.value)}
             data-autofocus
           />
-          {(!isWebApp() || relays.length > 0) && <h2 className="wm-tree">{isWebApp() ? 'Your worlds' : 'Local'}</h2>}
+          {(can('pairedRelays') || relays.length > 0) && <h2 className="wm-tree">{!can('pairedRelays') ? 'Your worlds' : 'Local'}</h2>}
           {groups.map(([g, ws]) => (
             <section
               key={g}
@@ -1774,7 +1775,7 @@ export function WorldManager() {
                             <>
                               {w.host}:{w.port}
                               {w.tls ? ' TLS' : ''}
-                              {w.via && w.via !== 'direct' && !isWebApp() ? ' relay' : ''}
+                              {w.via && w.via !== 'direct' && can('pairedRelays') ? ' relay' : ''}
                             </>
                           )}
                         </span>

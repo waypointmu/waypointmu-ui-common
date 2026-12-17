@@ -21,7 +21,11 @@ export interface HostAdapter {
   /** Where installed packages live, as a phrase ("in this browser"); default "on this computer". */
   packagesWhere?: string;
 
-  /** Builds the page's engine, given the shared mock's class as a base. */
+  /** What kind of app this shell is; absent: the website. */
+  kind?: 'web' | 'phone';
+  /** What this shell can do (lib/caps.ts), when it is not what its kind usually can. */
+  capabilities?: import('./caps').Capability[];
+  /** Builds the shell's engine, given LocalEngine (api/local.ts) as a base. */
   createEngine?(base: unknown): EngineAPI;
 
   // ---- how the shared UI is presented

@@ -1,8 +1,8 @@
+import { can } from '../../lib/caps';
 import { useEffect, useState } from 'react';
 import type { PermAnswer, PermQuestion } from '../../api/types';
 import { useUi } from '../../state/stores';
 import { Dialog } from './Dialog';
-import { isWebApp } from '../../lib/host';
 
 /** What a permission lets a package do, in words (docs/design/06 "Permissions"). */
 export function describeCap(cap: string): string {
@@ -13,10 +13,10 @@ export function describeCap(cap: string): string {
       return `connect to ${arg || 'the network'} (web requests and websockets)`;
     case 'fs':
       return rest[0] === 'write'
-        ? `write files in ${rest.slice(1).join(':') || (isWebApp() ? 'files you pick in this browser' : 'a folder you pick')}`
-        : `read files in ${rest.slice(1).join(':') || (isWebApp() ? 'files you pick in this browser' : 'a folder you pick')}`;
+        ? `write files in ${rest.slice(1).join(':') || (!can('localFiles') ? 'files you pick in this browser' : 'a folder you pick')}`
+        : `read files in ${rest.slice(1).join(':') || (!can('localFiles') ? 'files you pick in this browser' : 'a folder you pick')}`;
     case 'notify':
-      return isWebApp() ? 'show notifications' : 'show desktop notifications';
+      return !can('osNotifications') ? 'show notifications' : 'show desktop notifications';
     case 'media':
       return 'play sound';
     case 'clipboard':
@@ -44,7 +44,7 @@ export function describeCap(cap: string): string {
     case 'worlds':
       return 'see and act in every world';
     case 'process':
-      return isWebApp() ? 'run a program (not available in the browser)' : 'run a program on this computer';
+      return !can('runPrograms') ? 'run a program (not available in the browser)' : 'run a program on this computer';
   }
   return cap;
 }

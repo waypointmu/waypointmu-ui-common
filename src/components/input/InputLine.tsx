@@ -1,3 +1,4 @@
+import { can } from '../../lib/caps';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 import { byteOffset, hasTfBindings, indexOfByte, isTfBound, tfKeySeq } from '../../lib/tfkeys';
@@ -63,7 +64,6 @@ import './emoji-speech.css';
 import { DockHome } from '../../gplus/dockSlot';
 import { useShape } from '../../gplus/shape';
 import { useGplus } from '../../gplus/store';
-import { isWebApp } from '../../lib/host';
 
 const NATIVE_DELETE = new Set(['Backspace', 'Delete', 'C-h', 'C-d']);
 const DEFAULT_EDITOR_H = 240;
@@ -201,7 +201,7 @@ export function InputLine({
   const [st, setSt] = useState<EditState>(() => initialEdit());
   // a phone or a tablet held upright (web only): the plain input alone, which grows with what is
   // typed. The multi-line editor the player had is kept for a window with room.
-  const compact = useShape(isWebApp()) !== 'wide';
+  const compact = useShape(can('adaptiveLayout')) !== 'wide';
   const { EditorPane, LoginCard, PhoneKeys } = parts();
   const [wantsEditor, setEditor] = useState(false);
   const editor = wantsEditor && !compact && !!EditorPane;

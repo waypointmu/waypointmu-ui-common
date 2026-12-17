@@ -1,5 +1,6 @@
 // Every row of the Preferences window, by tab and section (docs/design/06 "Every setting has
 // exactly one place"). Each setting squatClient's six-tab Settings dialog had keeps a row here.
+import { can } from '../../../lib/caps';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type {
@@ -24,7 +25,6 @@ import { scriptingSections } from './scripting';
 import { extensionsSections } from './extensions';
 import { describeCap } from '../PermissionPrompt';
 import { SHOW_MUDLET } from '../../../lib/features';
-import { isWebApp } from '../../../lib/host';
 import type { RowDef, SectionDef, TabDef } from './model';
 import type { MudletPush } from '../../../api/mudlet';
 import type { UIPlace } from '../../../api/types';
@@ -746,7 +746,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           'historyMax',
           'history-size',
           'Command history size (entries per world)',
-          isWebApp()
+          !can('localFiles')
             ? 'Stored in this browser for each world and shared by its sessions; the oldest go first.'
             : 'Stored on disk for each world and shared by its sessions; the oldest go first.',
           100,
@@ -911,8 +911,8 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
         ),
         {
           id: 'world-editor',
-          label: isWebApp() ? 'Worlds (host, port, TLS and login)' : 'Host, port, TLS and login',
-          hint: isWebApp()
+          label: !can('directConnect') ? 'Worlds (host, port, TLS and login)' : 'Host, port, TLS and login',
+          hint: !can('directConnect')
             ? 'Connection details are set in the world editor; the relay connects to the game.'
             : 'Connection details stay in the world editor.',
           keys: ['host', 'port', 'tls', 'login', 'password'],
@@ -1052,7 +1052,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           // the Package Manager and Mudlet's repository, per world (the foreground one)
           notYet: false,
           label: 'Installed packages',
-          hint: isWebApp()
+          hint: !can('localFiles')
             ? 'Lua and TF packages: install, enable, disable, reload, update and uninstall them per world.'
             : 'Packages (.mpackage, .zip, .xml, .wpk), per world: install, enable, disable, reload, update and uninstall them. Dropping a package file on the window installs it in the world in front.',
           group: true,

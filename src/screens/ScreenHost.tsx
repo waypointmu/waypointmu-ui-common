@@ -2,13 +2,13 @@
 // that stays alive while hidden, and carries messages between a frame and the package that offered
 // it. Everything from a frame is taken as untrusted: who spoke is told by the frame's window, never
 // by the message, and a frame may only name the worlds that offer its screen.
+import { appKind } from '../lib/caps';
 import { useEffect, useRef, useState } from 'react';
 import type { EngineAPI, ScreenInfo, SessionInfo } from '../api/types';
 import { Dialog } from '../components/dialogs/Dialog';
 import { toggleDevTools } from '../devtools/winnav';
 import { openHelp } from '../help/command';
 import { useControllerRef } from '../state/controller-context';
-import { isWebApp } from '../lib/host';
 import type { Controller } from '../state/controller';
 import { useTheme } from '../state/hooks';
 import { useSessions, useSettings, useUi } from '../state/stores';
@@ -145,7 +145,7 @@ export function ScreenHost({ engine }: { engine: EngineAPI | null }) {
     const { fontFamily, fontSize, boldAsBright, minContrast, linkify } = useSettings.getState().settings;
     return {
       type: 'state',
-      platform: isWebApp() ? ('web' as const) : ('desktop' as const),
+      platform: appKind() !== 'desktop' ? ('web' as const) : ('desktop' as const),
       worlds: screenWorlds(ref, s.offers, x.order, x.sessions).map(
         ({ id, name, host, port, tls, state, worldId, gameType, gameFamily, gameTypeName, via }) => ({
           id, name, host, port, tls, state, worldId, gameType, gameFamily, gameTypeName, via,

@@ -3,13 +3,13 @@
 // declares and holds, whether it runs in the current world, an on/off switch in every world or in
 // this one, Reload, Check for updates, Show folder, and developer mode (a local folder in place of
 // the installed copy). The switches are shared with wpmu (/extensions, <data>/extensions.json).
+import { can } from '../../../lib/caps';
 import { useCallback, useEffect, useState } from 'react';
 import type { ExtView, LibEntry } from '../../../api/scripting';
 import type { WorldConfig } from '../../../api/types';
 import { useSessions, useUi } from '../../../state/stores';
 import type { SectionDef } from './model';
 import type { PrefsCtx } from './tabs';
-import { isWebApp } from '../../../lib/host';
 import './scripting.css';
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/^Error: /, '');
@@ -142,12 +142,12 @@ function ExtCard({
         >
           Reload
         </button>
-        {!isWebApp() && (
+        {can('localFiles') && (
           <button type="button" disabled={!x.dir} onClick={() => openFolder(x.dir)}>
             Show folder
           </button>
         )}
-        {isWebApp() ? null : x.dev ? (
+        {!can('localFiles') ? null : x.dev ? (
           <button
             type="button"
             onClick={() =>
@@ -261,7 +261,7 @@ export function ExtensionsPanel({
             Install {updates.map((u) => `${u.id} ${u.latest}`).join(', ')}
           </button>
         )}
-        {!isWebApp() && (
+        {can('localFiles') && (
           <button
             type="button"
             onClick={() =>

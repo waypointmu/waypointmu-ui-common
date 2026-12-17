@@ -4,13 +4,14 @@
 // the client-level prompt (7.2), and the browser of Mudlet's package repository. Everything
 // installs on this computer, for attached (relayed) worlds too (5.3); what a relay itself runs is
 // listed read only, with "Install on this computer".
+import { can } from '../../lib/caps';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { Dialog } from './Dialog';
 import { useSessions, useUi } from '../../state/stores';
 import { openExternal } from '../../api/wails';
 import { SHOW_MUDLET } from '../../lib/features';
-import { hostHidesPackageAction, isWebApp, packagesWhere } from '../../lib/host';
+import { hostHidesPackageAction, packagesWhere } from '../../lib/host';
 import type {
   LibraryItem,
   LibraryOp,
@@ -263,7 +264,7 @@ const TRUST: Record<string, string> = {
 /** "Mudlet", "Extension (JS)", "WaypointMU (TF)". */
 function kindText(kind: string, lang?: string): string {
   const k = KIND[kind] ?? kind;
-  return lang && kind !== 'mudlet' && !isWebApp() ? `${k} (${lang.toUpperCase()})` : k;
+  return lang && kind !== 'mudlet' && can('localFiles') ? `${k} (${lang.toUpperCase()})` : k;
 }
 
 const errText = (e: unknown): string => String(e instanceof Error ? e.message : e).replace(/^Error: /, '');
@@ -904,7 +905,7 @@ export function ClientLevelPrompt({
             : ''}
           .
         </p>
-        {tf && !isWebApp() && (
+        {tf && can('localFiles') && (
           <p className="pkg-warn" role="alert">
             It can run programs on this computer (TF has /sh).
           </p>

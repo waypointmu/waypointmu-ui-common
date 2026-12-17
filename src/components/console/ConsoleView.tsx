@@ -1,7 +1,7 @@
+import { can } from '../../lib/caps';
 import { OutputPane } from '../output/OutputPane';
 import { InputLine } from '../input/InputLine';
 import { CONSOLE_ID, useUi } from '../../state/stores';
-import { isWebApp } from '../../lib/host';
 
 /**
  * The Console: the client's own screen, like a Home tab. It shows the start-up output (banner, library and startup.tf loading lines and their
@@ -12,7 +12,7 @@ export function ConsoleView() {
   return (
     <main className="console" aria-label="Home" data-testid="console">
       {/* The browser build has no Home sub-bar: Home's actions live in the single top bar. */}
-      {!isWebApp() && (
+      {can('nativeWindow') && (
         <div className="console-bar">
           <span className="console-title">Home</span>
           <span className="console-actions">
