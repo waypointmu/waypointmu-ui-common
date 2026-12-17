@@ -24,7 +24,7 @@ import { buildHelp } from './core.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const topicsDir = join(root, 'topics');
-const pkgDir = process.env.WAYPOINTMU_HELP_DIR || join(root, '..', '..', '..', 'testdata', 'libs', 'help');
+const pkgDir = process.env.WAYPOINTMU_HELP_DIR || join(root, '..', '..', 'testdata', 'libs', 'help');
 const outDir = join(root, 'generated');
 
 const read = (dir) =>

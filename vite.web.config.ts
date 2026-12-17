@@ -11,12 +11,12 @@ import { fileURLToPath } from 'node:url';
 //   npx vite build --config vite.web.config.ts
 //
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, '..', '..');
+const repo = path.resolve(here, '..');
 const clientSrc = path.join(here, 'src');
 const webuiSrc = path.join(repo, 'waypointmu-web', 'webui', 'src');
 const nm = path.join(here, 'node_modules');
 
-// The 3D renderer lives in the engine checkout; resolve it the same way vite.config.ts does.
+// The 3D renderer is packages/wp-mudart-render; resolve it the same way vite.config.ts does.
 const tsconfig = JSON.parse(readFileSync(path.join(here, 'tsconfig.json'), 'utf8'));
 const renderFolders: string[] = tsconfig.compilerOptions.paths['wp-mudart-render/*'];
 const render = renderFolders

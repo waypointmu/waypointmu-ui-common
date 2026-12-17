@@ -47,7 +47,7 @@ describe('the help package in the window', () => {
   });
 
   it('builds the installed package with this client topics, and says how to install it when it is missing', () => {
-    const dir = '../testdata/libs/help/topics';
+    const dir = 'testdata/libs/help/topics';
     const pkg = Object.fromEntries(readdirSync(dir).map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')]));
     expect(installHelp({ found: true, client: '0.0.1', topics: pkg })).toBe(true);
     expect(getTopic('cmd-def')?.title).toBe('/def');

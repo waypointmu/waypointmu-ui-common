@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export default mergeConfig(
   web,
   defineConfig({
-    root: path.resolve(here, '..', '..', 'waypointmu-web', 'webui'),
+    root: path.resolve(here, '..', 'waypointmu-web', 'webui'),
     // the web sources sit outside this package, so name where their shared libraries are
     resolve: { alias: [{ find: /^zustand(\/.*)?$/, replacement: path.join(here, 'node_modules', 'zustand') + '$1' }] },
     test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'] },

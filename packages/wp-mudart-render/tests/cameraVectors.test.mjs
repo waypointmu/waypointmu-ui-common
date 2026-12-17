@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { toOrbitView, toStageCamera } from '../src/camera.ts';
 
-const file = new URL('../../../../../waypointmu/ui/mud3d/testdata/camera_vectors.json', import.meta.url);
+const file = new URL('../../../../waypointmu/ui/mud3d/testdata/camera_vectors.json', import.meta.url);
 const wrap = (d) => ((d % 360) + 360) % 360;
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a}, want ${b}`);
 const nearAngle = (a, b, what) => near(((a - b + 540) % 360) - 180, 0, what);

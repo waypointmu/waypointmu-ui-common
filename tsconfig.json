@@ -15,10 +15,11 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": { "wp-mudart-render/*": [
-      "../../waypointmu/frontend/wp-mudart-render/src/*"
+      "./packages/wp-mudart-render/src/*"
     ] },
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },

@@ -22,7 +22,7 @@ test('every painted sample is a part here too', () => {
 });
 
 test('the copy is the engine\'s file', () => {
-  const dir = process.env.WAYPOINTMU ?? resolve(__dirname, '../../../waypointmu');
+  const dir = process.env.WAYPOINTMU ?? resolve(__dirname, '../../waypointmu');
   const orig = resolve(dir, 'ui/widget-roles.json');
   if (!existsSync(orig)) return;
   expect(readFileSync(resolve(__dirname, '../packages/model-view/src/widgets/widget-roles.json'), 'utf8')).toBe(
