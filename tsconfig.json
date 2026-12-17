@@ -18,10 +18,8 @@
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    "paths": { "wp-mudart-render/*": [
-      "./packages/wp-mudart-render/src/*"
-    ] },
+    "paths": { "@packages/*": ["./packages/*"], "@common/*": ["./src/*"], "wp-mudart-render/*": ["./packages/wp-mudart-render/src/*"] },
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "tests", "packages/*/src", "vite.config.ts"]
+  "include": ["src", "tests", "packages/*/src"]
 }

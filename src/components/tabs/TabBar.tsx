@@ -12,7 +12,7 @@ import { BeaconLoader } from '../brand/Brand';
 import { MicMark } from '../input/icons';
 import { listeningAnywhere, useSpeech } from '../../state/speech';
 import { hostSupport } from '../../lib/host';
-import { CloseIcon, HomeMark, PlusIcon } from '../chrome/icons';
+import { CloseIcon, HomeMark, PlusIcon } from '../icons';
 
 /** The hover text of a tab: the world, its address and where it lives (this computer, or the relay that holds it). */
 export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[]): string {

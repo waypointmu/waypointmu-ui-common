@@ -8,7 +8,7 @@ import './model.css';
 import type { Layout, Placement, Rect } from './types';
 import { CONSOLE_WINDOW } from './types';
 import type { PanelView } from '../api/types';
-import { isMudletWindow } from '../mudlet/MudletLayer';
+import { parts } from '../parts';
 import { focusRing, useDevTools } from '../devtools/store';
 import { focusPlace, placePanel, popOutPanel } from '../devtools/winnav';
 import { useHints } from '../devtools/hints';
@@ -50,7 +50,7 @@ export function modelWindows(l: Layout | undefined): Placement[] {
         !popped.includes(poppedKey(l.session, p.window)) &&
         p.window !== CONSOLE_WINDOW &&
         !!l.trees?.[p.window] &&
-        !isMudletWindow(p.window), // Mudlet's layer, user windows and toolbars: mudlet/MudletLayer.tsx
+        !parts().isMudletWindow?.(p.window), // Mudlet's layer, user windows and toolbars: mudlet/MudletLayer.tsx
     )
     .sort(drawOrder);
 }

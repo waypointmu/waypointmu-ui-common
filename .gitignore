@@ -1,7 +1,4 @@
-node_modules/
-dist/*
-!dist/.gitkeep
-wailsjs/
+node_modules
 src/help/generated/
 *.tsbuildinfo
 .DS_Store

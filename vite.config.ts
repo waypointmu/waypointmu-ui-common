@@ -1,34 +1,19 @@
 /// <reference types="vitest" />
-import { existsSync, readFileSync } from 'node:fs';
+// The common UI is not an app: this only runs its tests.
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The one codebase for 3D drawing, packages/wp-mudart-render. Where it is
-// is written once, in tsconfig.json's "paths": the first of those folders that exists is used (README.md).
-const tsconfig = JSON.parse(readFileSync(new URL('./tsconfig.json', import.meta.url), 'utf8'));
-const folders: string[] = tsconfig.compilerOptions.paths['wp-mudart-render/*'];
-const render = folders
-  .map((p) => fileURLToPath(new URL(p.replace(/\*$/, ''), import.meta.url)))
-  .find((p) => existsSync(p));
-if (!render) throw new Error(`wp-mudart-render was not found in any of: ${folders.join(', ')} (see README.md)`);
+const at = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
-  base: './',
   resolve: {
     dedupe: ['react', 'react-dom', 'zustand'],
-    alias: [{ find: /^wp-mudart-render\/(.+)$/, replacement: render + '$1.ts' }],
+    alias: [
+      { find: /^@packages\//, replacement: at('./packages/') },
+      { find: /^wp-mudart-render\/(.+)$/, replacement: at('./packages/wp-mudart-render/src/') + '$1.ts' },
+    ],
   },
-  build: {
-    target: 'es2022',
-    sourcemap: false,
-    chunkSizeWarningLimit: 600,
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['tests/setup.ts'],
-    include: ['tests/**/*.test.{ts,tsx}'],
-  },
+  test: { environment: 'jsdom', globals: true, setupFiles: ['tests/setup.ts'], include: ['tests/**/*.test.{ts,tsx}'] },
 });

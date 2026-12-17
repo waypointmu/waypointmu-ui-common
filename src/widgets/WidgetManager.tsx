@@ -3,7 +3,13 @@
 // region it opens in, the worlds it is on for and the GMCP messages that suggest it.
 import { useEffect, useState } from 'react';
 import { Dialog } from '../components/dialogs/Dialog';
-import { LazyCodeEditor } from '../components/codeeditor';
+import { parts } from '../parts';
+
+// the desktop's code editor where there is one, a plain box where there is not
+const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const C = parts().CodeEditor;
+  return C ? <C {...p} /> : <textarea value={p.value} rows={9} aria-label={p.ariaLabel} spellCheck={false} onChange={(e) => p.onChange(e.target.value)} />;
+};
 import { useUi } from '../state/stores';
 import type { UserWidget, UserWidgetDef } from '../api/types';
 import { frontWorld, titleOf, useUserWidgets } from './userWidgets';
@@ -259,7 +265,7 @@ export function WidgetManager() {
               )}
               {code && draft.loads === 'script' && (
                 <div className="uw-editor">
-                  <LazyCodeEditor key={code.path} value={code.text} height={180} ariaLabel="Widget script" balanceMode="lenient" onChange={(text: string) => setCode((c) => (c ? { ...c, text } : c))} />
+                  <CodeEditor key={code.path} value={code.text} height={180} ariaLabel="Widget script" balanceMode="lenient" onChange={(text: string) => setCode((c) => (c ? { ...c, text } : c))} />
                 </div>
               )}
             </div>

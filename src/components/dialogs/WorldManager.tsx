@@ -24,18 +24,16 @@ import { EmptyArt } from '../brand/Brand';
 import { useShape } from '../../gplus/shape';
 import { uiOverrides } from '../../lib/ui';
 import type { LockableWorldField, WorldManagerContext } from '../../lib/ui';
-import {
-  Card,
-  CompactCtx,
-  GroupHead,
-  PlainSections,
-  WorldCard,
-  WorldMenu,
-  useCoarse,
-  useLandscape,
-  useVisibleHeight,
-} from './WorldCompact';
-import type { CardItem, WorldsMode } from './WorldCompact';
+import { CompactCtx, PlainSections } from '../../lib/worldsCompact';
+import type { CardItem, WorldsMode } from '../../lib/worldsCompact';
+import { parts } from '../../parts';
+
+// the phone and tablet screens come from the mobile parts; without them this is the wide window only
+const noWorlds = { useLandscape: () => false, useCoarse: () => false, useVisibleHeight: () => undefined };
+const Card: React.ComponentType<any> = (p) => { const C = parts().worlds?.Card; return C ? <C {...p} /> : null; }; // eslint-disable-line @typescript-eslint/no-explicit-any
+const GroupHead: React.ComponentType<any> = (p) => { const C = parts().worlds?.GroupHead; return C ? <C {...p} /> : null; }; // eslint-disable-line @typescript-eslint/no-explicit-any
+const WorldCard: React.ComponentType<any> = (p) => { const C = parts().worlds?.WorldCard; return C ? <C {...p} /> : null; }; // eslint-disable-line @typescript-eslint/no-explicit-any
+const WorldMenu: React.ComponentType<any> = (p) => { const C = parts().worlds?.WorldMenu; return C ? <C {...p} /> : null; }; // eslint-disable-line @typescript-eslint/no-explicit-any
 import {
   RELAY_NO_GROUP,
   RelayGroupEditor,
@@ -399,10 +397,12 @@ export function WorldManager() {
   const [qcErr, setQcErr] = useState('');
   // phone and tablet (the browser build only): cards, a sheet for one world, a menu on a long press
   const shape = useShape(isWebApp());
+  const { useLandscape, useCoarse, useVisibleHeight } = parts().worlds ?? noWorlds;
   const landscape = useLandscape(shape === 'tablet');
   const finger = useCoarse(shape === 'wide' && isWebApp());
-  const mode: WorldsMode | null =
-    shape === 'wide' ? (finger ? 'split' : null) : shape === 'phone' ? 'phone' : landscape ? 'split' : 'portrait';
+  const mode: WorldsMode | null = !parts().worlds
+    ? null
+    : shape === 'wide' ? (finger ? 'split' : null) : shape === 'phone' ? 'phone' : landscape ? 'split' : 'portrait';
   const compact = mode !== null;
   useVisibleHeight(compact);
   const [qcOpen, setQcOpen] = useState(false);

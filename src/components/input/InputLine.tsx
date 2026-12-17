@@ -4,7 +4,7 @@ import { byteOffset, hasTfBindings, indexOfByte, isTfBound, tfKeySeq } from '../
 import { handleKey, initialEdit, keyName, NO_NAV, pasteToLines } from '../../lib/keymap';
 import { checkBalance } from '../../lib/mushcode';
 import type { BalanceIssue } from '../../lib/mushcode';
-import type { CodeEditorHandle, CursorInfo } from '../codeeditor';
+import type { CodeEditorHandle, CursorInfo } from '../codeeditor/types';
 import { Dialog } from '../dialogs/Dialog';
 import { parseUploadCommand } from '../../lib/upload/command';
 import { beginUpload } from '../../lib/upload/store';
@@ -32,7 +32,8 @@ import { getHistory, recordHistory, seedHistory } from '../../state/history';
 import { CONSOLE_ID, useSessions, useSettings, useUi } from '../../state/stores';
 import { INSERT_EVENT, openHelp, parseHelpCommand } from '../../help/command';
 import type { InsertDetail } from '../../help/command';
-import { EditorPane, modLabel } from './EditorPane';
+import { modLabel } from '../../lib/modLabel';
+import { parts } from '../../parts';
 import { PasswordInput } from './PasswordInput';
 import { ResizeHandle } from './ResizeHandle';
 import { isMudletBound, mudletTakes, qtKeyAny, qtKeyOf, setMudletBindings } from '../../mudlet/keys';
@@ -61,9 +62,6 @@ import { MicIcon, SmileyIcon, WidgetsIcon } from './icons';
 import './emoji-speech.css';
 import { DockHome } from '../../gplus/dockSlot';
 import { useShape } from '../../gplus/shape';
-import { PhoneKeys } from './PhoneKeys';
-import { LoginCard } from './LoginCard';
-import { modeOf, prefixesOf, withMode } from '../../lib/speechmode';
 import { useGplus } from '../../gplus/store';
 import { isWebApp } from '../../lib/host';
 
@@ -204,8 +202,9 @@ export function InputLine({
   // a phone or a tablet held upright (web only): the plain input alone, which grows with what is
   // typed. The multi-line editor the player had is kept for a window with room.
   const compact = useShape(isWebApp()) !== 'wide';
+  const { EditorPane, LoginCard, PhoneKeys } = parts();
   const [wantsEditor, setEditor] = useState(false);
-  const editor = wantsEditor && !compact;
+  const editor = wantsEditor && !compact && !!EditorPane;
   // the game's widgets, where their show/hide button belongs beside the input
   const gp = useGplus((s) => s.by[sessionId]?.model);
   const hasWidgets = compact && !!gp && gp.presentation !== 'text' && !!gp.widgets?.some((w) => !w.window);
@@ -551,7 +550,8 @@ export function InputLine({
     own.current.submitted(text, byPlayer);
     if (parseUploadCommand(text) === null) record(text); // an upload is recorded by its dialog, as `/upload <file name>`
     const phone = document.documentElement.dataset.wpmuForm === 'phone';
-    const sent = phone ? withMode(text, modeOf(sessionId), prefixesOf(session?.name ?? '')) : text;
+    const outgoing = parts().outgoing;
+    const sent = phone && outgoing ? outgoing(text, sessionId, session?.name ?? '') : text;
     for (const l of sent.split('\n')) sendOne(sessionId, l, byPlayer);
   };
 
@@ -952,7 +952,7 @@ export function InputLine({
     return (
       <DockHome>
       <div className="inputdock">
-        {compact && <LoginCard session={sessionId} />}
+        {compact && LoginCard && <LoginCard session={sessionId} />}
         <PasswordInput
           disabled={disabled}
           keymap={keymap}
@@ -991,7 +991,7 @@ export function InputLine({
       <div className="inputdock">
         {handle}
         <div className="inputline editor">
-          <EditorPane
+          EditorPane && <EditorPane
             editorRef={edRef}
             bodyRef={bodyRef}
             text={st.text}
@@ -1002,7 +1002,7 @@ export function InputLine({
             disabled={disabled}
             progress={progress}
             problems={problems}
-            onText={(text) => setSt((s) => (s.text === text ? s : { ...s, text, nav: NO_NAV }))}
+            onText={(text: string) => setSt((s) => (s.text === text ? s : { ...s, text, nav: NO_NAV }))}
             onCursor={(c: CursorInfo) =>
               setSt((s) => (s.cursor === c.offset ? s : { ...s, cursor: c.offset }))
             }
@@ -1014,8 +1014,8 @@ export function InputLine({
               edRef.current?.focus();
             }}
             onCancel={() => blockRef.current?.cancel()}
-            onWrap={(wrap) => setPref({ wrap })}
-            onLineNumbers={(lineNumbers) => setPref({ lineNumbers })}
+            onWrap={(wrap: boolean) => setPref({ wrap })}
+            onLineNumbers={(lineNumbers: boolean) => setPref({ lineNumbers })}
             onExit={() => setEditor(false)}
             onHistory={openHistory}
           />
@@ -1030,7 +1030,7 @@ export function InputLine({
     <DockHome>
     <div className={compact ? 'inputdock compact' : 'inputdock'}>
       {handle}
-      {compact && <LoginCard session={sessionId} />}
+      {compact && LoginCard && <LoginCard session={sessionId} />}
       <div className="inputline">
         {gamePrompt ? (
           <span className="game-prompt" data-testid="game-prompt" title={gamePrompt}>
@@ -1161,7 +1161,7 @@ export function InputLine({
             </button>
           )}
         </span>
-        {compact && <PhoneKeys input={ref as React.RefObject<HTMLTextAreaElement>} text={st.text} disabled={!!disabled} session={sessionId} world={session?.name ?? ''} onHistory={openHistory} />}
+        {compact && PhoneKeys && <PhoneKeys input={ref as React.RefObject<HTMLTextAreaElement>} text={st.text} disabled={!!disabled} session={sessionId} world={session?.name ?? ''} onHistory={openHistory} />}
       </div>
       {matches.length > 0 && (
         <ul className="emoji-pop" id={popId} role="listbox" aria-label="Emoji shortcodes">

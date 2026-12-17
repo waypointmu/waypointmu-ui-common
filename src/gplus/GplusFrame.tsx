@@ -12,7 +12,7 @@ import { worldKey } from '../lib/worldkey';
 import { WidgetBox } from './WidgetBox';
 import { Viewscreen } from './Viewscreen';
 import { useShape } from './shape';
-import { CompactWidgets } from './CompactWidgets';
+import { parts } from '../parts';
 import { isWebApp } from '../lib/host';
 import { LayoutButton } from './LayoutPanel';
 import { useWidgetsOwned } from '../widgets/owned';
@@ -266,6 +266,7 @@ function Stage({
   // a place's widgets without changing what the player chose.
   const shape = useShape(isWebApp());
   const compact = shape !== 'wide';
+  const { CompactWidgets } = parts();
   const engine = useUi((s) => s.engine);
   useEffect(() => {
     void engine?.gplusCompact?.(compact)?.catch(() => undefined);
@@ -453,7 +454,7 @@ function Stage({
           {zone('right', right)}
         </div>
         {zone('bottom', bottom)}
-        {shape !== 'wide' && widgets.length > 0 && <CompactWidgets session={session} model={model} widgets={widgets} shape={shape} hidden={away} />}
+        {shape !== 'wide' && widgets.length > 0 && CompactWidgets && <CompactWidgets session={session} model={model} widgets={widgets} shape={shape} hidden={away} />}
         {floats.map((g) => {
           const w = g[0]!;
           // shown inside the area however small the window is; the choice is not rewritten

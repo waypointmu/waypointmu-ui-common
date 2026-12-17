@@ -1,7 +1,7 @@
 import { diagLog } from '../lib/diaglog';
 import { useEffect } from 'react';
 import { useSessions, useSettings, useUi } from '../state/stores';
-import { SpeakerIcon } from './chrome/icons';
+import { SpeakerIcon } from './icons';
 import { setWorldMuted, useSoundMute } from '../state/soundMute';
 
 /** Global mute shortcut. */

@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { DevToolsRow } from './devtools/DevToolsRow';
 import { GplusFrame } from './gplus/GplusFrame';
 import { LayoutSettings } from './gplus/LayoutSettings';
 import { followGplus } from './gplus/store';
@@ -20,15 +19,13 @@ import { getOutput } from './components/output/handle';
 import { ConsoleView } from './components/console/ConsoleView';
 import { SessionView } from './components/session/SessionView';
 import { StatusBar } from './components/statusbar/StatusBar';
-import { RemoteControl } from './remote/RemoteControl';
 import { AddonCommandsBar } from './components/AddonCommandsBar';
 import { TabBar } from './components/tabs/TabBar';
-import { MenuBar } from './components/menu/MenuBar';
-import { DesktopHeader } from './components/chrome/DesktopHeader';
 import { useMenuShortcuts } from './components/menu/worldMenus';
 import { detectPlatform } from './lib/platform';
 import { isWebApp } from './lib/host';
 import { uiOverrides } from './lib/ui';
+import { Pass, parts } from './parts';
 import { QuickConnect } from './components/dialogs/QuickConnect';
 import { SettingsDialog } from './components/dialogs/SettingsDialog';
 import { WorldManager } from './components/dialogs/WorldManager';
@@ -44,7 +41,6 @@ import { AwayDialog } from './components/dialogs/AwayDialog';
 import HistoryBrowser from './components/history/HistoryBrowser';
 import { UploadHost } from './components/upload/UploadDialog';
 import { MudletRepoBrowser, PackageConsentHost, PackageManager } from './components/dialogs/PackageDialogs';
-import { MudletFrame } from './mudlet/MudletLayer';
 import { PermissionPromptHost } from './components/dialogs/PermissionPrompt';
 import { AskPromptHost } from './components/dialogs/AskPrompt';
 import { PackagePromptHost } from './components/dialogs/PackagePrompt';
@@ -58,10 +54,8 @@ import { setTfBindings } from './lib/tfkeys';
 import { setMudletBindings } from './mudlet/keys';
 import { DockFrame, hasPanels } from './model/ModelWindows';
 import { followModel, useModel } from './model/store';
-import { WidgetSpace } from './widgets/WidgetSpace';
 import { WidgetManager } from './widgets/WidgetManager';
 import { useWidgetSpace } from './widgets/owned';
-import { WindowControls } from './components/window/WindowControls';
 import {
   isTitleBarDrag,
   syncTitleBarColours,
@@ -160,6 +154,7 @@ function Workspace({ engine }: { engine: EngineAPI }) {
   // windows a script or extension opened in this world's window manager (waypointmu ui/wm)
   const hasWindows = useModel(() => (fg ? hasPanels(fg) : false));
   const space = useWidgetSpace((s) => s.on);
+  const { MudletFrame = Pass, WidgetSpace } = parts();
 
   // the Console is the screen while no world is open, and whenever its tab is picked
   if (consoleOpen || !fg || !session) return <ConsoleView />;
@@ -182,7 +177,7 @@ function Workspace({ engine }: { engine: EngineAPI }) {
     />
   );
   // the desktop window keeps every docked widget, a package's or a game's, in the player's snap regions
-  return space ? <WidgetSpace session={fg} main={inner} /> : inner;
+  return space && WidgetSpace ? <WidgetSpace session={fg} main={inner} /> : inner;
 }
 
 export function App({ engine }: { engine: EngineAPI }) {
@@ -291,8 +286,9 @@ export function App({ engine }: { engine: EngineAPI }) {
   const integratedRow = tb.known && tb.mode === 'integrated' && tb.os !== 'darwin';
   // the browser build supplies its own top chrome (brand button + drawer) via the web package
   const TopChrome = uiOverrides().TopChrome;
+  const { DesktopHeader, MenuBar, WindowControls, RemoteControl, DevToolsRow = Pass } = parts();
   // the desktop's single-row header (components/chrome); the browser build keeps its own (TopChrome / host adapter)
-  const desktopHeader = !isWebApp() && !TopChrome;
+  const desktopHeader = !!DesktopHeader && !isWebApp() && !TopChrome;
   // an empty part of the title bar: double-click does what the system does, right-click (Windows) opens the system menu
   const onTitleBarDouble = (e: React.MouseEvent): void => {
     if (isTitleBarDrag(e.target as Element)) titleBarDoubleClick();
@@ -341,21 +337,21 @@ export function App({ engine }: { engine: EngineAPI }) {
           </a>
           {/* macOS: the room under the traffic lights when no tab bar takes it (the editor) */}
           {view !== 'terminal' && !desktopHeader && <div className="titlestrip" aria-hidden="true" />}
-          {desktopHeader ? (
+          {desktopHeader && DesktopHeader ? (
             <DesktopHeader />
           ) : integratedRow ? (
             // Windows and Linux, integrated: one frameless title row with the menus, the tabs and the window buttons
             <header className="titlebar-row" onDoubleClick={onTitleBarDouble} onContextMenu={onTitleBarMenu}>
-              {tb.buttons === 'left' && <WindowControls />}
-              {(platform !== 'mac' || isWebApp()) && <MenuBar platform={menuPlatform} />}
+              {tb.buttons === 'left' && WindowControls && <WindowControls />}
+              {(platform !== 'mac' || isWebApp()) && MenuBar && <MenuBar platform={menuPlatform} />}
               {view === 'terminal' ? <TabBar /> : <span className="tbspace" />}
-              {tb.buttons !== 'left' && <WindowControls />}
+              {tb.buttons !== 'left' && WindowControls && <WindowControls />}
             </header>
           ) : TopChrome ? (
             <TopChrome />
           ) : (
             <>
-              {(platform !== 'mac' || isWebApp()) && <MenuBar platform={menuPlatform} />}
+              {(platform !== 'mac' || isWebApp()) && MenuBar && <MenuBar platform={menuPlatform} />}
               {view === 'terminal' && (
                 <header
                   onDoubleClick={
@@ -391,7 +387,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <PackagePromptHost />
           <SpeechConsentHost />
           {!isWebApp() && <TlsPromptHost />}
-          <RemoteControl />
+          {RemoteControl && <RemoteControl />}
         </div>
       </GfxProvider>
     </ControllerContext.Provider>

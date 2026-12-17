@@ -14,7 +14,7 @@ import { useSearchHighlights } from '../search/search-state';
 import { useControllerRef } from '../../state/controller-context';
 import { WorldStartArt, WORLD_START_ART_HEIGHT } from '../brand/Brand';
 import { BusyLine } from '../busy/BusyIndicator';
-import { MudletOverlay, useMudletInsetStyle } from '../../mudlet/MudletLayer';
+import { parts } from '../../parts';
 
 const OVERSCAN = 20;
 const EMPTY_HIGHLIGHTS: readonly HighlightRange[] = [];
@@ -262,6 +262,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       window.removeEventListener('focus', onFocus);
     };
   }, [engine, sessionId, fontFamily, fontSize, lineHeight, mudlet, fontEpoch]);
+  const { MudletOverlay, useMudletInsetStyle = () => undefined } = parts();
   const insetStyle = useMudletInsetStyle(sessionId);
 
   // On a phone (the web client says so on <html>): how much fits across, for lines a wrap would ruin.
@@ -360,7 +361,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
         </div>
       </div>
       {borderCss && <style>{borderCss}</style>}
-      <MudletOverlay session={sessionId} />
+      {MudletOverlay && <MudletOverlay session={sessionId} />}
       <BusyLine />
       {pause.paused && (
         <button type="button" className="jump-live" onClick={() => getOutputJump(dispatch, scrollToBottom)}>
