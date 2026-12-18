@@ -20,6 +20,19 @@ export function formatTime(ts: number, now = Date.now()): string {
   return sameDay ? hm : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${hm}`;
 }
 
+/** How long a session has been up: m:ss, h:mm:ss, or 2d 03:04:05 past a day. */
+export function formatElapsed(ms: number): string {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(t / 86400);
+  const h = Math.floor((t % 86400) / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = t % 60;
+  const two = (n: number): string => String(n).padStart(2, '0');
+  if (d > 0) return `${d}d ${two(h)}:${two(m)}:${two(sec)}`;
+  if (h > 0) return `${h}:${two(m)}:${two(sec)}`;
+  return `${m}:${two(sec)}`;
+}
+
 export function formatClock(ts: number): string {
   return new Date(ts).toLocaleTimeString([], {
     hour: '2-digit',

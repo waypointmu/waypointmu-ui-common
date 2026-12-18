@@ -1,6 +1,6 @@
 import { useSessions, useSettings, useUi } from '../../state/stores';
 import { WorldMuteButton } from '../SoundButtons';
-import { formatClock } from '../../lib/humanize';
+import { formatClock, formatElapsed } from '../../lib/humanize';
 import { BeaconLoader, StatusGlyph } from '../brand/Brand';
 
 const STATE_LABEL = { connecting: 'Connecting', connected: 'Connected', ended: 'Ended' } as const;
@@ -90,7 +90,17 @@ export function StatusBar() {
           <path d="M8 4.5V8l2.5 1.5" />
         </svg>
       </button>
-      <span className="seg clock">{formatClock(now)}</span>
+      {cur && cur.startedAt > 0 ? (
+        <span
+          className="seg clock elapsed"
+          data-testid="connected-timer"
+          title={`${cur.state === 'ended' ? 'Was connected for' : 'Connected for'} this long (since ${formatClock(cur.startedAt)}). The time now is ${formatClock(now)}`}
+        >
+          {formatElapsed((cur.state === 'ended' && cur.endedAt ? cur.endedAt : now) - cur.startedAt)}
+        </span>
+      ) : (
+        <span className="seg clock">{formatClock(now)}</span>
+      )}
     </footer>
   );
 }
