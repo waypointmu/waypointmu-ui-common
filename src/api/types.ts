@@ -1389,6 +1389,17 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   pickFolder(title: string, start: string): Promise<string>;
   /** Show a folder in the system file manager. */
   openFolder(path: string): Promise<void>;
+  // The program updating itself (can('appUpdate'); /update and /restart are the same things typed)
+  updateInfo?(): Promise<UpdateInfo>;
+  checkForUpdate?(): Promise<UpdateInfo>;
+  /** Download, check and put in place the newest release; restartApp then runs it. */
+  installUpdate?(): Promise<UpdateInfo>;
+  /** The games a restart would end: the ones this program holds itself. */
+  restartPlan?(): Promise<string[]>;
+  /** Start the program again; refuses while a game would end unless force. */
+  restartApp?(force: boolean): Promise<void>;
+  setUpdateChannel?(channel: UpdateChannel): Promise<void>;
+  setUpdateAuto?(auto: boolean): Promise<void>;
   /** Where TinyFugue files are right now (for Settings > Scripts). */
   scriptFolders(): Promise<ScriptFolders>;
   /** The widget trees and window layouts as the engine has them now (a window that (re)loads). */
@@ -1575,4 +1586,25 @@ export interface PackagePrompt {
   title: string;
   label: string;
   value: string;
+}
+
+export type UpdateChannel = 'stable' | 'prerelease';
+
+/** Where the program's own updates stand (engine.UpdateInfo). */
+export interface UpdateInfo {
+  /** This build can replace itself; note says why not, or what went wrong last. */
+  supported: boolean;
+  note?: string;
+  version: string;
+  channel: UpdateChannel;
+  /** Looks for an update by itself once a day. */
+  auto: boolean;
+  /** The newest release found for the channel. */
+  latest?: string;
+  available: boolean;
+  /** Unix seconds of the last look. */
+  checked?: number;
+  /** A version downloaded and checked and in place: a restart runs it. */
+  staged?: string;
+  busy?: 'checking' | 'downloading' | '';
 }

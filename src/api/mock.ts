@@ -75,6 +75,8 @@ import type {
   SearchHit,
   SessionInfo,
   Settings,
+  UpdateChannel,
+  UpdateInfo,
   SpeechEvent,
   SpeechRoute,
   SpeechStatus,
@@ -2047,6 +2049,36 @@ export class MockEngine implements EngineAPI {
     return this.nextPick.replace(/\/[^/]*$/, '') || '~/scripts';
   }
   async openFolder(): Promise<void> {}
+
+  // the program updating itself: a release 0.4.2 is out, the player's choices are kept
+  private upd: UpdateInfo = { supported: true, version: '0.4.1', channel: 'prerelease', auto: true, available: false };
+  /** The games a restart would end (a test sets it). */
+  restartEnds: string[] = [];
+  restarted = 0;
+  async updateInfo(): Promise<UpdateInfo> {
+    return { ...this.upd };
+  }
+  async checkForUpdate(): Promise<UpdateInfo> {
+    this.upd = { ...this.upd, latest: '0.4.2', available: this.upd.staged !== '0.4.2', checked: Math.floor(Date.now() / 1000) };
+    return { ...this.upd };
+  }
+  async installUpdate(): Promise<UpdateInfo> {
+    this.upd = { ...this.upd, staged: '0.4.2', available: false };
+    return { ...this.upd };
+  }
+  async restartPlan(): Promise<string[]> {
+    return [...this.restartEnds];
+  }
+  async restartApp(force: boolean): Promise<void> {
+    if (this.restartEnds.length > 0 && !force) throw new Error(`restarting would end ${this.restartEnds.length} game connection(s)`);
+    this.restarted++;
+  }
+  async setUpdateChannel(channel: UpdateChannel): Promise<void> {
+    this.upd = { ...this.upd, channel, latest: undefined, available: false };
+  }
+  async setUpdateAuto(auto: boolean): Promise<void> {
+    this.upd = { ...this.upd, auto };
+  }
   async scriptFolders(): Promise<ScriptFolders> {
     return {
       scripts: '~/.config/WaypointMU',

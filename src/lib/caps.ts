@@ -21,7 +21,9 @@ export type Capability =
   /** A folder the player grants for reading and writing a project's files. */
   | 'projectFolder'
   /** Showing a file in the file manager, or opening it in its default app. */
-  | 'revealFile';
+  | 'revealFile'
+  /** Updating itself from the releases page and restarting (/update, /restart, Settings > Updates). */
+  | 'appUpdate';
 
 export type AppKind = 'desktop' | 'web' | 'phone';
 
@@ -35,6 +37,7 @@ const byKind: Record<AppKind, readonly Capability[]> = {
     'osNotifications',
     'projectFolder',
     'revealFile',
+    'appUpdate',
   ],
   web: ['adaptiveLayout'],
   phone: ['adaptiveLayout', 'directConnect'],

@@ -14,6 +14,8 @@ import type {
   WorldTypes,
   BugReportFile,
   BugReportInfo,
+  UpdateChannel,
+  UpdateInfo,
   ConnectTarget,
   BugReportExtras,
   DiagInfo,
@@ -412,6 +414,14 @@ export class WailsEngine implements EngineAPI {
   saveBugReport = (files: BugReportFile[], reveal: boolean) => call<string>('SaveBugReport', files, reveal);
   // the OS file manager and folder dialog (app_files.go, app_dlog.go)
   openFolder = (path: string) => call<void>('OpenFolder', path);
+  // the program updating itself (app_update.go)
+  updateInfo = () => call<UpdateInfo>('UpdateInfo');
+  checkForUpdate = () => call<UpdateInfo>('CheckForUpdate');
+  installUpdate = () => call<UpdateInfo>('InstallUpdate');
+  restartPlan = () => call<string[]>('RestartPlan');
+  restartApp = (force: boolean) => call<void>('RestartApp', force);
+  setUpdateChannel = (channel: UpdateChannel) => call<void>('SetUpdateChannel', channel);
+  setUpdateAuto = (auto: boolean) => call<void>('SetUpdateAuto', auto);
   pickFolder = (title: string, start: string) => call<string>('PickFolder', title, start);
   diagReveal = (path: string) => call<void>('DiagLogReveal', path);
 

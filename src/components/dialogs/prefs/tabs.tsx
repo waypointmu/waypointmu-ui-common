@@ -22,6 +22,7 @@ import { useSoundMute } from '../../../state/soundMute';
 import { getAudioEngine, useAudioStats } from '../../../audio/engine';
 import type { LimitName } from '../../../lib/scriptLimits';
 import { scriptingSections } from './scripting';
+import { UpdatesControl } from './Updates';
 import { extensionsSections } from './extensions';
 import { describeCap } from '../PermissionPrompt';
 import { SHOW_MUDLET } from '../../../lib/features';
@@ -477,6 +478,25 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
         notYet('updates', 'Check for updates', 'Not available yet.'),
       ],
     },
+    ...(can('appUpdate')
+      ? [
+          {
+            id: 'updates',
+            title: 'Updates',
+            rows: [
+              {
+                id: 'updates',
+                label: 'Updates',
+                hint: 'The program updates itself from the releases page. /update and /restart do the same typed.',
+                keys: ['update', 'upgrade', 'restart', 'version', 'channel', 'release'],
+                group: true,
+                wide: true,
+                control: () => <UpdatesControl />,
+              },
+            ],
+          },
+        ]
+      : []),
     {
       id: 'diagnostics',
       title: 'Diagnostics',
