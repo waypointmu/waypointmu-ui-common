@@ -185,9 +185,11 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
   const toggled = useRef(toggleOutput);
   useEffect(() => {
     if (toggleOutput === toggled.current) return;
+    const first = toggled.current === undefined;
     toggled.current = toggleOutput;
-    if (output !== null) toggle('output');
-  }, [toggleOutput]);
+    // the first number seen (the owner's controller appearing) is a start, not a request
+    if (!first && output !== null) toggle('output');
+  }, [toggleOutput]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (v: View) => layout !== 'desktop' && update((s) => ({ ...s, [layout]: v }));
 
   const bottom = resultsDock === 'bottom' && layout === 'desktop';
@@ -298,7 +300,7 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
         <div className="wpa-editor">{editor}</div>
         {output !== null && splitter('output')}
         {output !== null && <div className={`wpa-output${open.output ? ' wpa-open' : ''}`} style={width('output')}>{output}</div>}
-        {hsplit()}
+        {bottom && hsplit()}
         {splitter('results')}
         <div className={`wpa-results${open.results ? ' wpa-open' : ''}`} style={width('results')}>{results}</div>
         {layout === 'desktop' && results !== null && !open.results && resultsStrip && <div className="wpa-strip">{resultsStrip(() => toggle('results'))}</div>}

@@ -91,6 +91,12 @@ interface Tab {
 }
 
 const unsavedTab = (t: Tab): boolean => t.note === null && t.text !== t.saved;
+/** The findings of a workbench and of the shell's findings extension, one list; the same line and message once. */
+const mergeFindings = (a: Finding[] | undefined, b: Finding[] | undefined): Finding[] | undefined => {
+  if (!a) return b;
+  if (!b?.length) return a;
+  return [...a, ...b.filter((f) => !a.some((x) => x.line === f.line && x.message === f.message))];
+};
 const noWorkbench = (_host: WorkbenchHost): WorkbenchParts | null => null;
 
 /** null when the bytes are not UTF-8 text. A byte order mark stays part of the text. */
@@ -2310,7 +2316,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         open={open}
                         onChange={(id, text) => patch(id, { text })}
                         offLines={wb ? wb.offLines : (open && model?.offLines[open.path]) || undefined}
-                        findings={wb?.findings ?? (open && findings.id === open.id ? findings.list : undefined)}
+                        findings={mergeFindings(wb?.findings, open && findings.id === open.id ? findings.list : undefined)}
                         hooks={wb?.editor}
                         onCursor={wb ? onCursor : undefined}
                         goto={goto}
