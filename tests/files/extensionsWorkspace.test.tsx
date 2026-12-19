@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilesPanel, type FilesPanelProps } from '../../src/files/FilesPanel';
 import { registerFilesExtensions, type Finding, type WorkspaceProps } from '../../src/files/extensions';
 import { hasKnownType } from '../../src/files/fileTypes';
-import { WebLikeBackend, webCaps } from './helpers';
+import { WebLikeBackend, viaMenu, webCaps } from './helpers';
 
 vi.mock('../../src/files/LazyCodeArea', () => ({
   LazyCodeArea: (p: { id: number; value: string; typeId: string; findings?: Finding[]; onChange(id: number, v: string): void }) => (
@@ -143,8 +143,8 @@ describe('format actions that are asynchronous', () => {
     await mount({ 'a.mush': 'abc\n' });
     await until(() => button('a.mush'));
     await click('a.mush');
-    await until(() => button('Shout'));
-    await click('Shout');
+    await until(() => button('Editor actions'));
+    await viaMenu(host, 'Shout', act, async () => void (await act(async () => new Promise((r) => setTimeout(r, 20)))));
     await until(() => expect(editor().value).toBe('ABC\n'));
     expect(host.textContent).toContain('Shouted.');
   });
@@ -157,8 +157,8 @@ describe('format actions that are asynchronous', () => {
     await mount({ 'a.mush': 'abc\n' });
     await until(() => button('a.mush'));
     await click('a.mush');
-    await until(() => button('Slow'));
-    await click('Slow');
+    await until(() => button('Editor actions'));
+    await viaMenu(host, 'Slow', act, async () => void (await act(async () => new Promise((r) => setTimeout(r, 20)))));
     await type('abc typed\n');
     await act(async () => release());
     await until(() => expect(host.textContent).toContain('The text changed while that ran'));

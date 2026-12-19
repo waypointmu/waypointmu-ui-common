@@ -59,6 +59,12 @@ const key = async (el: Element, k: string, init: KeyboardEventInit = {}): Promis
   act(() => void el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init })));
   await settle();
 };
+/** "Expand the file browser" / "Collapse the file browser" is an item of the More menu. */
+const toggleExpand = async (): Promise<void> => {
+  await click(byLabel('More'));
+  const m = [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((x) => /^(Expand|Collapse) the file browser$/.test(x.querySelector('.wpf-menu-label')!.textContent!))!;
+  await click(m);
+};
 const files = { 'b.tf': 'bb', 'a.txt': 'a', 'c.json': '{}', 'd/x.tf': 'x', 'e/y.tf': 'y' };
 
 describe('expanded view', () => {
@@ -66,7 +72,7 @@ describe('expanded view', () => {
     await mount(new WebLikeBackend(files));
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(false);
     expect(host.querySelector('.wpf-heads')).toBeNull();
-    await click(byLabel('Expand the file browser'));
+    await toggleExpand();
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(true);
     expect(q('.wpa').classList.contains('wpa-expanded')).toBe(true);
     expect([...host.querySelectorAll('.wpf-col')].map((c) => c.textContent)).toEqual(['Name', 'Size', 'Modified', 'Type']);
@@ -83,7 +89,7 @@ describe('expanded view', () => {
     await mount(new WebLikeBackend(files));
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(true);
     expect(q('.wpf').classList.contains('wpf-anim')).toBe(true);
-    await click(byLabel('Collapse the file browser'));
+    await toggleExpand();
     expect(q('.wpa').classList.contains('wpa-anim')).toBe(true);
   });
 
@@ -91,7 +97,7 @@ describe('expanded view', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
     try {
       await mount(new WebLikeBackend(files));
-      await click(byLabel('Expand the file browser'));
+      await toggleExpand();
       expect(q('.wpf').classList.contains('wpf-anim')).toBe(false);
       expect(q('.wpa').classList.contains('wpa-anim')).toBe(false);
     } finally {
@@ -101,7 +107,7 @@ describe('expanded view', () => {
 
   it('sorts by column, folders first, and remembers the sort', async () => {
     await mount(new WebLikeBackend(files));
-    await click(byLabel('Expand the file browser'));
+    await toggleExpand();
     expect(names()).toEqual(['d/', 'e/', 'a.txt', 'b.tf', 'c.json']);
     await click([...host.querySelectorAll('.wpf-col')].find((c) => c.textContent === 'Size')!);
     expect(names().slice(2)).toEqual(['a.txt', 'b.tf', 'c.json']);
@@ -115,7 +121,7 @@ describe('expanded view', () => {
 
   it('selects with click, Ctrl-click, Shift-click, Ctrl+A and Shift+arrows, and counts them', async () => {
     await mount(new WebLikeBackend(files));
-    await click(byLabel('Expand the file browser'));
+    await toggleExpand();
     await click(row('a.txt'));
     expect(q('.wpf-statusline').textContent).toBe('5 items, 1 selected, 1 B');
     await click(row('c.json'), { ctrlKey: true });
@@ -133,7 +139,7 @@ describe('expanded view', () => {
   it('moves a selection by dropping it on a folder row and on a crumb', async () => {
     const b = new WebLikeBackend(files);
     await mount(b);
-    await click(byLabel('Expand the file browser'));
+    await toggleExpand();
     await click(row('a.txt'));
     await click(row('b.tf'), { ctrlKey: true });
     const drag = (el: Element, type: string) => act(() => void el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: { setData() {}, types: [] } })));
@@ -157,15 +163,15 @@ describe('expanded view', () => {
 
   it('opening a file from the expanded view collapses back, unless the setting is off; tabs stay', async () => {
     await mount(new WebLikeBackend(files));
-    await click(byLabel('Expand the file browser'));
+    await toggleExpand();
     await click(row('a.txt'));
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(true);
     await key(row('a.txt'), 'Enter');
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(false);
     expect(host.querySelectorAll('[role=tab]').length).toBe(1);
-    await click(byLabel('Expand the file browser'));
+    await toggleExpand();
     await click(byLabel('More'));
-    await pick('Open a file, then return to the editor');
+    await pick('Return to the editor after opening a file');
     await click(row('b.tf'));
     await key(row('b.tf'), 'Enter');
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(true);
@@ -177,7 +183,7 @@ describe('icon buttons and tips', () => {
   it('every button without text has an accessible name, and a tip on hover and focus', async () => {
     await mount(new WebLikeBackend(files));
     const all = [...host.querySelectorAll<HTMLButtonElement>('button.wpf-ib')];
-    expect(all.length).toBeGreaterThan(8);
+    expect(all.length).toBeGreaterThan(3);
     for (const b of all) expect(b.getAttribute('aria-label')).toBeTruthy();
     for (const b of all) expect(b.querySelector('svg[aria-hidden=true]')).not.toBeNull();
     vi.useFakeTimers();
@@ -224,8 +230,8 @@ describe('context menus', () => {
     expect(menu()).toBeNull();
     // the app data folder asks first
     await key(q('.wpf'), 'x');
-    const hidden = q<HTMLInputElement>('input[role=switch]');
-    await click(hidden);
+    await click(byLabel('More'));
+    await pick('Show hidden files');
     await rightClick(row('.wpmu'));
     await pick('Delete');
     expect(document.body.querySelector('[role=alertdialog]')!.textContent).toContain('Delete app data?');

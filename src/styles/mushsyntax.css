@@ -7,10 +7,10 @@
  * Dark values are the default; light themes set color-scheme: light on <html>.
  */
 :root {
-  --gm-comment-block: var(--gmg-comments, #8794a6);
-  --gm-comment-at: var(--gmg-comments, #8794a6);
-  --gm-comment-hash: var(--gmg-comments, #8794a6);
-  --gm-marker: var(--gmg-preprocessor, #2fd4b8);
+  --gm-comment-block: var(--gmg-comments, #45b0d0);
+  --gm-comment-at: var(--gmg-comments, #45b0d0);
+  --gm-comment-hash: var(--gmg-comments, #45b0d0);
+  --gm-marker: var(--gmg-preprocessor, #3de08c);
   --gm-marker-arg: var(--gmg-preprocessor, #86e8d6);
   --gm-directive: var(--gmg-preprocessor, #ff79b0);
   --gm-directive-cond: var(--gmg-preprocessor, #ff9ec4);
@@ -57,7 +57,7 @@
   --gm-lisp-symbol: var(--gmg-lisp, #82aaff);
   --gm-lisp-const: var(--gmg-lisp, #f78c6c);
   --gm-lisp-quote: var(--gmg-lisp, #89ddff);
-  --gm-lisp-comment: var(--gmg-comments, #8794a6);
+  --gm-lisp-comment: var(--gmg-comments, #45b0d0);
   --gm-depth-0: var(--gmg-brackets, #ffd866);
   --gm-depth-1: var(--gmg-brackets, #ff8fc8);
   --gm-depth-2: var(--gmg-brackets, #78dce8);
@@ -70,10 +70,10 @@
   --gm-warn: var(--ui-warn, #e5a13b);
 }
 :root[style*='color-scheme: light'] {
-  --gm-comment-block: var(--gmg-comments, #586474);
-  --gm-comment-at: var(--gmg-comments, #586474);
-  --gm-comment-hash: var(--gmg-comments, #586474);
-  --gm-marker: var(--gmg-preprocessor, #196c5e);
+  --gm-comment-block: var(--gmg-comments, #0b6b87);
+  --gm-comment-at: var(--gmg-comments, #0b6b87);
+  --gm-comment-hash: var(--gmg-comments, #0b6b87);
+  --gm-marker: var(--gmg-preprocessor, #187a38);
   --gm-marker-arg: var(--gmg-preprocessor, #176d5d);
   --gm-directive: var(--gmg-preprocessor, #c20553);
   --gm-directive-cond: var(--gmg-preprocessor, #c2054f);
@@ -120,7 +120,7 @@
   --gm-lisp-symbol: var(--gmg-lisp, #064ce0);
   --gm-lisp-const: var(--gmg-lisp, #b3340e);
   --gm-lisp-quote: var(--gmg-lisp, #046890);
-  --gm-lisp-comment: var(--gmg-comments, #586474);
+  --gm-lisp-comment: var(--gmg-comments, #0b6b87);
   --gm-depth-0: var(--gmg-brackets, #7c5d03);
   --gm-depth-1: var(--gmg-brackets, #bd0563);
   --gm-depth-2: var(--gmg-brackets, #176d77);

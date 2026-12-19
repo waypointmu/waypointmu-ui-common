@@ -14,6 +14,8 @@ export interface MenuItem {
   danger?: boolean;
   /** a divider is drawn before this item */
   separator?: boolean;
+  /** a small heading for the group of items that starts here (a long menu is read in groups) */
+  group?: string;
 }
 
 export interface OpenMenu {
@@ -114,7 +116,12 @@ export function ContextMenu({ menu, onClose }: { menu: OpenMenu; onClose(): void
       onContextMenu={(e) => e.preventDefault()}
     >
       {menu.items.map((m, i) => (
-        <div key={`${m.label}${i}`} role="none" className={m.separator ? 'wpf-menu-sep' : undefined}>
+        <div key={`${m.label}${i}`} role="none" className={m.separator && !m.group ? 'wpf-menu-sep' : undefined}>
+          {m.group && (
+            <div className={`wpf-menu-head${i === 0 ? ' first' : ''}`} role="presentation">
+              {m.group}
+            </div>
+          )}
           <button
             type="button"
             role={m.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}

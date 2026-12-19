@@ -44,6 +44,20 @@ export function mounter() {
       act(() => b.click());
       await settle();
     },
+    /** Opens a toolbar's menu button ("More", "Editor actions") and returns what it lists. */
+    async openMenu(opener = 'More'): Promise<string[]> {
+      await this.click(opener);
+      return this.menu();
+    },
+    /** Opens "More" (or the opener) and chooses an item by its label (a start of it is enough). */
+    async pick(label: string, opener = 'More') {
+      await this.click(opener);
+      const items = [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')];
+      const it = items.find((e) => (e.querySelector('.wpf-menu-label')?.textContent ?? '').startsWith(label));
+      if (!it) throw new Error(`no menu item ${label}: ${this.menu()}`);
+      act(() => it.click());
+      await settle();
+    },
     async rightClick(el: Element) {
       act(() => void el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 })));
       await settle();

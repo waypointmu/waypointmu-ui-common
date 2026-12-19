@@ -187,8 +187,8 @@ describe('Go to Folder: opening', () => {
 
   it('opens from the Go to Folder button, whose tip names the shortcut', async () => {
     await mount();
-    expect(m.has('Go to Folder...')).toBe(true);
-    await m.click('Go to Folder...');
+    expect(await m.openMenu()).toContain('Go to Folder\u2026');
+    await m.pick('Go to Folder');
     expect(sheet()).not.toBeNull();
     expect(document.querySelector('.wpf-goto-hint')?.textContent).toContain('\u21e7\u2318G');
   });
@@ -210,7 +210,7 @@ describe('Go to Folder: opening', () => {
     cmdShiftG(m.row('a.txt'));
     await settle();
     expect(sheet()).toBeNull();
-    expect(m.has('Go to Folder...')).toBe(false);
+    expect(await m.openMenu()).not.toContain('Go to Folder\u2026');
     expect(m.has('Back')).toBe(false);
     m.stop();
     m.start();
@@ -218,8 +218,8 @@ describe('Go to Folder: opening', () => {
     cmdShiftG(m.row('a.txt'));
     await settle();
     expect(sheet()).toBeNull();
-    expect(m.has('Go to Folder...')).toBe(true);
-    await m.click('Go to Folder...');
+    expect(await m.openMenu()).toContain('Go to Folder\u2026');
+    await m.pick('Go to Folder');
     expect(sheet()).not.toBeNull();
     expect(document.querySelector('.wpf-goto-hint')?.textContent).not.toMatch(/opens this/);
   });
@@ -484,7 +484,7 @@ describe('folder history and keys', () => {
     key(dlg, 'Escape');
     await settle();
     expect(document.querySelector('[role=dialog][aria-label="Keyboard shortcuts"]')).toBeNull();
-    await m.click('Keyboard shortcuts');
+    await m.pick('Keyboard shortcuts');
     expect(document.querySelector('[role=dialog][aria-label="Keyboard shortcuts"]')).not.toBeNull();
   });
 });

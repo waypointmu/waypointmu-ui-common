@@ -7,7 +7,7 @@ import { safePath, shown } from '../../src/files/backend';
 import { FilesPanel } from '../../src/files/FilesPanel';
 import { fromDrop, fromList } from '../../src/files/incoming';
 import { fakeZip } from '../../src/files/memoryBackend';
-import { WebLikeBackend, webCaps } from './helpers';
+import { WebLikeBackend, viaMenu, webCaps } from './helpers';
 
 vi.mock('../../src/files/LazyCodeArea', () => ({
   LazyCodeArea: (p: { id: number; value: string; onChange(id: number, v: string): void }) => (
@@ -62,6 +62,8 @@ const button = (label: string): HTMLButtonElement => {
   return found;
 };
 const click = async (label: string): Promise<void> => {
+  // a button of the panel, or else an item of its More / Editor actions menu
+  if (!buttons().some((b) => (b.querySelector('.wpf-name') ?? b).textContent === label) && (await viaMenu(host, label, act, settle))) return;
   act(() => button(label).click());
   await settle();
 };
@@ -192,15 +194,16 @@ describe('the files panel', () => {
     localStorage.clear();
     await mount(new WebLikeBackend({ 'x.c': 'int a;' }));
     await click('x.c');
-    const select = (): HTMLSelectElement => host.querySelector('select')!;
-    expect(select().value).toBe('lpc');
-    await act(async () => {
-      select().value = 'text';
-      select().dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    // the language is shown in the status bar; its button opens the list
+    const language = (): string => host.querySelector('button[aria-label^="Language:"]')!.getAttribute('aria-label')!;
+    expect(language()).toBe('Language: LPC');
+    act(() => void (host.querySelector('button[aria-label^="Language:"]') as HTMLElement).click());
+    await settle();
+    act(() => void [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((e) => e.textContent === 'Plain text')!.click());
+    await settle();
     await shut('x.c');
     await click('x.c');
-    expect(select().value).toBe('text');
+    expect(language()).toBe('Language: Plain text');
   });
 
   it('formats JSON, and leaves a file that does not parse alone', async () => {
@@ -239,16 +242,16 @@ describe('the files panel', () => {
   it('creates, renames and deletes, with a confirm and no path escape', async () => {
     const b = new WebLikeBackend({ 'keep.tf': 'k' });
     await mount(b);
-    await click('New file');
+    await click('New');
     await setValue(host.querySelector('[aria-label=Name]')!, '../out');
     await click('Create');
     expect(host.querySelector('[role=alert]')!.textContent).toContain('cannot be used');
-    await click('New file');
+    await click('New');
     await setValue(host.querySelector('[aria-label=Name]')!, 'keep.tf');
     await click('Create');
     expect(host.querySelector('[role=alert]')!.textContent).toContain('already exists');
     expect(await read(b, 'keep.tf')).toBe('k');
-    await click('New file');
+    await click('New');
     await setValue(host.querySelector('[aria-label=Name]')!, 'tf/new.tf');
     await click('Create');
     expect(await b.stat('tf/new.tf')).not.toBeNull();
@@ -256,7 +259,7 @@ describe('the files panel', () => {
     await setValue(host.querySelector('[aria-label=Name]')!, 'moved/n.tf');
     await click('Rename');
     expect(await b.stat('moved/n.tf')).not.toBeNull();
-    expect(host.querySelector('.wpf-title')!.textContent).toBe('moved/n.tf');
+    expect(host.querySelector('.wpf-tab.selected')!.textContent).toContain('n.tf');
     await click('Delete');
     await click('Cancel');
     expect(await b.stat('moved/n.tf')).not.toBeNull();
@@ -327,7 +330,7 @@ describe('the files panel', () => {
     await mount(new WebLikeBackend({ 'page.html': '<b>x</b>' }));
     // the warning lives in the Import / export menu, not in a permanent paragraph
     expect(host.textContent).not.toContain('game passwords');
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Import / export"]')!.click());
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="More"]')!.click());
     expect(document.body.querySelector('[role=menu]')!.textContent).toContain('game passwords');
     act(() => [...document.body.querySelectorAll<HTMLElement>('[role=menuitem]')].find((m) => m.textContent === 'Export all (zip)')!.click());
     await settle();
@@ -400,7 +403,7 @@ describe('the files panel', () => {
       const b = new WebLikeBackend({ 'p/old.tf': 'o' });
       await mount(b);
       await dbl('p/');
-      await click('New file');
+      await click('New');
       await setValue(host.querySelector('[aria-label=Name]')!, 'n.tf');
       await click('Create');
       expect(await b.stat('p/n.tf')).not.toBeNull();
@@ -432,10 +435,16 @@ describe('the files panel', () => {
 
   describe('the app\'s own data', () => {
     const names = (): string[] => [...host.querySelectorAll('.wpf-list .wpf-name')].map((n) => n.textContent!);
-    const hideSwitch = (): HTMLInputElement => host.querySelector<HTMLInputElement>('input[role=switch]')!;
+    // "Show hidden files" is a checkable item of the More menu
+    const hideSwitch = (): { checked: boolean } => {
+      act(() => host.querySelector<HTMLButtonElement>('button[aria-label="More"]')!.click());
+      const it = document.body.querySelector<HTMLElement>('[role=menuitemcheckbox]')!;
+      const checked = [...document.body.querySelectorAll<HTMLElement>('[role=menuitemcheckbox]')].find((e) => e.textContent === 'Show hidden files')!.getAttribute('aria-checked') === 'true';
+      it.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return { checked };
+    };
     const flip = async (): Promise<void> => {
-      act(() => hideSwitch().click());
-      await settle();
+      await click('Show hidden files');
     };
     const files = { 'tiny.world': 'w', '.wpmu/help-0.2.3.mudcpk': 'pkg', '.wpmu/state/x': 's', '.other/o': '1' };
 

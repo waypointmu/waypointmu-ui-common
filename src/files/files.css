@@ -467,7 +467,7 @@ body:has(.wpf) {
   color: var(--mc-substitution);
 }
 .wpf .tok-comment {
-  color: var(--mc-comment);
+  color: var(--gm-comment-block, var(--mc-comment));
   font-style: italic;
 }
 .wpf .tok-number,
@@ -702,3 +702,94 @@ body:has(.wpf) {
 .wpf-find-info { color: var(--ui-text-dim); }
 .wpf .cm-line.wpf-line-error { text-decoration: underline wavy var(--ui-danger); }
 .wpf .cm-line.wpf-line-warning { text-decoration: underline wavy var(--ui-warn); }
+
+/* ======== declutter pass: one icon size, one spacing scale (4 / 8 / 12), the main screen shows only what is used all the time ======== */
+.wpf { --wpf-s1: 4px; --wpf-s2: 8px; --wpf-s3: 12px; --wpf-btn: 30px; }
+.wpf svg { width: 16px; height: 16px; }
+.wpf .wpf-listbox svg, .wpf .wpf-empty-state svg, .wpf .wpf-locked svg { width: auto; height: auto; }
+.wpf-mode-grid .wpf-ficon svg { width: 40px; height: 40px; }
+.wpf-listbox .wpf-ficon svg { width: 18px; height: 18px; }
+.wpf .wpf-empty-state svg { width: 36px; height: 36px; }
+.wpf .wpf-locked svg { width: 32px; height: 32px; }
+.wpf button { min-height: var(--wpf-btn); padding: 2px 10px; }
+.wpf .wpf-ib { padding: 2px 6px; min-width: var(--wpf-btn); }
+.wpf .wpf-ib.wpf-showlbl .wpf-lbl, .wpf-eact .wpf-ib.primary .wpf-lbl { display: inline; }
+
+/* the heading: the title and where the files are, on one line */
+.wpf-head { padding: var(--wpf-s2) var(--wpf-s3); }
+.wpf-heading { display: flex; align-items: baseline; gap: var(--wpf-s2); min-width: 0; }
+.wpf-head h2 { font-size: 1rem; flex: none; }
+.wpf-heading p { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; opacity: 0.7; }
+.wpf-expanded .wpf-heading p { display: block; }
+
+/* the file list pane */
+.wpf-side { gap: var(--wpf-s2); padding: var(--wpf-s2); }
+.wpf-pathrow { gap: var(--wpf-s1); }
+.wpf-navgroup { display: inline-flex; flex: none; gap: 2px; }
+.wpf .wpf-navgroup .wpf-ib { min-width: 28px; min-height: 28px; padding: 0 4px; border-color: transparent; background: transparent; }
+.wpf .wpf-navgroup .wpf-ib:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.wpf .wpf-path { gap: 0; }
+.wpf .wpf-path button { min-height: 28px; font-size: 0.9rem; padding: 0 5px; }
+.wpf .wpf-sep { color: var(--ui-text-dim); padding: 0 1px; }
+.wpf-searchrow { gap: var(--wpf-s1); }
+.wpf .wpf-searchrow .wpf-search { min-height: var(--wpf-btn); padding: 2px 8px; font-size: 14px; }
+.wpf-searchrow > svg { position: absolute; margin-left: 9px; pointer-events: none; }
+.wpf .wpf-searchrow .wpf-search { padding-left: 30px; }
+.wpf .wpf-searchrow .wpf-ib { flex: none; }
+.wpf .wpf-new { color: var(--ui-text); }
+.wpf-where { font-size: 0.78rem; opacity: 0.8; }
+.wpf-where strong { font-weight: 600; }
+
+/* list rows: name, size, modified; nothing else until it is asked for */
+.wpf-mode-narrow .wpf-tree .wpf-row, .wpf .wpf-tree button.wpf-row { min-height: 32px; padding: 2px 8px; }
+.wpf-mode-narrow .wpf-twist { display: none; }
+.wpf-mode-narrow .wpf-size { font-size: 0.78rem; opacity: 0.8; }
+.wpf-mode-details .c-type, .wpf-mode-details .wpf-heads .c-type { display: none; }
+.wpf-mode-details .c-when { width: 130px; }
+.wpf-mode-details .wpf-tree .wpf-row { min-height: 32px; }
+.wpf .wpf-tree .wpf-row:hover { background: color-mix(in srgb, var(--ui-accent) 12%, transparent); }
+.wpf-expanded .wpf-mode-details .wpf-tree .wpf-row .wpf-cell.c-type { display: none; }
+
+/* the editor: tabs and its few actions on one line */
+.wpf-edit { gap: 0; padding: 0; }
+.wpf-tabrow { display: flex; flex: none; align-items: center; gap: var(--wpf-s2); padding: 4px var(--wpf-s2); border-bottom: 1px solid var(--ui-border); }
+.wpf-tabrow .wpf-tabs { flex: 1; min-width: 0; gap: 2px; }
+.wpf-tab { border-color: transparent; border-radius: 6px; max-width: 200px; }
+.wpf-tab.selected { border-color: var(--ui-border); background: var(--ui-panel-alt); box-shadow: inset 0 -2px 0 var(--ui-accent); }
+.wpf .wpf-tab button { min-height: 28px; font-size: 0.9rem; padding: 0 6px; border: 0; }
+.wpf .wpf-tab .wpf-shut { padding: 0 6px; opacity: 0.6; }
+.wpf .wpf-tab:hover .wpf-shut, .wpf .wpf-tab.selected .wpf-shut { opacity: 1; }
+.wpf-eact { display: flex; flex: none; align-items: center; gap: var(--wpf-s1); }
+.wpf .wpf-eact button { min-height: 28px; }
+.wpf .wpf-eact .wpf-ib:not(.primary) { border-color: transparent; background: transparent; }
+.wpf .wpf-eact .wpf-ib:not(.primary):hover { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.wpf-area { padding: 0; }
+.wpf-hint { display: flex; flex: none; align-items: center; gap: var(--wpf-s2); padding: 5px var(--wpf-s3); font-size: 0.85rem; color: var(--ui-text); background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-panel)); border-bottom: 1px solid var(--ui-border); }
+.wpf-hint-text { flex: 1; min-width: 0; }
+.wpf .wpf-hint button { min-height: 26px; font-size: 0.85rem; }
+.wpf .wpf-hint .wpf-hint-x { min-width: 26px; padding: 0 4px; background: transparent; border-color: transparent; }
+.wpf-empty-state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--wpf-s1); padding: 24px; text-align: center; color: var(--ui-text-dim); }
+.wpf-empty-state p { margin: 0; }
+.wpf-menu-head { padding: 8px 10px 2px; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ui-text-dim); }
+.wpf-menu-head.first { padding-top: 4px; }
+.wpf-status:not(:empty) { padding: 4px var(--wpf-s3); }
+.wpf-expanded .wpf-ib .wpf-lbl { display: inline; }
+.wpf-expanded .wpf-eact .wpf-ib:not(.primary) .wpf-lbl { display: none; }
+
+/* narrow: the sidebar yields to the editor; labels stay where an icon alone would not say enough */
+.wpf-l-phone .wpf-eact .wpf-lbl { display: none; }
+.wpf-l-phone .wpf-hint { display: none; }
+.wpf-searchrow input[hidden] { display: none; }
+.wpf-l-phone .wpf-searchrow { justify-content: flex-end; }
+
+/* the command palette */
+.wpf-palette-scrim { position: fixed; inset: 0; z-index: 220; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; background: color-mix(in srgb, black 45%, transparent); } /* theme-ok: a dimming veil, not a theme colour */
+.wpf-palette { display: flex; flex-direction: column; width: min(560px, 94vw); max-height: 60vh; color: var(--ui-text); background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 12px 40px #0009; overflow: hidden; font-family: var(--ui-font); } /* theme-ok: shadow */
+.wpf-palette input { margin: 8px; padding: 8px 10px; font: inherit; font-size: 15px; color: var(--ui-text); background: var(--ui-panel-alt); border: 1px solid var(--ui-border); border-radius: 8px; }
+.wpf-palette input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.wpf-palette ul { list-style: none; margin: 0; padding: 0 4px 6px; overflow: auto; }
+.wpf-palette li { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.wpf-palette li.on { background: color-mix(in srgb, var(--ui-accent) 26%, transparent); }
+.wpf-pc-label { flex: 1; min-width: 0; }
+.wpf-pc-group, .wpf-pc-keys { font-size: 0.75rem; color: var(--ui-text-dim); }
+.wpf-pc-none { color: var(--ui-text-dim); cursor: default; }

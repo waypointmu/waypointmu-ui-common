@@ -22,8 +22,13 @@ const mount = (caps?: ShellCapabilities, backend: MemoryBackend = new MemoryBack
 describe('a shell with no capabilities', () => {
   it('has the core actions and none of the optional controls', async () => {
     await mount();
-    for (const core of ['New file', 'New folder', 'Rename', 'Delete']) expect(m.has(core)).toBe(true);
-    for (const optional of ['Type a path', 'Places', 'Upload', 'Download', 'Import / export']) expect(m.has(optional)).toBe(false);
+    expect(m.has('New file')).toBe(true);
+    const more = await m.openMenu();
+    for (const core of ['New folder', 'Rename', 'Delete']) expect(more).toContain(core);
+    for (const optional of ['Type a path', 'Bookmarks and recent folders\u2026', 'Upload files\u2026', 'Download', 'Export all (zip)']) expect(more).not.toContain(optional);
+    act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    act(() => void document.body.querySelector<HTMLElement>('[role=menu]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await settle();
     await m.rightClick(m.row('a.txt'));
     const items = m.menu();
     expect(items).toEqual(expect.arrayContaining(['Open', 'Rename', 'Duplicate', 'Move to\u2026', 'Properties', 'Delete']));
@@ -39,12 +44,12 @@ describe('gotoPath', () => {
 
   it('is absent: no control; present: a typed path bar that goes to a folder', async () => {
     await mount({});
-    expect(m.has('Type a path')).toBe(false);
+    expect(await m.openMenu()).not.toContain('Type a path');
     m.stop();
     m.start();
     await mount({ gotoPath: goto });
-    expect(m.has('Type a path')).toBe(true);
-    await m.click('Type a path');
+    expect(await m.openMenu()).toContain('Type a path');
+    await m.pick('Type a path');
     const box = m.host.querySelector<HTMLInputElement>('input[aria-label="Go to folder"]')!;
     expect(box.value).toBe('~');
     act(() => {
@@ -59,7 +64,7 @@ describe('gotoPath', () => {
   it('says so when the shell refuses the path or there is no such folder', async () => {
     await mount({ gotoPath: goto });
     for (const typed of ['/outside/x', '~/nowhere']) {
-      if (!m.host.querySelector('input[aria-label="Go to folder"]')) await m.click('Type a path');
+      if (!m.host.querySelector('input[aria-label="Go to folder"]')) await m.pick('Type a path');
       const box = m.host.querySelector<HTMLInputElement>('input[aria-label="Go to folder"]')!;
       act(() => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, typed);
@@ -84,8 +89,7 @@ describe('quickGoto', () => {
         visited: (p) => void visited.push(p),
       },
     });
-    expect(m.has('Places')).toBe(true);
-    await m.click('Places');
+    await m.pick('Bookmarks and recent');
     expect(m.menu()).toEqual(['Work', 'Home']);
     act(() => void document.body.querySelector<HTMLElement>('[role^=menuitem]')!.click());
     await settle();
@@ -117,7 +121,7 @@ describe('desktop-style extras', () => {
   it('trash moves to the trash only when the shell says so and the backend can', async () => {
     const b = new MemoryBackend(files).withTrashAndWatch();
     await mount({ trash: true }, b);
-    expect(m.has('Move to trash')).toBe(true);
+    expect(await m.openMenu()).toContain('Move to trash');
     await m.rightClick(m.row('a.txt'));
     expect(m.menu()).toContain('Move to trash');
     act(() => void [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((e) => e.textContent?.includes('Move to trash'))!.click());
@@ -129,8 +133,9 @@ describe('desktop-style extras', () => {
 
   it('a backend without trash keeps the permanent Delete even if the shell asks', async () => {
     await mount({ trash: true });
-    expect(m.has('Delete')).toBe(true);
-    expect(m.has('Move to trash')).toBe(false);
+    const more = await m.openMenu();
+    expect(more).toContain('Delete');
+    expect(more).not.toContain('Move to trash');
   });
 
   it('watch: a change made outside shows up and reloads an unedited open file', async () => {
@@ -189,16 +194,16 @@ describe('the Trash', () => {
 
   it('a backend with no trash of its own shows no Trash entry', async () => {
     await mount({});
-    expect(m.has('Trash')).toBe(false);
+    expect(await m.openMenu()).not.toContain('Show the Trash');
   });
 
   it('Delete moves to the Trash, which lists it with Restore, Delete permanently and Empty trash', async () => {
     const b = new MemoryBackend(files).withTrashBin();
     await mount({}, b);
-    expect(m.has('Trash')).toBe(true);
+    expect(await m.openMenu()).toContain('Show the Trash');
     await del('a.txt');
     expect(await b.stat('a.txt')).toBeNull();
-    await m.click('Trash');
+    await m.pick('Show the Trash');
     expect(m.host.querySelector('[data-trash]')!.textContent).toContain('a.txt');
     await m.click('Restore');
     expect(await b.stat('a.txt')).not.toBeNull();
@@ -206,7 +211,7 @@ describe('the Trash', () => {
     await m.click('Back to files');
     // delete again, then purge: gone for good
     await del('a.txt');
-    await m.click('Trash');
+    await m.pick('Show the Trash');
     await m.click('Delete permanently');
     await m.click('Delete permanently', true);
     expect((await b.trashBin!.list()).length).toBe(0);
@@ -218,14 +223,14 @@ describe('the Trash', () => {
     await mount({}, b);
     await del('a.txt');
     await b.write('a.txt', new TextEncoder().encode('new one'));
-    await m.click('Trash');
+    await m.pick('Show the Trash');
     expect(m.has('Restore')).toBe(false);
     await m.click('Restore as copy');
     expect(await b.stat('a (restored).txt')).not.toBeNull();
     expect(new TextDecoder().decode(await b.read('a.txt'))).toBe('new one');
     await m.click('Back to files');
     await del('sub');
-    await m.click('Trash');
+    await m.pick('Show the Trash');
     await m.click('Empty trash');
     await m.click('Empty trash', true);
     expect((await b.trashBin!.list()).length).toBe(0);

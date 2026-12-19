@@ -109,6 +109,10 @@ export interface WorkbenchParts {
   syntaxKey?: string | number;
   /** a new number toggles the Output part */
   toggleOutput?: number;
+  /** a new number opens the results (the Workbench panel) */
+  openResults?: number;
+  /** what the command palette lists for this workbench (its views and actions) */
+  commands?: { label: string; keys?: string; run(): void }[];
 }
 
 export interface WorkbenchExtension {

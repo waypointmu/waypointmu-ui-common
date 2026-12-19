@@ -37,7 +37,8 @@ interface Saved {
   side: View;
   phone: View;
 }
-const DEFAULTS: Saved = { files: 240, results: 360, output: 380, resultsH: 240, desktop: { files: true, results: true, output: true }, sideFiles: true, side: 'edit', phone: 'edit' };
+// the results (the Workbench) start closed: the editor has the room until the player asks for more
+const DEFAULTS: Saved = { files: 250, results: 360, output: 380, resultsH: 300, desktop: { files: true, results: false, output: false }, sideFiles: true, side: 'edit', phone: 'edit' };
 
 export function layoutOf(width: number): Layout {
   return width < PHONE_BELOW ? 'phone' : width < DESKTOP_FROM ? 'side' : 'desktop';
@@ -123,9 +124,17 @@ export interface AdaptiveWorkbenchProps {
   output?: ReactNode | null;
   /** where the results sit on a desktop-wide window: right (default) or under the editor and the output */
   resultsDock?: 'right' | 'bottom';
-  /** a row above the panes (a project's toolbar) and one below them (its status bar) */
+  /** a row above the panes (a project's notes and dialogs; nothing when it has none) */
   toolbar?: ReactNode;
+  /** what the status bar shows at its left (the cursor, the language) and at its right (a project's build) */
+  editorStatus?: ReactNode;
   statusBar?: ReactNode;
+  /** the name of the results part on its toggle in the status bar ("Workbench"); default "Results" */
+  resultsLabel?: string;
+  /** a new number opens the results part (a hint's button) */
+  openResults?: number;
+  /** what is shown above the panes, under the toolbar (a dismissible hint) */
+  hint?: ReactNode;
   /** a toggle of the Output pane from outside (a shortcut): a new number toggles it */
   toggleOutput?: number;
   /** a symbol of the phone's row was tapped: insert it at the editor's cursor */
@@ -143,7 +152,7 @@ export interface AdaptiveWorkbenchProps {
   box?: Box;
 }
 
-export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, statusBar, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout', expanded = false, animate = true, box }: AdaptiveWorkbenchProps) {
+export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, editorStatus, statusBar, resultsLabel = 'Results', openResults, hint, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout', expanded = false, animate = true, box }: AdaptiveWorkbenchProps) {
   const self = useRef<HTMLDivElement>(null);
   const own = useBox(self);
   const size = box ?? own;
@@ -190,6 +199,12 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
     // the first number seen (the owner's controller appearing) is a start, not a request
     if (!first && output !== null) toggle('output');
   }, [toggleOutput]); // eslint-disable-line react-hooks/exhaustive-deps
+  const opened = useRef(openResults);
+  useEffect(() => {
+    if (openResults === opened.current) return;
+    opened.current = openResults;
+    if (results !== null && !open.results) toggle('results');
+  }, [openResults]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (v: View) => layout !== 'desktop' && update((s) => ({ ...s, [layout]: v }));
 
   const bottom = resultsDock === 'bottom' && layout === 'desktop';
@@ -285,15 +300,8 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
 
   return (
     <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${bottom ? ' wpa-dock-bottom' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
-      {layout !== 'phone' && (
-        <div className="wpa-toolbar">
-          <button type="button" aria-pressed={open.files} onClick={() => toggle('files')}>Files</button>
-          <span />
-          {output !== null && <button type="button" aria-pressed={open.output} onClick={() => toggle('output')}>Output</button>}
-          {results !== null && <button type="button" aria-pressed={open.results} onClick={() => toggle('results')}>Results</button>}
-        </div>
-      )}
       {toolbar}
+      {hint}
       <div className="wpa-body" style={bottom ? ({ '--wpa-results-h': `${saved.resultsH}px` } as CSSProperties) : undefined}>
         <div className={`wpa-files${open.files ? ' wpa-open' : ''}`} style={width('files')}>{files}</div>
         {splitter('files')}
@@ -302,10 +310,33 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
         {output !== null && <div className={`wpa-output${open.output ? ' wpa-open' : ''}`} style={width('output')}>{output}</div>}
         {bottom && hsplit()}
         {splitter('results')}
-        <div className={`wpa-results${open.results ? ' wpa-open' : ''}`} style={width('results')}>{results}</div>
+        <div className={`wpa-results${open.results ? ' wpa-open' : ''}`} style={width('results')} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && open.results && layout !== 'phone') { e.preventDefault(); e.stopPropagation(); toggle('results'); } }}>{results}</div>
         {layout === 'desktop' && results !== null && !open.results && resultsStrip && <div className="wpa-strip">{resultsStrip(() => toggle('results'))}</div>}
       </div>
-      {statusBar}
+      {layout !== 'phone' && (
+        <div className="wpa-statusbar">
+          <button type="button" className="wpa-sbtn" aria-pressed={open.files} aria-label="Files" title="Show or hide the file list" onClick={() => toggle('files')}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M9.5 5v14" /></svg>
+            <span>Files</span>
+          </button>
+          <div className="wpa-sleft">{editorStatus}</div>
+          <div className="wpa-sright">
+            {statusBar}
+            {output !== null && (
+              <button type="button" className="wpa-sbtn" aria-pressed={open.output} aria-label="Output" title={`${open.output ? 'Hide' : 'Show'} the output`} onClick={() => toggle('output')}>
+                <span>Output</span>
+              </button>
+            )}
+            {results !== null && (
+              <button type="button" className="wpa-sbtn wpa-sprimary" aria-pressed={open.results} aria-label={resultsLabel} title={`${open.results ? 'Hide' : 'Show'} the ${resultsLabel}`} onClick={() => toggle('results')}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z M4 14h16" /></svg>
+                <span>{resultsLabel}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {layout === 'phone' && (statusBar || editorStatus) && <div className="wpa-statusbar wpa-statusphone"><div className="wpa-sleft">{editorStatus}</div><div className="wpa-sright">{statusBar}</div></div>}
       {layout === 'phone' && view === 'edit' && (
         <div className="wpa-symbols" role="toolbar" aria-label="Symbols">
           {SYMBOLS.map((s) => (

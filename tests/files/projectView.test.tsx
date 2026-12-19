@@ -45,6 +45,7 @@ function View({ jumps }: { jumps: string[] }) {
 }
 
 describe('project view', () => {
+  beforeEach(() => localStorage.setItem('wpmu.files.layout', JSON.stringify({ desktop: { files: true, results: true, output: true } })));
   afterEach(() => {
     act(() => root.unmount());
     document.body.innerHTML = '';

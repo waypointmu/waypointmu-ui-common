@@ -43,7 +43,9 @@ const STATE_TEXT: Record<NodeState, string> = {
 };
 
 export function ProjectSidebar({ project, projectPane, current, onOpen, actions, folderTree, unsaved }: ProjectSidebarProps) {
-  const [tab, setTab] = useState<'files' | 'project'>('project');
+  // the folder's files show first; a shell's pane is one tab away (it may arrive after the first render)
+  const [picked, setTab] = useState<'files' | 'project' | null>(null);
+  const tab = picked ?? (projectPane ? 'files' : 'project');
   if (projectPane) {
     return (
       <div className="wpp-side">

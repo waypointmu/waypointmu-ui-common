@@ -85,3 +85,39 @@
 .wpa-hsplit { flex: none; height: 8px; cursor: row-resize; touch-action: none; background: var(--ui-border); opacity: 0.5; }
 .wpa-hsplit[hidden] { display: none; }
 .wpa-dock-bottom .wpa-strip { grid-column: 3 / 6; grid-row: 3; }
+
+/* ---- the status bar: Files toggle, the cursor and language at the left; a project's build and the Workbench toggle at the right */
+.wpa .wpa-statusbar { display: flex; flex: none; align-items: center; gap: 12px; min-height: 28px; padding: 0 6px; border-top: 1px solid var(--ui-border); background: var(--ui-panel-alt); font-size: 0.8rem; color: var(--ui-text-dim); }
+.wpa-sleft, .wpa-sright { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.wpa-sleft { flex: 1; overflow: hidden; white-space: nowrap; }
+.wpa-sright { flex: none; }
+.wpa .wpa-statusbar button, .wpa .wpa-statusbar .wpa-sbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; min-width: 0; padding: 0 8px; font-size: 0.8rem; color: var(--ui-text-dim); background: transparent; border: 1px solid transparent; border-radius: 6px; }
+.wpa .wpa-statusbar button:hover { color: var(--ui-text); background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
+.wpa .wpa-statusbar button[aria-pressed='true'] { color: var(--ui-text); font-weight: 400; border-color: transparent; background: color-mix(in srgb, var(--ui-accent) 22%, transparent); }
+.wpa .wpa-statusbar .wpa-sprimary { color: var(--ui-text); border-color: var(--ui-border); }
+.wpa .wpa-statusbar button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.wpa-statusphone { border-top: 0; }
+.wpa-seg { display: inline-flex; align-items: center; gap: 4px; }
+.wpa-seg.bad { color: var(--ui-danger); }
+.wpa-seg.warn { color: var(--ui-warn); }
+@media (max-width: 760px) { .wpa-sright .wpa-hide-narrow { display: none; } }
+/* the results as the Workbench panel under the editor */
+.wpa-dock-bottom .wpa-results { overflow: hidden; background: var(--ui-panel); }
+.wpa-dock-bottom .wpa-resizer { cursor: row-resize; }
+
+/* compact tabs: the sidebar's Files | Project and the Workbench's results */
+.wpa .wpp-tabs { gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--ui-border); }
+.wpa .wpp-tabs button { flex: none; min-height: 28px; min-width: 0; padding: 0 12px; font-size: 0.88rem; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; color: var(--ui-text-dim); }
+.wpa .wpp-tabs button:hover { color: var(--ui-text); background: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
+.wpa .wpp-tabs button[aria-selected='true'] { color: var(--ui-text); font-weight: 600; border: 0; border-bottom: 2px solid var(--ui-accent); }
+.wpp-side .wpp-tabs button { flex: 1; }
+.wpp-side .wpp-row { text-align: left; justify-content: flex-start; }
+.wpp-side .wpp-row .wpp-name { flex: 1; }
+.wpp-side .wpp-tree button, .wpp-side .wpp-acts button { min-height: 28px; font-size: 0.88rem; }
+.wpp-scroll h3 { font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ui-text-dim); }
+
+
+/* include tree rows: the name keeps room, the mark may wrap */
+.wpp-side .wpp-row { flex-wrap: wrap; row-gap: 0; }
+.wpp-side .wpp-row .wpp-name { flex: 1 1 8em; min-width: 6em; overflow-wrap: anywhere; }
+.wpp-side .wpp-mark { flex: 0 1 auto; max-width: 100%; text-align: right; }

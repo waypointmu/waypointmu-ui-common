@@ -51,26 +51,26 @@ interface Entry {
 const T: Record<Exclude<ClassName, "none" | "text">, Entry> = {
   "comment-block": {
     group: "comments",
-    dark: "#8794a6",
-    light: "#586474",
+    dark: "#45b0d0",
+    light: "#0b6b87",
     style: "i",
   },
   "comment-at": {
     group: "comments",
-    dark: "#8794a6",
-    light: "#586474",
+    dark: "#45b0d0",
+    light: "#0b6b87",
     style: "i",
   },
   "comment-hash": {
     group: "comments",
-    dark: "#8794a6",
-    light: "#586474",
+    dark: "#45b0d0",
+    light: "#0b6b87",
     style: "i",
   },
   marker: {
     group: "preprocessor",
-    dark: "#2fd4b8",
-    light: "#196c5e",
+    dark: "#3de08c",
+    light: "#187a38",
     style: "b",
   },
   "marker-arg": { group: "preprocessor", dark: "#86e8d6", light: "#176d5d" },
@@ -192,8 +192,8 @@ const T: Record<Exclude<ClassName, "none" | "text">, Entry> = {
   },
   "lisp-comment": {
     group: "comments",
-    dark: "#8794a6",
-    light: "#586474",
+    dark: "#45b0d0",
+    light: "#0b6b87",
     style: "i",
   },
 };

@@ -9,6 +9,8 @@ import { FileList, sizeText, sortEntries, type ListMode, type Sort, type SortKey
 import { IconButton } from './IconButton';
 import * as I from './icons';
 import { Tooltip } from './Tooltip';
+import { EditorStatus, Hint } from './EditorStatus';
+import { CommandPalette, type PaletteCommand } from './CommandPalette';
 import { GotoFolder } from './GotoFolder';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { NavHistory, isMac, navAction, type GotoTarget } from './finderNav';
@@ -1768,30 +1770,68 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     ...(main && caps.copyPath ? [{ label: 'Copy main file path', icon: <I.IconCopy />, onSelect: () => copyPaths([main]) }] : []),
     { label: 'Refresh file list', icon: <I.IconRefresh />, onSelect: () => void refresh() },
   ];
-  const ioItems = (): MenuItem[] => !transfer ? [] : [
-    { label: 'Export all (zip)', icon: <I.IconExportZip />, onSelect: exportZip },
-    ...(readOnly ? [] : [
-      { label: 'Import zip', icon: <I.IconImportZip />, onSelect: () => importInput.current?.click() },
-      { label: 'Import folder\u2026', icon: <I.IconImportFolder />, onSelect: importFolder },
-    ]),
-    { label: PASSWORD_NOTE, icon: <I.IconInfo />, disabled: true, separator: true },
-  ];
-  const moreItems = (): MenuItem[] => [
-    // on a phone the toolbar keeps only the common actions: the rest are here
-    ...(phone
-      ? [
-          { label: 'Open folder', icon: <I.IconOpenFolder />, disabled: busy || !sel?.dir, onSelect: () => sel && goTo(sel.path) },
-          { label: 'Rename', icon: <I.IconRename />, disabled: busy || !sel || multi.size > 1 || lockedSel, onSelect: () => rename() },
-          { label: 'Download', icon: <I.IconDownload />, disabled: busy || !sel || (multi.size < 2 && !!sel.dir) || lockedSel, onSelect: () => downloadPaths() },
-        ]
-      : []),
-    { label: 'Refresh', icon: <I.IconRefresh />, onSelect: () => void refresh() },
-    { label: 'Show hidden files', icon: <I.IconEye />, checked: showHidden, onSelect: () => setShowHidden(!showHidden) },
-    { label: 'Open a file, then return to the editor', checked: collapseOnOpen, onSelect: () => setCollapse(!collapseOnOpen) },
-    ...sortItems(),
-    ...viewItems(),
-    { label: 'Properties', icon: <I.IconInfo />, separator: true, onSelect: () => info(sel?.path ?? cwd), disabled: false },
-  ];
+  /** Everything the toolbar does not show, in groups: what the selection can do, making and moving files, going places, the view. */
+  const moreItems = (from: HTMLElement | null): MenuItem[] => {
+    const here = crumbText(cwd);
+    const list: MenuItem[] = [
+      { group: 'Selected item', label: 'Open folder', icon: <I.IconOpenFolder />, keys: 'Enter', disabled: busy || !sel?.dir, onSelect: () => sel && goTo(sel.path) },
+      ...(readOnly ? [] : [{ label: 'Rename', icon: <I.IconRename />, keys: 'F2', disabled: busy || !sel || multi.size > 1 || lockedSel, onSelect: () => rename() }]),
+      ...(transfer ? [{ label: 'Download', icon: <I.IconDownload />, disabled: busy || !sel || (multi.size < 2 && !!sel.dir) || lockedSel, onSelect: () => downloadPaths() }] : []),
+      ...(readOnly ? [] : [{ label: trashLabel, icon: <I.IconDelete />, keys: 'Delete', danger: true, disabled: busy || !sel || lockedSel, onSelect: () => remove() }]),
+      ...(readOnly
+        ? []
+        : [
+            { group: `Add to ${here}`, label: 'New folder', icon: <I.IconNewFolder />, keys: 'Alt+Shift+N', disabled: busy, onSelect: () => newEntry(true) },
+            ...(writeTransfer
+              ? [
+                  { label: 'Upload files\u2026', icon: <I.IconUpload />, disabled: busy, onSelect: () => uploadInput.current?.click() },
+                  { label: 'Import folder\u2026', icon: <I.IconImportFolder />, disabled: busy, onSelect: importFolder },
+                  { label: 'Import zip\u2026', icon: <I.IconImportZip />, disabled: busy, onSelect: () => importInput.current?.click() },
+                ]
+              : []),
+          ]),
+      ...(transfer
+        ? [
+            { ...(readOnly ? { group: 'Backup' } : {}), label: 'Export all (zip)', icon: <I.IconExportZip />, disabled: busy, onSelect: exportZip },
+            { label: PASSWORD_NOTE, icon: <I.IconInfo />, disabled: true },
+          ]
+        : []),
+      ...(caps.gotoPath
+        ? [
+            { group: 'Go to', label: 'Go to Folder\u2026', icon: <I.IconGoto />, keys: caps.gotoShortcut, onSelect: () => setGoing(true) },
+            { label: 'Type a path', icon: <I.IconRename />, keys: keyOf('Ctrl+L'), onSelect: () => setTyping(caps.gotoPath!.display(cwd)) },
+          ]
+        : []),
+      ...(caps.quickGoto ? [{ ...(caps.gotoPath ? {} : { group: 'Go to' }), label: 'Bookmarks and recent folders\u2026', icon: <I.IconHome />, onSelect: () => placesMenu(from) }] : []),
+      ...(trashBin ? [{ ...(caps.gotoPath || caps.quickGoto ? {} : { group: 'Go to' }), label: 'Show the Trash', icon: <I.IconDelete />, disabled: busy, onSelect: openTrash }] : []),
+      { group: 'View', label: 'Refresh', icon: <I.IconRefresh />, onSelect: () => void refresh() },
+      { label: 'Show hidden files', icon: <I.IconEye />, checked: showHidden, onSelect: () => setShowHidden(!showHidden) },
+      ...(phone ? [] : [{ label: expanded ? 'Collapse the file browser' : 'Expand the file browser', icon: expanded ? <I.IconCollapse /> : <I.IconExpand />, keys: keyOf('Ctrl+Shift+E'), onSelect: () => setExpanded(!expanded) }]),
+      { label: 'Return to the editor after opening a file', checked: collapseOnOpen, onSelect: () => setCollapse(!collapseOnOpen) },
+      ...sortItems(),
+      ...viewItems(),
+      ...(caps.navKeys ? [{ label: 'Keyboard shortcuts', icon: <IconKeys />, keys: '?', separator: true, onSelect: () => setKeysHelp(true) }] : []),
+      { label: 'Properties', icon: <I.IconInfo />, separator: !caps.navKeys, onSelect: () => info(sel?.path ?? cwd) },
+    ];
+    return list;
+  };
+  /** What the editor's header keeps out of sight: the format actions, find, the language. */
+  const editorMoreItems = (from: HTMLElement | null): MenuItem[] => {
+    const o = current();
+    if (!o || o.note !== null) return [];
+    return [
+      ...(actions.typeId === o.typeId ? actions.list.map((a, i) => ({ group: i === 0 ? 'Text' : undefined, label: a.label, icon: <I.IconFormat />, disabled: busy, onSelect: () => format(a) })) : []),
+      ...(onLoadIntoWorld && isTfFile(o.path) ? [{ label: 'Load into this world', icon: <I.IconLoadWorld />, disabled: busy, onSelect: loadIntoWorld }] : []),
+      { group: 'Editor', label: 'Find', icon: <I.IconSearch />, keys: keyOf('Ctrl+F'), onSelect: () => edit('find') },
+      { label: 'Go to line', icon: <I.IconGoto />, keys: keyOf('Ctrl+G'), onSelect: () => edit('gotoLine') },
+      { label: 'Language\u2026', icon: <I.IconFileText />, onSelect: () => languageMenu(from) },
+    ];
+  };
+  const languageMenu = (from: HTMLElement | null): void => {
+    const o = current();
+    if (!o) return;
+    menuFrom(from, FILE_TYPES.map((t, i) => ({ label: t.name, checked: t.id === o.typeId, separator: i === 0 && false, onSelect: () => chooseType(t.id) })), 'Language');
+  };
   /** A menu opened from a button: below it. */
   const menuFrom = (el: HTMLElement | null, items: MenuItem[], label: string): void => {
     const r = el?.getBoundingClientRect();
@@ -1814,6 +1854,13 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const onKeyCapture = (e: KeyboardEvent): void => {
     if (question || trashView) return;
     const el = e.target as HTMLElement;
+    // the command palette: from anywhere, the editor included
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && ((e.key.toLowerCase() === 'k' && !e.shiftKey) || (e.key.toLowerCase() === 'p' && e.shiftKey))) {
+      e.preventDefault();
+      e.stopPropagation();
+      setPalette(true);
+      return;
+    }
     if (el.closest('.wpf-goto')) return;
     const act = navAction(e.nativeEvent, isMac());
     if (!act) return;
@@ -1961,42 +2008,58 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   // the identity file alone is selected: nothing that reads or changes it
   const lockedSel = !!sel && multi.size < 2 && (!!sel.private || lockedPath(sel.path));
   const animate = !reducedMotion();
-  const tools = (
-    <div className="wpf-tools" role="toolbar" aria-label="File actions">
-      {!readOnly && <IconButton icon={<I.IconNewFile />} label="New file" keys="Alt+N" tip={`New file in ${crumbText(cwd)}`} disabled={busy} onClick={() => newEntry(false)} />}
-      {!readOnly && <IconButton icon={<I.IconNewFolder />} label="New folder" keys="Alt+Shift+N" tip={`New folder in ${crumbText(cwd)}`} disabled={busy} onClick={() => newEntry(true)} />}
-      {writeTransfer && <IconButton icon={<I.IconUpload />} label="Upload" tip={`Upload files into ${crumbText(cwd)}`} disabled={busy} onClick={() => uploadInput.current?.click()} />}
-      <IconButton icon={<I.IconOpenFolder />} label="Open folder" keys="Enter" className="wpf-sec" disabled={busy || !sel?.dir} onClick={() => sel && goTo(sel.path)} />
-      {!readOnly && <IconButton icon={<I.IconRename />} label="Rename" keys="F2" className="wpf-sec" disabled={busy || !sel || multi.size > 1 || lockedSel} onClick={() => rename()} />}
-      {trashBin && <IconButton icon={<I.IconDelete />} label="Trash" tip="Show the Trash" disabled={busy} onClick={openTrash} />}
-      {!readOnly && <IconButton icon={<I.IconDelete />} label={trashLabel} keys="Delete" disabled={busy || !sel || lockedSel} onClick={() => remove()} />}
-      {transfer && <IconButton
-        icon={<I.IconDownload />}
-        label="Download"
-        className="wpf-sec"
-        tip={multi.size > 1 ? 'Download the selection as a zip' : 'Download'}
-        disabled={busy || !sel || (multi.size < 2 && sel.dir) || lockedSel}
-        onClick={() => downloadPaths()}
-      />}
-      <Tooltip text={showHidden ? 'Hide hidden files' : 'Show hidden files'}>
-        <label className={`wpf-hidden wpf-ib wpf-sec${showHidden ? ' on' : ''}`}>
-          <input type="checkbox" role="switch" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} aria-label="Show hidden files" />
-          {showHidden ? <I.IconEye /> : <I.IconEyeOff />}
-          <span className="wpf-lbl">Show hidden files</span>
-        </label>
-      </Tooltip>
-      {transfer && (
-        <IconButton
-          icon={<I.IconExportZip />}
-          label="Import / export"
-          aria-haspopup="menu"
-          disabled={busy}
-          onClick={(e) => menuFrom(e.currentTarget, ioItems(), 'Import and export')}
-        />
-      )}
-      <IconButton icon={<I.IconMore />} label="More" aria-haspopup="menu" onClick={(e) => menuFrom(e.currentTarget, moreItems(), 'More actions')} />
-    </div>
-  );
+  const HINT_KEY = 'wpf-hint-v1';
+  const [hintOff, setHintOff] = useState(() => {
+    try {
+      return window.localStorage.getItem(HINT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissHint = (): void => {
+    setHintOff(true);
+    try {
+      window.localStorage.setItem(HINT_KEY, '1');
+    } catch {
+      /* the tip may come back next time */
+    }
+  };
+  const [openResults, setOpenResults] = useState(0);
+  const resultsName = wb ? 'Workbench' : 'Results';
+  const hint =
+    open && open.note === null && !hintOff && !chooser && layout === 'desktop' ? (
+      <Hint id="first-use" onDismiss={dismissHint} action={wb ? { label: `Open ${resultsName}`, run: () => setOpenResults((n) => n + 1) } : undefined}>
+        {wb
+          ? `This file is part of a preprocessor project. The ${resultsName} (bottom right) shows its build, problems and flags. It stays closed until you ask for it.`
+          : 'Edit here and press Save (or Ctrl+S). Format, Find and the language are in the ⋯ menu. Pick another file from the list on the left.'}
+      </Hint>
+    ) : null;
+  const [palette, setPalette] = useState(false);
+  /** Every action in one list: the menus' items (what is disabled is left out), the editor's, and the workbench's. */
+  const paletteCommands = (): PaletteCommand[] => {
+    const fromMenu = (items: MenuItem[], group: string): PaletteCommand[] =>
+      items
+        .filter((m) => m.onSelect && !m.disabled)
+        .map((m, i) => ({ id: `${group}-${i}-${m.label}`, label: m.label, group, keys: m.keys, run: () => m.onSelect?.() }));
+    const own: PaletteCommand[] = [
+      ...(readOnly ? [] : [{ id: 'new-file', label: 'New file', group: 'Files', keys: 'Alt+N', run: () => newEntry(false) }]),
+      ...(open && !open.locked && !readOnly && dirty ? [{ id: 'save', label: 'Save', group: 'Editor', keys: keyOf('Ctrl+S'), run: () => void run(async () => void (await save())) }] : []),
+      ...fromMenu(moreItems(null), 'Files'),
+      ...fromMenu(editorMoreItems(null), 'Editor'),
+    ];
+    return [...(wb?.commands ?? []).map((c, i) => ({ id: `wb-${i}`, label: c.label, group: resultsName, keys: c.keys, run: c.run })), ...own];
+  };
+  const editorStatus = open ? (
+    <EditorStatus
+      feed={subscribeCursor}
+      path={open.path}
+      language={open.note === null ? (FILE_TYPES.find((t) => t.id === open.typeId)?.name ?? 'Plain text') : null}
+      onLanguage={(el) => languageMenu(el)}
+      eol={open.eol}
+      readOnly={readOnly}
+      unsaved={dirty}
+    />
+  ) : null;
 
   const trashPane = trashView && (
     <section className="wpf-side" aria-label="Trash">
@@ -2016,13 +2079,15 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const pane = (
     <section className="wpf-side" aria-label={`${rootLabel} folder`} {...ctx.target(panelItems, 'File browser')}>
       <div className="wpf-pathrow">
-        {caps.navKeys && (
-          <>
-            <IconButton icon={<I.IconBack />} label="Back" text="Back" keys={keyOf('Ctrl+[')} disabled={!history.current?.canBack} onClick={() => stepHistory(-1)} />
-            <IconButton icon={<IconForward />} label="Forward" text="Forward" keys={keyOf('Ctrl+]')} disabled={!history.current?.canForward} onClick={() => stepHistory(1)} />
-          </>
-        )}
-        <IconButton icon={<I.IconUp />} label="Up one folder" text="Up" keys="Alt+↑" disabled={!cwd} onClick={() => goTo(parentOf(cwd))} />
+        <div className="wpf-navgroup" role="group" aria-label="Go back, forward or up">
+          {caps.navKeys && (
+            <>
+              <IconButton icon={<I.IconBack size={16} />} label="Back" text="Back" keys={keyOf('Ctrl+[')} disabled={!history.current?.canBack} onClick={() => stepHistory(-1)} />
+              <IconButton icon={<IconForward size={16} />} label="Forward" text="Forward" keys={keyOf('Ctrl+]')} disabled={!history.current?.canForward} onClick={() => stepHistory(1)} />
+            </>
+          )}
+          <IconButton icon={<I.IconUp size={16} />} label="Up one folder" text="Up" keys="Alt+↑" disabled={!cwd} onClick={() => goTo(parentOf(cwd))} />
+        </div>
         {typing !== null && caps.gotoPath ? (
           <form
             className="wpf-path wpf-typed"
@@ -2051,10 +2116,10 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             />
           </form>
         ) : (
-        <nav className="wpf-path" aria-label="Current folder">
+        <nav className="wpf-path" aria-label="Current folder" ref={(el) => void (el && (el.scrollLeft = el.scrollWidth))} title={crumbText(cwd)}>
           {crumbs.map((dir, i) => (
             <span key={dir} className="wpf-crumb">
-              {i > 0 && <span aria-hidden="true"> / </span>}
+              {i > 0 && <span className="wpf-sep" aria-hidden="true">/</span>}
               <Tooltip text={i === 0 ? rootLabel : crumbText(dir)}>
                 <button
                   type="button"
@@ -2083,57 +2148,42 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
           ))}
         </nav>
         )}
-        {caps.gotoPath && typing === null && (
-          <IconButton icon={<I.IconRename />} label="Type a path" keys={keyOf('Ctrl+L')} onClick={() => setTyping(caps.gotoPath!.display(cwd))} />
+        {phone && (
+          <IconButton icon={<I.IconSearch size={16} />} label="Search file names" aria-pressed={searchOpen || query !== ''} onClick={() => setSearchOpen(!(searchOpen || query !== ''))} />
         )}
-        {caps.gotoPath && (
-          <IconButton icon={<I.IconOpenFolder />} label="Go to Folder..." text="Go to" keys={caps.gotoShortcut} aria-haspopup="dialog" onClick={() => setGoing(true)} />
-        )}
-        {caps.navKeys && <IconButton icon={<IconKeys />} label="Keyboard shortcuts" text="Keys" keys="?" aria-haspopup="dialog" onClick={() => setKeysHelp(true)} />}
-        {caps.quickGoto && <IconButton icon={<I.IconHome />} label="Places" aria-haspopup="menu" onClick={(e) => placesMenu(e.currentTarget)} />}
-        {phone ? (
-          <>
-            <IconButton icon={<I.IconSearch />} label="Search file names" aria-pressed={searchOpen || query !== ''} onClick={() => setSearchOpen(!(searchOpen || query !== ''))} />
-            {tabs.length > 0 && <IconButton icon={<I.IconBack />} label="Back to editor" onClick={() => setShowEditor((n) => n + 1)} />}
-          </>
-        ) : (
-          <IconButton
-            icon={expanded ? <I.IconCollapse /> : <I.IconExpand />}
-            label={expanded ? 'Collapse the file browser' : 'Expand the file browser'}
-            text={expanded ? 'Collapse' : 'Expand'}
-            keys={keyOf('Ctrl+Shift+E')}
-            aria-pressed={expanded}
-            onClick={() => setExpanded(!expanded)}
-          />
-        )}
+        {phone && tabs.length > 0 && <IconButton icon={<I.IconBack size={16} />} label="Back to editor" onClick={() => setShowEditor((n) => n + 1)} />}
       </div>
       {isPrivate(cwd) && (
         <p className="wpf-private" role="note">
           This is your settings and installed packages. Changing it can break them, so export a backup first.
         </p>
       )}
-      {tools}
-      <div className="wpf-searchrow" hidden={phone && !searchOpen && query === ''}>
-        <I.IconSearch size={16} />
+      <div className="wpf-searchrow" role="toolbar" aria-label="File actions">
+        <I.IconSearch size={16} style={phone && !searchOpen && query === '' ? { display: 'none' } : undefined} />
         <input
+          hidden={phone && !searchOpen && query === ''}
           type="search"
           ref={searchBox}
           className="wpf-search"
           aria-label="Search file names"
-          placeholder="Search names"
+          placeholder="Search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
         />
-        {expanded && !phone && (
-          <>
-            <IconButton icon={<I.IconViewList />} label="List view" aria-pressed={view === 'details'} onClick={() => setView('details')} />
-            <IconButton icon={<I.IconViewGrid />} label="Icon view" aria-pressed={view === 'grid'} onClick={() => setView('grid')} />
-            <IconButton icon={<I.IconRefresh />} label="Refresh" onClick={() => void refresh()} />
-          </>
+        {!readOnly && (
+          <IconButton className="wpf-showlbl wpf-new" icon={<I.IconNewFile size={16} />} label="New file" text="New" keys="Alt+N" tip={`New file in ${crumbText(cwd)}`} disabled={busy} onClick={() => newEntry(false)} />
         )}
+        {expanded && !phone && (
+          <IconButton
+            icon={view === 'grid' ? <I.IconViewList size={16} /> : <I.IconViewGrid size={16} />}
+            label={view === 'grid' ? 'List view' : 'Icon view'}
+            onClick={() => setView(view === 'grid' ? 'details' : 'grid')}
+          />
+        )}
+        <IconButton icon={<I.IconMore size={16} />} label="More" tip="More actions: rename, download, trash, import, go to folder, view" aria-haspopup="menu" onClick={(e) => menuFrom(e.currentTarget, moreItems(e.currentTarget), 'More actions')} />
       </div>
       <FileList
         rows={rows}
@@ -2217,7 +2267,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         <header className="wpf-head">
           <div className="wpf-heading">
             <h2>{title}</h2>
-            {blurb && <p>{blurb}</p>}
+            {blurb && <p title={blurb}>{blurb}</p>}
           </div>
           <IconButton icon={<I.IconClose />} label="Close" keys="Esc" onClick={close} disabled={busy} />
         </header>
@@ -2228,7 +2278,10 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             animate={animate}
             box={box}
             toolbar={wb?.toolbar}
+            editorStatus={editorStatus}
             statusBar={wb?.status}
+            resultsLabel={resultsName}
+            openResults={openResults + (wb?.openResults ?? 0)}
             output={wb ? wb.output : undefined}
             resultsDock={wb ? 'bottom' : 'right'}
             toggleOutput={wb?.toggleOutput}
@@ -2246,6 +2299,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             editor={
                 <section className="wpf-edit" aria-label="Editor">
                   {tabs.length > 0 && (
+                    <div className="wpf-tabrow">
                     <div className="wpf-tabs" role="tablist" aria-label="Open files" {...ctx.target(tabStripItems, 'Tabs')}>
                       {tabs.map((t) => (
                         <span key={t.id} className={`wpf-tab${t.id === activeId ? ' selected' : ''}`} {...ctx.target(() => tabItems(t), shown(baseName(t.path)))}>
@@ -2276,39 +2330,32 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         </span>
                       ))}
                     </div>
-                  )}
-                  {open && (
-                    <div className="wpf-tools">
-                      <span className="wpf-title">{shown(open.path)}</span>
-                      {open.note === null && (
-                        <select aria-label="File type" value={open.typeId} onChange={(e) => chooseType(e.target.value)}>
-                          {FILE_TYPES.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      {open.note === null &&
-                        actions.typeId === open.typeId &&
-                        actions.list.map((a) => (
-                          <IconButton key={a.id} icon={<I.IconFormat />} label={a.label} disabled={busy} onClick={() => format(a)} />
-                        ))}
-                      {onLoadIntoWorld && open.note === null && isTfFile(open.path) && (
-                        <IconButton icon={<I.IconLoadWorld />} label="Load into this world" disabled={busy} onClick={loadIntoWorld} />
-                      )}
-                      {!open.locked && !readOnly && (
-                        <IconButton
-                          icon={<I.IconSave />}
-                          label="Save"
-                          keys={keyOf('Ctrl+S')}
-                          className="primary"
-                          disabled={busy || !dirty}
-                          onClick={() => void run(async () => void (await save()))}
-                        />
-                      )}
+                    {open && (
+                      <div className="wpf-eact" role="toolbar" aria-label="Editor actions">
+                        {!open.locked && !readOnly && (
+                          <IconButton
+                            icon={<I.IconSave size={16} />}
+                            label="Save"
+                            keys={keyOf('Ctrl+S')}
+                            className="primary wpf-showlbl"
+                            disabled={busy || !dirty}
+                            onClick={() => void run(async () => void (await save()))}
+                          />
+                        )}
+                        {open.note === null && (
+                          <IconButton
+                            icon={<I.IconMore size={16} />}
+                            label="Editor actions"
+                            tip="Expand, collapse, format, find, language"
+                            aria-haspopup="menu"
+                            onClick={(e) => menuFrom(e.currentTarget, editorMoreItems(e.currentTarget), 'Editor actions')}
+                          />
+                        )}
+                      </div>
+                    )}
                     </div>
                   )}
+                  {hint}
                   {tabs.some((t) => t.note === null) && (
                     // stays while another kind of tab is shown, so that no editor state is lost
                     <div className="wpf-area" hidden={!open || open.note !== null} {...ctx.target(editorItems, 'Editor')}>
@@ -2320,7 +2367,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         findings={mergeFindings(wb?.findings, open && findings.id === open.id ? findings.list : undefined)}
                         hooks={wb?.editor}
                         syntaxKey={wb?.syntaxKey}
-                        onCursor={wb ? onCursor : undefined}
+                        onCursor={onCursor}
                         goto={goto}
                         insert={insert}
                         command={command}
@@ -2339,7 +2386,11 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                       open.note !== null && <p className="wpf-note">{open.note}</p>
                     )
                   ) : (
-                    <p className="wpf-note">Choose a file to edit it.</p>
+                    <div className="wpf-empty-state">
+                      <I.IconFileText size={36} />
+                      <p className="wpf-note">Choose a file on the left to edit it.</p>
+                      <p className="wpf-note">Double-click a folder to go inside. Drop files anywhere to add them.</p>
+                    </div>
                   )}
                 </section>
             }
@@ -2381,15 +2432,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                 </div>
               ) : null
             }
-            resultsStrip={(show) =>
-              wb || (workspace && workspace.cwd === cwd && !showResults) ? (
-                <button type="button" className="wpp-strip" aria-label="Show the project pane" onClick={show}>
-                  Project
-                </button>
-              ) : (
-                <ResultsStrip project={project} onOpen={show} />
-              )
-            }
+            // the status bar's toggle is the one way to the project pane; a strip beside the editor only repeats it
+            resultsStrip={(show) => (wb || (workspace && workspace.cwd === cwd && !showResults) ? null : <ResultsStrip project={project} onOpen={show} />)}
             onInsert={(text) => setInsert({ text, n: ++requests.current })}
             showEditor={showEditor}
             noFile={!open}
@@ -2464,6 +2508,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         />
       )}
       {keysHelp && <ShortcutsHelp mac={isMac()} goto={caps.gotoShortcut} onClose={() => setKeysHelp(false)} />}
+      {palette && <CommandPalette commands={paletteCommands()} onClose={() => setPalette(false)} />}
       {ctx.element}
     </div>
   );

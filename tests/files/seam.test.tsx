@@ -81,7 +81,7 @@ it('opens, edits, saves, creates, renames, duplicates and deletes with every oth
   await m.click('Delete', true);
   expect(await b.stat('renamed.txt')).toBeNull();
   // goto a folder
-  await m.click('Type a path');
+  await m.pick('Type a path');
   input(m.host.querySelector('input[aria-label="Go to folder"]')!, 'd');
   act(() => void m.host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
   await settle();

@@ -18,7 +18,11 @@ vi.mock('../../src/files/LazyCodeArea', () => ({
 }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-beforeEach(() => localStorage.clear());
+// the parts start closed in the app; these tests look at them, so they start open
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('wpmu.files.layout', JSON.stringify({ desktop: { files: true, results: true, output: true } }));
+});
 afterEach(() => registerFilesExtensions({}));
 
 const wb = (over: Partial<React.ComponentProps<typeof AdaptiveWorkbench>> = {}) => (
@@ -39,7 +43,8 @@ describe('AdaptiveWorkbench: the Output part', () => {
     expect(container.querySelector('.wpa-output')!.textContent).toBe('OUTPUT');
     expect(container.querySelector('.wpa')!.className).toContain('wpa-dock-bottom');
     const rows = [...container.querySelector('.wpa')!.children].map((c) => c.className.split(' ')[0] || c.getAttribute('role'));
-    expect(rows[rows.length - 1]).toBe('status');
+    expect(rows[rows.length - 1]).toBe('wpa-statusbar');
+    expect(screen.getByRole('status').textContent).toBe('STATUS');
     expect(screen.getByRole('toolbar', { name: 'T' })).toBeTruthy();
     const toggle = screen.getByRole('button', { name: 'Output' });
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
@@ -97,11 +102,12 @@ describe('AdaptiveWorkbench: the Output part', () => {
 describe('ProjectSidebar: a shell\'s own project pane', () => {
   it('keeps the Files | Project tabs and the folder tree, and shows the shell\'s content', () => {
     render(<ProjectSidebar projectPane={{ label: 'Includes', content: <p>TREE</p> }} current={null} onOpen={() => {}} folderTree={<p>FOLDER</p>} />);
-    expect(screen.getByRole('tab', { name: 'Includes', selected: true })).toBeTruthy();
-    expect(screen.getByText('TREE')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Files' }));
-    expect(screen.getByText('FOLDER').closest('[hidden]')).toBeNull();
+    // the folder tree is what shows first; the shell's pane is one tab away
+    expect(screen.getByRole('tab', { name: 'Files', selected: true })).toBeTruthy();
     expect(screen.queryByText('TREE')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Includes' }));
+    expect(screen.getByText('TREE')).toBeTruthy();
+    expect(screen.getByText('FOLDER').closest('[hidden]')).not.toBeNull();
   });
   it('is the folder tree alone with no project and no pane', () => {
     render(<ProjectSidebar current={null} onOpen={() => {}} folderTree={<p>FOLDER</p>} />);
@@ -198,6 +204,9 @@ describe('FilesExtensions.workbench', () => {
     expect(host.textContent).toContain('myoutput');
     expect(host.textContent).toContain('myresults');
     expect(host.textContent).toContain('mystatus');
+    // the file list shows first; the shell's tree is one tab away
+    expect(host.textContent).not.toContain('mytree');
+    act(() => void [...host.querySelectorAll<HTMLElement>('[role=tab]')].find((t) => t.textContent === 'Tree')!.click());
     expect(host.textContent).toContain('mytree');
     expect([...host.querySelectorAll('[role=tab]')].some((t) => t.textContent === 'Tree')).toBe(true);
     const ta = host.querySelector('textarea')!;

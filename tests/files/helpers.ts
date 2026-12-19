@@ -20,3 +20,25 @@ export const webCaps = (extra: ShellCapabilities = {}): ShellCapabilities => ({
   copyPath: (paths) => paths.map((p) => (p ? `${HOME_ABS}/${p}` : HOME_ABS)).join('\n'),
   ...extra,
 });
+
+/**
+ * Chooses an action that is no longer a button of the toolbar: it opens "More" (or the editor's "Editor actions") and
+ * clicks the item with that label. Returns false when no menu lists it.
+ */
+export async function viaMenu(host: ParentNode, label: string, act: (f: () => void) => void, settle: () => Promise<void>): Promise<boolean> {
+  for (const opener of ['More', 'Editor actions']) {
+    const b = host.querySelector<HTMLButtonElement>(`button[aria-label="${opener}"]`);
+    if (!b || b.disabled) continue;
+    act(() => b.click());
+    await settle();
+    const it = [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((e) => (e.querySelector('.wpf-menu-label')?.textContent ?? '') === label);
+    if (it) {
+      act(() => it.click());
+      await settle();
+      return true;
+    }
+    act(() => void document.body.querySelector<HTMLElement>('.wpf-menu')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await settle();
+  }
+  return false;
+}
