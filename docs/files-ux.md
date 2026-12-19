@@ -55,3 +55,11 @@ control is not on the main screen, it must be in the palette.
    spacing scale (4 / 8 / 12).
 6. Nothing is told by colour alone.
 7. Upload is never silent: every press ends in a dialog (what is missing, or the plan to confirm).
+
+## Coming back
+
+Closing the File Manager (to look at the game) and opening it again finds it where it was: folder, selection, search,
+the open tabs with their unsaved edits and their dirty marks, the active tab, each cursor and scroll, the sidebar tab,
+the Workbench drawer (open or closed, its height and tab). Closing never asks about unsaved edits. If a file changed on
+disk meanwhile, the tab says so with Reload from disk / Keep my edits (an unedited tab is loaded again). This is kept in
+memory for the run of the app, by the shell's key for the folder (`stateKey`); nothing is kept across a restart.

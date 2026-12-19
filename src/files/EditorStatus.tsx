@@ -7,17 +7,19 @@ export interface CursorFeed {
   (cb: (c: { path: string; line: number; col: number }) => void): () => void;
 }
 
-function Caret({ feed, path }: { feed: CursorFeed; path: string }) {
-  const [at, setAt] = useState({ line: 1, col: 1 });
+function Caret({ feed, path, initial }: { feed: CursorFeed; path: string; initial?: { line: number; col: number } }) {
+  const [at, setAt] = useState(initial ?? { line: 1, col: 1 });
   useEffect(() => {
-    setAt({ line: 1, col: 1 });
+    setAt(initial ?? { line: 1, col: 1 });
     return feed((c) => c.path === path && setAt({ line: c.line, col: c.col }));
-  }, [feed, path]);
+  }, [feed, path]); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="wpa-seg" title="Line and column of the cursor">Ln {at.line}, Col {at.col}</span>;
 }
 
 export interface EditorStatusProps {
   feed: CursorFeed;
+  /** where the cursor was, when the file comes back */
+  initial?: { line: number; col: number };
   path: string;
   /** the language's name ("MUSH code"); null: not a text file */
   language: string | null;
@@ -29,10 +31,10 @@ export interface EditorStatusProps {
   extra?: ReactNode;
 }
 
-export function EditorStatus({ feed, path, language, onLanguage, eol, readOnly, unsaved, extra }: EditorStatusProps) {
+export function EditorStatus({ feed, initial, path, language, onLanguage, eol, readOnly, unsaved, extra }: EditorStatusProps) {
   return (
     <>
-      {language !== null && <Caret feed={feed} path={path} />}
+      {language !== null && <Caret feed={feed} path={path} initial={initial} />}
       {language !== null && (
         <button type="button" className="wpa-sbtn" aria-label={`Language: ${language}`} title="The language was found from the file's name and start. Click to change it." aria-haspopup="menu" onClick={(e) => onLanguage?.(e.currentTarget)}>
           {language}

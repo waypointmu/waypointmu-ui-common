@@ -111,6 +111,8 @@ export interface WorkbenchParts {
   toggleOutput?: number;
   /** a new number opens the results (the Workbench panel) */
   openResults?: number;
+  /** a new number closes the results */
+  closeResults?: number;
   /** what the command palette lists for this workbench (its views and actions) */
   commands?: { label: string; keys?: string; run(): void }[];
 }

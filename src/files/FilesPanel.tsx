@@ -67,6 +67,12 @@ export interface FilesPanelProps {
   pick?: { title: string; accept: string[]; choose(path: string): void; cancel(): void };
   /** Shows this folder (a new n is a new request): a shell that made a project there points the panel at it. */
   openFolder?: { path: string; n: number };
+  /**
+   * A key for the backend (the shell's folder id). With it the panel comes back where it was when it is closed and
+   * opened again: folder, selection, search, open tabs with their unsaved edits, cursors and scroll. Closing then never
+   * asks about unsaved edits: they are kept. (Nothing survives an app restart beyond what the panel always kept.)
+   */
+  stateKey?: string;
 }
 
 const EDIT_BYTES = 2 << 20;
@@ -90,7 +96,26 @@ interface Tab {
   typeId: string;
   /** a locked path: a notice card, never the file's contents (nothing was read) */
   locked?: boolean;
+  /** what the file holds on disk now, when it changed while the panel was away and this tab has unsaved edits */
+  diskBytes?: Uint8Array | 'gone';
 }
+
+/** What the panel keeps while its dialog is closed, by the shell's key for the backend: it comes back where it was. */
+interface Snapshot {
+  cwd: string;
+  selected: string;
+  multi: string[];
+  query: string;
+  tabs: Tab[];
+  active: number | null;
+  /** the cursor of each file, for the status bar */
+  cursors: Record<string, { line: number; col: number }>;
+  /** the folders visited, for Back and Forward */
+  history: NavHistory | null;
+}
+const memory = new Map<string, Snapshot>();
+/** Forgets what a panel kept (a test, or a shell that switched folder). */
+export const forgetFilesState = (key?: string): void => void (key === undefined ? memory.clear() : memory.delete(key));
 
 const unsavedTab = (t: Tab): boolean => t.note === null && t.text !== t.saved;
 /** The findings of a workbench and of the shell's findings extension, one list; the same line and message once. */
@@ -213,7 +238,7 @@ function CodeTabs({
   tabs,
   open,
   ...rest
-}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage' | 'hooks' | 'onCursor' | 'syntaxKey'>) {
+}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage' | 'hooks' | 'onCursor' | 'syntaxKey' | 'stateKey'>) {
   const last = useRef<number | null>(null);
   const texts = tabs.filter((t) => t.note === null);
   const tab = (open?.note === null ? open : texts.find((t) => t.id === last.current)) ?? texts[0];
@@ -231,7 +256,9 @@ function CodeTabs({
   );
 }
 
-export function FilesPanel({ backend, onClose, capabilities = noCapabilities, title = 'Files', blurb, pick: chooser, openFolder }: FilesPanelProps) {
+export function FilesPanel({ backend, onClose, capabilities = noCapabilities, title = 'Files', blurb, pick: chooser, openFolder, stateKey }: FilesPanelProps) {
+  // what was kept when this panel was last closed (in this session), else what survived the last run
+  const [snap] = useState(() => (stateKey ? memory.get(stateKey) : undefined));
   const caps = capabilities;
   const rootLabel = caps.rootLabel ?? 'Home';
   const crumbText = (dir: string): string => crumbPath(dir, rootLabel);
@@ -260,14 +287,14 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const [showHidden, setShowHiddenState] = useState(() => stored(HIDDEN_KEY) === '1');
   // the folder being looked at, remembered for the session; "" is home
   const [cwd, setCwdState] = useState(() => {
-    const dir = stored(CWD_KEY) ?? '';
+    const dir = snap?.cwd ?? stored(CWD_KEY) ?? '';
     return (dir === '' || safePath(dir)) && (stored(HIDDEN_KEY) === '1' || !inDotFolder(dir)) ? dir : '';
   });
   const cwdRef = useRef(cwd);
   const listing = useRef(0);
-  const [selected, setSelectedState] = useState('');
-  const [multi, setMulti] = useState<ReadonlySet<string>>(new Set());
-  const anchor = useRef('');
+  const [selected, setSelectedState] = useState(snap?.selected ?? '');
+  const [multi, setMulti] = useState<ReadonlySet<string>>(() => new Set(snap?.multi ?? []));
+  const anchor = useRef(snap?.selected ?? '');
   const setSelected = (path: string): void => {
     setSelectedState(path);
     setMulti(path ? new Set([path]) : new Set());
@@ -337,16 +364,16 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       vv.removeEventListener('scroll', fit);
     };
   }, []);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(snap?.query ?? '');
   // the ref is what actions in progress read: it must see the newest editor text, not that of their first render
-  const [tabs, setTabState] = useState<Tab[]>([]);
+  const [tabs, setTabState] = useState<Tab[]>(() => snap?.tabs ?? []);
   // nothing open: the file list has the whole window (and the details columns); the editor appears with the first file
   const bare = tabs.length === 0 && !phone;
   const wide = (expanded || bare) && !phone;
 
-  const tabsRef = useRef<Tab[]>([]);
-  const [activeId, setActiveState] = useState<number | null>(null);
-  const activeRef = useRef<number | null>(null);
+  const tabsRef = useRef<Tab[]>(snap?.tabs ?? []);
+  const [activeId, setActiveState] = useState<number | null>(snap?.active ?? null);
+  const activeRef = useRef<number | null>(snap?.active ?? null);
   /** the file the project view and the upload are about */
   const [main, setMain] = useState<string | null>(null);
   /** bumped to bring the editor to the front on narrow screens */
@@ -375,7 +402,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const [going, setGoing] = useState(false);
   const [keysHelp, setKeysHelp] = useState(false);
   const history = useRef<NavHistory | null>(null);
-  history.current ??= new NavHistory(cwd);
+  history.current ??= snap?.history ?? new NavHistory(cwd);
   useEffect(() => {
     if (typing !== null) pathBox.current?.select();
   }, [typing === null]);
@@ -385,7 +412,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const importInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const running = useRef(false);
-  const loads = useRef(0);
+  const loads = useRef(Math.max(0, ...(snap?.tabs ?? []).map((t) => t.id)));
 
   const setTabs = (change: (all: Tab[]) => Tab[]): void => {
     tabsRef.current = change(tabsRef.current);
@@ -398,6 +425,16 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const patch = (id: number, change: Partial<Tab>): void =>
     setTabs((all) => all.map((t) => (t.id === id ? { ...t, ...change } : t)));
 
+  const cursors = useRef<Record<string, { line: number; col: number }>>(snap?.cursors ?? {});
+  // ---- coming back: the newest state is kept (in memory, for this run of the app) for the next time this panel opens
+  const latest = useRef<Snapshot | null>(null);
+  latest.current = { cwd, selected, multi: [...multi], query, tabs, active: activeId, cursors: cursors.current, history: history.current };
+  useEffect(
+    () => () => {
+      if (stateKey && latest.current) memory.set(stateKey, latest.current);
+    },
+    [stateKey],
+  );
   const open = tabs.find((t) => t.id === activeId) ?? null;
   const dirty = !!open && unsavedTab(open);
   const anyDirty = tabs.some(unsavedTab);
@@ -686,6 +723,36 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     if (expandedRef.current && collapseRef.current) setExpanded(false);
   };
 
+  // ---- coming back: files that changed on disk while the panel was away
+  useEffect(() => {
+    if (!stateKey) return;
+    let late = false;
+    void (async () => {
+      if (snap) {
+        for (const t of snap.tabs) {
+          if (t.locked || t.note !== null) continue;
+          let now: Uint8Array | null = null;
+          try {
+            now = (await backend.stat(t.path)) ? await backend.read(t.path) : null;
+          } catch {
+            continue;
+          }
+          if (late) return;
+          if (now !== null && sameBytes(now, t.bytes)) continue;
+          if (now !== null && !unsavedTab(t)) {
+            // nothing of the player's is at stake: the new text is shown, and it is said
+            const fresh = await readTab(t.path);
+            patch(t.id, { bytes: fresh.bytes, text: fresh.text, saved: fresh.saved, eol: fresh.eol, note: fresh.note });
+            setStatus({ text: `${shown(t.path)} changed on disk and was loaded again.` });
+          } else patch(t.id, { diskBytes: now ?? 'gone' });
+        }
+      }
+    })();
+    return () => {
+      late = true;
+    };
+  }, []);
+
   // ---- the project view (preprocessor files)
 
   /** What is in the editor, else what is on disk. */
@@ -717,6 +784,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   }, []);
   const onCursor = (c: { id: number; line: number; col: number }): void => {
     const t = tabsRef.current.find((x) => x.id === c.id);
+    if (t) cursors.current[t.path] = { line: c.line, col: c.col };
     if (t) for (const f of [...cursorSubs.current]) f({ path: t.path, line: c.line, col: c.col });
   };
   const openAtRef = useRef<(path: string, line?: number) => void>(() => {});
@@ -862,7 +930,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
 
   const close = (): void =>
     void run(async () => {
-      if (await leave(tabsRef.current)) onClose();
+      // with a key the panel keeps unsaved edits for the next time, so closing needs no question
+      if (stateKey || (await leave(tabsRef.current))) onClose();
     });
 
   const chooseType = (typeId: string): void => {
@@ -2046,7 +2115,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     open && open.note === null && !hintOff && !chooser && layout === 'desktop' ? (
       <Hint id="first-use" onDismiss={dismissHint} action={wb ? { label: `Open ${resultsName}`, run: () => setOpenResults((n) => n + 1) } : undefined}>
         {wb
-          ? `This file is part of a preprocessor project. The ${resultsName} (bottom right) shows its build, problems and flags. It stays closed until you ask for it.`
+          ? `Project file. The ${resultsName} (bottom right) shows its build and problems.`
           : 'Edit here and press Save (or Ctrl+S). Format, Find and the language are in the ⋯ menu. Pick another file from the list on the left.'}
       </Hint>
     ) : null;
@@ -2068,6 +2137,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const editorStatus = open ? (
     <EditorStatus
       feed={subscribeCursor}
+      initial={cursors.current[open.path]}
       path={open.path}
       language={open.note === null ? (FILE_TYPES.find((t) => t.id === open.typeId)?.name ?? 'Plain text') : null}
       onLanguage={(el) => languageMenu(el)}
@@ -2316,6 +2386,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             statusBar={wb?.status}
             resultsLabel={resultsName}
             openResults={openResults + (wb?.openResults ?? 0)}
+            closeResults={wb?.closeResults ?? 0}
             output={wb ? wb.output : undefined}
             resultsDock={wb ? 'bottom' : 'right'}
             toggleOutput={wb?.toggleOutput}
@@ -2389,6 +2460,27 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                     )}
                     </div>
                   )}
+                  {open?.diskBytes !== undefined && (
+                    <div className="wpf-changed" role="alert">
+                      <span>{open.diskBytes === 'gone' ? `${shown(open.path)} is no longer on disk. Your edits are kept.` : `${shown(open.path)} changed on disk while you were away.`}</span>
+                      {open.diskBytes !== 'gone' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void run(async () => {
+                              const fresh = await readTab(open.path);
+                              patch(open.id, { bytes: fresh.bytes, text: fresh.text, saved: fresh.saved, eol: fresh.eol, note: fresh.note, diskBytes: undefined });
+                            })
+                          }
+                        >
+                          Reload from disk
+                        </button>
+                      )}
+                      <button type="button" onClick={() => patch(open.id, { bytes: open.diskBytes === 'gone' ? new Uint8Array() : open.diskBytes, diskBytes: undefined })}>
+                        Keep my edits
+                      </button>
+                    </div>
+                  )}
                   {hint}
                   {tabs.some((t) => t.note === null) && (
                     // stays while another kind of tab is shown, so that no editor state is lost
@@ -2402,6 +2494,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         hooks={wb?.editor}
                         syntaxKey={wb?.syntaxKey}
                         onCursor={onCursor}
+                        stateKey={stateKey}
                         goto={goto}
                         insert={insert}
                         command={command}
