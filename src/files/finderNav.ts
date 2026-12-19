@@ -144,7 +144,7 @@ export async function resolveTarget(gp: GotoPath, backend: FileBackend, typed: s
   }
   if (!entry) throw new GotoError('not-found', `There is no folder ${text}.`);
   if (entry.dir) return { dir };
-  if ((entry as { special?: boolean }).special) throw new GotoError('unsupported', `${text} is a special file, not a folder.`);
+  if (entry.private) throw new GotoError('unsupported', `${text} is a special file, not a folder.`);
   return { dir: parentOf(dir), file: dir };
 }
 
