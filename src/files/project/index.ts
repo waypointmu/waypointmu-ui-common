@@ -4,5 +4,5 @@ export { ProjectSidebar, type MissingActions, type ProjectSidebarProps } from '.
 export { ResultsPane, ResultsStrip, countsOf, type Counts, type Loc, type ResultsPaneProps } from './ResultsPane';
 export { useProject, type Project, type ProjectInput } from './useProject';
 export { analyzeProject, outlineOf, homeRelative, insideProject, HOME, type IncludeNode, type NodeState, type OutlineItem, type ProjectModel, type ReadFile } from './model';
-export { noProjects, type ProjectEngine, type ProjectPlugin, type ProjectResultsProps, type UploadTarget } from './plugin';
+export { noProjects, type ProjectEngine, type ProjectPlugin, type ProjectResultsProps, type ResultsTab, type UploadTarget } from './plugin';
 export type * from './types';

@@ -6,11 +6,50 @@
 // TODO(gmpp / editor-common), by the owner of the editor libraries:
 //   - mushLanguage: highlighting, bracket marks and the bracket checker for MUSH files. The desktop
 //     shell registers its own CodeMirror extensions (components/codeeditor); the web client does too.
-//   - formats: Expand / Collapse (the offline editor's lib/format today, gmpp format later).
+//   - formats: Expand / Collapse / Format of MUSH text.
 //   - projects: the preprocessor (see project/plugin.ts).
+//   - detectType, findings, workspace: type detection for unnamed files, the gutter's findings, and a pane
+//     for project folders.
 import type { Extension } from '@codemirror/state';
+import type { ComponentType } from 'react';
+import type { FileBackend } from './backend';
 import type { FormatAction } from './fileTypes';
 import { noProjects, type ProjectPlugin } from './project/plugin';
+
+/** One finding about a file's text, for the editor's gutter. */
+export interface Finding {
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  /** 1-based; 0 or less: not about a line (shown on the first) */
+  line: number;
+}
+
+/** What a workspace panel (a shell's extra pane for the folder being looked at) is given. */
+export interface WorkspaceProps {
+  backend: FileBackend;
+  /** what probe() returned for this folder */
+  info: unknown;
+  /** the folder being looked at */
+  cwd: string;
+  /** the file in the editor, or null */
+  openPath: string | null;
+  readOnly: boolean;
+  /** open a file, at a line when given */
+  onOpen(path: string, line?: number): void;
+  /** files were made, changed or removed behind the panel's back: list again */
+  onFilesChanged(): void;
+  /** the text of an open file that has unsaved changes (else undefined) */
+  unsavedText(path: string): string | undefined;
+}
+
+/** A shell's pane for folders that are something more than files (a project of its kind). */
+export interface WorkspaceExtension {
+  /** Looks at a folder. null: it is nothing special, and no pane is shown. */
+  probe(req: { cwd: string }): Promise<unknown | null>;
+  /** A file name whose appearing in (or going from) the folder being looked at means: ask probe() again. */
+  marker?: string;
+  Panel: ComponentType<WorkspaceProps>;
+}
 
 export interface FilesExtensions {
   /** CodeMirror extensions for MUSH files. Default: plain text editing. */
@@ -19,6 +58,18 @@ export interface FilesExtensions {
   formats?(typeId: string): Promise<FormatAction[]>;
   /** The preprocessor plugin. Default: none (folder tree and editor only). */
   projects?: ProjectPlugin;
+  /**
+   * The file type id ("mush", ...) of a file whose name does not say (no known extension), from its
+   * first bytes. null: no opinion. Never called for a name with a known extension.
+   */
+  detectType?(req: { path: string; head: string }): Promise<string | null>;
+  /**
+   * Findings about the text of an open file, for the gutter. null: this extension does not look at
+   * such files (the editor's own checks stay). Throwing is the same as null.
+   */
+  findings?(req: { path: string; typeId: string; text: string }): Promise<Finding[] | null>;
+  /** An extra pane for the folder being looked at, when probe() says it is one. */
+  workspace?: WorkspaceExtension;
 }
 
 let current: FilesExtensions = {};

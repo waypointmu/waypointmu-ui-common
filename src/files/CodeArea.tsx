@@ -19,12 +19,15 @@ import {
   Decoration,
   drawSelection,
   EditorView,
+  GutterMarker,
+  gutter,
   highlightActiveLine,
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
 } from '@codemirror/view';
 import '../styles/codeeditor.css';
+import type { Finding } from './extensions';
 import { fileType } from './fileTypes';
 
 export interface CodeAreaProps {
@@ -38,6 +41,8 @@ export interface CodeAreaProps {
   onChange(id: number, value: string): void;
   /** lines the preprocessor leaves out, shown greyed; 1-based */
   offLines?: number[];
+  /** what a shell's checker found in the text: marked in a gutter of their own, the message on hover */
+  findings?: Finding[];
   /** put the cursor on a line of file `id`; a new n is a new request */
   goto?: { id: number; line: number; n: number };
   /** type text at the cursor; a new n is a new request */
@@ -83,6 +88,64 @@ const greyed = (lines: number[]): Extension =>
     return marks.finish();
   });
 
+const finds = new Compartment();
+
+const MARK: Record<Finding['severity'], string> = { error: '\u2715', warning: '!', info: 'i' };
+class FindMark extends GutterMarker {
+  constructor(
+    readonly severity: Finding['severity'],
+    readonly text: string,
+  ) {
+    super();
+  }
+  eq(o: GutterMarker): boolean {
+    return o instanceof FindMark && o.severity === this.severity && o.text === this.text;
+  }
+  toDOM(): Node {
+    const el = document.createElement('span');
+    el.className = `wpf-find wpf-find-${this.severity}`;
+    el.textContent = MARK[this.severity];
+    el.title = this.text;
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `${this.severity}: ${this.text}`);
+    return el;
+  }
+}
+
+const RANK = { error: 0, warning: 1, info: 2 } as const;
+
+/** One mark per line (the worst finding, the messages of all of them), and the line underlined. */
+const findingsExtension = (list: Finding[]): Extension => {
+  if (!list.length) return [];
+  const byLine = new Map<number, Finding[]>();
+  for (const f of list) {
+    const n = Math.max(1, f.line);
+    byLine.set(n, [...(byLine.get(n) ?? []), f]);
+  }
+  const worst = (fs: Finding[]): Finding['severity'] => [...fs].sort((a, b) => RANK[a.severity] - RANK[b.severity])[0].severity;
+  const text = (fs: Finding[]): string => fs.map((f) => f.message).join('\n');
+  return [
+    gutter({
+      class: 'wpf-findgutter',
+      lineMarker(view, line) {
+        const fs = byLine.get(view.state.doc.lineAt(line.from).number);
+        return fs ? new FindMark(worst(fs), text(fs)) : null;
+      },
+      lineMarkerChange: () => true,
+    }),
+    EditorView.decorations.compute(['doc'], (state) => {
+      const marks = new RangeSetBuilder<Decoration>();
+      for (const n of [...byLine.keys()].sort((a, b) => a - b)) {
+        if (n > state.doc.lines) continue;
+        const fs = byLine.get(n)!;
+        const at = state.doc.line(n).from;
+        marks.add(at, at, Decoration.line({ class: `wpf-line-${worst(fs)}`, attributes: { title: text(fs) } }));
+      }
+      return marks.finish();
+    }),
+  ];
+};
+
 const label = (text: string): Extension =>
   EditorView.contentAttributes.of({
     'aria-label': text,
@@ -112,7 +175,7 @@ interface Kept {
   scroll?: StateEffect<unknown>;
 }
 
-export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, goto, insert, command, onMessage }: CodeAreaProps) {
+export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage }: CodeAreaProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const kept = useRef(new Map<number, Kept>());
@@ -165,6 +228,7 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
         language.of([]),
         aria.of(label(ariaLabel)),
         off.of([]),
+        finds.of([]),
         EditorView.updateListener.of((u) => {
           if (u.docChanged && shownId.current !== null) change.current(shownId.current, u.state.doc.toString());
         }),
@@ -241,6 +305,11 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
   useEffect(() => {
     view.current!.dispatch({ effects: off.reconfigure(offKey ? greyed(offKey.split(',').map(Number)) : []) });
   }, [id, offKey]);
+
+  const findKey = findings ? JSON.stringify(findings) : '';
+  useEffect(() => {
+    view.current!.dispatch({ effects: finds.reconfigure(findKey ? findingsExtension(JSON.parse(findKey) as Finding[]) : []) });
+  }, [id, findKey]);
 
   const went = useRef(0);
   useEffect(() => {

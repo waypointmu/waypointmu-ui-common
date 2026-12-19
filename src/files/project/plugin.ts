@@ -36,7 +36,16 @@ export interface ProjectResultsProps {
   unsaved?: boolean;
 }
 
+/** A tab of the results pane a plugin adds (Output, Defines, Include...). Listed in order after Commands and Problems. */
+export interface ResultsTab {
+  id: string;
+  label: string;
+  render(props: ProjectResultsProps): import('react').ReactNode;
+}
+
 export interface ProjectPlugin {
+  /** Tabs of the results pane; add one by listing it, no change to the pane. */
+  tabs?: ResultsTab[];
   id: string;
   /** Files the project view applies to: opening one makes it the main file unless it belongs to the open project (.mush, .minc, .umpp for UMPP). */
   isMainFile(path: string): boolean;

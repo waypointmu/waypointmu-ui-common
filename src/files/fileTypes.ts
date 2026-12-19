@@ -7,8 +7,8 @@ import { filesExtensions } from './extensions';
 export interface FormatAction {
   id: string;
   label: string;
-  /** The new text, and something to tell the user. Throws, with the text left alone, if it cannot. */
-  run(text: string): { text: string; note?: string };
+  /** The new text, and something to tell the user. Throws (or rejects), with the text left alone, if it cannot. */
+  run(text: string): { text: string; note?: string } | Promise<{ text: string; note?: string }>;
 }
 
 export interface FileType {
@@ -155,6 +155,13 @@ export async function formatsFor(id: string): Promise<FormatAction[]> {
 }
 
 export const fileType = (id: string): FileType => FILE_TYPES.find((t) => t.id === id) ?? FILE_TYPES[0];
+
+/** The name says what the file is: a known extension or file name (a plain .txt counts). */
+export function hasKnownType(path: string): boolean {
+  const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase();
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : '';
+  return FILE_TYPES.some((t) => t.fileNames?.includes(name) || (ext !== '' && t.extensions.includes(ext)));
+}
 
 export function typeForPath(path: string): string {
   const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase();

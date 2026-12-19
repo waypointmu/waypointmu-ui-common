@@ -50,7 +50,7 @@ export function ResultsStrip({ project, onOpen }: { project: Project; onOpen?():
   );
 }
 
-type Tab = 'commands' | 'problems' | 'plugin';
+type Tab = string;
 
 const text = (s: string): string => s.split('\n').map(shown).join('\n');
 
@@ -79,6 +79,7 @@ export function ResultsPane({ project, onJump, upload, unsaved, onCollapse }: Re
       <div className="wpp-tabs" role="tablist" aria-label="Results">
         <button type="button" role="tab" aria-selected={tab === 'commands'} onClick={() => setTab('commands')}>Commands ({counts.commands})</button>
         <button type="button" role="tab" aria-selected={tab === 'problems'} onClick={() => setTab('problems')}>Problems ({counts.errors + counts.warnings})</button>
+        {(project.plugin.tabs ?? []).map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}
         {Extra && <button type="button" role="tab" aria-selected={tab === 'plugin'} onClick={() => setTab('plugin')}>More</button>}
         {onCollapse && <button type="button" aria-label="Hide results" onClick={onCollapse}>×</button>}
       </div>
@@ -97,6 +98,7 @@ export function ResultsPane({ project, onJump, upload, unsaved, onCollapse }: Re
             <span>{d.severity}: {text(d.message)}</span>
           </div>
         ))}
+        {(project.plugin.tabs ?? []).filter((t) => t.id === tab).map((t) => <div key={t.id}>{t.render({ main: model.main, model, onJump, upload, unsaved })}</div>)}
         {tab === 'plugin' && Extra && <Extra main={model.main} model={model} onJump={onJump} upload={upload} unsaved={unsaved} />}
       </div>
     </div>

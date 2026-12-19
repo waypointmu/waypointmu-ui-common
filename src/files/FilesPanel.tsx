@@ -25,7 +25,7 @@ import {
   type FileEntry,
   type TrashItem,
 } from './backend';
-import { FILE_TYPES, formatsFor, moveTypes, rememberedType, rememberType, type FormatAction } from './fileTypes';
+import { FILE_TYPES, formatsFor, hasKnownType, moveTypes, rememberedType, rememberType, type FormatAction } from './fileTypes';
 import { fromDrop, fromList, type Gathered } from './incoming';
 import { LazyCodeArea } from './LazyCodeArea';
 import type { CodeAreaProps } from './CodeArea';
@@ -42,7 +42,7 @@ import {
   type ProjectModel,
 } from './project';
 import { noCapabilities, type ShellCapabilities } from './capabilities';
-import { projectPlugin } from './extensions';
+import { filesExtensions, projectPlugin, type Finding } from './extensions';
 import './files.css';
 
 export interface FilesPanelProps {
@@ -59,6 +59,8 @@ export interface FilesPanelProps {
    * choose with its path, instead of opening it in the editor. cancel closes the panel unanswered.
    */
   pick?: { title: string; accept: string[]; choose(path: string): void; cancel(): void };
+  /** Shows this folder (a new n is a new request): a shell that made a project there points the panel at it. */
+  openFolder?: { path: string; n: number };
 }
 
 const EDIT_BYTES = 2 << 20;
@@ -198,7 +200,7 @@ function CodeTabs({
   tabs,
   open,
   ...rest
-}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'goto' | 'insert' | 'command' | 'onMessage'>) {
+}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage'>) {
   const last = useRef<number | null>(null);
   const texts = tabs.filter((t) => t.note === null);
   const tab = (open?.note === null ? open : texts.find((t) => t.id === last.current)) ?? texts[0];
@@ -215,7 +217,7 @@ function CodeTabs({
   );
 }
 
-export function FilesPanel({ backend, onClose, capabilities = noCapabilities, title = 'Files', blurb, pick: chooser }: FilesPanelProps) {
+export function FilesPanel({ backend, onClose, capabilities = noCapabilities, title = 'Files', blurb, pick: chooser, openFolder }: FilesPanelProps) {
   const caps = capabilities;
   const rootLabel = caps.rootLabel ?? 'Home';
   const crumbText = (dir: string): string => crumbPath(dir, rootLabel);
@@ -336,6 +338,11 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const [insert, setInsert] = useState<CodeAreaProps['insert']>();
   const requests = useRef(0);
   const [actions, setActions] = useState<{ typeId: string; list: FormatAction[] }>({ typeId: '', list: [] });
+  /** what a shell's checker found in the text of the tab `id` */
+  const [findings, setFindings] = useState<{ id: number; list: Finding[] }>({ id: -1, list: [] });
+  /** what the shell's workspace extension made of the folder being looked at (null: nothing special) */
+  const [workspace, setWorkspace] = useState<{ cwd: string; info: unknown } | null>(null);
+  const [workspaceTick, setWorkspaceTick] = useState(0);
   const [status, setStatus] = useState<{ text: string; error?: boolean }>({ text: '' });
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState<{ q: Question; n: number; done(a: Answer | null): void } | null>(null);
@@ -439,6 +446,15 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   };
 
   /** The typed path bar: what was typed, resolved by the shell, must be a folder the backend has. */
+  const wentTo = useRef(openFolder?.n ?? 0);
+  useEffect(() => {
+    if (!openFolder || openFolder.n === wentTo.current) return;
+    wentTo.current = openFolder.n;
+    goTo(openFolder.path);
+    void refreshRef.current?.();
+    setWorkspaceTick((n) => n + 1);
+  }, [openFolder?.n]);
+
   const goToTyped = (typed: string): void =>
     void run(async () => {
       const dir = caps.gotoPath?.resolve(typed.trim(), cwdRef.current) ?? null;
@@ -523,6 +539,65 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       late = true;
     };
   }, [openType]);
+
+  // a file whose name does not say what it is: the shell may know from its first bytes
+  const detected = useRef(new Set<number>());
+  useEffect(() => {
+    const t = open;
+    const detect = filesExtensions().detectType;
+    if (!t || !detect || t.note !== null || t.locked || detected.current.has(t.id)) return;
+    detected.current.add(t.id);
+    if (hasKnownType(t.path) || t.typeId !== 'text') return;
+    let late = false;
+    void detect({ path: t.path, head: t.text.slice(0, 4096) })
+      .then((id) => {
+        if (!late && id && FILE_TYPES.some((x) => x.id === id) && tabsRef.current.find((x) => x.id === t.id)?.typeId === 'text') patch(t.id, { typeId: id });
+      })
+      .catch(() => {});
+    return () => {
+      late = true;
+    };
+  }, [open?.id]);
+
+  // the shell's findings for the text in the editor, a moment after typing stops
+  const openText = open && open.note === null ? open.text : null;
+  useEffect(() => {
+    const t = open;
+    const find = filesExtensions().findings;
+    if (!t || !find || openText === null || t.locked) {
+      setFindings((f) => (f.list.length || f.id !== -1 ? { id: -1, list: [] } : f));
+      return;
+    }
+    let late = false;
+    const timer = setTimeout(() => {
+      void find({ path: t.path, typeId: t.typeId, text: openText })
+        .then((list) => !late && setFindings({ id: t.id, list: list ?? [] }))
+        .catch(() => !late && setFindings({ id: t.id, list: [] }));
+    }, 350);
+    return () => {
+      late = true;
+      clearTimeout(timer);
+    };
+  }, [open?.id, open?.typeId, openText]);
+
+  // is the folder a project of the shell's kind: asked again when its project file appears
+  const marker = filesExtensions().workspace?.marker;
+  const hasProjectFile = !!marker && entries.some((e) => !e.dir && e.name === marker);
+  useEffect(() => {
+    const ws = filesExtensions().workspace;
+    if (!ws) {
+      setWorkspace(null);
+      return;
+    }
+    let late = false;
+    void ws
+      .probe({ cwd })
+      .then((info) => !late && setWorkspace(info === null || info === undefined ? null : { cwd, info }))
+      .catch(() => !late && setWorkspace(null));
+    return () => {
+      late = true;
+    };
+  }, [cwd, hasProjectFile, workspaceTick]);
 
   // ---- the open files
 
@@ -721,7 +796,10 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     void run(async () => {
       const o = current();
       if (!o || o.note !== null) return;
-      const r = action.run(o.text);
+      const r = await action.run(o.text);
+      const now = current();
+      // typed into meanwhile: the answer is for text that is gone
+      if (!now || now.id !== o.id || now.text !== o.text) return say('The text changed while that ran. Nothing was changed.');
       patch(o.id, { text: r.text });
       if (r.note) say(r.note);
     });
@@ -2119,6 +2197,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         open={open}
                         onChange={(id, text) => patch(id, { text })}
                         offLines={(open && model?.offLines[open.path]) || undefined}
+                        findings={open && findings.id === open.id ? findings.list : undefined}
                         goto={goto}
                         insert={insert}
                         command={command}
@@ -2142,7 +2221,31 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                 </section>
             }
             results={
-              showResults ? (
+              workspace && workspace.cwd === cwd && !showResults ? (
+                <div className="wpf-ctxfill" aria-label="Project">
+                  {(() => {
+                    const Panel = filesExtensions().workspace!.Panel;
+                    return (
+                      <Panel
+                        backend={backend}
+                        info={workspace.info}
+                        cwd={cwd}
+                        openPath={openPath}
+                        readOnly={readOnly}
+                        onOpen={openAt}
+                        onFilesChanged={() => {
+                          void refreshRef.current?.();
+                          setWorkspaceTick((n) => n + 1);
+                        }}
+                        unsavedText={(p) => {
+                          const t = tabAt(p);
+                          return t && unsavedTab(t) ? t.text : undefined;
+                        }}
+                      />
+                    );
+                  })()}
+                </div>
+              ) : showResults ? (
                 <div className="wpf-ctxfill" {...ctx.target(panelItems, 'Project')}>
                   <ResultsPane
                     project={project}
@@ -2153,7 +2256,15 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                 </div>
               ) : null
             }
-            resultsStrip={(show) => <ResultsStrip project={project} onOpen={show} />}
+            resultsStrip={(show) =>
+              workspace && workspace.cwd === cwd && !showResults ? (
+                <button type="button" className="wpp-strip" aria-label="Show the project pane" onClick={show}>
+                  Project
+                </button>
+              ) : (
+                <ResultsStrip project={project} onOpen={show} />
+              )
+            }
             onInsert={(text) => setInsert({ text, n: ++requests.current })}
             showEditor={showEditor}
             noFile={!open}

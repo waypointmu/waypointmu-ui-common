@@ -61,7 +61,7 @@ describe('file types', () => {
     expect(await FILE_TYPES.find((t) => t.id === 'mush')!.load!()).toEqual([]);
     registerFilesExtensions({ formats: async (id) => (id === 'mush' ? [{ id: 'x', label: 'X', run: (t) => ({ text: t.toUpperCase() }) }] : []) });
     const [x] = await formatsFor('mush');
-    expect(x.run('a').text).toBe('A');
+    expect((await x.run('a')).text).toBe('A');
     expect(await formatsFor('json')).toHaveLength(2); // the type's own actions stay
     registerFilesExtensions({});
   });
