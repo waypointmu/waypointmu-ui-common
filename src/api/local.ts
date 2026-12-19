@@ -513,6 +513,7 @@ const rest: Rest = {
   notify: nothing,
   requestAttention: nothing,
   setBadge: nothing,
+  screenReaderActive: value(false),
   setClientThemes: nothing,
   exportTheme: no,
   themesDir: value(''),

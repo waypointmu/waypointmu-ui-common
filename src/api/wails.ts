@@ -408,6 +408,7 @@ export class WailsEngine implements EngineAPI {
   copyText = (text: string) => call<void>('CopyText', text);
   requestAttention = (on: boolean) => call<void>('RequestAttention', on);
   setBadge = (n: number) => call<void>('SetBadge', n);
+  screenReaderActive = () => call<boolean>('ScreenReaderActive');
   notify = (title: string, body: string, session: string) => call<void>('Notify', title, body, session);
   diagnostics = () => call<DiagReport>('Diagnostics');
   // Tools > Report a Bug (bugreport.go)

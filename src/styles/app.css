@@ -2319,3 +2319,105 @@ h3.lay-panel-title {
 .row[data-block] {
   cursor: pointer;
 }
+
+/* ---- Accessibility mode (a11y/, docs/accessibility-mode.md) ---- */
+.toasts [role='status'],
+.toasts [role='alert'] {
+  display: contents;
+}
+.statusbar.summary {
+  font-weight: 600;
+}
+.a11y-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.a11y-tabs {
+  display: flex;
+  align-items: stretch;
+}
+.a11y-tablist {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+/* the output is not a tab stop in the mode: when it is reached (Alt+Shift+O) it shows it */
+html[data-a11y='on'] .output:focus,
+html[data-a11y='on'] .output:focus-visible {
+  outline: 3px solid var(--ui-accent, Highlight);
+  outline-offset: -3px;
+}
+/* the review pane: a plain list over the output */
+.review {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--font-size);
+}
+.review-help {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 0.85em;
+  color: var(--ui-text-dim);
+  border-bottom: 1px solid var(--ui-border);
+}
+.review-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+}
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  user-select: text;
+}
+.review .rline {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.4em;
+  padding: 0 4px;
+}
+.review .rline:focus,
+.review .rline:focus-visible {
+  outline: 2px solid var(--ui-accent, Highlight);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--ui-accent, Highlight) 14%, transparent);
+}
+.review .rline.k-echo {
+  opacity: 0.8;
+}
+.review .rts {
+  color: var(--ui-text-dim);
+}
+/* the mode switches off motion and effects: nothing animates, nothing fades */
+html[data-a11y='on'] *,
+html[data-a11y='on'] *::before,
+html[data-a11y='on'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-a11y='on'] .output .blink {
+  animation: none !important;
+  text-decoration: underline dotted;
+}
+@media (forced-colors: active) {
+  .review .rline:focus,
+  .output:focus {
+    outline: 2px solid Highlight;
+  }
+}

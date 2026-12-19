@@ -1,0 +1,202 @@
+/*
+ * Accessibility mode: the setting and its preferences.
+ *
+ * Why this is not in the engine's Settings (api/types.ts): the engine saves only the fields its own
+ * Settings struct knows, and a new field would be dropped on save. The mode and its preferences are
+ * kept in this computer's local storage (like the editor prefs, lib/drafts.ts) and the on/off state is
+ * also mirrored into the old `screenReader` engine setting, which this mode replaces: a profile whose
+ * local storage was cleared still gets the mode back from it (adoptLegacy).
+ * See docs/accessibility-mode.md.
+ */
+import { create } from 'zustand';
+
+/** What to do when the operating system says a screen reader is running. */
+export type DetectMode = 'off' | 'ask' | 'auto';
+export type TimestampMode = 'request' | 'every' | 'off';
+
+export interface A11yPrefs {
+  /** The mode itself. Off by default. */
+  enabled: boolean;
+  /** Screen-reader detection: off, ask once (default), or turn the mode on by itself. */
+  detect: DetectMode;
+  /** The first-run question was answered (or not needed): do not ask again until the setting is reset. */
+  asked: boolean;
+  speakNewLines: boolean;
+  speakEcho: boolean;
+  speakOtherWorlds: boolean;
+  announceConnection: boolean;
+  announcePause: boolean;
+  /** Skip box drawing, rules and runs of punctuation when speaking. */
+  silenceDecoration: boolean;
+  timestamps: TimestampMode;
+  /** Wait this long (ms) to batch lines into one announcement. */
+  batchMs: number;
+  /** At most this many lines in one announcement; the rest are counted ("12 more lines"). */
+  maxLines: number;
+  /** Lines the review pane keeps. */
+  reviewLines: number;
+  /** How many lines "read last lines" reads. */
+  readLast: number;
+  /** Use the browser's ariaNotify() where it exists (live regions otherwise). */
+  nativeNotify: boolean;
+  /** Lines to keep quiet: one per row, text or /regular expression/. */
+  mutePatterns: string;
+}
+
+export const DEFAULT_A11Y: A11yPrefs = {
+  enabled: false,
+  detect: 'ask',
+  asked: false,
+  speakNewLines: true,
+  speakEcho: false,
+  speakOtherWorlds: true,
+  announceConnection: true,
+  announcePause: true,
+  silenceDecoration: true,
+  timestamps: 'request',
+  batchMs: 150,
+  maxLines: 25,
+  reviewLines: 2000,
+  readLast: 10,
+  nativeNotify: true,
+  mutePatterns: '',
+};
+
+export const LIMITS = {
+  batchMs: [50, 2000],
+  maxLines: [1, 200],
+  reviewLines: [100, 20000],
+  readLast: [1, 100],
+} as const;
+
+export const STORAGE_KEY = 'wpmu.a11y.v1';
+
+const clamp = (v: unknown, [lo, hi]: readonly [number, number], d: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d;
+
+/** What was stored, made safe: unknown keys dropped, wrong types back to the default. */
+export function sanitize(raw: unknown): A11yPrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_A11Y;
+  const b = (k: keyof A11yPrefs): boolean => (typeof r[k] === 'boolean' ? (r[k] as boolean) : (d[k] as boolean));
+  const pick = <T extends string>(k: keyof A11yPrefs, ok: readonly T[]): T =>
+    ok.includes(r[k] as T) ? (r[k] as T) : (d[k] as T);
+  return {
+    enabled: b('enabled'),
+    detect: pick('detect', ['off', 'ask', 'auto']),
+    asked: b('asked'),
+    speakNewLines: b('speakNewLines'),
+    speakEcho: b('speakEcho'),
+    speakOtherWorlds: b('speakOtherWorlds'),
+    announceConnection: b('announceConnection'),
+    announcePause: b('announcePause'),
+    silenceDecoration: b('silenceDecoration'),
+    timestamps: pick('timestamps', ['request', 'every', 'off']),
+    batchMs: clamp(r.batchMs, LIMITS.batchMs, d.batchMs),
+    maxLines: clamp(r.maxLines, LIMITS.maxLines, d.maxLines),
+    reviewLines: clamp(r.reviewLines, LIMITS.reviewLines, d.reviewLines),
+    readLast: clamp(r.readLast, LIMITS.readLast, d.readLast),
+    nativeNotify: b('nativeNotify'),
+    mutePatterns: typeof r.mutePatterns === 'string' ? r.mutePatterns.slice(0, 4000) : d.mutePatterns,
+  };
+}
+
+function read(): { prefs: A11yPrefs; stored: boolean } {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) return { prefs: sanitize(JSON.parse(raw)), stored: true };
+  } catch {
+    /* storage missing or refused: the defaults */
+  }
+  return { prefs: { ...DEFAULT_A11Y }, stored: false };
+}
+
+function write(p: A11yPrefs): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+  } catch {
+    /* not remembered; the mode still works for this run */
+  }
+}
+
+export interface A11yState extends A11yPrefs {
+  /** Something was stored before (false: a fresh profile, so the old screenReader setting may be adopted). */
+  stored: boolean;
+  /** The review pane is open (not remembered). */
+  reviewOpen: boolean;
+  /** The first-run question is showing (not remembered). */
+  askOpen: boolean;
+  /** Called after the mode changes, so the host can mirror it (the old engine setting). */
+  mirror: ((on: boolean) => void) | null;
+  set(patch: Partial<A11yPrefs>): void;
+  setEnabled(on: boolean): void;
+  setReview(open: boolean): void;
+  setAskOpen(open: boolean): void;
+  /** A profile with no stored choice whose old Screen-reader mode setting was on starts with the mode on. */
+  adoptLegacy(screenReader: boolean): void;
+  reset(): void;
+}
+
+const initial = read();
+
+export const useA11y = create<A11yState>((set, get) => ({
+  ...initial.prefs,
+  stored: initial.stored,
+  reviewOpen: false,
+  askOpen: false,
+  mirror: null,
+  set: (patch) => {
+    const next = sanitize({ ...prefsOf(get()), ...patch });
+    write(next);
+    set({ ...next, stored: true });
+  },
+  setEnabled: (on) => {
+    const was = get().enabled;
+    get().set({ enabled: on });
+    if (!on) set({ reviewOpen: false });
+    if (was !== on) get().mirror?.(on);
+  },
+  setReview: (reviewOpen) => set({ reviewOpen }),
+  setAskOpen: (askOpen) => set({ askOpen }),
+  adoptLegacy: (screenReader) => {
+    if (get().stored || !screenReader) return;
+    get().set({ enabled: true, asked: true });
+  },
+  reset: () => set({ ...DEFAULT_A11Y, stored: false, reviewOpen: false, askOpen: false }),
+}));
+
+export function prefsOf(s: A11yState | A11yPrefs): A11yPrefs {
+  return {
+    enabled: s.enabled,
+    detect: s.detect,
+    asked: s.asked,
+    speakNewLines: s.speakNewLines,
+    speakEcho: s.speakEcho,
+    speakOtherWorlds: s.speakOtherWorlds,
+    announceConnection: s.announceConnection,
+    announcePause: s.announcePause,
+    silenceDecoration: s.silenceDecoration,
+    timestamps: s.timestamps,
+    batchMs: s.batchMs,
+    maxLines: s.maxLines,
+    reviewLines: s.reviewLines,
+    readLast: s.readLast,
+    nativeNotify: s.nativeNotify,
+    mutePatterns: s.mutePatterns,
+  };
+}
+
+/** Is Accessibility mode on? (For code outside React.) */
+export const a11yOn = (): boolean => useA11y.getState().enabled;
+/** Hook: the mode, re-rendering when it changes. */
+export const useA11yOn = (): boolean => useA11y((s) => s.enabled);
+
+/** Test and "reset the stored choice" support: forget everything stored, back to a fresh profile. */
+export function resetA11y(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* nothing to forget */
+  }
+  useA11y.getState().reset();
+}

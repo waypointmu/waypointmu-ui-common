@@ -20,6 +20,8 @@ import { caughtUp, heldTop, settle, moreFollow, morePage, pausedAria, pausedLabe
 import type { Rows } from '../../lib/more';
 import type { MoreState } from '../../lib/more';
 import { useTfMore } from '../../lib/tfvars';
+import { useA11yOn } from '../../a11y/store';
+import { focusInput, forwardKeyToInput } from '../../a11y/forward';
 
 const OVERSCAN = 20;
 const EMPTY_HIGHLIGHTS: readonly HighlightRange[] = [];
@@ -29,6 +31,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
   const version = useSessions((s) => s.versions[sessionId] ?? 0);
   const timestamps = useSettings((s) => s.settings.timestamps);
   const pauseEnabled = useSettings((s) => s.settings.pauseOnScroll);
+  const a11y = useA11yOn();
   const fontSize = useSettings((s) => s.settings.fontSize);
   const theme = useRenderTheme();
   const opts = useRenderOptions();
@@ -474,7 +477,18 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
         role="log"
         aria-label="Game output"
         aria-live="off"
-        tabIndex={0}
+        // Accessibility mode: not a tab stop (Alt+Shift+O goes there), and typing in it goes to the input line
+        tabIndex={a11y ? -1 : 0}
+        onKeyDown={
+          a11y
+            ? (e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  focusInput();
+                } else forwardKeyToInput(e);
+              }
+            : undefined
+        }
         onScroll={onScroll}
         data-testid="output"
         style={{ lineHeight: `${lineHeight}px` }}

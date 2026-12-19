@@ -13,6 +13,9 @@ import type {
 } from '../api/types';
 import { LineBuffer } from './buffer';
 import { recordProblem } from '../lib/problems';
+import { a11yOn, resetA11y } from '../a11y/store';
+import { announce } from '../a11y/announce';
+import { UNAVAILABLE_TEXT } from '../a11y/gate';
 
 // ---------------------------------------------------------------- line buffers (outside React state)
 
@@ -306,6 +309,13 @@ export const useUi = create<UiState>((set) => ({
   quickPrefill: null,
   diagAvailable: true,
   openDialog: (dialog) => {
+    // Accessibility mode has no File Manager, widget manager or layout settings: say so instead of showing nothing
+    if (a11yOn() && (dialog === 'files' || dialog === 'widget-manager' || dialog === 'gplus')) {
+      const text = UNAVAILABLE_TEXT(dialog === 'files' ? 'The File Manager' : dialog === 'gplus' ? 'Layout settings' : 'The widget manager');
+      announce(text);
+      useUi.getState().toast('info', text);
+      return;
+    }
     diagLog('ui', `dialog ${dialog ?? 'closed'}`);
     set({ dialog });
   },
@@ -334,6 +344,7 @@ export const useUi = create<UiState>((set) => ({
 
 export function resetStores(): void {
   resetBuffers();
+  resetA11y();
   useSessions.setState({
     sessions: {},
     order: [],

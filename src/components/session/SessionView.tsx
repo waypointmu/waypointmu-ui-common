@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
+import { ReviewPane } from '../../a11y/ReviewPane';
+import { useA11y } from '../../a11y/store';
 import type { SessionInfo } from '../../api/types';
 import { HintStrip } from '../../devtools/HintStrip';
 import { GfxPane, useGfxPortStore } from '../../gfx/GfxHost';
@@ -17,6 +19,9 @@ function Output({ session }: { session: SessionInfo }) {
   const store = useGfxPortStore(session.id);
   const out = useRef<HTMLDivElement>(null);
   const ended = session.state === 'ended';
+  // Accessibility mode: no scene graphics, and the review pane (a plain list of the last lines) over the output
+  const a11y = useA11y((s) => s.enabled);
+  const review = useA11y((s) => s.enabled && s.reviewOpen);
   // a scene's text port: the text follows the (animated) rectangle by direct style writes, every frame
   useLayoutEffect(() => {
     const el = out.current;
@@ -42,21 +47,29 @@ function Output({ session }: { session: SessionInfo }) {
       {ended && <EndedBanner key={`strip:${session.id}`} session={session} />}
       {ended && <EndedNote key={`note:${session.id}`} session={session} />}
       <ScreensBanner sessionId={session.id} />
-      <GfxPane sessionId={session.id} />
-      <div className={ended ? 'lay-output ended' : 'lay-output'} ref={out} key={session.id}>
+      {!a11y && <GfxPane sessionId={session.id} />}
+      <div
+        className={ended ? 'lay-output ended' : 'lay-output'}
+        ref={out}
+        key={session.id}
+        // under the review pane the visual output is out of reach (it is kept, so it keeps its size and its place)
+        {...(review ? { inert: '', 'aria-hidden': true } : {})}
+      >
         <OutputPane key={session.id} sessionId={session.id} />
       </div>
+      {review && <ReviewPane key={`review:${session.id}`} sessionId={session.id} />}
     </div>
   );
 }
 
 /** A world between the tab bar and the status bar: its output, then its input line. */
 export function SessionView({ session }: { session: SessionInfo }) {
+  const a11y = useA11y((s) => s.enabled);
   return (
     <main className="workspace lay-app" aria-label={`Session ${session.name ?? ''}`}>
       <Output session={session} />
       {/* an ended world keeps its command window, as in TinyFugue: /connect (or anything) runs right here */}
-      <HintStrip />
+      {!a11y && <HintStrip />}
       <InputLine
         sessionId={session.id}
         remoteEcho={session.remoteEcho}

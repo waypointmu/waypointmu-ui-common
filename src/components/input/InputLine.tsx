@@ -38,6 +38,9 @@ import { INSERT_EVENT, openHelp, parseHelpCommand } from '../../help/command';
 import type { InsertDetail } from '../../help/command';
 import { modLabel } from '../../lib/modLabel';
 import { parts } from '../../parts';
+import { useA11y } from '../../a11y/store';
+import { announce } from '../../a11y/announce';
+import { parseAccessibilityCommand, runAccessibilityCommand } from '../../a11y/commands';
 import { PasswordInput } from './PasswordInput';
 import { ResizeHandle } from './ResizeHandle';
 import { isMudletBound, mudletTakes, qtKeyAny, qtKeyOf, setMudletBindings } from '../../mudlet/keys';
@@ -179,8 +182,15 @@ export function InputLine({
   remoteEcho,
   disabled,
   disabledReason,
-  keymap = DEFAULT_KEYMAP,
+  keymap: baseKeymap = DEFAULT_KEYMAP,
 }: InputLineProps) {
+  // Accessibility mode: Tab leaves the line (no tab character) and Escape does not wipe it (the audit's P1.5)
+  const a11y = useA11y((s) => s.enabled);
+  const keymap = useMemo<Keymap>(() => {
+    if (!a11y) return baseKeymap;
+    const { Tab: _t, Escape: _e, ...rest } = baseKeymap as Record<string, string>;
+    return rest as Keymap;
+  }, [a11y, baseKeymap]);
   const engine = useUi((s) => s.engine);
   const settings = useSettings((s) => s.settings);
   const session = useSessions((s) => s.sessions[sessionId]);
@@ -215,7 +225,7 @@ export function InputLine({
   const compact = useShape(can('adaptiveLayout')) !== 'wide';
   const { EditorPane, LoginCard, PhoneKeys } = parts();
   const [wantsEditor, setEditor] = useState(false);
-  const editor = wantsEditor && !compact && !!EditorPane;
+  const editor = wantsEditor && !compact && !!EditorPane && !a11y; // no code editor in Accessibility mode
   // the game's widgets, where their show/hide button belongs beside the input
   const gp = useGplus((s) => s.by[sessionId]?.model);
   const hasWidgets = compact && !!gp && gp.presentation !== 'text' && !!gp.widgets?.some((w) => !w.window);
@@ -512,6 +522,12 @@ export function InputLine({
       const up = parseUploadCommand(l);
       if (up !== null) {
         void beginUpload(engine, sid, up);
+        return;
+      }
+      // /accessibility is a UI feature too: never sent
+      const ac = parseAccessibilityCommand(l);
+      if (ac !== null) {
+        runAccessibilityCommand(ac);
         return;
       }
       // /speech is the microphone of this input bar (docs/design/18 B7): never sent.
@@ -870,6 +886,15 @@ export function InputLine({
         .catch((err: unknown) => useUi.getState().toast('error', String(err)));
       return;
     }
+    // Accessibility mode: clearing the line is its own key now that Escape does not (Control+U also kills it, and can be yanked back)
+    if (a11y && name === 'M-S-Backspace') {
+      e.preventDefault();
+      if (st.text !== '') {
+        setSt((s) => ({ ...initialEdit(), kill: s.kill }));
+        announce('Input cleared.');
+      }
+      return;
+    }
     // Alt+Shift+Up and Down raise and lower the input line a line at a time
     if (name === 'M-S-Up' || name === 'M-S-Down') {
       e.preventDefault();
@@ -1160,7 +1185,7 @@ export function InputLine({
           >
             History
           </button>
-          {!compact && (
+          {!compact && !a11y && (
             <button
               type="button"
               onClick={() => setEditor(true)}

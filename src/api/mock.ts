@@ -1431,6 +1431,11 @@ export class MockEngine implements EngineAPI {
   }
   /** what the window asked of the icon badge and the desktop notifications, for tests */
   badge: number[] = [];
+  /** what the system says about a screen reader; tests set it */
+  screenReader = false;
+  async screenReaderActive(): Promise<boolean> {
+    return this.screenReader;
+  }
   async setBadge(n: number): Promise<void> {
     this.badge.push(n);
   }

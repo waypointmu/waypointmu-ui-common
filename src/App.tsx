@@ -15,6 +15,13 @@ import { applyTheme } from './themes';
 import { applyThemeLayout } from './widgets/store';
 import { LiveRegion } from './components/output/LiveRegion';
 import { BusyAnnouncer } from './components/busy/BusyIndicator';
+import { Announcer } from './a11y/Announcer';
+import { A11yWatchers } from './a11y/Watchers';
+import { FirstRunDialog } from './a11y/FirstRun';
+import { useA11y } from './a11y/store';
+import { openReview } from './a11y/commands';
+import { windowTitle } from './a11y/title';
+import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
 import { applyBusy, followConnecting } from './state/busy';
 import { getOutput } from './components/output/handle';
 import { ConsoleView } from './components/console/ConsoleView';
@@ -74,6 +81,9 @@ const HelpBrowser = lazy(() => import('./components/help/HelpBrowser'));
 
 function Dialogs() {
   const d = useUi((s) => s.dialog);
+  const a11y = useA11y((s) => s.enabled);
+  // Accessibility mode: these are not mounted at all (docs/accessibility-mode.md); openDialog refuses them too
+  if (a11y && (d === 'files' || d === 'widget-manager' || d === 'gplus')) return null;
   switch (d) {
     case 'worlds':
       return <WorldManager />;
@@ -128,25 +138,35 @@ function Dialogs() {
 
 function Toasts() {
   const toasts = useUi((s) => s.toasts);
+  const a11y = useA11y((s) => s.enabled);
+  // a screen reader user reads at their own pace: messages stay longer, and an error stays until it is dismissed
+  const lasting = (level: string): number => (a11y ? (level === 'error' ? 0 : 20000) : 6000);
   useEffect(() => {
     if (toasts.length === 0) return;
-    const t = setTimeout(() => useUi.getState().dismissToast(toasts[0].id), 6000);
-    return () => clearTimeout(t);
-  }, [toasts]);
+    const t = toasts[0];
+    const ms = lasting(t.level);
+    if (!ms) return;
+    const h = setTimeout(() => useUi.getState().dismissToast(t.id), ms);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toasts, a11y]);
+  const row = (t: (typeof toasts)[number]) => (
+    <div key={t.id} className={`toast ${t.level}`}>
+      {t.text}
+      <button type="button" aria-label="Dismiss message" onClick={() => useUi.getState().dismissToast(t.id)}>
+        &times;
+      </button>
+    </div>
+  );
+  // errors are alerts (spoken at once); the rest are polite status messages
   return (
-    <div className="toasts" role="status" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast ${t.level}`}>
-          {t.text}
-          <button
-            type="button"
-            aria-label="Dismiss message"
-            onClick={() => useUi.getState().dismissToast(t.id)}
-          >
-            &times;
-          </button>
-        </div>
-      ))}
+    <div className="toasts">
+      <div role="status" aria-live="polite" aria-label="Notices">
+        {toasts.filter((t) => t.level !== 'error').map(row)}
+      </div>
+      <div role="alert" aria-label="Errors">
+        {toasts.filter((t) => t.level === 'error').map(row)}
+      </div>
     </div>
   );
 }
@@ -159,9 +179,12 @@ function Workspace({ engine }: { engine: EngineAPI }) {
   const hasWindows = useModel(() => (fg ? hasPanels(fg) : false));
   const space = useWidgetSpace((s) => s.on);
   const { MudletFrame = Pass, WidgetSpace } = parts();
+  const a11y = useA11y((s) => s.enabled);
 
   // the Console is the screen while no world is open, and whenever its tab is picked
   if (consoleOpen || !fg || !session) return <ConsoleView />;
+  // Accessibility mode: one simple layout, the world's output and input and nothing around them
+  if (a11y) return <SessionView session={session} />;
   const main = (
     // GMCP+ screens around the output and input line; without any it is just those
     <GplusFrame session={fg}>
@@ -264,7 +287,6 @@ export function App({ engine }: { engine: EngineAPI }) {
       .catch(() => undefined);
     const offPopped = engine.on('panel-popped', (p) => useModel.getState().setPopped(p, true));
     const offDocked = engine.on('panel-docked', (p) => useModel.getState().setPopped(p, false));
-    const tick = setInterval(() => useUi.getState().tick(), 1000);
     return () => {
       dead = true;
       off();
@@ -281,10 +303,17 @@ export function App({ engine }: { engine: EngineAPI }) {
       offPopouts();
       offPopped();
       offDocked();
-      clearInterval(tick);
       c?.dispose();
     };
   }, [engine]);
+
+  // the clock the status bar and the tab tooltips read: not in Accessibility mode (the time is said on request)
+  const a11yOn = useA11y((s) => s.enabled);
+  useEffect(() => {
+    if (a11yOn) return;
+    const tick = setInterval(() => useUi.getState().tick(), 1000);
+    return () => clearInterval(tick);
+  }, [a11yOn]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -295,7 +324,8 @@ export function App({ engine }: { engine: EngineAPI }) {
   const integratedRow = tb.known && tb.mode === 'integrated' && tb.os !== 'darwin';
   // the browser build supplies its own top chrome (brand button + drawer) via the web package
   const TopChrome = uiOverrides().TopChrome;
-  const { DesktopHeader, MenuBar, WindowControls, RemoteControl, DevToolsRow = Pass } = parts();
+  const { DesktopHeader, MenuBar, WindowControls, RemoteControl, DevToolsRow: DevRow = Pass } = parts();
+  const DevToolsRow = a11yOn ? Pass : DevRow; // no developer tools row in Accessibility mode
   // the desktop's single-row header (components/chrome); the browser build keeps its own (TopChrome / host adapter)
   const desktopHeader = !!DesktopHeader && can('nativeWindow') && !TopChrome;
   // an empty part of the title bar: double-click does what the system does, right-click (Windows) opens the system menu
@@ -308,7 +338,9 @@ export function App({ engine }: { engine: EngineAPI }) {
     titleBarMenu();
   };
   // the unread count first; " (listening)" last while the microphone is open (speech to text)
-  useListeningTitle(unread > 0 ? `(${unread}) WaypointMU` : 'WaypointMU');
+  const front = useSessions((s) => (s.fg ? s.sessions[s.fg] : undefined));
+  const consoleOpen = useUi((s) => s.consoleOpen);
+  useListeningTitle(windowTitle(consoleOpen ? undefined : front, unread));
   const badgeOn = useSettings((s) => s.settings.iconBadge);
   useEffect(() => {
     void engine?.setBadge(badgeOn ? unread : 0).catch(() => undefined); // the unread count on the taskbar button / Dock icon
@@ -344,6 +376,18 @@ export function App({ engine }: { engine: EngineAPI }) {
           >
             Skip to input
           </a>
+          {a11yOn && (
+            <a
+              className="skip"
+              href="#review"
+              onClick={(e) => {
+                e.preventDefault();
+                openReview();
+              }}
+            >
+              Open the output review
+            </a>
+          )}
           {/* macOS: the room under the traffic lights when no tab bar takes it (the editor) */}
           {view !== 'terminal' && !desktopHeader && <div className="titlestrip" aria-hidden="true" />}
           {desktopHeader && DesktopHeader ? (
@@ -378,14 +422,23 @@ export function App({ engine }: { engine: EngineAPI }) {
             </p>
           ) : view === 'screen' ? null : (
             <DevToolsRow>
-              <Workspace engine={engine} />
+              {a11yOn ? (
+                <div role="tabpanel" id={TABPANEL_ID} aria-labelledby={tabId(consoleOpen || !front ? 'console' : front.id)} className="a11y-panel">
+                  <Workspace engine={engine} />
+                </div>
+              ) : (
+                <Workspace engine={engine} />
+              )}
             </DevToolsRow>
           )}
           {/* kept mounted so a screen keeps what it holds while the terminal shows */}
-          <ScreenHost engine={engine} />
+          {!a11yOn && <ScreenHost engine={engine} />}
           <AddonCommandsBar />
           <StatusBar />
+          <Announcer />
           <LiveRegion />
+          <A11yWatchers />
+          <FirstRunDialog />
           <BusyAnnouncer />
           <Toasts />
           <Dialogs />

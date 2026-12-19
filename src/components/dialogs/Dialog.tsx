@@ -55,6 +55,38 @@ const KEEP_X = 80;
 const KEEP_Y = 40;
 const NUDGE = 24;
 
+/** Elements this module made inert, with how many open dialogs asked for it (stacked dialogs). */
+const isolated = new WeakMap<Element, number>();
+
+/**
+ * While a dialog is open the rest of the page is inert (no focus, no clicks, hidden from a screen reader's
+ * browse mode), so a virtual cursor cannot wander out of the modal. The dialog's own branch, the toasts and the
+ * hidden announcement regions stay live. Returns the undo.
+ */
+function isolateBackground(dialog: HTMLElement | null): () => void {
+  const root = dialog?.closest('.app');
+  if (!dialog || !root) return () => undefined;
+  const mine = [...root.children].filter(
+    (c) => !c.contains(dialog) && !c.classList.contains('toasts') && !c.classList.contains('sr-only'),
+  );
+  for (const c of mine) {
+    isolated.set(c, (isolated.get(c) ?? 0) + 1);
+    c.setAttribute('inert', '');
+    c.setAttribute('aria-hidden', 'true');
+  }
+  return () => {
+    for (const c of mine) {
+      const n = (isolated.get(c) ?? 1) - 1;
+      if (n > 0) isolated.set(c, n);
+      else {
+        isolated.delete(c);
+        c.removeAttribute('inert');
+        c.removeAttribute('aria-hidden');
+      }
+    }
+  };
+}
+
 /**
  * Accessible modal: labelled, focus trapped, Escape closes, focus restored on close.
  * Drag it by its title bar (double-click the title bar to put it back); Alt+Shift+Arrow keys move
@@ -166,7 +198,13 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
       el?.querySelector<HTMLElement>('[data-autofocus],input,select,textarea') ??
       el?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? el)?.focus();
-    return () => prev?.focus?.();
+    const away = isolateBackground(el);
+    return () => {
+      away();
+      // the opener may be gone (a menu that closed): the input line is where play continues
+      if (prev && prev.isConnected) prev.focus?.();
+      else document.querySelector<HTMLElement>('.inputline textarea, .inputline input')?.focus();
+    };
   }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {

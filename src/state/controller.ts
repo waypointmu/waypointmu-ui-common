@@ -1,4 +1,6 @@
 import { toggleDevTools, winnav } from '../devtools/winnav';
+import { actionUnavailable, UNAVAILABLE_TEXT, unavailableName } from '../a11y/gate';
+import { announce } from '../a11y/announce';
 import {
   installDiagHooks,
   logEnvironment,
@@ -486,6 +488,13 @@ export async function autoConnect(engine: EngineAPI): Promise<void> {
 
 export function handleMenuAction(action: string, controller: Controller): void {
   const u = useUi.getState();
+  // Accessibility mode has no File Manager, Object Editor, developer tools or widget layout: say so
+  if (actionUnavailable(action)) {
+    const text = UNAVAILABLE_TEXT(unavailableName(action));
+    announce(text);
+    u.toast('info', text);
+    return;
+  }
   const s = useSessions.getState();
   const engine = u.engine;
   switch (action) {

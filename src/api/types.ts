@@ -489,7 +489,10 @@ export interface Settings {
   taskbarFlash: boolean;
   /** Show the number of unread lines on the taskbar button (Windows) or the Dock icon (Mac). */
   iconBadge: boolean;
+  /** The old Screen-reader mode; now mirrors Accessibility mode (a11y/store.ts), so the engine knows it is on. */
   screenReader: boolean;
+  /** Tell games (MTTS) that a screen reader is used: 'auto' follows Accessibility mode (the default), 'always', 'never'. */
+  tellScreenReader?: 'auto' | 'always' | 'never';
   pauseOnScroll: boolean;
   /** The encoding override for new worlds ('auto' by default). */
   defaultEncoding: string;
@@ -1337,6 +1340,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   requestAttention(on: boolean): Promise<void>;
   /** The unread count on the app icon (taskbar overlay on Windows, Dock badge on a Mac); 0 clears it. */
   setBadge(n: number): Promise<void>;
+  /** Does the operating system say a screen reader is running? Advisory (other software can set the flag; Linux is less reliable). Absent in the browser build. */
+  screenReaderActive?(): Promise<boolean>;
   /** A native desktop notification; `session` is what a click on it should bring to the front. */
   notify(title: string, body: string, session: string): Promise<void>;
   saveTheme(id: string, json: string): Promise<void>;
@@ -1572,6 +1577,7 @@ export const DEFAULT_SETTINGS: Settings = {
   taskbarFlash: true,
   iconBadge: true,
   screenReader: false,
+  tellScreenReader: 'auto',
   pauseOnScroll: true,
   defaultEncoding: 'auto',
   compressRelay: true,

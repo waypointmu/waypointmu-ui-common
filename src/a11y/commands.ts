@@ -1,0 +1,159 @@
+/** What the accessibility shortcuts and the /accessibility command do. */
+import { getBuffer, useSessions, useUi } from '../state/stores';
+import { lineText } from '../lib/runs';
+import { announce, silence } from './announce';
+import { A11Y_KEYS, keyListText, REVIEW_KEY } from './keys';
+import type { A11yAction } from './keys';
+import { useA11y } from './store';
+import { clockText, compileMute, speakable, spokenDuration } from './speech-text';
+import { focusInput, focusOutput } from './forward';
+
+export type AccessibilityCommand = 'on' | 'off' | 'toggle' | 'status' | 'keys' | 'review' | 'bad';
+
+/** `/accessibility [on|off|toggle|status|keys|review]` (also /a11y); null when the text is not that command. */
+export function parseAccessibilityCommand(text: string): AccessibilityCommand | '' | null {
+  const m = /^\/(?:accessibility|a11y)(?:\s+(\S+))?\s*$/i.exec(text.trim());
+  if (!m) return null;
+  const arg = (m[1] ?? '').toLowerCase();
+  if (arg === '') return '';
+  return (['on', 'off', 'toggle', 'status', 'keys', 'review'] as const).find((x) => x === arg) ?? 'bad';
+}
+
+/** Turn the mode on or off and say so. */
+export function setMode(on: boolean): void {
+  useA11y.getState().setEnabled(on);
+  announce(
+    on
+      ? `Accessibility mode is on. ${REVIEW_KEY} opens the review pane. Alt+Shift+A turns the mode off.`
+      : 'Accessibility mode is off.',
+  );
+}
+
+export const toggleMode = (): void => setMode(!useA11y.getState().enabled);
+
+export function statusText(): string {
+  const a = useA11y.getState();
+  const s = useSessions.getState();
+  const cur = s.fg ? s.sessions[s.fg] : undefined;
+  const mode = a.enabled ? 'Accessibility mode is on' : 'Accessibility mode is off';
+  if (!cur) return `${mode}. No world is open.`;
+  const state = cur.state === 'connected' ? 'connected' : cur.state === 'connecting' ? 'connecting' : 'disconnected';
+  const elsewhere = Object.values(s.sessions).filter((x) => x.id !== cur.id && x.unread > 0);
+  const act = elsewhere.length
+    ? ` New text in ${elsewhere.map((x) => `${x.name}, ${x.unread}`).join('; ')}.`
+    : ' No new text in other worlds.';
+  const paused = s.paused[cur.id];
+  const pause = paused?.paused ? ` Output is paused, ${paused.unread} new ${paused.unread === 1 ? 'line' : 'lines'}.` : '';
+  return `${mode}. ${cur.name}, ${state}.${pause}${act}`;
+}
+
+/** The time of day, and how long the front world has been connected: only when asked, never on a timer. */
+export function timeText(now = Date.now()): string {
+  const s = useSessions.getState();
+  const cur = s.fg ? s.sessions[s.fg] : undefined;
+  const t = `It is ${clockText(now)}.`;
+  if (!cur || cur.startedAt <= 0) return t;
+  const end = cur.state === 'ended' && cur.endedAt ? cur.endedAt : now;
+  return `${t} ${cur.name} ${cur.state === 'ended' ? 'was connected for' : 'has been connected for'} ${spokenDuration(end - cur.startedAt)}.`;
+}
+
+// where the line-by-line reading is: how many lines back from the newest (0: the newest)
+let back = 0;
+export const resetReadCursor = (): void => void (back = 0);
+
+/** The spoken lines of the front world, newest last, without what the preferences keep quiet (echo, decoration, muted). */
+function readable(): string[] {
+  const s = useSessions.getState();
+  if (!s.fg) return [];
+  const p = useA11y.getState();
+  const mute = compileMute(p.mutePatterns);
+  const out: string[] = [];
+  for (const l of getBuffer(s.fg).lines.slice(-Math.max(p.reviewLines, 50))) {
+    if (l.kind === 'echo' && !p.speakEcho) continue;
+    const t = speakable(lineText(l.spans), p.silenceDecoration);
+    if (!t || mute(t)) continue;
+    out.push(p.timestamps === 'every' ? `${clockText(l.ts)} ${t}` : t);
+  }
+  return out;
+}
+
+export function readLines(action: 'read-newest' | 'read-previous' | 'read-next' | 'read-last'): void {
+  const lines = readable();
+  if (lines.length === 0) return announce('There is no text to read.');
+  if (action === 'read-last') {
+    const n = useA11y.getState().readLast;
+    back = 0;
+    return announce(lines.slice(-n).join('\n'));
+  }
+  if (action === 'read-newest') back = 0;
+  else if (action === 'read-previous') back = Math.min(lines.length - 1, back + 1);
+  else back = Math.max(0, back - 1);
+  const edge =
+    action === 'read-previous' && back === lines.length - 1
+      ? ' (the oldest line kept)'
+      : action === 'read-next' && back === 0
+        ? ' (the newest line)'
+        : '';
+  announce(`${lines[lines.length - 1 - back]}${edge}`);
+}
+
+export function runAction(a: A11yAction): void {
+  switch (a) {
+    case 'toggle-mode':
+      return toggleMode();
+    case 'review':
+      return openReview();
+    case 'focus-input':
+      return void (focusInput() ? announce('Input') : announce('The input line is not available.'));
+    case 'focus-output':
+      return void (focusOutput() ? announce('Game output') : announce('The game output is not available.'));
+    case 'read-newest':
+    case 'read-previous':
+    case 'read-next':
+    case 'read-last':
+      return readLines(a);
+    case 'time':
+      return announce(timeText());
+    case 'status':
+      return announce(statusText());
+    case 'quiet':
+      silence();
+      return announce('Quiet.');
+  }
+}
+
+/** Open the review pane (or go to it when it is open). */
+export function openReview(): void {
+  const st = useA11y.getState();
+  if (!useSessions.getState().fg || useUi.getState().consoleOpen) return announce('There is no world to review.');
+  if (!st.reviewOpen) st.setReview(true);
+  else document.querySelector<HTMLElement>('[data-review-current]')?.focus();
+}
+
+/** `/accessibility ...`: the answer is both announced and shown as a message. */
+export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
+  const say = (t: string): void => {
+    announce(t);
+    useUi.getState().toast('info', t);
+  };
+  switch (c) {
+    case 'on':
+      return setMode(true);
+    case 'off':
+      return setMode(false);
+    case 'toggle':
+      return toggleMode();
+    case '':
+    case 'status':
+      return say(`${statusText()} Usage: /accessibility [on | off | status | keys | review].`);
+    case 'keys':
+      return say(keyListText());
+    case 'review':
+      if (!useA11y.getState().enabled) return say('Accessibility mode is off. Use /accessibility on first.');
+      return openReview();
+    case 'bad':
+      return say('Usage: /accessibility [on | off | toggle | status | keys | review]');
+  }
+}
+
+export const SHORTCUT_LABEL = A11Y_KEYS.KeyA.label;

@@ -3,6 +3,7 @@ import { WorldMuteButton } from '../SoundButtons';
 import { formatClock, formatElapsed } from '../../lib/humanize';
 import { charsetStatus } from '../../lib/charsets';
 import { BeaconLoader, StatusGlyph } from '../brand/Brand';
+import { useA11yOn } from '../../a11y/store';
 
 const STATE_LABEL = { connecting: 'Connecting', connected: 'Connected', ended: 'Ended' } as const;
 const LINK_LABEL = {
@@ -11,7 +12,37 @@ const LINK_LABEL = {
   unreachable: 'Unreachable',
 } as const;
 
+/**
+ * Accessibility mode: one line, no clock, no timer, nothing that changes by itself. What changes is said by the
+ * announcer when it happens (a11y/Watchers.tsx), and the time on request (Alt+Shift+T).
+ */
+function SummaryStatus() {
+  const fg = useSessions((s) => s.fg);
+  const sessions = useSessions((s) => s.sessions);
+  const consoleOpen = useUi((s) => s.consoleOpen);
+  const paused = useSessions((s) => (fg ? s.paused[fg] : undefined));
+  const cur = fg && !consoleOpen ? sessions[fg] : undefined;
+  const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
+  const parts = [
+    cur ? cur.name : 'Home',
+    cur ? STATE_LABEL[cur.state] : '',
+    cur?.link && cur.link !== 'attached' ? `link ${LINK_LABEL[cur.link].toLowerCase()}` : '',
+    paused?.paused ? `output paused, ${paused.unread} new` : '',
+    activity > 0 ? `${activity} other ${activity === 1 ? 'world has' : 'worlds have'} new text` : '',
+  ].filter(Boolean);
+  return (
+    <footer className="statusbar summary" role="contentinfo" aria-label="Status">
+      <span className="seg world">{parts.join('. ')}</span>
+    </footer>
+  );
+}
+
 export function StatusBar() {
+  const a11y = useA11yOn();
+  return a11y ? <SummaryStatus /> : <FullStatusBar />;
+}
+
+function FullStatusBar() {
   const fg = useSessions((s) => s.fg);
   const sessions = useSessions((s) => s.sessions);
   const status = useSessions((s) => (fg ? s.status[fg] : undefined));
@@ -31,7 +62,7 @@ export function StatusBar() {
   const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
 
   return (
-    <footer className="statusbar" role="status" aria-label="Status">
+    <footer className="statusbar" role="contentinfo" aria-label="Status">
       <span className="seg world">{cur ? cur.name : 'Home'}</span>
       {cur && (
         <span className={`seg state ${cur.state}`}>
@@ -99,13 +130,16 @@ export function StatusBar() {
       {cur && cur.startedAt > 0 ? (
         <span
           className="seg clock elapsed"
+          aria-hidden="true"
           data-testid="connected-timer"
           title={`${cur.state === 'ended' ? 'Was connected for' : 'Connected for'} this long (since ${formatClock(cur.startedAt)}). The time now is ${formatClock(now)}`}
         >
           {formatElapsed((cur.state === 'ended' && cur.endedAt ? cur.endedAt : now) - cur.startedAt)}
         </span>
       ) : (
-        <span className="seg clock">{formatClock(now)}</span>
+        <span className="seg clock" aria-hidden="true">
+          {formatClock(now)}
+        </span>
       )}
     </footer>
   );

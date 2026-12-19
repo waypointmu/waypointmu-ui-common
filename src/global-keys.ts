@@ -12,6 +12,9 @@ import { uploadDialogOpen } from './lib/upload/store';
 import { panelKey, toggleDevTools } from './devtools/winnav';
 import { moreKey } from './lib/more';
 import { windowCycleKey } from './lib/windowCycle';
+import { a11yKeyAction } from './a11y/keys';
+import { a11yOn } from './a11y/store';
+import { runAction } from './a11y/commands';
 
 /** UI-level shortcuts only. Everything else typed goes to engine.input untouched. */
 export function useGlobalKeys(controller: Controller | null, getOutput: () => OutputHandle | null): void {
@@ -24,6 +27,13 @@ export function useGlobalKeys(controller: Controller | null, getOutput: () => Ou
         if (!can('nativeWindow')) return;
         e.preventDefault();
         toggleDevTools();
+        return;
+      }
+      // Accessibility shortcuts (Alt+Shift+letter: a11y/keys.ts). The mode switch works anywhere, the rest only in the mode
+      const a11yAct = a11yKeyAction(e, a11yOn());
+      if (a11yAct && (!ui.dialog || a11yAct === 'toggle-mode' || a11yAct === 'status' || a11yAct === 'time')) {
+        e.preventDefault();
+        runAction(a11yAct);
         return;
       }
       // Ctrl-` / Ctrl-Shift-`: the app's next or previous window (winlist.go; macOS: Cmd-`, natively)
@@ -141,6 +151,8 @@ export function useGlobalKeys(controller: Controller | null, getOutput: () => Ou
         ui.openDialog('settings');
         return;
       }
+      // the review pane keeps its own Page keys (and a screen reader's browse mode its own)
+      if ((e.key === 'PageUp' || e.key === 'PageDown') && a11yOn() && (e.target as HTMLElement | null)?.closest?.('.review')) return;
       if (e.key === 'PageUp' || e.key === 'PageDown') {
         e.preventDefault();
         const out = getOutput();

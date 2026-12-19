@@ -1,5 +1,6 @@
 // Every row of the Preferences window, by tab and section (docs/design/06 "Every setting has
 // exactly one place"). Each setting squatClient's six-tab Settings dialog had keeps a row here.
+import { accessibilitySections } from './accessibility';
 import { ENCODING_HINT } from '../../../lib/charsets';
 import { EncodingSelect } from '../EncodingSelect';
 import { IMAGES_HINT } from '../../../lib/pictures';
@@ -1269,18 +1270,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
 
   const contrast = [0, 3, 4.5, 7];
   const accessibility: SectionDef[] = [
-    {
-      id: 'screen-reader',
-      title: 'Screen reader',
-      rows: [
-        check(
-          'screenReader',
-          'screen-reader',
-          'Screen-reader mode',
-          'New lines are announced as they arrive; decoration and motion are skipped.',
-        ),
-      ],
-    },
+    ...accessibilitySections((patch) => c.update(patch), s.tellScreenReader),
     {
       id: 'motion',
       title: 'Motion and contrast',

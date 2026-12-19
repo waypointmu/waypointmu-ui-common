@@ -13,6 +13,8 @@ import { MicMark } from '../input/icons';
 import { listeningAnywhere, useSpeech } from '../../state/speech';
 import { hostSupport } from '../../lib/host';
 import { CloseIcon, HomeMark, PlusIcon } from '../icons';
+import { useA11yOn } from '../../a11y/store';
+import { AccessibleTabs } from '../../a11y/AccessibleTabs';
 
 /** The hover text of a tab: the world, its address and where it lives (this computer, or the relay that holds it). */
 export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[]): string {
@@ -27,6 +29,11 @@ export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[])
 
 /** variant 'header': only the tabs and the + (the desktop header, components/chrome, carries the tools). */
 export function TabBar({ variant }: { variant?: 'header' } = {}) {
+  // Accessibility mode draws the tabs as the ARIA tabs pattern has them (a11y/AccessibleTabs.tsx)
+  return useA11yOn() ? <AccessibleTabs variant={variant} /> : <WorldTabs variant={variant} />;
+}
+
+function WorldTabs({ variant }: { variant?: 'header' } = {}) {
   const order = useSessions((s) => s.order);
   const sessions = useSessions((s) => s.sessions);
   const fg = useSessions((s) => s.fg);
