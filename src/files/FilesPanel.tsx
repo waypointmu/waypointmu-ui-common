@@ -9,6 +9,10 @@ import { FileList, sizeText, sortEntries, type ListMode, type Sort, type SortKey
 import { IconButton } from './IconButton';
 import * as I from './icons';
 import { Tooltip } from './Tooltip';
+import { GotoFolder } from './GotoFolder';
+import { ShortcutsHelp } from './ShortcutsHelp';
+import { NavHistory, isMac, navAction, type GotoTarget } from './finderNav';
+import { IconForward, IconKeys } from './navIcons';
 import { existingIn, gather, saveInto } from './exportFolder';
 import { canPickDirectory, fromDirectoryHandle, fromFolderList, pickDirectory, planFolderImport, writePlan, type Progress } from './importFolder';
 import { Ask, type Answer, type Question } from './Ask';
@@ -354,6 +358,11 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   // the typed path bar (ShellCapabilities.gotoPath)
   const [typing, setTyping] = useState<string | null>(null);
   const pathBox = useRef<HTMLInputElement>(null);
+  // Go to Folder (Cmd+Shift+G), the shortcuts popover, and the folders visited in this window
+  const [going, setGoing] = useState(false);
+  const [keysHelp, setKeysHelp] = useState(false);
+  const history = useRef<NavHistory | null>(null);
+  history.current ??= new NavHistory(cwd);
   useEffect(() => {
     if (typing !== null) pathBox.current?.select();
   }, [typing === null]);
@@ -440,9 +449,38 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   /** Into a folder, by the user's choice. */
   const goTo = (dir: string): void => {
     if (dir === cwdRef.current) return;
+    history.current?.push(dir);
     setCwd(dir);
     setSelected('');
     setQuery('');
+  };
+
+  /** Back or forward through the folders visited. */
+  const stepHistory = (by: 1 | -1): void => {
+    const dir = history.current?.step(by);
+    if (dir == null) return;
+    revealHidden(dir);
+    setCwd(dir);
+    setSelected('');
+    setQuery('');
+  };
+  const goHome = (): void => goTo(caps.gotoPath?.resolve('~', cwdRef.current) ?? '');
+  /** A folder inside a hidden one is not listable with hidden folders off: turn them on, as the typed path bar does. */
+  const revealHidden = (dir: string): void => {
+    if (inDotFolder(dir) && !showHidden) {
+      setShowHiddenState(true);
+      store(HIDDEN_KEY, '1');
+    }
+  };
+  /** Go to Folder succeeded: show the folder, and select (and open) the file that was named. */
+  const wentToTarget = async (t: GotoTarget): Promise<void> => {
+    revealHidden(t.dir);
+    goTo(t.dir);
+    setGoing(false);
+    if (t.file) {
+      if (chooser) setSelected(t.file);
+      else openFile(t.file);
+    }
   };
 
   /** The typed path bar: what was typed, resolved by the shell, must be a folder the backend has. */
@@ -1730,6 +1768,32 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
 
   // ---- events
 
+  /**
+   * Runs before anything inside the panel sees the key (capture phase), so the editor's own keymap and the
+   * webview cannot take the shortcuts first. Go to Folder fires from anywhere except the editor's open search
+   * panel (where the same key is find-previous) and the sheet itself; the other folder keys never fire while
+   * the user is typing in a field or the editor.
+   */
+  const onKeyCapture = (e: KeyboardEvent): void => {
+    if (question || trashView) return;
+    const el = e.target as HTMLElement;
+    if (el.closest('.wpf-goto')) return;
+    const act = navAction(e.nativeEvent, isMac());
+    if (!act) return;
+    const editing = !!el.closest('.cm-editor, input, select, textarea, [contenteditable="true"]');
+    if (act === 'goto') {
+      if (!caps.gotoPath || !caps.gotoShortcut || el.closest('.cm-search')) return;
+    } else if (!caps.navKeys || editing || (act === 'help' && !caps.gotoPath)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (act === 'goto') setGoing(true);
+    else if (act === 'back') stepHistory(-1);
+    else if (act === 'forward') stepHistory(1);
+    else if (act === 'parent') goTo(parentOf(cwdRef.current));
+    else if (act === 'home') goHome();
+    else setKeysHelp(true);
+  };
+
   const onKeyDown = (e: KeyboardEvent): void => {
     // the app's shortcuts belong to the terminal behind the panel
     e.stopPropagation();
@@ -1913,6 +1977,12 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const pane = (
     <section className="wpf-side" aria-label={`${rootLabel} folder`} {...ctx.target(panelItems, 'File browser')}>
       <div className="wpf-pathrow">
+        {caps.navKeys && (
+          <>
+            <IconButton icon={<I.IconBack />} label="Back" text="Back" keys={keyOf('Ctrl+[')} disabled={!history.current?.canBack} onClick={() => stepHistory(-1)} />
+            <IconButton icon={<IconForward />} label="Forward" text="Forward" keys={keyOf('Ctrl+]')} disabled={!history.current?.canForward} onClick={() => stepHistory(1)} />
+          </>
+        )}
         <IconButton icon={<I.IconUp />} label="Up one folder" text="Up" keys="Alt+↑" disabled={!cwd} onClick={() => goTo(parentOf(cwd))} />
         {typing !== null && caps.gotoPath ? (
           <form
@@ -1977,6 +2047,10 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         {caps.gotoPath && typing === null && (
           <IconButton icon={<I.IconRename />} label="Type a path" keys={keyOf('Ctrl+L')} onClick={() => setTyping(caps.gotoPath!.display(cwd))} />
         )}
+        {caps.gotoPath && (
+          <IconButton icon={<I.IconOpenFolder />} label="Go to Folder..." text="Go to" keys={caps.gotoShortcut} aria-haspopup="dialog" onClick={() => setGoing(true)} />
+        )}
+        {caps.navKeys && <IconButton icon={<IconKeys />} label="Keyboard shortcuts" text="Keys" keys="?" aria-haspopup="dialog" onClick={() => setKeysHelp(true)} />}
         {caps.quickGoto && <IconButton icon={<I.IconHome />} label="Places" aria-haspopup="menu" onClick={(e) => placesMenu(e.currentTarget)} />}
         {phone ? (
           <>
@@ -2072,6 +2146,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       aria-modal="true"
       aria-label={title}
       onKeyDown={onKeyDown}
+      onKeyDownCapture={onKeyCapture}
       // anywhere else in the panel the browser's own menu gives way to the panel's (text fields keep theirs)
       onContextMenu={(e) => {
         if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, select')) return;
@@ -2326,6 +2401,19 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       />
       </>)}
       {question && <Ask key={question.n} q={question.q} answer={question.done} />}
+      {going && caps.gotoPath && (
+        <GotoFolder
+          backend={backend}
+          gotoPath={caps.gotoPath}
+          quickGoto={caps.quickGoto}
+          cwd={cwd}
+          shortcut={caps.gotoShortcut}
+          ci={isMac() || /Win/.test(navigator.platform)}
+          onGo={wentToTarget}
+          onCancel={() => setGoing(false)}
+        />
+      )}
+      {keysHelp && <ShortcutsHelp mac={isMac()} goto={caps.gotoShortcut} onClose={() => setKeysHelp(false)} />}
       {ctx.element}
     </div>
   );

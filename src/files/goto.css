@@ -1,0 +1,77 @@
+.wpf-goto {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: 12vh 16px 16px;
+  background: var(--ui-scrim, color-mix(in srgb, black 40%, transparent));
+}
+.wpf-goto-card {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+}
+.wpf-goto-card input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.wpf-goto-error {
+  margin: 0;
+  color: var(--ui-danger);
+  overflow-wrap: anywhere;
+}
+.wpf-goto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow: auto;
+}
+.wpf-goto-group {
+  padding: 6px 8px 2px;
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+.wpf-goto-row {
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.wpf-goto-row:hover,
+.wpf-goto-row.on {
+  background: var(--ui-hover, color-mix(in srgb, currentColor 14%, transparent));
+}
+.wpf-goto-hint {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+.wpf-goto-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.wpf-keys {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+}
+.wpf-keys dt {
+  margin: 0;
+}
+.wpf-keys dd {
+  margin: 0;
+  font-family: var(--ui-mono, monospace);
+  text-align: right;
+}

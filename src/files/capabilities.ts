@@ -97,6 +97,14 @@ export interface ShellCapabilities {
 
   /** A typed path bar (and Ctrl+L). Without it the path is crumbs only. */
   gotoPath?: GotoPath;
+  /**
+   * The label of the Go to Folder shortcut ("\u21e7\u2318G", "Ctrl+Shift+G"). Declaring it turns the shortcut on and
+   * shows it in the tip of the path bar's Go to Folder button; a shell without it (a web page, where the browser
+   * owns that key) has the button and Ctrl+L only. Needs gotoPath.
+   */
+  gotoShortcut?: string;
+  /** Finder-style keys and buttons: Back / Forward through the folders visited, parent, home (and the shortcuts help). */
+  navKeys?: boolean;
   /** A menu of recent and bookmarked folders. */
   quickGoto?: QuickGoto;
   /** "Reveal in Finder / Explorer". Receives backend paths; the shell maps them to disk. */
