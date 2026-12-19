@@ -65,6 +65,8 @@ export interface TrashItem {
   deletedAt: number;
   size: number;
   dir?: boolean;
+  /** its record is lost: it can only be restored to a place the user names */
+  orphan?: boolean;
 }
 
 /**
@@ -73,8 +75,11 @@ export interface TrashItem {
  */
 export interface TrashBin {
   list(): Promise<TrashItem[]>;
-  /** Puts it back where it was. `asCopy`: under a new name, because the original name is taken now. */
-  restore(id: string, opts?: { asCopy?: boolean }): Promise<void>;
+  /**
+   * Puts it back where it was. `asCopy`: under a new name, because the original name is taken now.
+   * `to`: a backend path to restore to instead (an orphan has no original place, so it needs one).
+   */
+  restore(id: string, opts?: { asCopy?: boolean; to?: string }): Promise<void>;
   /** Deletes it for good. */
   purge(id: string): Promise<void>;
   /** Deletes everything for good, or only what has been there longer than that many days. */
@@ -102,7 +107,10 @@ export interface FileBackend {
   /** The whole root as a zip, or only `paths` (files and folders, each with what is in it), entry names relative to the root. */
   exportZip?(paths?: string[]): Promise<Uint8Array>;
   importZip?(zip: Uint8Array, mode: ImportMode, opts?: ImportOptions): Promise<ImportResult>;
-  /** Moves to the trash instead of deleting for good (the system's, or the backend's own: see trashBin). */
+  /**
+   * Moves to the trash instead of deleting for good: the system's (which the panel cannot list or restore
+   * from) or the backend's own (see trashBin).
+   */
   trash?(path: string): Promise<void>;
   /** The backend's own trash: when present the panel shows a Trash view, and Delete moves there. */
   trashBin?: TrashBin;

@@ -886,7 +886,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         message:
           `Delete ${one ? shown(paths[0]) : `${plural(paths.length, 'item')}: ${nameList(paths)}`}` +
           (inside ? ` and ${plural(inside, 'item')} inside` : '') +
-          (useTrash ? (trashBin ? '? It goes to the Trash, where you can restore it.' : '? It goes to the trash.') : `? This cannot be undone.`) +
+          (useTrash ? '? It goes to the Trash.' : `? This cannot be undone.`) +
           (unsaved ? ' Unsaved changes are lost too.' : ''),
         choices: [{ id: 'delete', label: useTrash ? 'Move to trash' : 'Delete', kind: 'danger' }],
       });
@@ -898,7 +898,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       }
       setSelected('');
       await refresh();
-      say(`Deleted ${one ? shown(paths[0]) : plural(paths.length, 'item')}` + (skipped ? `. ${lockedSkipped('deleted')}` : ''));
+      say(`${useTrash ? 'Moved to the Trash:' : 'Deleted'} ${one ? shown(paths[0]) : plural(paths.length, 'item')}` + (skipped ? `. ${lockedSkipped('deleted')}` : ''));
     });
 
   const downloadPaths = (targets?: string[]): void =>
@@ -957,10 +957,25 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   };
   const restoreItem = (t: TrashItem, asCopy: boolean): void =>
     void run(async () => {
-      await trashBin!.restore(t.id, asCopy ? { asCopy: true } : undefined);
+      let to: string | undefined;
+      if (t.orphan) {
+        // no record of where it was: the user names the place
+        const a = await ask({
+          title: 'Restore to',
+          message: `${shown(t.name)} has no record of where it was. Where should it go? A path from ${rootLabel}, including the name.`,
+          input: t.name,
+          inputLabel: 'Path',
+          choices: [{ id: 'ok', label: 'Restore', kind: 'primary' }],
+        });
+        const typed = a?.value.trim();
+        if (!typed) return;
+        if (!safePath(typed)) throw new Error('That name cannot be used.');
+        to = typed;
+      }
+      await trashBin!.restore(t.id, asCopy || to ? { ...(asCopy ? { asCopy: true } : {}), ...(to ? { to } : {}) } : undefined);
       await loadTrash();
       await refresh();
-      say(`${asCopy ? 'Restored a copy of' : 'Restored'} ${shown(t.name)}${t.from ? ` to ${crumbText(parentOf(t.from))}` : ''}.`);
+      say(`${asCopy ? 'Restored a copy of' : 'Restored'} ${shown(t.name)}${to ? ` to ${shown(to)}` : t.from ? ` to ${crumbText(parentOf(t.from))}` : ''}.`);
     });
   const purgeItem = (t: TrashItem): void =>
     void run(async () => {

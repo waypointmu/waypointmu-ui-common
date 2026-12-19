@@ -45,7 +45,7 @@ export function TrashView({ items, taken, busy, crumb, onRestore, onPurge, onEmp
                 <span>{when(t.deletedAt)}</span>
                 <span>{t.dir ? 'folder' : sizeText(t.size)}</span>
                 <button type="button" disabled={busy} onClick={() => onRestore(t, copy)}>
-                  {copy ? 'Restore as copy' : 'Restore'}
+                  {t.orphan ? 'Restore to\u2026' : copy ? 'Restore as copy' : 'Restore'}
                 </button>
                 <button type="button" disabled={busy} onClick={() => onPurge(t)}>
                   Delete permanently
