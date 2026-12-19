@@ -5,6 +5,7 @@ import { announce, announceAlert, REGION_CAP, resetAnnouncements, useAnnouncemen
 import { ReviewPane } from '../src/a11y/ReviewPane';
 import { forwardKeyToInput, insertIntoField } from '../src/a11y/forward';
 import { resetA11y, useA11y } from '../src/a11y/store';
+import { useFilters } from '../src/a11y/filter/settings';
 import { LiveRegion } from '../src/components/output/LiveRegion';
 import { StatusBar } from '../src/components/statusbar/StatusBar';
 import { getBuffer, resetStores, useSessions, useUi } from '../src/state/stores';
@@ -109,7 +110,8 @@ describe('the game text live region', () => {
     act(() => void vi.advanceTimersByTime(200));
     expect(speak()).toEqual(['line 6', 'line 7', 'line 8']); // line 1-5 (the backlog) not read
   });
-  it('speaks a repeated line each time', () => {
+  it('speaks a repeated line each time (with the repeat summary off)', () => {
+    useFilters.getState().setRule('T1-4', false);
     open(1);
     render(<LiveRegion />);
     for (let i = 0; i < 3; i++) {
@@ -121,7 +123,7 @@ describe('the game text live region', () => {
   it('leaves out own commands, decoration and muted lines (preferences)', () => {
     open(1);
     render(<LiveRegion />);
-    useA11y.getState().set({ mutePatterns: 'secret' });
+    useFilters.getState().addUserRule({ id: 'q', match: { regex: 'secret', flags: 'i' }, action: 'ignore' });
     act(() => {
       getBuffer('s1').merge([
         { ...mkLine('s1', 2, 'look'), kind: 'echo' },

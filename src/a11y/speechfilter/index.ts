@@ -9,7 +9,7 @@ export { CATALOGUE, ruleInfo } from './catalogue';
 export type { RuleInfo } from './catalogue';
 export { testRules } from './testpane';
 export type { TestLine, TestResult } from './testpane';
-export { MAX_LINE_FOR_RULES, MAX_REGEX_LENGTH, applyRules, catastrophicReason, compileRules, exportRules, importRules, validateRule, RULES_FORMAT } from './userrules';
+export { MAX_LINE_FOR_RULES, MAX_REGEX_LENGTH, MAX_RULES, applyRules, catastrophicReason, compileRules, exportRules, importRules, validateRule, RULES_FORMAT } from './userrules';
 export type { ImportResult, RulesPackMeta } from './userrules';
 export { controlsOnly } from './tier0';
 export type {

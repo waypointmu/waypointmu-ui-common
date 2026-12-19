@@ -2454,3 +2454,22 @@ html[data-a11y='on'] .output .blink {
   outline-offset: 2px;
   box-shadow: 0 0 0 2px Canvas;
 }
+
+/* the review pane's bar: a short hint and a few buttons (a11y/ReviewPane.tsx); the full key list is behind "All review keys" */
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 8px;
+}
+.review-bar .review-help {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+.review-keys {
+  flex: 1 0 100%;
+}
+.review-keys summary {
+  cursor: pointer;
+}

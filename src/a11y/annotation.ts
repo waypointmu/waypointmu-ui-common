@@ -10,7 +10,7 @@
 import type { A11yNote, Line } from '../api/types';
 import { announce } from './announce';
 import { playCue } from './cue';
-import { a11yOn } from './store';
+import { a11yOn, useA11y } from './store';
 import { lineText } from '../lib/runs';
 
 /** At most this many say announcements per window (the rest are in the review pane); the cue has its own, shorter gap. */
@@ -41,6 +41,9 @@ function cue(now: number): void {
   playCue();
 }
 
+/** The accessibility cue, rate limited like every sound that lines ask for. */
+export const soundCue = (now = Date.now()): void => cue(now);
+
 /** The text a say is spoken as: no decoration, bounded. */
 export function sayText(note: A11yNote): string {
   return (note.say ?? '').replace(/\s+/g, ' ').trim().slice(0, SAY_MAX);
@@ -51,8 +54,11 @@ export function onLiveLine(line: Line, where?: string): void {
   const a = line.a11y;
   if (!a || !a11yOn()) return;
   const now = Date.now();
+  // a category the player keeps quiet (Accessibility manager > Verbosity and speech) stays quiet here too
+  const route = useA11y.getState().categories[(a.category ?? 'other').toLowerCase()] ?? useA11y.getState().categories.other ?? 'speak';
+  if (route === 'mute') return;
   if (a.sound) cue(now);
-  if (a.say && a.important) {
+  if (route === 'speak' && a.say && a.important) {
     const t = sayText(a);
     if (t && maySay(now)) announce(where ? `${where}: ${t}` : t);
   }

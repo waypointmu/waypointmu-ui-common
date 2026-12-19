@@ -6,12 +6,16 @@ import { A11Y_KEYS, keyListText, REVIEW_KEY } from './keys';
 import type { A11yAction } from './keys';
 import { useA11y } from './store';
 import { countsText } from './activity';
-import { clockText, compileMute, speakable, spokenDuration } from './speech-text';
+import { clockText, spokenDuration } from './speech-text';
 import { focusInput, focusOutput } from './forward';
+import { speechOf, worldFilter } from './filter/pipeline';
+import { useReviewView } from './filter/view';
+import { explain, ruleIds } from './speechfilter';
 
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
   'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick', 'rules',
+  'manager', 'raw', 'why', 'view',
 ] as const;
 export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad';
 
@@ -81,18 +85,23 @@ export function timeText(now = Date.now()): string {
 let back = 0;
 export const resetReadCursor = (): void => void (back = 0);
 
-/** The spoken lines of the front world, newest last, without what the preferences keep quiet (echo, decoration, muted). */
+/** The spoken lines of the front world, newest last, as the filter and the preferences have them (echo, filtered-out and muted lines are left out). */
 function readable(): string[] {
   const s = useSessions.getState();
   if (!s.fg) return [];
   const p = useA11y.getState();
-  const mute = compileMute(p.mutePatterns);
+  const wf = worldFilter(s.fg, s.sessions[s.fg]?.name ?? '');
+  const lines = getBuffer(s.fg).lines.slice(-Math.max(p.reviewLines, 50));
+  wf.fill(lines);
   const out: string[] = [];
-  for (const l of getBuffer(s.fg).lines.slice(-Math.max(p.reviewLines, 50))) {
-    if (l.kind === 'echo' && !p.speakEcho) continue;
-    const t = speakable(lineText(l.spans), p.silenceDecoration);
-    if (!t || mute(t)) continue;
-    out.push(p.timestamps === 'every' ? `${clockText(l.ts)} ${t}` : t);
+  for (const l of lines) {
+    if (l.kind === 'echo') {
+      if (p.speakEcho) out.push(lineText(l.spans));
+      continue;
+    }
+    const o = wf.index.get(l.seq);
+    if (!o) continue;
+    for (const t of speechOf({ line: l, out: o }, { timestamps: p.timestamps === 'every' }).lines) out.push(t);
   }
   return out;
 }
@@ -143,7 +152,65 @@ export function runAction(a: A11yAction): void {
       return announce(activityText());
     case 'rules':
       return openRules();
+    case 'review-raw':
+      return toggleRawView();
+    case 'read-raw':
+      return readRawLine();
+    case 'why':
+      return whyLine();
+    case 'manager':
+      return openManager();
   }
+}
+
+/** The line the review pane's cursor is on, else the newest line of the world in front (never your own echo). */
+function currentLine(): { session: string; line: import('../api/types').Line } | null {
+  const s = useSessions.getState();
+  if (!s.fg) return null;
+  const buf = getBuffer(s.fg);
+  const cur = useReviewView.getState().cursor;
+  if (cur && cur.session === s.fg) {
+    const l = buf.lines.find((x) => x.seq === cur.seq);
+    if (l) return { session: s.fg, line: l };
+  }
+  for (let i = buf.lines.length - 1; i >= 0; i--) if (buf.lines[i].kind !== 'echo') return { session: s.fg, line: buf.lines[i] };
+  return null;
+}
+
+/** Read the current line exactly as the game sent it. */
+export function readRawLine(): void {
+  const c = currentLine();
+  if (!c) return announce('There is no line to read.');
+  const raw = worldFilter(c.session, useSessions.getState().sessions[c.session]?.name ?? '').index.get(c.line.seq)?.raw ?? lineText(c.line.spans);
+  announce(raw.trim() === '' ? 'The raw line is empty.' : `Raw: ${raw}`);
+}
+
+/** Say what the filter did to the current line, and which rules. */
+export function whyLine(): void {
+  const c = currentLine();
+  if (!c) return announce('There is no line to explain.');
+  const wf = worldFilter(c.session, useSessions.getState().sessions[c.session]?.name ?? '');
+  wf.fill([c.line]);
+  const o = wf.index.get(c.line.seq);
+  if (!o) return announce('This line is your own command: it is shown and spoken as you typed it.');
+  const ids = ruleIds(o);
+  announce(`${explain(o)}${ids.length ? ` Rules: ${ids.join(', ')}.` : ''}`);
+}
+
+/** Switch the review pane between the clean text and the raw lines (per world). */
+export function toggleRawView(): void {
+  const s = useSessions.getState();
+  if (!s.fg) return announce('There is no world to review.');
+  const v = useReviewView.getState();
+  const raw = !v.raw[s.fg];
+  v.setRaw(s.fg, raw);
+  announce(raw ? 'Review shows the raw lines.' : 'Review shows the clean text.');
+}
+
+/** Open the Accessibility manager (Accessibility mode only). */
+export function openManager(): void {
+  if (!useA11y.getState().enabled) return void announce('Accessibility mode is off. Use /accessibility on first.');
+  useUi.getState().openDialog('a11y-manager');
 }
 
 /** Open the announcement rules dialog (Accessibility mode only). */
@@ -197,6 +264,14 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return openQuickAccess(false);
     case 'rules':
       return openRules();
+    case 'manager':
+      return openManager();
+    case 'raw':
+      return readRawLine();
+    case 'why':
+      return whyLine();
+    case 'view':
+      return toggleRawView();
     case 'history':
       return useUi.getState().openDialog('history');
     case 'prefs':

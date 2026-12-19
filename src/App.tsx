@@ -20,6 +20,7 @@ import { A11yWatchers } from './a11y/Watchers';
 import { FirstRunDialog } from './a11y/FirstRun';
 import { A11yToolbar } from './a11y/Toolbar';
 import { RulesDialog } from './a11y/rules/RulesDialog';
+import { ManagerDialog } from './a11y/manager/Manager';
 import { useA11y } from './a11y/store';
 import { openReview } from './a11y/commands';
 import { windowTitle } from './a11y/title';
@@ -134,6 +135,8 @@ function Dialogs() {
       return <WidgetManager />;
     case 'a11y-rules':
       return a11y ? <RulesDialog /> : null;
+    case 'a11y-manager':
+      return a11y ? <ManagerDialog /> : null;
     case 'files': {
       const Files = parts().FileManager;
       return Files ? <Files onClose={() => useUi.getState().openDialog(null)} /> : null;

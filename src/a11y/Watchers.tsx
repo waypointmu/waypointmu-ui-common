@@ -12,6 +12,8 @@ import { resetReadCursor } from './commands';
 import { REVIEW_KEY } from './keys';
 import { useRules } from './rules/store';
 import { applyPaused } from './rules/ops';
+import { migrateFilters, newRuleIds, useFilters } from './filter/settings';
+import { newRulesNotice } from './filter/notice';
 
 function snap(): Snap {
   const s = useSessions.getState();
@@ -37,6 +39,19 @@ export function A11yWatchers() {
   useEffect(() => {
     if (engine && rulesPaused) void applyPaused(engine, true).catch(() => undefined);
   }, [engine, rulesPaused]);
+
+  // the older quiet list and decoration setting become filters once; a release that added rules says so once
+  useEffect(() => {
+    if (!enabled) return;
+    const a = useA11y.getState();
+    migrateFilters({ silenceDecoration: a.silenceDecoration, mutePatterns: a.mutePatterns });
+    const f = useFilters.getState();
+    const fresh = newRuleIds(f);
+    if (fresh.length > 0) {
+      announce(newRulesNotice(fresh.length));
+      f.markSeen();
+    }
+  }, [enabled]);
 
   // the mode on the page: CSS and tests hang off it (no motion or effects, the focus ring of the output)
   useEffect(() => {

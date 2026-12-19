@@ -22,7 +22,11 @@ export type A11yAction =
   | 'status'
   | 'quiet'
   | 'activity'
-  | 'rules';
+  | 'rules'
+  | 'review-raw'
+  | 'read-raw'
+  | 'why'
+  | 'manager';
 
 export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what: string }> = {
   KeyA: { action: 'toggle-mode', label: 'Alt+Shift+A', what: 'Turn Accessibility mode on or off' },
@@ -37,6 +41,10 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyS: { action: 'status', label: 'Alt+Shift+S', what: 'Say where you are: world, state, activity in other worlds' },
   KeyW: { action: 'activity', label: 'Alt+Shift+W', what: 'Read the new lines waiting in every world' },
   KeyU: { action: 'rules', label: 'Alt+Shift+U', what: 'Open the announcement rules: what the client says for lines you choose' },
+  KeyC: { action: 'review-raw', label: 'Alt+Shift+C', what: 'Switch the review pane between the clean text and the raw lines' },
+  KeyE: { action: 'read-raw', label: 'Alt+Shift+E', what: 'Read the line you are on exactly as the game sent it' },
+  KeyY: { action: 'why', label: 'Alt+Shift+Y', what: 'Say why the line you are on was changed' },
+  KeyF: { action: 'manager', label: 'Alt+Shift+F', what: 'Open the Accessibility manager: filters, verbosity and sounds' },
   KeyQ: { action: 'quiet', label: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
 };
 

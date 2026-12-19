@@ -1,11 +1,17 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { getBuffer, useSessions } from '../state/stores';
+import { getBuffer, useSessions, useUi } from '../state/stores';
 import { lineText } from '../lib/runs';
 import type { Line } from '../api/types';
 import { useA11y } from './store';
 import { announce } from './announce';
-import { clockText, isDecoration } from './speech-text';
+import { clockText } from './speech-text';
+import { worldFilter } from './filter/pipeline';
+import { useFilters } from './filter/settings';
+import { useReviewView } from './filter/view';
+import { suggestDraft } from './filter/draft';
+import { readRawLine, whyLine } from './commands';
+import { keyListText } from './keys';
 import { findNext, indexOfSeq, moveIndex, reviewWindow } from './review';
 import type { Move } from './review';
 import { focusInput, forwardKeyToInput } from './forward';
@@ -38,16 +44,9 @@ const Row = memo(function Row({
   );
 });
 
-// a line's text and whether it is decoration, worked out once per line (the pane re-renders as lines arrive)
-const memo1 = new WeakMap<Line, { t: string; d: boolean }>();
-const info = (l: Line): { t: string; d: boolean } => {
-  let v = memo1.get(l);
-  if (!v) {
-    const t = lineText(l.spans);
-    memo1.set(l, (v = { t, d: isDecoration(t) }));
-  }
-  return v;
-};
+// a line that the filter says nothing for and that has nothing to read (a divider, a blank line) is hidden from a screen reader in the clean view
+const MARKER = /^\[[a-z ]+\]$/;
+const nothingToRead = (speech: string | null | undefined, review: string): boolean => speech === null && (review.trim() === '' || MARKER.test(review.trim()));
 
 const KEYS: Record<string, Move> = {
   ArrowUp: 'up',
@@ -67,18 +66,48 @@ const KEYS: Record<string, Move> = {
 export function ReviewPane({ sessionId }: { sessionId: string }) {
   const version = useSessions((s) => s.versions[sessionId] ?? 0);
   const cap = useA11y((s) => s.reviewLines);
-  const silence = useA11y((s) => s.silenceDecoration);
+  const rev = useFilters((s) => s.rev);
+  const raw = useReviewView((s) => !!s.raw[sessionId]);
+  const world = useSessions((s) => s.sessions[sessionId]?.name ?? '');
   const stamps = useA11y((s) => s.timestamps === 'every');
   const buffer = getBuffer(sessionId);
   // the window is recomputed when lines arrive: `version` is what changes
   const lines = useMemo(() => reviewWindow(buffer.lines, cap), [buffer, cap, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const texts = useMemo(() => lines.map((l) => info(l).t), [lines]);
+  const wf = worldFilter(sessionId, world);
+  // the clean text of each line from the speech filter (or the raw text): worked out once per line and per set of choices
+  const { texts, quiet } = useMemo(() => {
+    wf.fill(lines);
+    const texts: string[] = [];
+    const quiet: boolean[] = [];
+    for (const l of lines) {
+      const o = wf.index.get(l.seq);
+      const rawText = o ? o.raw : lineText(l.spans);
+      const q = !raw && !!o && nothingToRead(o.speech, o.review);
+      quiet.push(q);
+      texts.push(raw || q ? rawText : wf.review(l)); // a hidden line still shows what it was, for the eye
+    }
+    return { texts, quiet };
+  }, [lines, raw, rev, wf]); // eslint-disable-line react-hooks/exhaustive-deps
   const [seq, setSeq] = useState<number>(() => buffer.last); // the line the cursor is on, by number: new lines do not move it
   const [search, setSearch] = useState<string | null>(null);
   const [moved, setMoved] = useState(0); // bumped by the player's own moves: only those focus a line
   const list = useRef<HTMLOListElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const cur = Math.min(lines.length - 1, indexOfSeq(lines, seq));
+
+  // the line the cursor is on is known to the commands that read it raw or explain it
+  const setCursor = useReviewView((s) => s.setCursor);
+  useEffect(() => {
+    setCursor(lines[cur] ? { session: sessionId, seq: lines[cur].seq } : null);
+  }, [cur, lines, sessionId, setCursor]);
+  useEffect(() => () => setCursor(null), [setCursor]);
+
+  const makeFilter = (action: 'ignore' | 'speak'): void => {
+    const t = texts[cur];
+    if (!t || t.trim() === '') return announce('This line has no text to make a filter from.');
+    useReviewView.getState().setDraft(suggestDraft(t, action));
+    useUi.getState().openDialog('a11y-manager');
+  };
 
   const close = (): void => {
     useA11y.getState().setReview(false);
@@ -115,6 +144,15 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>): void => {
     if (e.target instanceof HTMLInputElement) return;
+    // a button or the key list: its own keys (Enter, Space, arrows) stay its own; only Escape leaves the review
+    if (e.target instanceof HTMLButtonElement || (e.target instanceof HTMLElement && e.target.tagName === 'SUMMARY')) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+      return;
+    }
     const mv = KEYS[e.key];
     if (mv && !e.altKey && !e.metaKey && (!e.ctrlKey || e.key === 'Home' || e.key === 'End')) {
       e.preventDefault();
@@ -159,10 +197,42 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <section className="review" aria-label="Output review" data-testid="review-pane" onKeyDown={onKeyDown} onCopy={onCopy}>
-      <p id="review-help" className="review-help">
-        Review of the last {lines.length} lines. Up and Down move by a line, Home and End go to the first and last, Page Up and Page Down by ten,
-        Control+F searches, Control+C copies the line, typing goes back to the input line, Escape closes the review.
-      </p>
+      <div className="review-bar">
+        <p id="review-help" className="review-help">
+          Review, {lines.length} lines. Up and Down move, Escape leaves.
+        </p>
+        <button
+          type="button"
+          aria-pressed={raw}
+          aria-keyshortcuts="Alt+Shift+C"
+          title="Show the raw lines as the game sent them (Alt+Shift+C)"
+          onClick={() => {
+            useReviewView.getState().setRaw(sessionId, !raw);
+            announce(!raw ? 'Review shows the raw lines.' : 'Review shows the clean text.');
+          }}
+        >
+          Raw lines
+        </button>
+        <button type="button" aria-keyshortcuts="Alt+Shift+E" title="Read this line exactly as the game sent it (Alt+Shift+E)" onClick={() => readRawLine()}>
+          Read raw line
+        </button>
+        <button type="button" aria-keyshortcuts="Alt+Shift+Y" title="Say why this line was changed (Alt+Shift+Y)" onClick={() => whyLine()}>
+          Why was this changed
+        </button>
+        <button type="button" onClick={() => makeFilter('ignore')}>
+          Stop speaking lines like this
+        </button>
+        <button type="button" onClick={() => makeFilter('speak')}>
+          Always speak lines like this
+        </button>
+        <details className="review-keys">
+          <summary>All review keys</summary>
+          <p>
+            Up and Down move by a line, Home and End go to the first and last, Page Up and Page Down by ten, Control+F searches, Control+C copies the line,
+            typing goes back to the input line, Escape closes the review. {keyListText()}
+          </p>
+        </details>
+      </div>
       {search !== null && (
         <div className="review-search" role="search">
           <label htmlFor="review-search-box">Search the review</label>
@@ -194,7 +264,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
             line={l}
             text={texts[i]}
             current={i === cur}
-            hidden={silence && info(l).d}
+            hidden={quiet[i]}
             stamp={stamps}
           />
         ))}

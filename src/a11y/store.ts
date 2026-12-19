@@ -11,10 +11,19 @@
 import { create } from 'zustand';
 import { CUES, DEFAULT_TEMPLATE, FREQS, validateTemplate, WORLD_FREQS } from './activity';
 import type { Cue, Freq, WorldFreq } from './activity';
+import { resetFilters } from './filter/settings';
+
+/** Things that keep state for the mode (the worlds' filters) forget it when the stored choice is reset. */
+export const onResetA11y: Array<() => void> = [];
 
 /** What to do when the operating system says a screen reader is running. */
 export type DetectMode = 'off' | 'ask' | 'auto';
 export type TimestampMode = 'request' | 'every' | 'off';
+/** What a category of lines does: spoken, only a sound, or kept quiet (the text is always in the review pane). */
+export type CategoryRoute = 'speak' | 'sound' | 'mute';
+export const CATEGORIES = ['channel', 'page', 'combat', 'system', 'room', 'other'] as const;
+export type Category = (typeof CATEGORIES)[number];
+export const ROUTES: readonly CategoryRoute[] = ['speak', 'sound', 'mute'];
 
 export interface A11yPrefs {
   /** The mode itself. Off by default. */
@@ -39,6 +48,8 @@ export interface A11yPrefs {
   reviewLines: number;
   /** How many lines "read last lines" reads. */
   readLast: number;
+  /** Per category of line: only the ones that are not "speak" are stored (a category not listed is spoken). */
+  categories: Record<string, CategoryRoute>;
   /** Use the browser's ariaNotify() where it exists (live regions otherwise). */
   nativeNotify: boolean;
   /** Lines to keep quiet: one per row, text or /regular expression/. */
@@ -75,6 +86,7 @@ export const DEFAULT_A11Y: A11yPrefs = {
   reviewLines: 2000,
   readLast: 10,
   nativeNotify: true,
+  categories: {},
   mutePatterns: '',
   activityFreq: 'once',
   activityEvery: 30,
@@ -98,6 +110,16 @@ export const STORAGE_KEY = 'wpmu.a11y.v1';
 
 const clamp = (v: unknown, [lo, hi]: readonly [number, number], d: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d;
+
+function cleanCategories(raw: unknown): Record<string, CategoryRoute> {
+  const out: Record<string, CategoryRoute> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const c of CATEGORIES) {
+    const v = (raw as Record<string, unknown>)[c];
+    if (v === 'sound' || v === 'mute') out[c] = v;
+  }
+  return out;
+}
 
 function cleanWorldFreq(raw: unknown): Record<string, WorldFreq> {
   const out: Record<string, WorldFreq> = {};
@@ -130,6 +152,7 @@ export function sanitize(raw: unknown): A11yPrefs {
     reviewLines: clamp(r.reviewLines, LIMITS.reviewLines, d.reviewLines),
     readLast: clamp(r.readLast, LIMITS.readLast, d.readLast),
     nativeNotify: b('nativeNotify'),
+    categories: cleanCategories(r.categories),
     mutePatterns: typeof r.mutePatterns === 'string' ? r.mutePatterns.slice(0, 4000) : d.mutePatterns,
     activityFreq: pick('activityFreq', FREQS),
     activityEvery: clamp(r.activityEvery, LIMITS.activityEvery, d.activityEvery),
@@ -223,6 +246,7 @@ export function prefsOf(s: A11yState | A11yPrefs): A11yPrefs {
     reviewLines: s.reviewLines,
     readLast: s.readLast,
     nativeNotify: s.nativeNotify,
+    categories: s.categories,
     mutePatterns: s.mutePatterns,
     activityFreq: s.activityFreq,
     activityEvery: s.activityEvery,
@@ -247,4 +271,6 @@ export function resetA11y(): void {
     /* nothing to forget */
   }
   useA11y.getState().reset();
+  resetFilters();
+  for (const f of onResetA11y) f();
 }

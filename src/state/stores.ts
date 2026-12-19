@@ -187,6 +187,7 @@ export type DialogId =
   | 'widget-manager'
   | 'gplus'
   | 'a11y-rules' // announcement rules (Accessibility mode)
+  | 'a11y-manager' // the Accessibility manager (Accessibility mode)
   | null;
 
 export interface Toast {
