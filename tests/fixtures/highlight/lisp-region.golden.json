@@ -1,0 +1,260 @@
+[
+ {
+  "class": "command",
+  "text": "think",
+  "start": 0,
+  "end": 5,
+  "ref": 165
+ },
+ {
+  "class": "directive",
+  "text": "#pragma",
+  "start": 13,
+  "end": 20,
+  "ref": -1
+ },
+ {
+  "class": "pragma",
+  "text": "gmpp",
+  "start": 21,
+  "end": 25,
+  "ref": -1
+ },
+ {
+  "class": "pragma-word",
+  "text": "begin",
+  "start": 26,
+  "end": 31,
+  "ref": -1
+ },
+ {
+  "class": "pragma-arg",
+  "text": "lisp",
+  "start": 32,
+  "end": 36,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 37,
+  "end": 38,
+  "ref": -1
+ },
+ {
+  "class": "lisp-form",
+  "text": "define",
+  "start": 38,
+  "end": 44,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 45,
+  "end": 46,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "lisp-symbol",
+  "text": "area",
+  "start": 46,
+  "end": 50,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 52,
+  "end": 53,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "lisp-comment",
+  "text": "; the area of a circle",
+  "start": 56,
+  "end": 78,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 81,
+  "end": 82,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "*",
+  "start": 82,
+  "end": 83,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "3",
+  "start": 84,
+  "end": 85,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 89,
+  "end": 90,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 90,
+  "end": 91,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 92,
+  "end": 93,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "if",
+  "start": 93,
+  "end": 95,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 96,
+  "end": 97,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "\u003e",
+  "start": 97,
+  "end": 98,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 99,
+  "end": 100,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "lisp-symbol",
+  "text": "area",
+  "start": 100,
+  "end": 104,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "2",
+  "start": 105,
+  "end": 106,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 106,
+  "end": 107,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "10",
+  "start": 108,
+  "end": 110,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 110,
+  "end": 111,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "string",
+  "text": "\"big\"",
+  "start": 112,
+  "end": 117,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "lisp-quote",
+  "text": "'",
+  "start": 118,
+  "end": 119,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 124,
+  "end": 125,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#pragma",
+  "start": 126,
+  "end": 133,
+  "ref": -1
+ },
+ {
+  "class": "pragma",
+  "text": "gmpp",
+  "start": 134,
+  "end": 138,
+  "ref": -1
+ },
+ {
+  "class": "pragma-word",
+  "text": "end",
+  "start": 139,
+  "end": 142,
+  "ref": -1
+ },
+ {
+  "class": "pragma-arg",
+  "text": "lisp",
+  "start": 143,
+  "end": 147,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 148,
+  "end": 153,
+  "ref": 165
+ }
+]

@@ -1,0 +1,1023 @@
+[
+ {
+  "class": "directive-cond",
+  "text": "#ifndef",
+  "start": 0,
+  "end": 7,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "__DEMO_MUSH__",
+  "start": 8,
+  "end": 21,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#define",
+  "start": 22,
+  "end": 29,
+  "ref": -1
+ },
+ {
+  "class": "macro-def",
+  "text": "__DEMO_MUSH__",
+  "start": 30,
+  "end": 43,
+  "ref": -1
+ },
+ {
+  "class": "comment-hash",
+  "text": "# A hash comment, then a banner",
+  "start": 44,
+  "end": 75,
+  "ref": -1
+ },
+ {
+  "class": "comment-hash",
+  "text": "############ Version 0.1 ##########",
+  "start": 76,
+  "end": 111,
+  "ref": -1
+ },
+ {
+  "class": "comment-at",
+  "text": "@@ an at comment",
+  "start": 112,
+  "end": 128,
+  "ref": -1
+ },
+ {
+  "class": "comment-at",
+  "text": "with an indented continuation",
+  "start": 132,
+  "end": 161,
+  "ref": -1
+ },
+ {
+  "class": "comment-block",
+  "text": "/@@ a block comment",
+  "start": 162,
+  "end": 181,
+  "ref": -1
+ },
+ {
+  "class": "comment-block",
+  "text": "   over lines @@/",
+  "start": 182,
+  "end": 199,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#include",
+  "start": 200,
+  "end": 208,
+  "ref": -1
+ },
+ {
+  "class": "include-path",
+  "text": "\"demo.minc\"",
+  "start": 209,
+  "end": 220,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#define",
+  "start": 221,
+  "end": 228,
+  "ref": -1
+ },
+ {
+  "class": "macro-def",
+  "text": "SHIP_OBJ",
+  "start": 229,
+  "end": 237,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "#123",
+  "start": 238,
+  "end": 242,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#define",
+  "start": 243,
+  "end": 250,
+  "ref": -1
+ },
+ {
+  "class": "macro-def",
+  "text": "ADD",
+  "start": 251,
+  "end": 254,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 254,
+  "end": 255,
+  "ref": -1
+ },
+ {
+  "class": "macro-param",
+  "text": "a",
+  "start": 255,
+  "end": 256,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 256,
+  "end": 257,
+  "ref": -1
+ },
+ {
+  "class": "macro-param",
+  "text": "b",
+  "start": 257,
+  "end": 258,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 258,
+  "end": 259,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 260,
+  "end": 261,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "add",
+  "start": 261,
+  "end": 264,
+  "depth": 1,
+  "ref": 5
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 264,
+  "end": 265,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "macro-param",
+  "text": "a",
+  "start": 265,
+  "end": 266,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 266,
+  "end": 267,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "macro-param",
+  "text": "b",
+  "start": 267,
+  "end": 268,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 268,
+  "end": 269,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 269,
+  "end": 270,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#pragma",
+  "start": 271,
+  "end": 278,
+  "ref": -1
+ },
+ {
+  "class": "pragma",
+  "text": "gmpp",
+  "start": 279,
+  "end": 283,
+  "ref": -1
+ },
+ {
+  "class": "pragma-word",
+  "text": "require",
+  "start": 284,
+  "end": 291,
+  "ref": -1
+ },
+ {
+  "class": "pragma-arg",
+  "text": "1",
+  "start": 292,
+  "end": 293,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#pragma",
+  "start": 294,
+  "end": 301,
+  "ref": -1
+ },
+ {
+  "class": "pragma",
+  "text": "gmpp",
+  "start": 302,
+  "end": 306,
+  "ref": -1
+ },
+ {
+  "class": "pragma-word",
+  "text": "doc",
+  "start": 307,
+  "end": 310,
+  "ref": -1
+ },
+ {
+  "class": "string",
+  "text": "\"the demo\"",
+  "start": 311,
+  "end": 321,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#pragma",
+  "start": 322,
+  "end": 329,
+  "ref": -1
+ },
+ {
+  "class": "pragma",
+  "text": "gmpp",
+  "start": 330,
+  "end": 334,
+  "ref": -1
+ },
+ {
+  "class": "pragma-word",
+  "text": "target",
+  "start": 335,
+  "end": 341,
+  "ref": -1
+ },
+ {
+  "class": "pragma-arg",
+  "text": "cobramush",
+  "start": 342,
+  "end": 351,
+  "ref": -1
+ },
+ {
+  "class": "pragma-arg",
+  "text": "0.73",
+  "start": 352,
+  "end": 356,
+  "ref": -1
+ },
+ {
+  "class": "marker",
+  "text": "\\COBRALAUNCH_USER:",
+  "start": 357,
+  "end": 375,
+  "ref": -1
+ },
+ {
+  "class": "marker-arg",
+  "text": "Demo",
+  "start": 376,
+  "end": 380,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 382,
+  "end": 383,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FN.TOTAL",
+  "start": 383,
+  "end": 391,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "SHIP_OBJ",
+  "start": 392,
+  "end": 400,
+  "ref": 229
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 400,
+  "end": 401,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "ADD",
+  "start": 401,
+  "end": 404,
+  "ref": 251
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 404,
+  "end": 405,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 405,
+  "end": 406,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 406,
+  "end": 407,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "2",
+  "start": 407,
+  "end": 408,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 408,
+  "end": 409,
+  "ref": -1
+ },
+ {
+  "class": "comment-block",
+  "text": "/@@ inline @@/",
+  "start": 410,
+  "end": 424,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 425,
+  "end": 426,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "get",
+  "start": 426,
+  "end": 429,
+  "depth": 1,
+  "ref": 154
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 429,
+  "end": 430,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 430,
+  "end": 432,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "SIZE",
+  "start": 433,
+  "end": 437,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 437,
+  "end": 438,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 438,
+  "end": 439,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 440,
+  "end": 441,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FN.LONG",
+  "start": 441,
+  "end": 448,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "SHIP_OBJ",
+  "start": 449,
+  "end": 457,
+  "ref": 229
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 457,
+  "end": 458,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 458,
+  "end": 459,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "add",
+  "start": 459,
+  "end": 462,
+  "depth": 1,
+  "ref": 5
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 462,
+  "end": 463,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 463,
+  "end": 464,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 464,
+  "end": 465,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "continuation",
+  "text": "\\",
+  "start": 465,
+  "end": 466,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "2",
+  "start": 469,
+  "end": 470,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 470,
+  "end": 471,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 471,
+  "end": 472,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 473,
+  "end": 474,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FN.WRAP",
+  "start": 474,
+  "end": 481,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "SHIP_OBJ",
+  "start": 482,
+  "end": 490,
+  "ref": 229
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 490,
+  "end": 491,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 491,
+  "end": 492,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "if",
+  "start": 492,
+  "end": 494,
+  "depth": 1,
+  "ref": 187
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 494,
+  "end": 495,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "eq",
+  "start": 495,
+  "end": 497,
+  "depth": 2,
+  "ref": 125
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 497,
+  "end": 498,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "sub-arg",
+  "text": "%0",
+  "start": 498,
+  "end": 500,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 500,
+  "end": 501,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 501,
+  "end": 502,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 502,
+  "end": 503,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 503,
+  "end": 504,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "yes",
+  "start": 508,
+  "end": 511,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 511,
+  "end": 512,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "no",
+  "start": 516,
+  "end": 518,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 518,
+  "end": 519,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 519,
+  "end": 520,
+  "ref": -1
+ },
+ {
+  "class": "comment-hash",
+  "text": "# dropped line? no: an indented hash line is dropped",
+  "start": 523,
+  "end": 575,
+  "flags": [
+   "dropped"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "directive-cond",
+  "text": "#ifdef",
+  "start": 576,
+  "end": 582,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "DEBUG",
+  "start": 583,
+  "end": 588,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 589,
+  "end": 590,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FN.DEBUG",
+  "start": 590,
+  "end": 598,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "SHIP_OBJ",
+  "start": 599,
+  "end": 607,
+  "flags": [
+   "off"
+  ],
+  "ref": 229
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 607,
+  "end": 608,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 608,
+  "end": 609,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "function-effect",
+  "text": "pemit",
+  "start": 609,
+  "end": 614,
+  "flags": [
+   "off"
+  ],
+  "depth": 1,
+  "ref": 380
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 614,
+  "end": 615,
+  "flags": [
+   "off"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "sub-obj",
+  "text": "%#",
+  "start": 615,
+  "end": 617,
+  "flags": [
+   "off"
+  ],
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 617,
+  "end": 618,
+  "flags": [
+   "off"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "debug",
+  "start": 618,
+  "end": 623,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 623,
+  "end": 624,
+  "flags": [
+   "off"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 624,
+  "end": 625,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "directive-cond",
+  "text": "#else",
+  "start": 626,
+  "end": 631,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 632,
+  "end": 633,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FN.DEBUG",
+  "start": 633,
+  "end": 641,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "SHIP_OBJ",
+  "start": 642,
+  "end": 650,
+  "ref": 229
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 650,
+  "end": 651,
+  "ref": -1
+ },
+ {
+  "class": "directive-cond",
+  "text": "#endif",
+  "start": 652,
+  "end": 658,
+  "ref": -1
+ },
+ {
+  "class": "directive-cond",
+  "text": "#if",
+  "start": 659,
+  "end": 662,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "defined",
+  "start": 663,
+  "end": 670,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 670,
+  "end": 671,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "NOPE",
+  "start": 671,
+  "end": 675,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 675,
+  "end": 676,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "||",
+  "start": 677,
+  "end": 679,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "0",
+  "start": 680,
+  "end": 681,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@set",
+  "start": 682,
+  "end": 686,
+  "flags": [
+   "off"
+  ],
+  "ref": 110
+ },
+ {
+  "class": "macro-use",
+  "text": "SHIP_OBJ",
+  "start": 687,
+  "end": 695,
+  "flags": [
+   "off"
+  ],
+  "ref": 229
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 695,
+  "end": 696,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "!",
+  "start": 696,
+  "end": 697,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "flag",
+  "text": "SAFE",
+  "start": 697,
+  "end": 701,
+  "flags": [
+   "off"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "directive-cond",
+  "text": "#endif",
+  "start": 702,
+  "end": 708,
+  "ref": -1
+ },
+ {
+  "class": "directive",
+  "text": "#undef",
+  "start": 709,
+  "end": 715,
+  "ref": -1
+ },
+ {
+  "class": "macro-use",
+  "text": "ADD",
+  "start": 716,
+  "end": 719,
+  "ref": 251
+ },
+ {
+  "class": "directive-cond",
+  "text": "#endif",
+  "start": 720,
+  "end": 726,
+  "ref": -1
+ }
+]

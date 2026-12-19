@@ -1,0 +1,8 @@
+think before
+#pragma gmpp begin lisp
+(define (area r)
+  ; the area of a circle
+  (* 3 r r))
+(if (> (area 2) 10) "big" 'small)
+#pragma gmpp end lisp
+think after

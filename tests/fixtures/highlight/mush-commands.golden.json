@@ -1,0 +1,1504 @@
+[
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 0,
+  "end": 1,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "CMD.GO",
+  "start": 1,
+  "end": 7,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 8,
+  "end": 10,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 10,
+  "end": 11,
+  "ref": -1
+ },
+ {
+  "class": "trigger",
+  "text": "$",
+  "start": 11,
+  "end": 12,
+  "ref": -1
+ },
+ {
+  "class": "pattern",
+  "text": "go ",
+  "start": 12,
+  "end": 15,
+  "ref": -1
+ },
+ {
+  "class": "wildcard",
+  "text": "*",
+  "start": 15,
+  "end": 16,
+  "ref": -1
+ },
+ {
+  "class": "pattern",
+  "text": "=",
+  "start": 16,
+  "end": 17,
+  "ref": -1
+ },
+ {
+  "class": "wildcard",
+  "text": "*",
+  "start": 17,
+  "end": 18,
+  "ref": -1
+ },
+ {
+  "class": "trigger",
+  "text": ":",
+  "start": 18,
+  "end": 19,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@pemit",
+  "start": 19,
+  "end": 25,
+  "ref": 90
+ },
+ {
+  "class": "sub-obj",
+  "text": "%#",
+  "start": 26,
+  "end": 28,
+  "flags": [
+   "dynamic"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 28,
+  "end": 29,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 29,
+  "end": 30,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "ansi",
+  "start": 30,
+  "end": 34,
+  "depth": 1,
+  "ref": 17
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 34,
+  "end": 35,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "color-name",
+  "text": "hr",
+  "start": 35,
+  "end": 37,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 37,
+  "end": 38,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 43,
+  "end": 44,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 44,
+  "end": 45,
+  "ref": -1
+ },
+ {
+  "class": "sub-arg",
+  "text": "%0",
+  "start": 49,
+  "end": 51,
+  "ref": -1
+ },
+ {
+  "class": "semicolon",
+  "text": ";",
+  "start": 51,
+  "end": 52,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@trigger",
+  "start": 53,
+  "end": 61,
+  "ref": 121
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 62,
+  "end": 64,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "DO",
+  "start": 65,
+  "end": 67,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 67,
+  "end": 68,
+  "ref": -1
+ },
+ {
+  "class": "sub-arg",
+  "text": "%1",
+  "start": 68,
+  "end": 70,
+  "ref": -1
+ },
+ {
+  "class": "sub-reg",
+  "text": "%q\u003cdest\u003e",
+  "start": 71,
+  "end": 79,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@dolist",
+  "start": 80,
+  "end": 87,
+  "ref": 32
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 93,
+  "end": 94,
+  "ref": -1
+ },
+ {
+  "class": "brace",
+  "text": "{",
+  "start": 94,
+  "end": 95,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@pemit",
+  "start": 95,
+  "end": 101,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": 90
+ },
+ {
+  "class": "sub-obj",
+  "text": "%#",
+  "start": 102,
+  "end": 104,
+  "flags": [
+   "dynamic",
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 104,
+  "end": 105,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "sub-iter",
+  "text": "##",
+  "start": 105,
+  "end": 107,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "semicolon",
+  "text": ";",
+  "start": 107,
+  "end": 108,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 109,
+  "end": 114,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": 165
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 115,
+  "end": 116,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "get",
+  "start": 116,
+  "end": 119,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 2,
+  "ref": 154
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 119,
+  "end": 120,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 120,
+  "end": 122,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "DESC",
+  "start": 123,
+  "end": 127,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 127,
+  "end": 128,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 128,
+  "end": 129,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "brace",
+  "text": "}",
+  "start": 129,
+  "end": 130,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@switch",
+  "start": 131,
+  "end": 138,
+  "ref": 119
+ },
+ {
+  "class": "command-switch",
+  "text": "/first",
+  "start": 138,
+  "end": 144,
+  "ref": -1
+ },
+ {
+  "class": "sub-arg",
+  "text": "%0",
+  "start": 145,
+  "end": 147,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 147,
+  "end": 148,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 150,
+  "end": 151,
+  "ref": -1
+ },
+ {
+  "class": "brace",
+  "text": "{",
+  "start": 151,
+  "end": 152,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 152,
+  "end": 157,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": 165
+ },
+ {
+  "class": "text",
+  "text": "a",
+  "start": 158,
+  "end": 159,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "brace",
+  "text": "}",
+  "start": 159,
+  "end": 160,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 160,
+  "end": 161,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 162,
+  "end": 163,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 163,
+  "end": 168,
+  "ref": 165
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 170,
+  "end": 171,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 171,
+  "end": 176,
+  "ref": 165
+ },
+ {
+  "class": "command",
+  "text": "@lock",
+  "start": 185,
+  "end": 190,
+  "ref": 63
+ },
+ {
+  "class": "command-switch",
+  "text": "/use",
+  "start": 190,
+  "end": 194,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 195,
+  "end": 197,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 197,
+  "end": 198,
+  "ref": -1
+ },
+ {
+  "class": "lock-key",
+  "text": "flag",
+  "start": 198,
+  "end": 202,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "^",
+  "start": 202,
+  "end": 203,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "wizard",
+  "start": 203,
+  "end": 209,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "|",
+  "start": 209,
+  "end": 210,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "#123",
+  "start": 210,
+  "end": 214,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "\u0026",
+  "start": 214,
+  "end": 215,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "!",
+  "start": 215,
+  "end": 216,
+  "ref": -1
+ },
+ {
+  "class": "lock-key",
+  "text": "type",
+  "start": 216,
+  "end": 220,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "^",
+  "start": 220,
+  "end": 221,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "player",
+  "start": 221,
+  "end": 227,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@set",
+  "start": 228,
+  "end": 232,
+  "ref": 110
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 233,
+  "end": 235,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FOO",
+  "start": 236,
+  "end": 239,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 239,
+  "end": 240,
+  "ref": -1
+ },
+ {
+  "class": "flag",
+  "text": "no_command",
+  "start": 240,
+  "end": 250,
+  "ref": -1
+ },
+ {
+  "class": "operator",
+  "text": "!",
+  "start": 251,
+  "end": 252,
+  "ref": -1
+ },
+ {
+  "class": "flag",
+  "text": "visual",
+  "start": 252,
+  "end": 258,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 259,
+  "end": 264,
+  "ref": 165
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 265,
+  "end": 266,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "if",
+  "start": 266,
+  "end": 268,
+  "depth": 1,
+  "ref": 187
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 268,
+  "end": 269,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "eq",
+  "start": 269,
+  "end": 271,
+  "depth": 2,
+  "ref": 125
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 271,
+  "end": 272,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "sub-arg",
+  "text": "%0",
+  "start": 272,
+  "end": 274,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 274,
+  "end": 275,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 275,
+  "end": 276,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 276,
+  "end": 277,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 277,
+  "end": 278,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "yes",
+  "start": 278,
+  "end": 281,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 281,
+  "end": 282,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 282,
+  "end": 283,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "iter",
+  "start": 283,
+  "end": 287,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 3,
+  "ref": 209
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 287,
+  "end": 288,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "a",
+  "start": 288,
+  "end": 289,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 4,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "b",
+  "start": 290,
+  "end": 291,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 4,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 291,
+  "end": 292,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "sub-iter",
+  "text": "##",
+  "start": 292,
+  "end": 294,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 4,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 294,
+  "end": 295,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 295,
+  "end": 296,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "text",
+  "text": "|",
+  "start": 296,
+  "end": 297,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 4,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 297,
+  "end": 298,
+  "depth": 3,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 298,
+  "end": 299,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 299,
+  "end": 300,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 300,
+  "end": 301,
+  "ref": -1
+ },
+ {
+  "class": "escape",
+  "text": "\\[",
+  "start": 302,
+  "end": 304,
+  "ref": -1
+ },
+ {
+  "class": "escape",
+  "text": "\\]",
+  "start": 307,
+  "end": 309,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "12.5",
+  "start": 314,
+  "end": 318,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "#-1",
+  "start": 319,
+  "end": 322,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "#12",
+  "start": 323,
+  "end": 326,
+  "ref": -1
+ },
+ {
+  "class": "sub-char",
+  "text": "%%",
+  "start": 327,
+  "end": 329,
+  "ref": -1
+ },
+ {
+  "class": "sub-char",
+  "text": "%r",
+  "start": 330,
+  "end": 332,
+  "ref": -1
+ },
+ {
+  "class": "sub-char",
+  "text": "%b",
+  "start": 332,
+  "end": 334,
+  "ref": -1
+ },
+ {
+  "class": "sub-char",
+  "text": "%t",
+  "start": 334,
+  "end": 336,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 337,
+  "end": 338,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "LISPY",
+  "start": 338,
+  "end": 343,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "o",
+  "start": 344,
+  "end": 345,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 345,
+  "end": 346,
+  "ref": -1
+ },
+ {
+  "class": "trigger",
+  "text": "$",
+  "start": 346,
+  "end": 347,
+  "ref": -1
+ },
+ {
+  "class": "pattern",
+  "text": "x",
+  "start": 347,
+  "end": 348,
+  "ref": -1
+ },
+ {
+  "class": "trigger",
+  "text": ":",
+  "start": 348,
+  "end": 349,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@pemit",
+  "start": 349,
+  "end": 355,
+  "ref": 90
+ },
+ {
+  "class": "sub-obj",
+  "text": "%#",
+  "start": 356,
+  "end": 358,
+  "flags": [
+   "dynamic"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 358,
+  "end": 359,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 359,
+  "end": 360,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "u",
+  "start": 360,
+  "end": 361,
+  "depth": 1,
+  "ref": 543
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 361,
+  "end": 362,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 362,
+  "end": 364,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "FN.LISP",
+  "start": 365,
+  "end": 372,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 372,
+  "end": 373,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "sub-arg",
+  "text": "%0",
+  "start": 373,
+  "end": 375,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 375,
+  "end": 376,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 376,
+  "end": 377,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@create",
+  "start": 378,
+  "end": 385,
+  "ref": 22
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 393,
+  "end": 394,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "5",
+  "start": 394,
+  "end": 395,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@wait",
+  "start": 396,
+  "end": 401,
+  "ref": 131
+ },
+ {
+  "class": "number",
+  "text": "5",
+  "start": 402,
+  "end": 403,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 403,
+  "end": 404,
+  "ref": -1
+ },
+ {
+  "class": "brace",
+  "text": "{",
+  "start": 404,
+  "end": 405,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@force",
+  "start": 405,
+  "end": 411,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": 45
+ },
+ {
+  "class": "object",
+  "text": "me",
+  "start": 412,
+  "end": 414,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 414,
+  "end": 415,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 415,
+  "end": 420,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": 165
+ },
+ {
+  "class": "text",
+  "text": "hi",
+  "start": 421,
+  "end": 423,
+  "flags": [
+   "lazy"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "brace",
+  "text": "}",
+  "start": 423,
+  "end": 424,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "think",
+  "start": 425,
+  "end": 430,
+  "ref": 165
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 431,
+  "end": 432,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "unknownfn",
+  "start": 432,
+  "end": 441,
+  "flags": [
+   "unknown"
+  ],
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 441,
+  "end": 442,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 442,
+  "end": 443,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 443,
+  "end": 444,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 444,
+  "end": 445,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 449,
+  "end": 450,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 453,
+  "end": 454,
+  "ref": -1
+ },
+ {
+  "class": "function-effect",
+  "text": "set",
+  "start": 455,
+  "end": 458,
+  "ref": 450
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 458,
+  "end": 459,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "a",
+  "start": 459,
+  "end": 460,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 460,
+  "end": 461,
+  "ref": -1
+ },
+ {
+  "class": "flag",
+  "text": "b",
+  "start": 461,
+  "end": 462,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 462,
+  "end": 463,
+  "ref": -1
+ },
+ {
+  "class": "comment-at",
+  "text": "@@ a command comment; think x",
+  "start": 464,
+  "end": 493,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "\u0026",
+  "start": 494,
+  "end": 495,
+  "ref": -1
+ },
+ {
+  "class": "attr-name",
+  "text": "UNICODE",
+  "start": 495,
+  "end": 502,
+  "ref": -1
+ },
+ {
+  "class": "object",
+  "text": "obj",
+  "start": 503,
+  "end": 506,
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 506,
+  "end": 507,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 519,
+  "end": 520,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "add",
+  "start": 520,
+  "end": 523,
+  "depth": 1,
+  "ref": 5
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 523,
+  "end": 524,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 524,
+  "end": 525,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 525,
+  "end": 526,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "2",
+  "start": 526,
+  "end": 527,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 527,
+  "end": 528,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 528,
+  "end": 529,
+  "ref": -1
+ },
+ {
+  "class": "command",
+  "text": "@pemit",
+  "start": 537,
+  "end": 543,
+  "ref": 90
+ },
+ {
+  "class": "sub-obj",
+  "text": "%#",
+  "start": 544,
+  "end": 546,
+  "flags": [
+   "dynamic"
+  ],
+  "ref": -1
+ },
+ {
+  "class": "equals",
+  "text": "=",
+  "start": 546,
+  "end": 547,
+  "ref": -1
+ },
+ {
+  "class": "escape",
+  "text": "\\#",
+  "start": 547,
+  "end": 549,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "12",
+  "start": 549,
+  "end": 551,
+  "ref": -1
+ },
+ {
+  "class": "sub-char",
+  "text": "%%",
+  "start": 556,
+  "end": 558,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "[",
+  "start": 561,
+  "end": 562,
+  "ref": -1
+ },
+ {
+  "class": "function",
+  "text": "setq",
+  "start": 562,
+  "end": 566,
+  "depth": 1,
+  "ref": 453
+ },
+ {
+  "class": "paren",
+  "text": "(",
+  "start": 566,
+  "end": 567,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "0",
+  "start": 567,
+  "end": 568,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "comma",
+  "text": ",",
+  "start": 568,
+  "end": 569,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "number",
+  "text": "1",
+  "start": 569,
+  "end": 570,
+  "depth": 2,
+  "ref": -1
+ },
+ {
+  "class": "paren",
+  "text": ")",
+  "start": 570,
+  "end": 571,
+  "depth": 1,
+  "ref": -1
+ },
+ {
+  "class": "bracket",
+  "text": "]",
+  "start": 571,
+  "end": 572,
+  "ref": -1
+ },
+ {
+  "class": "sub-reg",
+  "text": "%q0",
+  "start": 572,
+  "end": 575,
+  "ref": -1
+ }
+]

@@ -1,0 +1,33 @@
+#ifndef __DEMO_MUSH__
+#define __DEMO_MUSH__
+# A hash comment, then a banner
+############ Version 0.1 ##########
+@@ an at comment
+   with an indented continuation
+/@@ a block comment
+   over lines @@/
+#include "demo.minc"
+#define SHIP_OBJ #123
+#define ADD(a,b) [add(a,b)]
+#pragma gmpp require 1
+#pragma gmpp doc "the demo"
+#pragma gmpp target cobramush 0.73
+\COBRALAUNCH_USER: Demo
+
+&FN.TOTAL SHIP_OBJ=ADD(1,2) /@@ inline @@/ [get(me/SIZE)]
+&FN.LONG SHIP_OBJ=[add(1,\
+  2)]
+&FN.WRAP SHIP_OBJ=[if(eq(%0,1),
+   yes,
+   no)]
+  # dropped line? no: an indented hash line is dropped
+#ifdef DEBUG
+&FN.DEBUG SHIP_OBJ=[pemit(%#,debug)]
+#else
+&FN.DEBUG SHIP_OBJ=
+#endif
+#if defined(NOPE) || 0
+@set SHIP_OBJ=!SAFE
+#endif
+#undef ADD
+#endif

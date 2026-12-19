@@ -1,0 +1,67 @@
+############ syntax preview: every token class ##########
+# a hash comment (class comment-hash; a blank after # would read as the #comment directive)
+@@ comment-at: a line that starts with @@
+   and its indented continuation
+/@@ comment-block over
+   two lines @@/
+#pragma gmpp require 1
+#pragma gmpp doc "pragma, pragma-word, pragma-arg, string"
+#pragma gmpp format off
+#pragma gmpp bogus
+#pragma filepp Define FLAG
+#include "ship.minc"
+#define SHIP_OBJ #123
+#define ADD(a,b) [add(a,b)]
+#define LABEL __FILE__ line __LINE__
+#define OLD_NAME 1
+#define NEW_NAME 2
+#ifdef DEBUG
+&DEBUG.ON SHIP_OBJ=[pemit(%#,debug is on)]
+#else
+&DEBUG.OFF SHIP_OBJ=off branch: this line is greyed because DEBUG is not defined
+#endif
+#if defined(SHIP_OBJ) && NEW_NAME > 1 || NOPE
+@set SHIP_OBJ=!SAFE
+#elif 0
+#endif
+#undef OLD_NAME
+#error directive text is a string
+#obj THING
+#prefix FN.
+#text
+free text between #text and #endtext
+#endtext
+#as ACCOUNT
+#needs other.mush
+#create BOX type=thing
+\COBRALAUNCH_USER: TASpace
+\GMPP: create CRATE type=thing
+&CMD.GO me=$go *:@pemit/silent %#=[ansi(hr,going)] to [name(%0)]
+&LISTEN.SAY me=^* says *:think [get(me/LAST)] %0 %1
+&FN.SHOW SHIP_OBJ=[iter(lnum(1,3),[add(##,#@)] [switch(%0,a*,yes,b,no,maybe)])] ADD(1,2)
+&FN.REG SHIP_OBJ=[setq(0,%q0)][setr(first,%q<first>)][v(d)] %va %# %! %@ %l %n %r%b%t%% %xr %x<red> %i0 %0 %9 %+
+&FN.EFFECT SHIP_OBJ=[set(me,flag:!no_command)][create(box)][nosuchfunction(1)][get(%0/DESC)][get(#12/DESC)][lit([x])]
+&FN.LONG SHIP_OBJ=[add(1,\
+  2)] \[escaped\] {braced; text} (grouped) 3.14 -2 #-1
+&FN.MULTI SHIP_OBJ=[if(eq(%0,1),
+   yes,
+   no)]
+@wait 1={think later;think and later}
+@dolist a b c=@pemit %#=## of #@
+@switch %0=1,{think one},2,{think two},@pemit %#=default
+@lock/use SHIP_OBJ=flag^wizard|type^player&!#12
+@set me=no_command visual !safe
+@force me=think forced
+@frobnicate unknown command
+think a deprecated or dynamic [get(%0/%1)] attribute
+"say shortcut
+:pose shortcut
+&FN.DROP SHIP_OBJ=[add(1,
+  # an indented hash line is dropped
+  2)]
+#pragma gmpp format
+#pragma gmpp begin lisp
+(define (area r)            ; lisp-comment
+  (if (> r 0) (* 3.14 r r) 'none))
+(area 2) :keyword nil #t `(a ,b ,@c) "lisp string" (unknown-proc 1)
+#pragma gmpp end lisp

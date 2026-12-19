@@ -1,0 +1,13 @@
+&CMD.GO me=$go *=*:@pemit %#=[ansi(hr,Going)] to %0; @trigger me/DO=%1,%q<dest>
+@dolist a b c={@pemit %#=##; think [get(me/DESC)]}
+@switch/first %0=a*,{think a},b,think b,think default
+@lock/use me=flag^wizard|#123&!type^player
+@set me/FOO=no_command !visual
+think [if(eq(%0,1),yes,[iter(a b,##,,|)])] \[esc\] "q" 12.5 #-1 #12 %% %r%b%t
+&LISPY o=$x:@pemit %#=[u(me/FN.LISP,%0)]
+@create Foo Bar=5
+@wait 5={@force me=think hi}
+think [unknownfn(1)] foo(bar) set(a,b)
+@@ a command comment; think x
+&UNICODE obj=héllo 😀 [add(1,2)] 日本
+@pemit %#=\#12 and %%q0 [setq(0,1)]%q0

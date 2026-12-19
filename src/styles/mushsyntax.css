@@ -1,0 +1,360 @@
+/*
+ * Syntax colours of the MUSH / umpp editor (src/lib/mushcode/gmpp). GENERATED from palette.ts by
+ * tests/mushcode.gmpp.theme.test.ts (UPDATE_SYNTAX_CSS=1): edit palette.ts, not this file.
+ *
+ * Override one class with --gm-<class>, a whole group with --gmg-<group>, a bracket level with
+ * --gmg-brackets; a theme or the user's settings can set them on :root or on an editor.
+ * Dark values are the default; light themes set color-scheme: light on <html>.
+ */
+:root {
+  --gm-comment-block: var(--gmg-comments, #8794a6);
+  --gm-comment-at: var(--gmg-comments, #8794a6);
+  --gm-comment-hash: var(--gmg-comments, #8794a6);
+  --gm-marker: var(--gmg-preprocessor, #2fd4b8);
+  --gm-marker-arg: var(--gmg-preprocessor, #86e8d6);
+  --gm-directive: var(--gmg-preprocessor, #ff79b0);
+  --gm-directive-cond: var(--gmg-preprocessor, #ff9ec4);
+  --gm-directive-gmpp: var(--gmg-preprocessor, #ff8fe0);
+  --gm-pragma: var(--gmg-preprocessor, #b79cff);
+  --gm-pragma-word: var(--gmg-preprocessor, #cdb8ff);
+  --gm-pragma-arg: var(--gmg-preprocessor, #a8b4f0);
+  --gm-macro-def: var(--gmg-macros, #f4b942);
+  --gm-macro-param: var(--gmg-macros, #f7a072);
+  --gm-macro-use: var(--gmg-macros, #f0c46a);
+  --gm-macro-builtin: var(--gmg-macros, #ffd98a);
+  --gm-include-path: var(--gmg-literals, #7fdc9b);
+  --gm-string: var(--gmg-literals, #a6e08e);
+  --gm-number: var(--gmg-literals, #f2a65a);
+  --gm-operator: var(--gmg-commands, #b8c4d8);
+  --gm-escape: var(--gmg-literals, #ff8f6b);
+  --gm-continuation: var(--gmg-literals, #ff6b9a);
+  --gm-command: var(--gmg-commands, #ffd25e);
+  --gm-command-switch: var(--gmg-commands, #e6b86a);
+  --gm-attr-name: var(--gmg-names, #5ad1d9);
+  --gm-object: var(--gmg-names, #7fb8ff);
+  --gm-flag: var(--gmg-names, #c79bf2);
+  --gm-function: var(--gmg-functions, #61b0ff);
+  --gm-function-effect: var(--gmg-functions, #ff7b72);
+  --gm-bracket: var(--gmg-commands, #ffd866);
+  --gm-brace: var(--gmg-commands, #ffd866);
+  --gm-paren: var(--gmg-commands, #ffd866);
+  --gm-comma: var(--gmg-commands, #9aa7bd);
+  --gm-semicolon: var(--gmg-commands, #ff9f68);
+  --gm-equals: var(--gmg-commands, #ffa657);
+  --gm-sub-arg: var(--gmg-substitutions, #86e57f);
+  --gm-sub-reg: var(--gmg-substitutions, #52e3b4);
+  --gm-sub-var: var(--gmg-substitutions, #b4e86a);
+  --gm-sub-obj: var(--gmg-substitutions, #6fd6e8);
+  --gm-sub-char: var(--gmg-substitutions, #ffb47a);
+  --gm-sub-color: var(--gmg-substitutions, #ff8ad8);
+  --gm-sub-iter: var(--gmg-substitutions, #f0e06a);
+  --gm-trigger: var(--gmg-patterns, #ff6ec7);
+  --gm-pattern: var(--gmg-patterns, #ffe28a);
+  --gm-wildcard: var(--gmg-patterns, #ff9a62);
+  --gm-color-name: var(--gmg-names, #ff8ad8);
+  --gm-lock-key: var(--gmg-names, #e6a1ff);
+  --gm-lisp-form: var(--gmg-lisp, #c792ea);
+  --gm-lisp-symbol: var(--gmg-lisp, #82aaff);
+  --gm-lisp-const: var(--gmg-lisp, #f78c6c);
+  --gm-lisp-quote: var(--gmg-lisp, #89ddff);
+  --gm-lisp-comment: var(--gmg-comments, #8794a6);
+  --gm-depth-0: var(--gmg-brackets, #ffd866);
+  --gm-depth-1: var(--gmg-brackets, #ff8fc8);
+  --gm-depth-2: var(--gmg-brackets, #78dce8);
+  --gm-depth-3: var(--gmg-brackets, #a9dc76);
+  --gm-depth-4: var(--gmg-brackets, #ab9df2);
+  --gm-depth-5: var(--gmg-brackets, #fc9867);
+  --gm-off-opacity: 0.45;
+  --gm-lazy-tint: rgba(128, 160, 255, 0.1);
+  --gm-problem: var(--ui-danger, #e5484d);
+  --gm-warn: var(--ui-warn, #e5a13b);
+}
+:root[style*='color-scheme: light'] {
+  --gm-comment-block: var(--gmg-comments, #586474);
+  --gm-comment-at: var(--gmg-comments, #586474);
+  --gm-comment-hash: var(--gmg-comments, #586474);
+  --gm-marker: var(--gmg-preprocessor, #196c5e);
+  --gm-marker-arg: var(--gmg-preprocessor, #176d5d);
+  --gm-directive: var(--gmg-preprocessor, #c20553);
+  --gm-directive-cond: var(--gmg-preprocessor, #c2054f);
+  --gm-directive-gmpp: var(--gmg-preprocessor, #b80586);
+  --gm-pragma: var(--gmg-preprocessor, #4106e0);
+  --gm-pragma-word: var(--gmg-preprocessor, #4606e0);
+  --gm-pragma-arg: var(--gmg-preprocessor, #263fc0);
+  --gm-macro-def: var(--gmg-macros, #7f580b);
+  --gm-macro-param: var(--gmg-macros, #a5420e);
+  --gm-macro-use: var(--gmg-macros, #7f5a10);
+  --gm-macro-builtin: var(--gmg-macros, #815803);
+  --gm-include-path: var(--gmg-literals, #216e38);
+  --gm-string: var(--gmg-literals, #376e21);
+  --gm-number: var(--gmg-literals, #94520f);
+  --gm-operator: var(--gmg-commands, #4c6185);
+  --gm-escape: var(--gmg-literals, #b83005);
+  --gm-continuation: var(--gmg-literals, #c20541);
+  --gm-command: var(--gmg-commands, #7c5a03);
+  --gm-command-switch: var(--gmg-commands, #805a19);
+  --gm-attr-name: var(--gmg-names, #1d6c72);
+  --gm-object: var(--gmg-names, #055ecc);
+  --gm-flag: var(--gmg-names, #741fc7);
+  --gm-function: var(--gmg-functions, #0561bd);
+  --gm-function-effect: var(--gmg-functions, #c21105);
+  --gm-bracket: var(--gmg-commands, #7c5d03);
+  --gm-brace: var(--gmg-commands, #7c5d03);
+  --gm-paren: var(--gmg-commands, #7c5d03);
+  --gm-comma: var(--gmg-commands, #54637d);
+  --gm-semicolon: var(--gmg-commands, #a94004);
+  --gm-equals: var(--gmg-commands, #9a4b04);
+  --gm-sub-arg: var(--gmg-substitutions, #1f701a);
+  --gm-sub-reg: var(--gmg-substitutions, #157052);
+  --gm-sub-var: var(--gmg-substitutions, #476c13);
+  --gm-sub-obj: var(--gmg-substitutions, #166a79);
+  --gm-sub-char: var(--gmg-substitutions, #9f4804);
+  --gm-sub-color: var(--gmg-substitutions, #b8057c);
+  --gm-sub-iter: var(--gmg-substitutions, #6d610e);
+  --gm-trigger: var(--gmg-patterns, #bd0576);
+  --gm-pattern: var(--gmg-patterns, #7c5e03);
+  --gm-wildcard: var(--gmg-patterns, #a93f04);
+  --gm-color-name: var(--gmg-names, #b8057c);
+  --gm-lock-key: var(--gmg-names, #9e05d6);
+  --gm-lisp-form: var(--gmg-lisp, #8229bd);
+  --gm-lisp-symbol: var(--gmg-lisp, #064ce0);
+  --gm-lisp-const: var(--gmg-lisp, #b3340e);
+  --gm-lisp-quote: var(--gmg-lisp, #046890);
+  --gm-lisp-comment: var(--gmg-comments, #586474);
+  --gm-depth-0: var(--gmg-brackets, #7c5d03);
+  --gm-depth-1: var(--gmg-brackets, #bd0563);
+  --gm-depth-2: var(--gmg-brackets, #176d77);
+  --gm-depth-3: var(--gmg-brackets, #456c1e);
+  --gm-depth-4: var(--gmg-brackets, #3b1fc6);
+  --gm-depth-5: var(--gmg-brackets, #ab3d08);
+  --gm-lazy-tint: rgba(40, 80, 200, 0.07);
+}
+
+.gm-comment-block {
+  color: var(--gm-comment-block);
+  font-style: italic;
+}
+.gm-comment-at {
+  color: var(--gm-comment-at);
+  font-style: italic;
+}
+.gm-comment-hash {
+  color: var(--gm-comment-hash);
+  font-style: italic;
+}
+.gm-marker {
+  color: var(--gm-marker);
+  font-weight: 600;
+}
+.gm-marker-arg {
+  color: var(--gm-marker-arg);
+}
+.gm-directive {
+  color: var(--gm-directive);
+  font-weight: 600;
+}
+.gm-directive-cond {
+  color: var(--gm-directive-cond);
+  font-weight: 600;
+}
+.gm-directive-gmpp {
+  color: var(--gm-directive-gmpp);
+  font-weight: 600;
+}
+.gm-pragma {
+  color: var(--gm-pragma);
+  font-weight: 600;
+}
+.gm-pragma-word {
+  color: var(--gm-pragma-word);
+}
+.gm-pragma-arg {
+  color: var(--gm-pragma-arg);
+}
+.gm-macro-def {
+  color: var(--gm-macro-def);
+  font-weight: 600;
+}
+.gm-macro-param {
+  color: var(--gm-macro-param);
+  font-style: italic;
+}
+.gm-macro-use {
+  color: var(--gm-macro-use);
+}
+.gm-macro-builtin {
+  color: var(--gm-macro-builtin);
+  font-style: italic;
+}
+.gm-include-path {
+  color: var(--gm-include-path);
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.gm-string {
+  color: var(--gm-string);
+}
+.gm-number {
+  color: var(--gm-number);
+}
+.gm-operator {
+  color: var(--gm-operator);
+}
+.gm-escape {
+  color: var(--gm-escape);
+  font-weight: 600;
+}
+.gm-continuation {
+  color: var(--gm-continuation);
+  font-weight: 600;
+}
+.gm-command {
+  color: var(--gm-command);
+  font-weight: 600;
+}
+.gm-command-switch {
+  color: var(--gm-command-switch);
+  font-style: italic;
+}
+.gm-attr-name {
+  color: var(--gm-attr-name);
+}
+.gm-object {
+  color: var(--gm-object);
+}
+.gm-flag {
+  color: var(--gm-flag);
+}
+.gm-function {
+  color: var(--gm-function);
+}
+.gm-function-effect {
+  color: var(--gm-function-effect);
+  font-weight: 600;
+}
+.gm-bracket {
+  color: var(--gm-bracket);
+}
+.gm-brace {
+  color: var(--gm-brace);
+}
+.gm-paren {
+  color: var(--gm-paren);
+}
+.gm-comma {
+  color: var(--gm-comma);
+}
+.gm-semicolon {
+  color: var(--gm-semicolon);
+  font-weight: 600;
+}
+.gm-equals {
+  color: var(--gm-equals);
+  font-weight: 600;
+}
+.gm-sub-arg {
+  color: var(--gm-sub-arg);
+}
+.gm-sub-reg {
+  color: var(--gm-sub-reg);
+}
+.gm-sub-var {
+  color: var(--gm-sub-var);
+}
+.gm-sub-obj {
+  color: var(--gm-sub-obj);
+}
+.gm-sub-char {
+  color: var(--gm-sub-char);
+}
+.gm-sub-color {
+  color: var(--gm-sub-color);
+}
+.gm-sub-iter {
+  color: var(--gm-sub-iter);
+}
+.gm-trigger {
+  color: var(--gm-trigger);
+  font-weight: 600;
+}
+.gm-pattern {
+  color: var(--gm-pattern);
+}
+.gm-wildcard {
+  color: var(--gm-wildcard);
+  font-weight: 600;
+}
+.gm-color-name {
+  color: var(--gm-color-name);
+}
+.gm-lock-key {
+  color: var(--gm-lock-key);
+}
+.gm-lisp-form {
+  color: var(--gm-lisp-form);
+  font-weight: 600;
+}
+.gm-lisp-symbol {
+  color: var(--gm-lisp-symbol);
+}
+.gm-lisp-const {
+  color: var(--gm-lisp-const);
+}
+.gm-lisp-quote {
+  color: var(--gm-lisp-quote);
+  font-weight: 600;
+}
+.gm-lisp-comment {
+  color: var(--gm-lisp-comment);
+  font-style: italic;
+}
+.gm-bracket,
+.gm-brace,
+.gm-paren {
+  font-weight: 500;
+}
+.gm-d0 {
+  color: var(--gm-depth-0);
+}
+.gm-d1 {
+  color: var(--gm-depth-1);
+}
+.gm-d2 {
+  color: var(--gm-depth-2);
+}
+.gm-d3 {
+  color: var(--gm-depth-3);
+}
+.gm-d4 {
+  color: var(--gm-depth-4);
+}
+.gm-d5 {
+  color: var(--gm-depth-5);
+}
+
+/* flags */
+.gm-f-unknown {
+  text-decoration: underline wavy var(--gm-warn);
+  text-underline-offset: 3px;
+}
+.gm-f-deprecated {
+  text-decoration: line-through;
+}
+.gm-f-dynamic {
+  font-style: italic;
+}
+.gm-f-lazy {
+  background: var(--gm-lazy-tint);
+  border-radius: 2px;
+}
+.gm-f-off {
+  opacity: var(--gm-off-opacity);
+}
+.gm-f-broken {
+  text-decoration: underline wavy var(--gm-problem);
+  text-underline-offset: 3px;
+  background: color-mix(in srgb, var(--gm-problem) 14%, transparent);
+}
+.gm-f-dropped {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
