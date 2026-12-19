@@ -12,6 +12,7 @@ import { Tooltip } from './Tooltip';
 import { existingIn, gather, saveInto } from './exportFolder';
 import { canPickDirectory, fromDirectoryHandle, fromFolderList, pickDirectory, planFolderImport, writePlan, type Progress } from './importFolder';
 import { Ask, type Answer, type Question } from './Ask';
+import { TrashView } from './TrashView';
 import { caseTwin, decideClashes, freeName, importWithClashes, type ClashChoice, type Decision } from './clashes';
 import {
   baseName,
@@ -22,6 +23,7 @@ import {
   within,
   type FileBackend,
   type FileEntry,
+  type TrashItem,
 } from './backend';
 import { FILE_TYPES, formatsFor, moveTypes, rememberedType, rememberType, type FormatAction } from './fileTypes';
 import { fromDrop, fromList, type Gathered } from './incoming';
@@ -126,11 +128,11 @@ const readBlob = async (b: Blob): Promise<Uint8Array> =>
   );
 
 /** The entries of one folder: folders first and then by name. */
-async function listDir(backend: FileBackend, dir: string, hide: (path: string) => boolean = () => false): Promise<FileEntry[]> {
+async function listDir(backend: FileBackend, dir: string): Promise<FileEntry[]> {
   return (
     (await backend.list(dir))
       // the backend should never say otherwise; an entry that does not belong here is not shown
-      .filter((e) => safePath(e.path) && parentOf(e.path) === dir && e.name === baseName(e.path) && !hide(e.path))
+      .filter((e) => safePath(e.path) && parentOf(e.path) === dir && e.name === baseName(e.path))
       .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name))
   );
 }
@@ -229,12 +231,12 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const upload = caps.uploadToWorld?.target;
   const readOnly = !!caps.policy?.readOnly;
   const editLimit = Math.min(EDIT_BYTES, caps.policy?.maxBytes ?? EDIT_BYTES);
-  const denied = (path: string): boolean => (caps.policy?.deny ?? []).some((d) => within(path, d));
   /** Every action that changes files starts here: a read-only host never reaches the backend. */
   const mustWrite = (): void => {
     if (readOnly) throw new Error('This location is read only.');
   };
-  const useTrash = (!!caps.trash || !!caps.policy?.trashOnRemove) && !!backend.trash;
+  const trashBin = readOnly ? undefined : backend.trashBin;
+  const useTrash = (!!caps.trash || !!caps.policy?.trashOnRemove || !!trashBin) && !!backend.trash;
   const transfer = !!caps.zipImportExport && !!backend.exportZip && !!backend.importZip;
   const writeTransfer = transfer && !readOnly;
   const plugin = projectPlugin();
@@ -340,6 +342,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const asked = useRef(0);
   const [dropping, setDropping] = useState(false);
   const refreshRef = useRef<() => Promise<void>>(undefined);
+  // the Trash view (FileBackend.trashBin): null while the folder view shows
+  const [trashView, setTrashView] = useState<{ items: TrashItem[] | null; taken: ReadonlySet<string> } | null>(null);
   // the typed path bar (ShellCapabilities.gotoPath)
   const [typing, setTyping] = useState<string | null>(null);
   const pathBox = useRef<HTMLInputElement>(null);
@@ -408,7 +412,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     let list: FileEntry[];
     for (;;) {
       try {
-        list = await listDir(backend, dir, denied);
+        list = await listDir(backend, dir);
         break;
       } catch (e) {
         if (!dir) throw e;
@@ -882,7 +886,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         message:
           `Delete ${one ? shown(paths[0]) : `${plural(paths.length, 'item')}: ${nameList(paths)}`}` +
           (inside ? ` and ${plural(inside, 'item')} inside` : '') +
-          (useTrash ? '? It goes to the trash.' : `? This cannot be undone.`) +
+          (useTrash ? (trashBin ? '? It goes to the Trash, where you can restore it.' : '? It goes to the trash.') : `? This cannot be undone.`) +
           (unsaved ? ' Unsaved changes are lost too.' : ''),
         choices: [{ id: 'delete', label: useTrash ? 'Move to trash' : 'Delete', kind: 'danger' }],
       });
@@ -936,6 +940,51 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       await refresh();
       setSelected(to);
       say(`Created ${shown(to)}`);
+    });
+
+  // ---- the Trash view
+
+  const loadTrash = async (): Promise<void> => {
+    if (!trashBin) return;
+    const items = await trashBin.list();
+    const taken = new Set<string>();
+    for (const t of items) if (t.from && safePath(t.from) && (await backend.stat(t.from))) taken.add(t.from);
+    setTrashView({ items: items.sort((a, b) => b.deletedAt - a.deletedAt), taken });
+  };
+  const openTrash = (): void => {
+    setTrashView({ items: null, taken: new Set() });
+    void run(loadTrash);
+  };
+  const restoreItem = (t: TrashItem, asCopy: boolean): void =>
+    void run(async () => {
+      await trashBin!.restore(t.id, asCopy ? { asCopy: true } : undefined);
+      await loadTrash();
+      await refresh();
+      say(`${asCopy ? 'Restored a copy of' : 'Restored'} ${shown(t.name)}${t.from ? ` to ${crumbText(parentOf(t.from))}` : ''}.`);
+    });
+  const purgeItem = (t: TrashItem): void =>
+    void run(async () => {
+      const a = await ask({
+        title: 'Delete permanently',
+        message: `Delete ${shown(t.name)} for good? This cannot be undone.`,
+        choices: [{ id: 'delete', label: 'Delete permanently', kind: 'danger' }],
+      });
+      if (!a) return;
+      await trashBin!.purge(t.id);
+      await loadTrash();
+      say(`Deleted ${shown(t.name)} permanently.`);
+    });
+  const emptyTrash = (): void =>
+    void run(async () => {
+      const a = await ask({
+        title: 'Empty trash',
+        message: 'Delete everything in the trash for good? This cannot be undone.',
+        choices: [{ id: 'empty', label: 'Empty trash', kind: 'danger' }],
+      });
+      if (!a) return;
+      await trashBin!.empty();
+      await loadTrash();
+      say('The trash is empty.');
     });
 
   const copyPaths = (paths: string[]): void =>
@@ -1723,6 +1772,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       {writeTransfer && <IconButton icon={<I.IconUpload />} label="Upload" tip={`Upload files into ${crumbText(cwd)}`} disabled={busy} onClick={() => uploadInput.current?.click()} />}
       <IconButton icon={<I.IconOpenFolder />} label="Open folder" keys="Enter" className="wpf-sec" disabled={busy || !sel?.dir} onClick={() => sel && goTo(sel.path)} />
       {!readOnly && <IconButton icon={<I.IconRename />} label="Rename" keys="F2" className="wpf-sec" disabled={busy || !sel || multi.size > 1 || lockedSel} onClick={() => rename()} />}
+      {trashBin && <IconButton icon={<I.IconDelete />} label="Trash" tip="Show the Trash" disabled={busy} onClick={openTrash} />}
       {!readOnly && <IconButton icon={<I.IconDelete />} label={trashLabel} keys="Delete" disabled={busy || !sel || lockedSel} onClick={() => remove()} />}
       {transfer && <IconButton
         icon={<I.IconDownload />}
@@ -1750,6 +1800,21 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       )}
       <IconButton icon={<I.IconMore />} label="More" aria-haspopup="menu" onClick={(e) => menuFrom(e.currentTarget, moreItems(), 'More actions')} />
     </div>
+  );
+
+  const trashPane = trashView && (
+    <section className="wpf-side" aria-label="Trash">
+      <TrashView
+        items={trashView.items}
+        taken={trashView.taken}
+        busy={busy}
+        crumb={crumbText}
+        onRestore={restoreItem}
+        onPurge={purgeItem}
+        onEmpty={emptyTrash}
+        onBack={() => setTrashView(null)}
+      />
+    </section>
   );
 
   const pane = (
@@ -1962,7 +2027,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                 onOpen={openAt}
                 actions={missing}
                 unsaved={unsavedPaths}
-                folderTree={pane}
+                folderTree={trashView ? trashPane : pane}
               />
             }
             editor={

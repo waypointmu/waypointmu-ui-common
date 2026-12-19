@@ -179,6 +179,64 @@ describe('contextMenuItems', () => {
   });
 });
 
+describe('the Trash', () => {
+  const del = async (path: string): Promise<void> => {
+    await m.rightClick(m.row(path));
+    act(() => void [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((e) => e.textContent?.includes('Move to trash'))!.click());
+    await settle();
+    await m.click('Move to trash', true);
+  };
+
+  it('a backend with no trash of its own shows no Trash entry', async () => {
+    await mount({});
+    expect(m.has('Trash')).toBe(false);
+  });
+
+  it('Delete moves to the Trash, which lists it with Restore, Delete permanently and Empty trash', async () => {
+    const b = new MemoryBackend(files).withTrashBin();
+    await mount({}, b);
+    expect(m.has('Trash')).toBe(true);
+    await del('a.txt');
+    expect(await b.stat('a.txt')).toBeNull();
+    await m.click('Trash');
+    expect(m.host.querySelector('[data-trash]')!.textContent).toContain('a.txt');
+    await m.click('Restore');
+    expect(await b.stat('a.txt')).not.toBeNull();
+    expect(m.host.querySelector('[data-trash]')).toBeNull();
+    await m.click('Back to files');
+    // delete again, then purge: gone for good
+    await del('a.txt');
+    await m.click('Trash');
+    await m.click('Delete permanently');
+    await m.click('Delete permanently', true);
+    expect((await b.trashBin!.list()).length).toBe(0);
+    expect(await b.stat('a.txt')).toBeNull();
+  });
+
+  it('offers Restore as copy when the original name is taken, and Empty trash', async () => {
+    const b = new MemoryBackend(files).withTrashBin();
+    await mount({}, b);
+    await del('a.txt');
+    await b.write('a.txt', new TextEncoder().encode('new one'));
+    await m.click('Trash');
+    expect(m.has('Restore')).toBe(false);
+    await m.click('Restore as copy');
+    expect(await b.stat('a (restored).txt')).not.toBeNull();
+    expect(new TextDecoder().decode(await b.read('a.txt'))).toBe('new one');
+    await m.click('Back to files');
+    await del('sub');
+    await m.click('Trash');
+    await m.click('Empty trash');
+    await m.click('Empty trash', true);
+    expect((await b.trashBin!.list()).length).toBe(0);
+  });
+
+  it('a read-only host has no Trash view', async () => {
+    await mount({ policy: { mode: 'os', readOnly: true } }, new MemoryBackend(files).withTrashBin());
+    expect(m.has('Trash')).toBe(false);
+  });
+});
+
 describe('policy', () => {
   it('read only hides every control that writes, and nothing reaches the backend', async () => {
     const b = new MemoryBackend(files);
@@ -193,12 +251,6 @@ describe('policy', () => {
     await settle();
     expect(m.host.querySelector('[aria-label=Name]')).toBeNull();
     expect(b.calls.filter((c) => !c.startsWith('read'))).toEqual([]);
-  });
-
-  it('deny hides a path from the listing', async () => {
-    await mount({ policy: { mode: 'os', deny: ['sub'] } });
-    expect(m.host.querySelector('[data-path="a.txt"]')).not.toBeNull();
-    expect(m.host.querySelector('[data-path="sub"]')).toBeNull();
   });
 
   it('maxBytes makes a bigger file a note instead of an editor', async () => {

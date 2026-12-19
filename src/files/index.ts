@@ -15,6 +15,8 @@ export {
   type ImportMode,
   type ImportOptions,
   type ImportResult,
+  type TrashBin,
+  type TrashItem,
   type WatchEvent,
 } from './backend';
 export { MemoryBackend, fakeZip } from './memoryBackend';

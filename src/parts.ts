@@ -24,6 +24,10 @@ export interface DesktopParts {
   isMudletWindow: (window: string) => boolean;
   EditorPane: Part;
   CodeEditor: Part;
+  /** The built-in File Manager screen (dialog id 'files'); given { onClose }. */
+  FileManager: Part;
+  /** Is the File Manager on? Off by default: the menu entry is hidden and the 'files' action does nothing. */
+  filesEnabled: () => boolean;
 }
 
 export interface MobileParts {

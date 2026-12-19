@@ -688,3 +688,8 @@ body:has(.wpf) {
   background: var(--ui-accent);
   color: var(--ui-accent-text, var(--ui-bg));
 }
+
+/* the Trash view */
+.wpf-trashlist { list-style: none; margin: 0; padding: 0; overflow: auto; }
+.wpf-trashlist li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--ui-border); }
+.wpf-trashlist .wpf-name { font-weight: 600; overflow-wrap: anywhere; }

@@ -117,6 +117,10 @@ function Dialogs() {
       return <MudletRepoBrowser />;
     case 'widget-manager':
       return <WidgetManager />;
+    case 'files': {
+      const Files = parts().FileManager;
+      return Files ? <Files onClose={() => useUi.getState().openDialog(null)} /> : null;
+    }
     default:
       return null;
   }

@@ -39,7 +39,7 @@ export function mounter() {
     },
     async click(label: string, last = false) {
       const all = [...host.querySelectorAll('button')];
-      const b = (last ? all.reverse() : all).find((x) => (x.getAttribute('aria-label') ?? x.querySelector('.wpf-name')?.textContent ?? x.textContent) === label);
+      const b = (last ? all.reverse() : all).find((x) => (x.getAttribute('aria-label') ?? x.querySelector('.wpf-name')?.textContent ?? x.textContent)?.trim() === label);
       if (!b) throw new Error(`no button ${label}: ${this.labels()}`);
       act(() => b.click());
       await settle();

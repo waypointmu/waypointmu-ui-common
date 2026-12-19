@@ -17,6 +17,7 @@ import { runUndoRedo } from '../lib/editcommands';
 import { setThemes } from '../themes';
 import { lineText } from '../lib/runs';
 import { SHOW_MUDLET } from '../lib/features';
+import { parts } from '../parts';
 
 /** A world the engine brought to the front before the window knew of it, and when. */
 let pendingFg: { id: string; at: number } | null = null;
@@ -541,6 +542,9 @@ export function handleMenuAction(action: string, controller: Controller): void {
       break;
     case 'widget-manager':
       u.openDialog('widget-manager');
+      break;
+    case 'files': // the File Manager: only where a shell registered it and turned it on
+      if (parts().filesEnabled?.()) u.openDialog('files');
       break;
     case 'mudletrepo':
       if (SHOW_MUDLET) u.openDialog('mudletrepo');

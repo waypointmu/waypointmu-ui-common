@@ -12,6 +12,8 @@ import {
   type ImportMode,
   type ImportOptions,
   type ImportResult,
+  type TrashBin,
+  type TrashItem,
   type WatchEvent,
 } from './backend';
 
@@ -130,6 +132,39 @@ export class MemoryBackend implements FileBackend {
     this.watch = (_dir, on) => {
       this.watchers.add(on);
       return () => void this.watchers.delete(on);
+    };
+    return this;
+  }
+  trashBin?: TrashBin;
+  /** Gives it a trash of its own (a "virtual trash"): trash() moves into it, and the bin lists, restores, purges and empties. */
+  withTrashBin(): this {
+    const held = new Map<string, { item: TrashItem; nodes: [string, Node][] }>();
+    let n = 0;
+    this.trash = async (path) => {
+      const e = this.need(path);
+      const nodes = [...this.nodes].filter(([p]) => within(p, path));
+      const id = `t${++n}`;
+      held.set(id, { item: { id, name: baseName(path), from: path, deletedAt: Date.now() + n, size: e.data.length, dir: e.dir }, nodes });
+      await this.remove(path);
+      this.trashed.push(path);
+    };
+    this.trashBin = {
+      list: async () => [...held.values()].map((h) => h.item),
+      restore: async (id, opts) => {
+        const h = held.get(id);
+        if (!h) throw new Error('not in the trash');
+        let to = h.item.from;
+        if (this.nodes.has(to) && !opts?.asCopy) throw new Error(`already there: ${to}`);
+        if (this.nodes.has(to)) {
+          const dot = to.lastIndexOf('.') > to.lastIndexOf('/') ? to.lastIndexOf('.') : to.length;
+          to = `${to.slice(0, dot)} (restored)${to.slice(dot)}`;
+        }
+        this.makeDirs(parentOf(to));
+        for (const [p, node] of h.nodes) this.nodes.set(to + p.slice(h.item.from.length), node);
+        held.delete(id);
+      },
+      purge: async (id) => void held.delete(id),
+      empty: async () => held.clear(),
     };
     return this;
   }

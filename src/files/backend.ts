@@ -53,6 +53,34 @@ export interface WatchEvent {
   path: string;
 }
 
+/** One item in a backend's trash. */
+export interface TrashItem {
+  /** the backend's own id for it: what restore and purge take */
+  id: string;
+  /** the name it had */
+  name: string;
+  /** where it was, as a backend path ("" when the backend cannot say) */
+  from: string;
+  /** milliseconds since 1970 */
+  deletedAt: number;
+  size: number;
+  dir?: boolean;
+}
+
+/**
+ * A trash the backend keeps itself (the desktop's virtual trash, for systems with no usable one). A
+ * backend that has one sets FileBackend.trashBin; the panel then shows a Trash view and Delete moves there.
+ */
+export interface TrashBin {
+  list(): Promise<TrashItem[]>;
+  /** Puts it back where it was. `asCopy`: under a new name, because the original name is taken now. */
+  restore(id: string, opts?: { asCopy?: boolean }): Promise<void>;
+  /** Deletes it for good. */
+  purge(id: string): Promise<void>;
+  /** Deletes everything for good, or only what has been there longer than that many days. */
+  empty(olderThanDays?: number): Promise<void>;
+}
+
 export interface FileBackend {
   /** The direct children of a folder. */
   list(dir: string): Promise<FileEntry[]>;
@@ -74,8 +102,10 @@ export interface FileBackend {
   /** The whole root as a zip, or only `paths` (files and folders, each with what is in it), entry names relative to the root. */
   exportZip?(paths?: string[]): Promise<Uint8Array>;
   importZip?(zip: Uint8Array, mode: ImportMode, opts?: ImportOptions): Promise<ImportResult>;
-  /** Moves to the system's trash instead of deleting for good. */
+  /** Moves to the trash instead of deleting for good (the system's, or the backend's own: see trashBin). */
   trash?(path: string): Promise<void>;
+  /** The backend's own trash: when present the panel shows a Trash view, and Delete moves there. */
+  trashBin?: TrashBin;
   /** Reports changes made outside the panel. Returns what stops the watching. */
   watch?(dir: string, on: (e: WatchEvent) => void): () => void;
 }

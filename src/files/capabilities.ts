@@ -73,7 +73,7 @@ export interface FilesPolicy {
   readOnly?: boolean;
   /** Largest file the backend reads or writes, in bytes. The editor refuses larger ones. */
   maxBytes?: number;
-  /** Path prefixes (backend paths) the backend refuses; the panel does not list or open them. */
+  /** Globs the host denies (informational: the backend already leaves them out of listings and refuses them). */
   deny?: string[];
   /** Delete goes to the system's trash (needs FileBackend.trash). */
   trashOnRemove?: boolean;
