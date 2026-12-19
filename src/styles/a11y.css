@@ -28,19 +28,35 @@
   text-decoration-color: currentColor;
 }
 
-/* ---- pointer targets: 24 by 24 CSS pixels at least (2.5.8), with a larger hit area for thin splitters ---- */
-button,
-[role='button'],
-[role='tab'],
-[role='menuitem'],
-[role='menuitemradio'],
-[role='menuitemcheckbox'],
-select {
+/* ---- pointer targets: 24 by 24 CSS pixels at least (2.5.8) ----
+ * The look of the normal interface does not change: a control that is smaller than that on screen gets a larger
+ * hit area (a transparent ::after), not a larger box. Where a bigger box does no harm (Accessibility mode, a touch
+ * screen) the controls really are 24 pixels at least. */
+.statusbar button,
+.emojibtn,
+.ibtns button {
+  position: relative;
+}
+.statusbar button::after,
+.emojibtn::after,
+.ibtns button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+:root[data-a11y='on'] :is(button, [role='button'], [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], select) {
   min-height: 24px;
 }
-button:not(:empty),
-[role='tab'] {
+:root[data-a11y='on'] :is(button:not(:empty), [role='tab']) {
   min-width: 24px;
+}
+@media (pointer: coarse) {
+  :is(button, [role='button'], [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], select) {
+    min-height: 24px;
+  }
+  :is(button:not(:empty), [role='tab']) {
+    min-width: 24px;
+  }
 }
 .ws-tools button,
 .wse-tools button {
@@ -63,6 +79,11 @@ button:not(:empty),
 }
 .resize-handle::before {
   inset: -9px 0;
+}
+
+/* ---- control edges at 3:1 (1.4.11): in Accessibility mode and under the contrast preference; the normal look keeps the theme's own border ---- */
+:root[data-a11y='on'] :is(button, input, select, textarea) {
+  border-color: var(--ui-control-border, var(--ui-border));
 }
 
 /* ---- the contrast preference of the system: more of everything, never less ---- */

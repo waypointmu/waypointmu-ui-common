@@ -28,7 +28,7 @@ Related: [accessibility-mode.md](accessibility-mode.md) (the mode, its keys and 
 | Forms | Quick connect and Rename: required fields are `required` and `aria-required`, the error `<p role="alert">` has an id and the fields point at it with `aria-describedby` and `aria-invalid`. The key-capture field of Preferences no longer swallows Escape and Tab (it trapped Escape), and its hint is `aria-describedby` text (`aria-description` is not in ARIA 1.2). |
 | Menus | `role=menu`, `menubar` containers are programmatically focusable (`tabindex=-1`) in all web menus; `<hr role=separator>` redundancy removed. |
 | Contrast | `themes/contrast.ts`: `themeTokens` now guarantees 4.5:1 for `--ui-text-dim`, `--ui-accent`, `--ui-danger`, `--ui-warn`, `--ui-ok` against the panel, the alternate panel and the output background, makes `--ui-accent-text` readable on the accent, and adds `--ui-control-border` (3:1 against the same surfaces) that buttons, inputs, selects and textareas use for their edge (WCAG 1.4.11). Built-in themes before: 29 failing pairs in 6 of the 7 themes (the 3:1 control-edge pairs included; high-contrast was clean). Player themes get the same guarantee, so no theme file can make unreadable chrome. The theme JSON files themselves live in the engine repo and were not edited. |
-| CSS | `styles/a11y.css` (imported last): a focus ring where a stylesheet had removed it (`.output`, Quick Access search, help page), 24px minimum pointer targets (and a 24px hit area for splitters), `prefers-contrast: more` (borders and dim text raised to full contrast, thicker focus ring), `forced-colors: active` (system colours, borders on controls, selected/current/pressed shown by an edge and a mark, status dots get a border, `Highlight` focus ring), reduced motion for scrolling and SVG animation (the global `prefers-reduced-motion` rule in `app.css` already covered CSS animations). |
+| CSS | `styles/a11y.css` (imported last): a focus ring where a stylesheet had removed it (`.output`, Quick Access search, help page), 24px pointer targets (Accessibility mode and touch screens: a real minimum size; the normal look: a larger transparent hit area on the few small status and input-line buttons; a 24px hit area for splitters), `prefers-contrast: more` (borders and dim text raised to full contrast, thicker focus ring), `forced-colors: active` (system colours, borders on controls, selected/current/pressed shown by an edge and a mark, status dots get a border, `Highlight` focus ring), reduced motion for scrolling and SVG animation (the global `prefers-reduced-motion` rule in `app.css` already covered CSS animations). |
 | Tooltips | `a11y/FocusTips.tsx`: a control with a `title` shows it on keyboard focus too (WCAG 1.4.13: dismissible with Escape, does not cover the focused control, hidden from the tree because the name is already spoken). |
 
 ## The matrix
@@ -114,8 +114,6 @@ stylesheet (some `rgba()` shadows, hover tints and `opacity` dimming), which no 
 - Whether `role="img"` on the unread/TinyFugue badges is read in the right place in the tab's name (the tab has its own `aria-label`; the badges are inside it and
   hidden from the name).
 - Forced-colours rendering on Windows High Contrast (the rules were written from the CSS system-colour keywords, never seen), `prefers-contrast: more` on macOS.
-- Target sizes, focus rings and layout after the `a11y.css` minimum sizes (a global `min-height: 24px` on buttons may enlarge dense toolbars: look at the File Manager toolbar,
-  the Workbench bar and the widget toolbars).
 - Zoom to 200% and 400%, text-only scaling, the contrast of colours that are not tokens.
 - Anything in the DevTools, widget, GPlus, dock and Mudlet screens.
 
@@ -145,3 +143,27 @@ says otherwise, and note reader, version, platform and what was heard.
 9. **Both themes families**: switch through all seven built-in themes and look at the dim text, the status badges, the control edges and the focus ring.
 
 Report anything that differs from the matrix by editing the row and moving the cell to Gap, with the reader and version.
+
+## Sighted-look check of the conformance pass (before and after)
+
+Headless Chrome, 1280 by 800, the app in the browser preview with the mock engine, the parent of the conformance commits (7ab8ce5) against `main`, all seven built-in themes, the
+shell, Worlds, Preferences, History and the File Manager preview (dark and light). Element boxes of every button, tab, menu item and select were compared.
+
+What the pass had changed for sighted users:
+
+1. A global `min-height: 24px` made five controls taller: the mute button of the status bar (14 to 24 px, the status bar grew 3 px), the emoji button (20 to 24), History and
+   Multi-line (22.8 to 24) and the timestamp toggle (21 to 24). Nothing else, and the File Manager toolbar, the Workbench bar, the world tabs and the header did not change.
+2. Every button, input, select and textarea got a lighter edge (`--ui-control-border`, 3:1): clearly visible on the dark themes (WaypointMU edge `#2a3a66` became `#5e6c8f`).
+3. The contrast guarantee moved text colours a little: dim text, accent, danger, warn and ok in the light theme (colour distance 8 to 18 of 441), danger in the dark theme (36).
+   The five other themes did not change.
+
+Decision:
+
+- **Pointer targets:** the 24 px minimum applies in Accessibility mode and on coarse pointers. In the normal look the small controls keep their size and get a transparent
+  hit area (`::after`, 6 px above and below), which meets 2.5.8 and changes no pixel. Measured after: zero boxes differ from before in every screen.
+- **Control edges:** the 3:1 edge applies in Accessibility mode, under `prefers-contrast: more` and in forced colours. The normal look keeps the theme's own border. 1.4.11 for
+  control edges is therefore met in those modes and is a deliberate Gap in the normal look (the theme's border, which a theme author chose).
+- **Text colours:** the 4.5:1 guarantee stays always on. The largest shift is a slightly lighter red in the dark theme, and a slightly darker dim text, accent and warn in the light
+  theme; none changes a theme's character, and a theme that fails by a lot is still nudged only as far as needed.
+- Zoom: 640 CSS px wide at device scale 2 (200 percent): the page does not scroll sideways (scrollWidth 640) in the shell, Worlds and Preferences; the world tab strip scrolls inside
+  itself, as designed.
