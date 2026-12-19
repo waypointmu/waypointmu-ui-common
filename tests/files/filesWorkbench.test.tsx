@@ -119,7 +119,7 @@ describe('expanded view', () => {
     await click([...host.querySelectorAll('.wpf-col')].find((c) => c.textContent === 'Size')!);
     expect(names()).toEqual(['d/', 'e/', 'b.tf', 'c.json', 'a.txt']);
     expect(JSON.parse(sessionStorage.getItem('wpf-sort')!)).toEqual({ key: 'size', desc: true });
-    expect(q('[aria-sort=descending]').textContent).toBe('Size');
+    expect(q('[aria-label="Sort by Size, sorted descending"]').textContent).toBe('Size');
     const e = (name: string, size: number) => ({ path: name, name, dir: false, size });
     expect(sortEntries([e('b', 1), e('a', 2)], { key: 'type', desc: false }, () => false).map((x) => x.name)).toEqual(['a', 'b']);
   });

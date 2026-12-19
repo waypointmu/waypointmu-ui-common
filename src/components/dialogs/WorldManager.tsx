@@ -1035,7 +1035,7 @@ export function WorldManager() {
                   </label>
                 </div>
                 {!hidden('tlsVerify') && pinMode && (
-                  <p className="hint wide" aria-label="Pinned certificate">
+                  <p role="group" className="hint wide" aria-label="Pinned certificate">
                     {pin ? (
                       <>
                         Pinned certificate: <code className="fp">{pin.fingerprint}</code>

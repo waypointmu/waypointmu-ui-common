@@ -85,7 +85,7 @@ function BuildStamp() {
       .catch(() => undefined);
   }, [engine]);
   return (
-    <span className="hint" aria-label="Build">
+    <span role="group" className="hint" aria-label="Build">
       {b ? `build ${b.commit}, built ${b.time}` : 'unknown'}
     </span>
   );
@@ -131,7 +131,7 @@ function SoundDiagnostics() {
   const [res, setRes] = useState('');
   const diagAvailable = useUi((x) => x.diagAvailable);
   return (
-    <span className="pref-stack" aria-label="Sound diagnostics">
+    <span role="group" className="pref-stack" aria-label="Sound diagnostics">
       <span className="pref-buttons">
         <button
           type="button"

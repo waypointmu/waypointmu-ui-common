@@ -291,7 +291,7 @@ export function DockFrame({
                 >
                   {titleOf(w)}
                   {tm && w !== p.window && (
-                    <span className={`mw-attn ${tm.cls}`} title={tm.label} aria-label={tm.label}>
+                    <span role="img" className={`mw-attn ${tm.cls}`} title={tm.label} aria-label={tm.label}>
                       {tm.mark}
                     </span>
                   )}
@@ -309,7 +309,7 @@ export function DockFrame({
             )}
             <span className="mw-title-text">{title}</span>
             {mark && (
-              <span className={`mw-attn ${mark.cls}`} title={mark.label} aria-label={mark.label}>
+              <span role="img" className={`mw-attn ${mark.cls}`} title={mark.label} aria-label={mark.label}>
                 {mark.mark}
               </span>
             )}

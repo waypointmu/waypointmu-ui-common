@@ -136,12 +136,12 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
               <span className="tabname">{s.name}</span>
               {micOwner === id && <MicMark />}
               {s.tf && (
-                <span className="tfmark" aria-label="through TinyFugue">
+                <span role="img" className="tfmark" aria-label="through TinyFugue">
                   (tf)
                 </span>
               )}
               {unread > 0 && (
-                <span className="badge unread" aria-label={`${unread} unread`}>
+                <span role="img" className="badge unread" aria-label={`${unread} unread`}>
                   {unread > 999 ? '999+' : unread}
                 </span>
               )}

@@ -97,7 +97,7 @@ export function DiagLogDialog() {
         computer. If something goes wrong, you can pack it into a zip and attach it to a bug report. Nothing is ever uploaded by the app.
       </p>
       {status ? (
-        <div className="diaglog-box" aria-label="Diagnostics log status">
+        <div role="group" className="diaglog-box" aria-label="Diagnostics log status">
           <p>
             <strong>Logging is {logging ? 'ON' : 'OFF'}.</strong>{' '}
             {logging && info?.level && `Level: ${info.level} (Preferences > General > Diagnostics, or /set diaglog).`}

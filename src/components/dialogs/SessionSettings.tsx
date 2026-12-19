@@ -114,7 +114,7 @@ export function SessionSettings() {
   };
 
   const lock = (
-    <span className="sset-lock" title="Locked while connected" aria-label="locked">
+    <span role="img" className="sset-lock" title="Locked while connected" aria-label="locked">
       &#128274;
     </span>
   );

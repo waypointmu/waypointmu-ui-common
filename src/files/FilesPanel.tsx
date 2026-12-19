@@ -2471,7 +2471,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                             >
                               <I.FileIcon name={baseName(t.path)} dir={false} size={15} />
                               <span className="wpf-name">{shown(baseName(t.path))}</span>
-                              {unsavedTab(t) && <span className="wpf-dot" aria-label="unsaved changes"> *</span>}
+                              {unsavedTab(t) && <span role="img" className="wpf-dot" aria-label="unsaved changes"> *</span>}
                             </button>
                           </Tooltip>
                           <Tooltip text="Close tab">
@@ -2579,9 +2579,9 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             }
             results={
               wb ? (
-                <div className="wpf-ctxfill" aria-label="Project">{wb.results}</div>
+                <div role="group" className="wpf-ctxfill" aria-label="Project">{wb.results}</div>
               ) : workspace && workspace.cwd === cwd && !showResults ? (
-                <div className="wpf-ctxfill" aria-label="Project">
+                <div role="group" className="wpf-ctxfill" aria-label="Project">
                   {(() => {
                     const Panel = filesExtensions().workspace!.Panel;
                     return (

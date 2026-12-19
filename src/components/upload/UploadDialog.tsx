@@ -185,7 +185,7 @@ export function UploadDialog({ target, onClose }: { target: UploadTarget; onClos
   return (
     <Dialog title={`Upload ${file.name}`} onClose={close} wide footer={footer}>
       <div className="cw-upload">
-        <p className="cw-meta" aria-label="File details">
+        <p role="group" className="cw-meta" aria-label="File details">
           <strong>{file.name}</strong> &middot; {humanBytes(file.size)} &middot; {fileLines.length}{' '}
           {fileLines.length === 1 ? 'line' : 'lines'} &middot;{' '}
           {file.encoding === 'latin1' ? 'Latin-1' : 'UTF-8'}
@@ -265,7 +265,7 @@ export function UploadDialog({ target, onClose }: { target: UploadTarget; onClos
           </label>
         </fieldset>
 
-        <p className="cw-target" aria-label="Target session">
+        <p role="group" className="cw-target" aria-label="Target session">
           Send to: <strong>{session ? session.name : 'no session'}</strong>
           {session && !connected && <span className="cw-bad"> (not connected)</span>}
           {!session && <span className="cw-bad"> (the session is gone)</span>}

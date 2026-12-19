@@ -70,13 +70,17 @@ export function QuickConnect() {
         <Field label="Host">
           <input
             data-autofocus
+            required
+            aria-required="true"
+            aria-invalid={!!err || undefined}
+            aria-describedby={err ? 'quick-err' : undefined}
             value={host}
             onChange={(e) => setHost(e.target.value)}
             placeholder="mush.example.com"
           />
         </Field>
         <Field label="Port">
-          <input value={port} inputMode="numeric" onChange={(e) => setPort(e.target.value)} />
+          <input value={port} required aria-required="true" inputMode="numeric" aria-invalid={!!err || undefined} aria-describedby={err ? 'quick-err' : undefined} onChange={(e) => setPort(e.target.value)} />
         </Field>
         <label className="check">
           <input type="checkbox" checked={tls} onChange={(e) => setTls(e.target.checked)} />{' '}
@@ -122,7 +126,7 @@ export function QuickConnect() {
           </>
         )}
         {err && (
-          <p role="alert" className="err">
+          <p role="alert" className="err" id="quick-err">
             {err}
           </p>
         )}

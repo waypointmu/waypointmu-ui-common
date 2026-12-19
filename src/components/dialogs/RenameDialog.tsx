@@ -43,7 +43,7 @@ export function RenameDialog() {
                 : 'Renames this tab only. Use Save as world to keep the connection in your list.'}
         </p>
         <Field label="Name" hint={bad ? 'No spaces, and not starting with ( or called default' : undefined}>
-          <input data-autofocus value={name} onChange={(e) => setName(e.target.value)} />
+          <input data-autofocus required aria-required="true" aria-invalid={bad || !!err || undefined} aria-describedby={err ? 'rename-err' : undefined} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <div className="actions">
           <button type="button" onClick={close}>
@@ -54,7 +54,7 @@ export function RenameDialog() {
           </button>
         </div>
         {err && (
-          <p role="alert" className="err">
+          <p role="alert" className="err" id="rename-err">
             {err}
           </p>
         )}

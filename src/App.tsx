@@ -24,6 +24,7 @@ import { useA11y } from './a11y/store';
 import { openReview } from './a11y/commands';
 import { windowTitle } from './a11y/title';
 import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
+import { FocusTips } from './a11y/FocusTips';
 import { applyBusy, followConnecting } from './state/busy';
 import { getOutput } from './components/output/handle';
 import { ConsoleView } from './components/console/ConsoleView';
@@ -437,6 +438,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <AddonCommandsBar />
           <StatusBar />
           <Announcer />
+          <FocusTips />
           <LiveRegion />
           <A11yWatchers />
           <FirstRunDialog />

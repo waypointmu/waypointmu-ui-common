@@ -67,7 +67,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           id: `win:${win}`,
           title,
           mark: m && (
-            <span className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
+            <span role="img" className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
               {m.mark}
             </span>
           ),
