@@ -222,7 +222,7 @@ export async function startController(
       }
     }),
     engine.on('status', (p) => useSessions.getState().setStatus(p.session, p.fields)),
-    engine.on('prompt', (p) => useSessions.getState().setPrompt(p.session, p.text)),
+    engine.on('prompt', (p) => useSessions.getState().setPrompt(p.session, p.text, p.spans)),
     // a script error sent only to the Script log: one note at a time while the log window is closed
     engine.on('script-log', (e) => {
       const u = useUi.getState();

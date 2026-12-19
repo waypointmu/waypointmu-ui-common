@@ -16,4 +16,12 @@ describe('a prompt the game sent before the window loaded', () => {
     useSessions.getState().upsert(info('a', 'old> '));
     expect(useSessions.getState().prompts.a).toBe('Next> ');
   });
+  it('keeps the game\'s colours for the input bar', () => {
+    const spans = [{ s: 'CobraNet', fg: 6, b: true as const }, { s: '> ' }];
+    useSessions.setState({ prompts: {}, promptSpans: {} });
+    useSessions.getState().setPrompt('a', 'CobraNet> ', spans);
+    expect(useSessions.getState().promptSpans.a).toEqual(spans);
+    useSessions.getState().setAll([{ ...info('a', 'CobraNet> '), promptSpans: spans }]);
+    expect(useSessions.getState().promptSpans.a).toEqual(spans);
+  });
 });

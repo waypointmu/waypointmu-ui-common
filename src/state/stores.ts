@@ -2,6 +2,7 @@ import { diagLog } from '../lib/diaglog';
 import { create } from 'zustand';
 import { DEFAULT_FONT, DEFAULT_SETTINGS, OLD_DEFAULT_FONT } from '../api/types';
 import type {
+  Span,
   EngineAPI,
   SessionInfo,
   Settings,
@@ -53,6 +54,8 @@ export interface SessionsState {
   paused: Record<string, { paused: boolean; unread: number }>;
   /** the game's current prompt per session (shown before the input line, as TinyFugue does) */
   prompts: Record<string, string>;
+  /** the same prompt with the colours the game gave it (absent when it had none) */
+  promptSpans: Record<string, Span[]>;
   upsert(info: SessionInfo): void;
   setAll(list: SessionInfo[]): void;
   remove(id: string): void;
@@ -62,7 +65,7 @@ export interface SessionsState {
   bump(ids: string[]): void;
   setStatus(id: string, fields: StatusField[]): void;
   setPaused(id: string, p: { paused: boolean; unread: number }): void;
-  setPrompt(id: string, text: string): void;
+  setPrompt(id: string, text: string, spans?: Span[]): void;
 }
 
 export const useSessions = create<SessionsState>((set) => ({
@@ -73,6 +76,7 @@ export const useSessions = create<SessionsState>((set) => ({
   status: {},
   paused: {},
   prompts: {},
+  promptSpans: {},
   upsert: (info) =>
     set((s) => ({
       sessions: { ...s.sessions, [info.id]: info },
@@ -80,12 +84,18 @@ export const useSessions = create<SessionsState>((set) => ({
       fg: s.fg ?? info.id,
       // a session new to this window: the prompt it already has (later ones arrive as "prompt" events)
       prompts: info.prompt && s.prompts[info.id] === undefined ? { ...s.prompts, [info.id]: info.prompt } : s.prompts,
+      promptSpans:
+        info.promptSpans && s.prompts[info.id] === undefined ? { ...s.promptSpans, [info.id]: info.promptSpans } : s.promptSpans,
     })),
   setAll: (list) =>
     set((s) => ({
       sessions: Object.fromEntries(list.map((i) => [i.id, i])),
       order: list.map((i) => i.id),
       prompts: { ...s.prompts, ...Object.fromEntries(list.filter((i) => i.prompt).map((i) => [i.id, i.prompt as string])) },
+      promptSpans: {
+        ...s.promptSpans,
+        ...Object.fromEntries(list.filter((i) => i.promptSpans).map((i) => [i.id, i.promptSpans as Span[]])),
+      },
     })),
   remove: (id) =>
     set((s) => {
@@ -114,6 +124,7 @@ export const useSessions = create<SessionsState>((set) => ({
         status: move(s.status),
         paused: move(s.paused),
         prompts: move(s.prompts),
+        promptSpans: move(s.promptSpans),
       };
     }),
   setFg: (id) => set({ fg: id }),
@@ -125,8 +136,12 @@ export const useSessions = create<SessionsState>((set) => ({
     }),
   setStatus: (id, fields) => set((s) => ({ status: { ...s.status, [id]: fields } })),
   setPaused: (id, p) => set((s) => ({ paused: { ...s.paused, [id]: p } })),
-  setPrompt: (id, text) =>
-    set((s) => (s.prompts[id] === text ? s : { prompts: { ...s.prompts, [id]: text } })),
+  setPrompt: (id, text, spans) =>
+    set((s) =>
+      s.prompts[id] === text && s.promptSpans[id] === spans
+        ? s
+        : { prompts: { ...s.prompts, [id]: text }, promptSpans: { ...s.promptSpans, [id]: spans as Span[] } },
+    ),
 }));
 
 // ---------------------------------------------------------------- settings
@@ -327,6 +342,7 @@ export function resetStores(): void {
     status: {},
     paused: {},
     prompts: {},
+    promptSpans: {},
   });
   useUi.setState({
     view: 'terminal',
