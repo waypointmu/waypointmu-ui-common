@@ -264,6 +264,15 @@ export const EMOTICONS: Readonly<Record<string, string>> = {
 const isBlank = (c: string | undefined): boolean => c === ' ' || c === '\t' || c === '\n' || c === '\r';
 
 /**
+ * Whether a key completes a typed emoticon: the space, or Tab. Shift does not stop it, because Shift
+ * is often still held when the space after ':)' is struck (':' and ')' need it); Shift+Tab is focus
+ * movement, so Tab counts only without Shift.
+ */
+export function typedEmoticonKey(key: string, shift: boolean): boolean {
+  return key === ' ' || (key === 'Tab' && !shift);
+}
+
+/**
  * The emoticon that ends at `end`, when it stands alone (whitespace or the line's edge on both
  * sides), does not start the line, and the line is not a command or MUSH building code (it does not
  * start with '/', '&' or '@'). Lines are the input's lines.

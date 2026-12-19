@@ -10,7 +10,8 @@ import {
   shortcodeWord,
   withSkinTone,
   gridFriendly,
-} from '../src/lib/emoji';
+  typedEmoticonKey,
+} from "../src/lib/emoji";
 import { MOCK_EMOJI_TSV } from '../src/api/mock-emoji';
 import { DEFAULT_SETTINGS } from '../src/api/types';
 import type { SessionInfo, WorldConfig } from '../src/api/types';
@@ -260,5 +261,21 @@ describe('emojiFlags (the effective settings)', () => {
       utf8: false,
       charset: 'ISO-8859-1',
     });
+  });
+});
+
+// Shift is often still held when the space after a face is struck (':' and ')' need it), so Shift+Space still converts.
+describe('typedEmoticonKey', () => {
+  it('a space converts, with or without Shift', () => {
+    expect(typedEmoticonKey(' ', false)).toBe(true);
+    expect(typedEmoticonKey(' ', true)).toBe(true);
+  });
+  it('Tab converts only without Shift (Shift+Tab moves focus)', () => {
+    expect(typedEmoticonKey('Tab', false)).toBe(true);
+    expect(typedEmoticonKey('Tab', true)).toBe(false);
+  });
+  it('other keys never convert', () => {
+    expect(typedEmoticonKey('a', false)).toBe(false);
+    expect(typedEmoticonKey('Enter', false)).toBe(false);
   });
 });

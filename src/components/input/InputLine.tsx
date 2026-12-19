@@ -49,6 +49,7 @@ import {
   loadEmojiTable,
   shortcodeWord,
   withSkinTone,
+  typedEmoticonKey,
 } from '../../lib/emoji';
 import type { EmojiEntry, EmojiMatch, EmojiTable } from '../../lib/emoji';
 import {
@@ -775,7 +776,7 @@ export function InputLine({
       setSt((s) => ({ ...s, text: after, cursor: afterCursor, nav: NO_NAV }));
       return true;
     }
-    if ((e.key === ' ' || e.key === 'Tab') && !e.shiftKey && flags.emojiType) {
+    if (typedEmoticonKey(e.key, e.shiftKey) && flags.emojiType) {
       const m = emoticonAt(text, cur);
       if (!m) return false;
       e.preventDefault();
