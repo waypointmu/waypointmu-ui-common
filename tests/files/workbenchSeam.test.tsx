@@ -165,6 +165,7 @@ describe('FilesExtensions.workbench', () => {
   let host: HTMLDivElement;
   let root: Root;
   beforeEach(() => {
+    sessionStorage.clear();
     host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
   });

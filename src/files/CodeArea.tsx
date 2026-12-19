@@ -59,11 +59,16 @@ export interface CodeAreaProps {
   syntaxKey?: string | number;
   /** the cursor moved (also on a change of file) */
   onCursor?(c: { id: number; line: number; col: number }): void;
+  /** with a key, each file's cursor and scroll are kept when the editor goes away and are back when it returns */
+  stateKey?: string;
 }
 
 export type EditorCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'selectAll' | 'find' | 'gotoLine';
 
 const FOLD_LINES = 20_000;
+
+/** Where the cursor and the scroll were, by key and file id, for an editor that comes back. */
+const places = new Map<string, { anchor: number; head: number; top: number }>();
 
 /** A line folds away the more deeply indented lines below it. */
 export function indentFold(state: EditorState, lineStart: number): { from: number; to: number } | null {
@@ -184,7 +189,7 @@ interface Kept {
   scroll?: StateEffect<unknown>;
 }
 
-export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage, hooks, onCursor, path, syntaxKey }: CodeAreaProps) {
+export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage, hooks, onCursor, path, syntaxKey, stateKey }: CodeAreaProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const kept = useRef(new Map<number, Kept>());
@@ -278,6 +283,11 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
     const v = new EditorView({ parent: host.current! });
     view.current = v;
     return () => {
+      if (stateKey) {
+        const shown = shownId.current;
+        for (const [fid, k] of kept.current) places.set(`${stateKey}|${fid}`, { anchor: k.state.selection.main.anchor, head: k.state.selection.main.head, top: 0 });
+        if (shown !== null) places.set(`${stateKey}|${shown}`, { anchor: v.state.selection.main.anchor, head: v.state.selection.main.head, top: v.scrollDOM.scrollTop });
+      }
       v.destroy();
       view.current = null;
       shownId.current = null;
@@ -296,6 +306,13 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
       const then = kept.current.get(id);
       shownId.current = id;
       v.setState(then?.state ?? create(value));
+      const back = !then && stateKey ? places.get(`${stateKey}|${id}`) : undefined;
+      if (back) {
+        // an editor that comes back: the cursor and the scroll where they were
+        const len = v.state.doc.length;
+        v.dispatch({ selection: { anchor: Math.min(back.anchor, len), head: Math.min(back.head, len) } });
+        requestAnimationFrame(() => (v.scrollDOM.scrollTop = back.top));
+      }
       if (then) types.current.set(id, then.typeId);
       if (then?.scroll) v.dispatch({ effects: then.scroll });
     }

@@ -126,3 +126,9 @@
 .wpa-bare .wpa-files { flex: 1; width: auto !important; max-width: none; border-right: 0; }
 .wpa-bare .wpa-editor, .wpa-bare .wpa-split, .wpa-bare .wpa-hsplit, .wpa-bare .wpa-results, .wpa-bare .wpa-output, .wpa-bare .wpa-strip, .wpa-bare .wpa-statusbar, .wpa-bare .wpa-hintrow { display: none !important; }
 .wpa-bare .wpa-files:not(.wpa-open) { display: flex !important; }
+
+/* the drawer's head: its tabs and one close button */
+.wbres-head { display: flex; align-items: flex-end; border-bottom: 1px solid var(--ui-border); }
+.wbres-head .wpp-tabs { flex: 1; border-bottom: 0; }
+.wpa .wbres-head .wbres-close { flex: none; min-width: 28px; min-height: 28px; margin: 0 6px 2px 0; padding: 0; font-size: 1.2rem; line-height: 1; color: var(--ui-text-dim); background: transparent; border: 0; border-radius: 6px; }
+.wpa .wbres-head .wbres-close:hover { color: var(--ui-text); background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }

@@ -44,7 +44,23 @@ const STATE_TEXT: Record<NodeState, string> = {
 
 export function ProjectSidebar({ project, projectPane, current, onOpen, actions, folderTree, unsaved }: ProjectSidebarProps) {
   // the folder's files show first; a shell's pane is one tab away (it may arrive after the first render)
-  const [picked, setTab] = useState<'files' | 'project' | null>(null);
+  // (what the player picked is kept for the session: the panel comes back on the same tab)
+  const [picked, setPicked] = useState<'files' | 'project' | null>(() => {
+    try {
+      const v = sessionStorage.getItem('wpf-sidebar-tab');
+      return v === 'files' || v === 'project' ? v : null;
+    } catch {
+      return null;
+    }
+  });
+  const setTab = (t: 'files' | 'project'): void => {
+    setPicked(t);
+    try {
+      sessionStorage.setItem('wpf-sidebar-tab', t);
+    } catch {
+      /* not remembered */
+    }
+  };
   const tab = picked ?? (projectPane ? 'files' : 'project');
   if (projectPane) {
     return (

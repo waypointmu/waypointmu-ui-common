@@ -30,7 +30,8 @@ interface Saved {
   results: number;
   /** the width of the optional Output pane, and the height of the results pane when it docks at the bottom */
   output: number;
-  resultsH: number;
+  /** the height of the bottom drawer; null: about a third of the window until the player drags it */
+  resultsH: number | null;
   desktop: { files: boolean; results: boolean; output: boolean };
   /** the files pane docked beside the editor */
   sideFiles: boolean;
@@ -38,7 +39,7 @@ interface Saved {
   phone: View;
 }
 // the results (the Workbench) start closed: the editor has the room until the player asks for more
-const DEFAULTS: Saved = { files: 280, results: 360, output: 380, resultsH: 300, desktop: { files: true, results: false, output: false }, sideFiles: true, side: 'edit', phone: 'edit' };
+const DEFAULTS: Saved = { files: 280, results: 360, output: 380, resultsH: null, desktop: { files: true, results: false, output: false }, sideFiles: true, side: 'edit', phone: 'edit' };
 
 export function layoutOf(width: number): Layout {
   return width < PHONE_BELOW ? 'phone' : width < DESKTOP_FROM ? 'side' : 'desktop';
@@ -133,6 +134,8 @@ export interface AdaptiveWorkbenchProps {
   resultsLabel?: string;
   /** a new number opens the results part (a hint's button) */
   openResults?: number;
+  /** a new number closes it (the drawer's own close button) */
+  closeResults?: number;
   /** what is shown above the panes, under the toolbar (a dismissible hint) */
   hint?: ReactNode;
   /** a toggle of the Output pane from outside (a shortcut): a new number toggles it */
@@ -154,7 +157,7 @@ export interface AdaptiveWorkbenchProps {
   box?: Box;
 }
 
-export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, editorStatus, statusBar, resultsLabel = 'Results', openResults, hint, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout.v2', expanded = false, bare = false, animate = true, box }: AdaptiveWorkbenchProps) {
+export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, editorStatus, statusBar, resultsLabel = 'Results', openResults, closeResults, hint, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout.v2', expanded = false, bare = false, animate = true, box }: AdaptiveWorkbenchProps) {
   const self = useRef<HTMLDivElement>(null);
   const own = useBox(self);
   const size = box ?? own;
@@ -207,12 +210,20 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
     opened.current = openResults;
     if (results !== null && !open.results) toggle('results');
   }, [openResults]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closed = useRef(closeResults);
+  useEffect(() => {
+    if (closeResults === closed.current) return;
+    closed.current = closeResults;
+    if (open.results) toggle('results');
+  }, [closeResults]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (v: View) => layout !== 'desktop' && update((s) => ({ ...s, [layout]: v }));
 
   const bottom = resultsDock === 'bottom' && layout === 'desktop';
   const resize = (side: 'files' | 'results' | 'output', by: number) =>
     update((s) => ({ ...s, [side]: Math.min(Math.max(s[side] + by, 160), Math.max(160, size.width - 480)) }));
-  const resizeHeight = (by: number) => update((s) => ({ ...s, resultsH: Math.min(Math.max(s.resultsH + by, 120), Math.max(120, size.height - 200)) }));
+  // the drawer's height: what the player dragged it to, else about a third of the window
+  const drawerH = saved.resultsH ?? Math.min(360, Math.max(160, Math.round(size.height * 0.3)));
+  const resizeHeight = (by: number) => update((s) => ({ ...s, resultsH: Math.min(Math.max((s.resultsH ?? drawerH) + by, 120), Math.max(120, size.height - 200)) }));
   const splitter = (side: 'files' | 'results' | 'output') => {
     const sign = side === 'files' ? 1 : -1;
     const down = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -276,7 +287,7 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
         role="separator"
         aria-orientation="horizontal"
         aria-label="Resize the results pane"
-        aria-valuenow={saved.resultsH}
+        aria-valuenow={drawerH}
         tabIndex={0}
         hidden={!bottom || !open.results}
         onPointerDown={down}
@@ -304,7 +315,7 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
     <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${bottom ? ' wpa-dock-bottom' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${bare && layout !== 'phone' ? ' wpa-bare' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
       {toolbar}
       {hint}
-      <div className="wpa-body" style={bottom ? ({ '--wpa-results-h': `${saved.resultsH}px` } as CSSProperties) : undefined}>
+      <div className="wpa-body" style={bottom ? ({ '--wpa-results-h': `${drawerH}px` } as CSSProperties) : undefined}>
         <div className={`wpa-files${open.files ? ' wpa-open' : ''}`} style={width('files')}>{files}</div>
         {splitter('files')}
         <div className="wpa-editor">{editor}</div>

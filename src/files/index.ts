@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The shared file manager: a tabbed editor and a folder tree over a FileBackend. A shell supplies
 // the backend and its ShellCapabilities; see capabilities.ts, extensions.ts and project/plugin.ts.
-export { FilesPanel, crumbPath, isTfFile, PASSWORD_NOTE, type FilesPanelProps } from './FilesPanel';
+export { FilesPanel, crumbPath, forgetFilesState, isTfFile, PASSWORD_NOTE, type FilesPanelProps } from './FilesPanel';
 export {
   baseName,
   joinPath,
