@@ -11,7 +11,7 @@
 //   - detectType, findings, workspace: type detection for unnamed files, the gutter's findings, and a pane
 //     for project folders.
 import type { Extension } from '@codemirror/state';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { FileBackend } from './backend';
 import type { FormatAction } from './fileTypes';
 import { noProjects, type ProjectPlugin } from './project/plugin';
@@ -51,7 +51,68 @@ export interface WorkspaceExtension {
   Panel: ComponentType<WorkspaceProps>;
 }
 
+/** A place in the open file: 1-based line and column. */
+export interface EditorAt {
+  line: number;
+  col: number;
+}
+
+/** What a workbench adds to the editor: keys, and a hover text. Called with the cursor's place. */
+export interface EditorHooks {
+  keys?: { key: string; run(at: EditorAt): boolean | void }[];
+  hover?(at: EditorAt): Promise<string | null> | string | null;
+}
+
+/** What a workbench controller is given by the panel, on every render. */
+export interface WorkbenchHost {
+  backend: FileBackend;
+  /** the folder being looked at */
+  cwd: string;
+  openPath: string | null;
+  /** the file type id of the open file ("mush"...) */
+  openTypeId: string;
+  /** the text of the open file (the editor's, unsaved included); null when none or not text */
+  openText: string | null;
+  /** the text of every open file that has unsaved changes */
+  unsaved: ReadonlyMap<string, string>;
+  readOnly: boolean;
+  /** open a file, at a line when given */
+  onOpen(path: string, line?: number): void;
+  /** files were made, changed or removed behind the panel's back */
+  onFilesChanged(): void;
+  /** the cursor of the editor, as it moves */
+  subscribeCursor(cb: (c: { path: string; line: number; col: number }) => void): () => void;
+}
+
+/** What an active workbench puts in the panel. */
+export interface WorkbenchParts {
+  toolbar: ReactNode;
+  /** the Project tab of the sidebar */
+  sidebar: { label?: string; content: ReactNode };
+  /** the optional Output part; null: none */
+  output: ReactNode | null;
+  results: ReactNode;
+  status: ReactNode;
+  /** lines of the open file a branch not taken leaves out */
+  offLines?: number[];
+  findings?: Finding[];
+  editor?: EditorHooks;
+  /** keys typed anywhere in the panel; it may call preventDefault */
+  onKeyDown?(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; preventDefault(): void }): void;
+  /** a new number toggles the Output part */
+  toggleOutput?: number;
+}
+
+export interface WorkbenchExtension {
+  /**
+   * Called on every render of the panel (a React hook: the same call every time). null: no workbench for what is open.
+   */
+  useController(host: WorkbenchHost): WorkbenchParts | null;
+}
+
 export interface FilesExtensions {
+  /** A project workbench: toolbar, include tree, output and results around the editor. Default: none. */
+  workbench?: WorkbenchExtension;
   /** CodeMirror extensions for MUSH files. Default: plain text editing. */
   mushLanguage?(): Promise<Extension>;
   /** Format actions of a file type id ("mush", "json"...), added to the type's own. Default: none. */

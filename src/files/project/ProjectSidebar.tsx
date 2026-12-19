@@ -16,7 +16,13 @@ export interface MissingActions {
 }
 
 export interface ProjectSidebarProps {
-  project: Project;
+  /** the preprocessor's project; not needed when `projectPane` stands for it */
+  project?: Project;
+  /**
+   * A shell's own content for the Project tab (its include tree, with the states and actions it knows). The tabs and
+   * the folder tree stay this component's: Files | Project. `label` names the tab.
+   */
+  projectPane?: { label?: string; content: ReactNode };
   /** the file in the editor, home-relative */
   current: string | null;
   onOpen(path: string, line?: number): void;
@@ -36,11 +42,26 @@ const STATE_TEXT: Record<NodeState, string> = {
   ambiguous: 'ambiguous',
 };
 
-export function ProjectSidebar({ project, current, onOpen, actions, folderTree, unsaved }: ProjectSidebarProps) {
+export function ProjectSidebar({ project, projectPane, current, onOpen, actions, folderTree, unsaved }: ProjectSidebarProps) {
   const [tab, setTab] = useState<'files' | 'project'>('project');
-  const { model } = project;
-  const offer = project.hasIncludes && !!model;
-  if (!offer) return <div className="wpp-side">{folderTree}</div>;
+  if (projectPane) {
+    return (
+      <div className="wpp-side">
+        <div className="wpp-tabs" role="tablist" aria-label="Sidebar">
+          {(['files', 'project'] as const).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+              {t === 'files' ? 'Files' : (projectPane.label ?? 'Project')}
+            </button>
+          ))}
+        </div>
+        <div className="wpp-scroll" hidden={tab !== 'files'}>{folderTree}</div>
+        {tab === 'project' && <div className="wpp-scroll">{projectPane.content}</div>}
+      </div>
+    );
+  }
+  const model = project?.model;
+  const offer = !!project?.hasIncludes && !!model;
+  if (!project || !model || !offer) return <div className="wpp-side">{folderTree}</div>;
   const outline = outlineOf(model, current && model.result.trace?.sources[current] !== undefined ? current : model.main);
 
   const node = (n: IncludeNode, key: string): ReactNode => {

@@ -18,6 +18,7 @@ import { Compartment, EditorState, RangeSetBuilder, type Extension, type StateEf
 import {
   Decoration,
   drawSelection,
+  hoverTooltip,
   EditorView,
   GutterMarker,
   gutter,
@@ -27,7 +28,7 @@ import {
   lineNumbers,
 } from '@codemirror/view';
 import '../styles/codeeditor.css';
-import type { Finding } from './extensions';
+import type { EditorHooks, Finding } from './extensions';
 import { fileType } from './fileTypes';
 
 export interface CodeAreaProps {
@@ -50,6 +51,10 @@ export interface CodeAreaProps {
   /** an editor command from a menu; a new n is a new request. copy and cut put the selection on the clipboard (a failure is told through onMessage). */
   command?: { name: EditorCommand; n: number };
   onMessage?(text: string): void;
+  /** keys and a hover of a shell's workbench (kept by reference: a new object each render is fine) */
+  hooks?: EditorHooks;
+  /** the cursor moved (also on a change of file) */
+  onCursor?(c: { id: number; line: number; col: number }): void;
 }
 
 export type EditorCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'selectAll' | 'find' | 'gotoLine';
@@ -175,7 +180,7 @@ interface Kept {
   scroll?: StateEffect<unknown>;
 }
 
-export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage }: CodeAreaProps) {
+export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage, hooks, onCursor }: CodeAreaProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const kept = useRef(new Map<number, Kept>());
@@ -183,6 +188,14 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
   const types = useRef(new Map<number, string>());
   const change = useRef(onChange);
   change.current = onChange;
+  const hookRef = useRef(hooks);
+  hookRef.current = hooks;
+  const cursorRef = useRef(onCursor);
+  cursorRef.current = onCursor;
+  const at = (v: EditorView, pos: number): { line: number; col: number } => {
+    const l = v.state.doc.lineAt(pos);
+    return { line: l.number, col: pos - l.from + 1 };
+  };
 
   const create = (doc: string): EditorState => {
     // Escape then Tab leaves the editor (Tab is otherwise indentation, which would trap the keyboard)
@@ -201,6 +214,26 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
             return false;
           },
         }),
+        // a workbench's keys (F12...) come first; the hooks are read when the key is pressed
+        keymap.of(
+          ['F12', 'Shift-F12'].map((key) => ({
+            key,
+            preventDefault: true,
+            run: (v: EditorView) => {
+              const k = hookRef.current?.keys?.find((x) => x.key === key);
+              return k ? k.run(at(v, v.state.selection.main.head)) !== false : false;
+            },
+          })),
+        ),
+        hoverTooltip(
+          async (v, pos) => {
+            const h = hookRef.current?.hover;
+            if (!h) return null;
+            const text = await h(at(v, pos));
+            return text ? { pos, above: true, create: () => ({ dom: Object.assign(document.createElement('div'), { className: 'wpf-hover', textContent: text }) }) } : null;
+          },
+          { hoverTime: 350 },
+        ),
         keymap.of([
           {
             key: 'Tab',
@@ -231,6 +264,7 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
         finds.of([]),
         EditorView.updateListener.of((u) => {
           if (u.docChanged && shownId.current !== null) change.current(shownId.current, u.state.doc.toString());
+          if ((u.selectionSet || u.docChanged) && shownId.current !== null) cursorRef.current?.({ id: shownId.current, ...at(u.view, u.state.selection.main.head) });
         }),
       ],
     });
@@ -316,8 +350,8 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
     const v = view.current!;
     if (!goto || goto.n === went.current || goto.id !== id) return;
     went.current = goto.n;
-    const at = v.state.doc.line(Math.min(Math.max(1, goto.line), v.state.doc.lines)).from;
-    v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) });
+    const where = v.state.doc.line(Math.min(Math.max(1, goto.line), v.state.doc.lines)).from;
+    v.dispatch({ selection: { anchor: where }, effects: EditorView.scrollIntoView(where, { y: 'center' }) });
     v.focus();
   }, [id, goto]);
 

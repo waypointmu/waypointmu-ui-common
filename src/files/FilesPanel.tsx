@@ -46,7 +46,7 @@ import {
   type ProjectModel,
 } from './project';
 import { noCapabilities, type ShellCapabilities } from './capabilities';
-import { filesExtensions, projectPlugin, type Finding } from './extensions';
+import { filesExtensions, projectPlugin, type Finding, type WorkbenchHost, type WorkbenchParts } from './extensions';
 import './files.css';
 
 export interface FilesPanelProps {
@@ -91,6 +91,7 @@ interface Tab {
 }
 
 const unsavedTab = (t: Tab): boolean => t.note === null && t.text !== t.saved;
+const noWorkbench = (_host: WorkbenchHost): WorkbenchParts | null => null;
 
 /** null when the bytes are not UTF-8 text. A byte order mark stays part of the text. */
 function decodeText(bytes: Uint8Array): string | null {
@@ -204,7 +205,7 @@ function CodeTabs({
   tabs,
   open,
   ...rest
-}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage'>) {
+}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage' | 'hooks' | 'onCursor'>) {
   const last = useRef<number | null>(null);
   const texts = tabs.filter((t) => t.note === null);
   const tab = (open?.note === null ? open : texts.find((t) => t.id === last.current)) ?? texts[0];
@@ -696,6 +697,33 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   }, [openPath]);
 
   const unsavedPaths = new Set(tabs.filter(unsavedTab).map((t) => t.path));
+  // a shell's workbench (project toolbar, include tree, output...): a hook, called the same way on every render
+  const cursorSubs = useRef(new Set<(c: { path: string; line: number; col: number }) => void>());
+  const subscribeCursor = useCallback((cb: (c: { path: string; line: number; col: number }) => void) => {
+    cursorSubs.current.add(cb);
+    return () => void cursorSubs.current.delete(cb);
+  }, []);
+  const onCursor = (c: { id: number; line: number; col: number }): void => {
+    const t = tabsRef.current.find((x) => x.id === c.id);
+    if (t) for (const f of [...cursorSubs.current]) f({ path: t.path, line: c.line, col: c.col });
+  };
+  const openAtRef = useRef<(path: string, line?: number) => void>(() => {});
+  const useWorkbench = filesExtensions().workbench?.useController ?? noWorkbench;
+  const wb = useWorkbench({
+    backend,
+    cwd,
+    openPath: open?.path ?? null,
+    openTypeId: open?.typeId ?? '',
+    openText: open && open.note === null ? open.text : null,
+    unsaved: new Map(tabs.filter(unsavedTab).map((t) => [t.path, t.text] as const)),
+    readOnly,
+    onOpen: (path, line) => openAtRef.current(path, line),
+    onFilesChanged: () => {
+      void refreshRef.current?.();
+      setWorkspaceTick((n) => n + 1);
+    },
+    subscribeCursor,
+  });
   const projectUnsaved = !!model && [...unsavedPaths].some((p) => partOf(model, p));
   const showResults = !!open && plugin.isMainFile(open.path) && main !== null;
 
@@ -707,6 +735,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       await show(path);
       if (line !== undefined) setGoto({ id: tabAt(path)!.id, line, n: ++requests.current });
     });
+
+  openAtRef.current = openAt;
 
   /** A file the project names but does not have. */
   const addMissing = (path: string, data: () => Promise<Uint8Array>, then: boolean): void =>
@@ -1798,6 +1828,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     // the app's shortcuts belong to the terminal behind the panel
     e.stopPropagation();
     if (question) return;
+    wb?.onKeyDown?.(e);
+    if (e.defaultPrevented) return;
     const typing = !!(e.target as HTMLElement).closest('.cm-editor, input, select, textarea');
     if (caps.gotoPath && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
@@ -2188,9 +2220,15 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             expanded={expanded && !phone}
             animate={animate}
             box={box}
+            toolbar={wb?.toolbar}
+            statusBar={wb?.status}
+            output={wb ? wb.output : undefined}
+            resultsDock={wb ? 'bottom' : 'right'}
+            toggleOutput={wb?.toggleOutput}
             files={
               <ProjectSidebar
                 project={project}
+                projectPane={wb?.sidebar}
                 current={openPath}
                 onOpen={openAt}
                 actions={missing}
@@ -2271,8 +2309,10 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         tabs={tabs}
                         open={open}
                         onChange={(id, text) => patch(id, { text })}
-                        offLines={(open && model?.offLines[open.path]) || undefined}
-                        findings={open && findings.id === open.id ? findings.list : undefined}
+                        offLines={wb ? wb.offLines : (open && model?.offLines[open.path]) || undefined}
+                        findings={wb?.findings ?? (open && findings.id === open.id ? findings.list : undefined)}
+                        hooks={wb?.editor}
+                        onCursor={wb ? onCursor : undefined}
                         goto={goto}
                         insert={insert}
                         command={command}
@@ -2296,7 +2336,9 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                 </section>
             }
             results={
-              workspace && workspace.cwd === cwd && !showResults ? (
+              wb ? (
+                <div className="wpf-ctxfill" aria-label="Project">{wb.results}</div>
+              ) : workspace && workspace.cwd === cwd && !showResults ? (
                 <div className="wpf-ctxfill" aria-label="Project">
                   {(() => {
                     const Panel = filesExtensions().workspace!.Panel;
@@ -2332,7 +2374,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
               ) : null
             }
             resultsStrip={(show) =>
-              workspace && workspace.cwd === cwd && !showResults ? (
+              wb || (workspace && workspace.cwd === cwd && !showResults) ? (
                 <button type="button" className="wpp-strip" aria-label="Show the project pane" onClick={show}>
                   Project
                 </button>

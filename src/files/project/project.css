@@ -6,22 +6,23 @@
 .wpa-toolbar { display: flex; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--ui-border); }
 .wpa-toolbar span { flex: 1; }
 .wpa-body { position: relative; display: flex; flex: 1; min-height: 0; }
-.wpa-files, .wpa-results { display: flex; flex-direction: column; flex: none; min-height: 0; min-width: 0; overflow: auto; background: var(--ui-panel); }
+.wpa-files, .wpa-results, .wpa-output { display: flex; flex-direction: column; flex: none; min-height: 0; min-width: 0; overflow: auto; background: var(--ui-panel); }
 .wpa-files { border-right: 1px solid var(--ui-border); }
 .wpa-results { border-left: 1px solid var(--ui-border); }
+.wpa-output { border-left: 1px solid var(--ui-border); }
 .wpa-editor { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .wpa-editor > * { flex: 1; min-height: 0; }
-.wpa-desktop .wpa-files:not(.wpa-open), .wpa-desktop .wpa-results:not(.wpa-open), .wpa-side .wpa-files:not(.wpa-open) { display: none; }
+.wpa-desktop .wpa-files:not(.wpa-open), .wpa-desktop .wpa-results:not(.wpa-open), .wpa-desktop .wpa-output:not(.wpa-open), .wpa-side .wpa-files:not(.wpa-open) { display: none; }
 .wpa-split { flex: none; width: 8px; cursor: col-resize; touch-action: none; background: var(--ui-border); opacity: 0.5; }
 .wpa-split[hidden] { display: none; }
 .wpa-strip { display: flex; flex: none; }
 .wpp-strip { display: flex; flex-direction: column; gap: 8px; padding: 8px 4px; font-size: 0.8rem; white-space: nowrap; }
 /* side: the files pane docked beside the editor; results as a bottom sheet */
-.wpa-side .wpa-results { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 55%; border-left: 0; border-top: 2px solid var(--ui-accent); box-shadow: 0 -4px 16px #0006; } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
-.wpa-side .wpa-results:not(.wpa-open) { visibility: hidden; }
+.wpa-side .wpa-results, .wpa-side .wpa-output { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 55%; border-left: 0; border-top: 2px solid var(--ui-accent); box-shadow: 0 -4px 16px #0006; } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+.wpa-side .wpa-results:not(.wpa-open), .wpa-side .wpa-output:not(.wpa-open) { visibility: hidden; }
 /* phone: stacked, one visible; visibility (not display) so that scroll positions live on */
-.wpa-phone .wpa-files, .wpa-phone .wpa-results, .wpa-phone .wpa-editor { position: absolute; inset: 0; border: 0; }
-.wpa-phone .wpa-files:not(.wpa-open), .wpa-phone .wpa-results:not(.wpa-open), .wpa-phone:not([data-view='edit']) .wpa-editor { visibility: hidden; }
+.wpa-phone .wpa-files, .wpa-phone .wpa-results, .wpa-phone .wpa-output, .wpa-phone .wpa-editor { position: absolute; inset: 0; border: 0; }
+.wpa-phone .wpa-files:not(.wpa-open), .wpa-phone .wpa-results:not(.wpa-open), .wpa-phone .wpa-output:not(.wpa-open), .wpa-phone:not([data-view='edit']) .wpa-editor { visibility: hidden; }
 .wpa-symbols, .wpa-views { display: flex; flex: none; gap: 4px; padding: 4px; border-top: 1px solid var(--ui-border); }
 .wpa-symbols button, .wpa-views button { flex: 1; min-width: 0; }
 .wpa-symbols button { font-family: var(--font, monospace); font-size: 1.1rem; }
@@ -71,3 +72,16 @@
 .wpa-phone.wpa-short .wpa-views { grid-column: 1; grid-row: 1 / 3; flex-direction: column; justify-content: center; border-top: 0; border-right: 1px solid var(--ui-border); padding: 4px max(4px, env(safe-area-inset-left)) 4px 4px; }
 .wpa-phone.wpa-short .wpa-views button { flex: none; min-height: 48px; min-width: 72px; }
 .wpa-phone.wpa-short .wpa-symbols button { min-height: 36px; }
+
+/* the results docked under the editor and the output (a project's workbench): a grid, the same elements in the same order */
+.wpa-dock-bottom .wpa-body { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-rows: minmax(0, 1fr) auto auto; }
+.wpa-dock-bottom .wpa-files { grid-column: 1; grid-row: 1 / 4; }
+.wpa-dock-bottom .wpa-body > .wpa-split-files { grid-column: 2; grid-row: 1 / 4; }
+.wpa-dock-bottom .wpa-editor { grid-column: 3; grid-row: 1; }
+.wpa-dock-bottom .wpa-body > .wpa-split-output { grid-column: 4; grid-row: 1; }
+.wpa-dock-bottom .wpa-output { grid-column: 5; grid-row: 1; }
+.wpa-dock-bottom .wpa-hsplit { grid-column: 3 / 6; grid-row: 2; }
+.wpa-dock-bottom .wpa-results { grid-column: 3 / 6; grid-row: 3; height: var(--wpa-results-h, 240px); border-left: 0; border-top: 1px solid var(--ui-border); }
+.wpa-hsplit { flex: none; height: 8px; cursor: row-resize; touch-action: none; background: var(--ui-border); opacity: 0.5; }
+.wpa-hsplit[hidden] { display: none; }
+.wpa-dock-bottom .wpa-strip { grid-column: 3 / 6; grid-row: 3; }

@@ -5,7 +5,7 @@
 //   phone              one view at a time (Files | Edit | Results) and a row of symbols
 // The three slot elements are the same for every shape and never change place in the tree, so a
 // resize or rotation keeps the editor's text, cursor and scroll: only class names change.
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import './project.css';
 
 /** desktop: files | editor | results. side: a narrow files pane beside the editor, results as a sheet.
@@ -21,20 +21,23 @@ export const PHONE_BELOW = 640;
 export const DESKTOP_FROM = 1000;
 /** Shorter than this (a phone on its side) the chrome shrinks. */
 export const SHORT_BELOW = 500;
-export type View = 'files' | 'edit' | 'results';
+export type View = 'files' | 'edit' | 'results' | 'output';
 
 export const SYMBOLS = ['[', ']', '{', '}', '%', ';', '#'];
 
 interface Saved {
   files: number;
   results: number;
-  desktop: { files: boolean; results: boolean };
+  /** the width of the optional Output pane, and the height of the results pane when it docks at the bottom */
+  output: number;
+  resultsH: number;
+  desktop: { files: boolean; results: boolean; output: boolean };
   /** the files pane docked beside the editor */
   sideFiles: boolean;
   side: View;
   phone: View;
 }
-const DEFAULTS: Saved = { files: 240, results: 360, desktop: { files: true, results: true }, sideFiles: true, side: 'edit', phone: 'edit' };
+const DEFAULTS: Saved = { files: 240, results: 360, output: 380, resultsH: 240, desktop: { files: true, results: true, output: true }, sideFiles: true, side: 'edit', phone: 'edit' };
 
 export function layoutOf(width: number): Layout {
   return width < PHONE_BELOW ? 'phone' : width < DESKTOP_FROM ? 'side' : 'desktop';
@@ -113,6 +116,18 @@ export interface AdaptiveWorkbenchProps {
   results: ReactNode | null;
   /** what stands for a collapsed results pane (ResultsStrip) */
   resultsStrip?(open: () => void): ReactNode;
+  /**
+   * An optional fourth part beside the editor (the preprocessed output of a project). null or absent: none, and the
+   * workbench is what it was. On narrow screens it is one more view, like the results.
+   */
+  output?: ReactNode | null;
+  /** where the results sit on a desktop-wide window: right (default) or under the editor and the output */
+  resultsDock?: 'right' | 'bottom';
+  /** a row above the panes (a project's toolbar) and one below them (its status bar) */
+  toolbar?: ReactNode;
+  statusBar?: ReactNode;
+  /** a toggle of the Output pane from outside (a shortcut): a new number toggles it */
+  toggleOutput?: number;
   /** a symbol of the phone's row was tapped: insert it at the editor's cursor */
   onInsert(text: string): void;
   /** change it (a jump, a file opened) to bring the editor to the front on narrow screens */
@@ -128,7 +143,7 @@ export interface AdaptiveWorkbenchProps {
   box?: Box;
 }
 
-export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout', expanded = false, animate = true, box }: AdaptiveWorkbenchProps) {
+export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, statusBar, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout', expanded = false, animate = true, box }: AdaptiveWorkbenchProps) {
   const self = useRef<HTMLDivElement>(null);
   const own = useBox(self);
   const size = box ?? own;
@@ -155,21 +170,31 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInse
   let view: View = layout === 'desktop' ? 'edit' : saved[layout];
   if (layout === 'side' && view === 'files') view = 'edit';
   if (view === 'results' && results === null) view = 'edit';
+  if (view === 'output' && output === null) view = 'edit';
   if (noFile && layout === 'phone') view = 'files';
   const open = {
     files: expanded || (layout === 'desktop' ? saved.desktop.files : layout === 'side' ? saved.sideFiles : view === 'files'),
     results: results !== null && (layout === 'desktop' ? saved.desktop.results : view === 'results'),
+    output: output !== null && (layout === 'desktop' ? saved.desktop.output : view === 'output'),
   };
-  const toggle = (side: 'files' | 'results') => {
+  const toggle = (side: 'files' | 'results' | 'output') => {
     if (layout === 'desktop') update((s) => ({ ...s, desktop: { ...s.desktop, [side]: !s.desktop[side] } }));
     else if (layout === 'side' && side === 'files') update((s) => ({ ...s, sideFiles: !s.sideFiles }));
     else update((s) => ({ ...s, [layout]: s[layout] === side ? 'edit' : side }));
   };
+  const toggled = useRef(toggleOutput);
+  useEffect(() => {
+    if (toggleOutput === toggled.current) return;
+    toggled.current = toggleOutput;
+    if (output !== null) toggle('output');
+  }, [toggleOutput]);
   const go = (v: View) => layout !== 'desktop' && update((s) => ({ ...s, [layout]: v }));
 
-  const resize = (side: 'files' | 'results', by: number) =>
+  const bottom = resultsDock === 'bottom' && layout === 'desktop';
+  const resize = (side: 'files' | 'results' | 'output', by: number) =>
     update((s) => ({ ...s, [side]: Math.min(Math.max(s[side] + by, 160), Math.max(160, size.width - 480)) }));
-  const splitter = (side: 'files' | 'results') => {
+  const resizeHeight = (by: number) => update((s) => ({ ...s, resultsH: Math.min(Math.max(s.resultsH + by, 120), Math.max(120, size.height - 200)) }));
+  const splitter = (side: 'files' | 'results' | 'output') => {
     const sign = side === 'files' ? 1 : -1;
     const down = (e: ReactPointerEvent<HTMLDivElement>) => {
       const el = e.currentTarget;
@@ -196,7 +221,7 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInse
         aria-label={`Resize the ${side} pane`}
         aria-valuenow={saved[side]}
         tabIndex={0}
-        hidden={layout !== 'desktop' || !open[side]}
+        hidden={layout !== 'desktop' || !open[side] || (side === 'results' && bottom)}
         onPointerDown={down}
         onKeyDown={(e) => {
           if (e.key === 'ArrowLeft') resize(side, -20 * sign);
@@ -205,8 +230,44 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInse
       />
     );
   };
-  const width = (side: 'files' | 'results') =>
-    layout === 'desktop' ? { width: saved[side] } : layout === 'side' && side === 'files' ? { width: sidePane(size.width) } : undefined;
+  const width = (side: 'files' | 'results' | 'output') =>
+    layout === 'desktop' && !(side === 'results' && bottom) ? { width: saved[side] } : layout === 'side' && side === 'files' ? { width: sidePane(size.width) } : undefined;
+  // the results docked under the editor: a horizontal splitter of its own, moved by the arrow keys too
+  const hsplit = () => {
+    const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      let y = e.clientY;
+      el.setPointerCapture?.(e.pointerId);
+      const move = (m: globalThis.PointerEvent) => {
+        resizeHeight(-(m.clientY - y));
+        y = m.clientY;
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    };
+    return (
+      <div
+        className="wpa-hsplit"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Resize the results pane"
+        aria-valuenow={saved.resultsH}
+        tabIndex={0}
+        hidden={!bottom || !open.results}
+        onPointerDown={down}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp') resizeHeight(20);
+          if (e.key === 'ArrowDown') resizeHeight(-20);
+        }}
+      />
+    );
+  };
   // the transition runs only for a moment after a change, so that dragging a splitter stays direct
   const [moving, setMoving] = useState(false);
   const seenExpanded = useRef(expanded);
@@ -221,22 +282,28 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInse
   const typing = layout === 'phone' && keyboard && view === 'edit';
 
   return (
-    <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
+    <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${bottom ? ' wpa-dock-bottom' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
       {layout !== 'phone' && (
         <div className="wpa-toolbar">
           <button type="button" aria-pressed={open.files} onClick={() => toggle('files')}>Files</button>
           <span />
+          {output !== null && <button type="button" aria-pressed={open.output} onClick={() => toggle('output')}>Output</button>}
           {results !== null && <button type="button" aria-pressed={open.results} onClick={() => toggle('results')}>Results</button>}
         </div>
       )}
-      <div className="wpa-body">
+      {toolbar}
+      <div className="wpa-body" style={bottom ? ({ '--wpa-results-h': `${saved.resultsH}px` } as CSSProperties) : undefined}>
         <div className={`wpa-files${open.files ? ' wpa-open' : ''}`} style={width('files')}>{files}</div>
         {splitter('files')}
         <div className="wpa-editor">{editor}</div>
+        {output !== null && splitter('output')}
+        {output !== null && <div className={`wpa-output${open.output ? ' wpa-open' : ''}`} style={width('output')}>{output}</div>}
+        {hsplit()}
         {splitter('results')}
         <div className={`wpa-results${open.results ? ' wpa-open' : ''}`} style={width('results')}>{results}</div>
         {layout === 'desktop' && results !== null && !open.results && resultsStrip && <div className="wpa-strip">{resultsStrip(() => toggle('results'))}</div>}
       </div>
+      {statusBar}
       {layout === 'phone' && view === 'edit' && (
         <div className="wpa-symbols" role="toolbar" aria-label="Symbols">
           {SYMBOLS.map((s) => (
@@ -247,9 +314,9 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInse
       )}
       {layout === 'phone' && !typing && (
         <nav className="wpa-views" aria-label="Views">
-          {(['files', 'edit', 'results'] as View[]).map((v) => (
+          {(['files', 'edit', ...(output !== null ? ['output'] : []), 'results'] as View[]).map((v) => (
             <button key={v} type="button" aria-current={view === v ? 'page' : undefined} disabled={v === 'results' && results === null} onClick={() => go(v)}>
-              {v === 'files' ? 'Files' : v === 'edit' ? 'Edit' : 'Results'}
+              {v === 'files' ? 'Files' : v === 'edit' ? 'Edit' : v === 'output' ? 'Output' : 'Results'}
             </button>
           ))}
         </nav>
