@@ -203,6 +203,29 @@ describe('the workspace pane', () => {
     await until(() => button('made.mush'));
   });
 
+  it('reloads the open file the pane rewrote, and keeps unsaved edits with the changed-on-disk notice', async () => {
+    let n = 0;
+    const Rewrite = (p: WorkspaceProps) => (
+      <button type="button" onClick={() => void p.backend.write('a.mush', new TextEncoder().encode(`&ATTR #1=swapped${++n}\n`)).then(p.onFilesChanged)}>
+        swap a
+      </button>
+    );
+    registerFilesExtensions({ workspace: { probe: async () => 'p', Panel: Rewrite } });
+    await mount({ 'a.mush': MUSH });
+    await until(() => button('swap a'));
+    await dbl('a.mush');
+    await until(() => expect(editor().value).toBe(MUSH));
+    // nothing unsaved: the new text is shown, and it is said
+    await click('swap a');
+    await until(() => expect(editor().value).toBe('&ATTR #1=swapped1\n'));
+    await until(() => expect(host.textContent).toContain('changed on disk and was loaded again'));
+    // unsaved edits are never replaced: the notice offers the choice
+    await type('&ATTR #1=mine\n');
+    await click('swap a');
+    await until(() => expect(host.textContent).toContain('changed on disk while you were away'));
+    expect(editor().value).toBe('&ATTR #1=mine\n');
+  });
+
   it('shows nothing, and asks nothing, with no workspace registered', async () => {
     await mount({ 'a.mush': MUSH });
     await until(() => button('a.mush'));

@@ -723,6 +723,29 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     if (expandedRef.current && collapseRef.current) setExpanded(false);
   };
 
+  // ---- files changed behind the panel's back (a workspace pane rewrote them): the open tabs follow. A tab with nothing
+  // unsaved shows the new text and says so; a tab with edits keeps them and shows the changed-on-disk notice.
+  const recheckTabsRef = useRef<() => Promise<void>>(undefined);
+  recheckTabsRef.current = async (): Promise<void> => {
+    for (const t of [...tabsRef.current]) {
+      if (t.locked || t.note !== null) continue;
+      let now: Uint8Array | null = null;
+      try {
+        now = (await backend.stat(t.path)) ? await backend.read(t.path) : null;
+      } catch {
+        continue;
+      }
+      const cur = tabsRef.current.find((x) => x.id === t.id);
+      if (!cur || cur.diskBytes !== undefined) continue;
+      if (now !== null && sameBytes(now, cur.bytes)) continue;
+      if (now !== null && !unsavedTab(cur)) {
+        const fresh = await readTab(cur.path);
+        patch(cur.id, { bytes: fresh.bytes, text: fresh.text, saved: fresh.saved, eol: fresh.eol, note: fresh.note });
+        setStatus({ text: `${shown(cur.path)} changed on disk and was loaded again.` });
+      } else patch(cur.id, { diskBytes: now ?? 'gone' });
+    }
+  };
+
   // ---- coming back: files that changed on disk while the panel was away
   useEffect(() => {
     if (!stateKey) return;
@@ -800,6 +823,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     onOpen: (path, line) => openAtRef.current(path, line),
     onFilesChanged: () => {
       void refreshRef.current?.();
+      void recheckTabsRef.current?.();
       setWorkspaceTick((n) => n + 1);
     },
     subscribeCursor,
@@ -2538,6 +2562,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         onOpen={openAt}
                         onFilesChanged={() => {
                           void refreshRef.current?.();
+                          void recheckTabsRef.current?.();
                           setWorkspaceTick((n) => n + 1);
                         }}
                         unsavedText={(p) => {
