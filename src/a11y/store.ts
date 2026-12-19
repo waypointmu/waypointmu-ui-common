@@ -69,7 +69,10 @@ export interface A11yPrefs {
   activityCue: Cue;
   /** Volume of the sound cue, 0 to 100. */
   cueVolume: number;
+  /** After an unexpected disconnect: do nothing (off), announce and offer (ask), or reconnect by itself, a few tries (on). */
+  autoReconnect: AutoReconnect;
 }
+export type AutoReconnect = 'off' | 'ask' | 'on';
 
 export const DEFAULT_A11Y: A11yPrefs = {
   enabled: false,
@@ -96,6 +99,7 @@ export const DEFAULT_A11Y: A11yPrefs = {
   importantWords: '',
   activityCue: 'speak',
   cueVolume: 40,
+  autoReconnect: 'ask',
 };
 
 export const LIMITS = {
@@ -163,6 +167,7 @@ export function sanitize(raw: unknown): A11yPrefs {
     importantWords: typeof r.importantWords === 'string' ? r.importantWords.slice(0, 2000) : d.importantWords,
     activityCue: pick('activityCue', CUES),
     cueVolume: clamp(r.cueVolume, LIMITS.cueVolume, d.cueVolume),
+    autoReconnect: pick('autoReconnect', ['off', 'ask', 'on']),
   };
 }
 
@@ -257,6 +262,7 @@ export function prefsOf(s: A11yState | A11yPrefs): A11yPrefs {
     importantWords: s.importantWords,
     activityCue: s.activityCue,
     cueVolume: s.cueVolume,
+    autoReconnect: s.autoReconnect,
   };
 }
 

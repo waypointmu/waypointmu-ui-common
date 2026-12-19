@@ -11,7 +11,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { WorldConfig } from '@common/api/types';
-import { TOOLBAR_ITEMS } from './Toolbar';
+import { toolbarItems } from './Toolbar';
 import { useShell } from './shellStore';
 import type { FinderKind } from './shellStore';
 import { Dialog, announce, capabilities, handleMenuAction, runAccessibilityCommand, showConnected, useControllerRef, useSessions, useUi } from './deps';
@@ -32,12 +32,13 @@ export function useCommandEntries(): Entry[] {
   const controller = useControllerRef();
   const engine = useUi((s) => s.engine);
   const hasSession = useSessions((s) => s.order.length > 0);
+  const endedFront = useSessions((s) => !!s.fg && s.sessions[s.fg]?.state === 'ended');
   return useMemo(() => {
     const act = (a: string) => () => {
       if (controller) handleMenuAction(a, controller);
     };
     const out: Entry[] = [];
-    for (const it of TOOLBAR_ITEMS)
+    for (const it of toolbarItems(endedFront))
       if (it.id !== 'quick')
         out.push({ id: `a11y:${it.id}`, label: it.label, group: 'Commands', words: `${it.what} ${it.keys ?? ''} /accessibility ${it.slash}`, run: () => runAccessibilityCommand(it.slash) });
     out.push(
@@ -58,7 +59,7 @@ export function useCommandEntries(): Entry[] {
         { id: 'cmd:search', label: 'Search the output', group: 'Commands', words: 'find scrollback', run: () => useUi.getState().setSearch(true) },
       );
     return out;
-  }, [controller, engine, hasSession]);
+  }, [controller, engine, hasSession, endedFront]);
 }
 
 /** The name of a world in a list: the name first, then only what is exceptional. `current` is the wording of the word itself; `here` marks the current world where the list says it by aria-current instead. */

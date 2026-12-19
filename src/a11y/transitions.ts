@@ -3,6 +3,10 @@
  * Activity in other worlds is in activity.ts. Pure: compares two snapshots and says what to announce.
  */
 import { lines, sayAt } from './strings';
+import { A11Y_KEYS } from './keys';
+
+/** How many times a world is reconnected by itself (Reconnect automatically: On). */
+export const AUTO_TRIES = 3;
 import type { Level } from './verbosity';
 
 export interface SessionSnap {
@@ -10,6 +14,8 @@ export interface SessionSnap {
   state: 'connecting' | 'connected' | 'ended';
   link?: 'attached' | 'detached' | 'unreachable';
   unread: number;
+  /** why it ended (client_quit: you did it) */
+  endReason?: string;
 }
 export interface Snap {
   fg: string | null;
@@ -21,6 +27,10 @@ export interface TransitionPrefs {
   announcePause: boolean;
   /** the wording level (the Verbosity setting); Normal when not given */
   level?: Level;
+  /** after a disconnect: reconnect by itself (on), offer it (ask), or say nothing about it (off) */
+  autoReconnect?: 'off' | 'ask' | 'on';
+  /** worlds being reconnected right now: their connecting and connected notices are left to the reconnect, which says them once */
+  quiet?: ReadonlySet<string>;
 }
 export interface Memory {
   /** when a world's activity (or the pause count) was last announced */
@@ -37,18 +47,27 @@ export function transitions(prev: Snap, next: Snap, p: TransitionPrefs, mem: Mem
   if (p.announceConnection) {
     for (const [id, s] of Object.entries(next.sessions)) {
       const was = prev.sessions[id];
+      const quiet = p.quiet?.has(s.name) ?? false;
+      const say = (key: Parameters<typeof sayAt>[1], vars: Record<string, string | number> = {}): void => {
+        const t = sayAt(lv, key, { w: s.name, key: A11Y_KEYS.KeyK.label, n: AUTO_TRIES, ...vars });
+        if (t) out.push(t);
+      };
       if (!was) {
-        if (s.state === 'connecting') out.push(`Connecting to ${s.name}.`);
-        else if (s.state === 'connected') out.push(`${s.name} connected.`);
+        if (!quiet && s.state === 'connecting') say('tr.connecting');
+        else if (!quiet && s.state === 'connected') say('tr.conn');
         continue;
       }
       if (was.state !== s.state) {
-        if (s.state === 'connected') out.push(`${s.name} connected.`);
-        else if (s.state === 'ended') out.push(`${s.name} disconnected.`);
+        if (s.state === 'connected') {
+          if (!quiet) say('tr.conn');
+        } else if (s.state === 'ended') {
+          // said once, promptly: what happened, and the one key that undoes it (or that it is already being undone)
+          say(p.autoReconnect === 'on' && s.endReason !== 'client_quit' ? 'tr.disc.auto' : 'tr.disc');
+        }
       }
       if (was.link !== s.link && s.link) {
-        if (s.link === 'attached' && was.link) out.push(`${s.name}: link restored.`);
-        else if (s.link !== 'attached') out.push(`${s.name}: link lost.`);
+        if (s.link === 'attached' && was.link) say('tr.linkok');
+        else if (s.link !== 'attached') say('tr.linklost');
       }
     }
   }

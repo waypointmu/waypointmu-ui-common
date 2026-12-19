@@ -26,7 +26,8 @@ export type A11yAction =
   | 'review-raw'
   | 'read-raw'
   | 'why'
-  | 'manager';
+  | 'manager'
+  | 'reconnect';
 
 export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what: string }> = {
   KeyA: { action: 'toggle-mode', label: 'Alt+Shift+A', what: 'Turn Accessibility mode on or off' },
@@ -45,6 +46,7 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyE: { action: 'read-raw', label: 'Alt+Shift+E', what: 'Read the line you are on exactly as the game sent it' },
   KeyY: { action: 'why', label: 'Alt+Shift+Y', what: 'Say why the line you are on was changed' },
   KeyF: { action: 'manager', label: 'Alt+Shift+F', what: 'Open the Accessibility manager: filters, verbosity and sounds' },
+  KeyK: { action: 'reconnect', label: 'Alt+Shift+K', what: 'Reconnect this world when it has disconnected' },
   KeyQ: { action: 'quiet', label: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
 };
 

@@ -182,7 +182,8 @@ describe('the toolbar and the app say the same words', () => {
     await user.click(screen.getByRole('button', { name: /^Quick Access/ }));
     const dlg = screen.getByRole('dialog', { name: 'Quick Access' });
     const labels = within(dlg).getAllByRole('button').map((b) => b.textContent ?? '').filter((t) => t !== 'Close dialog');
-    for (const it of TOOLBAR_ITEMS) if (it.id !== 'quick') expect(labels, it.label).toContain(it.label);
+    for (const it of TOOLBAR_ITEMS) if (it.id !== 'quick' && !it.when) expect(labels, it.label).toContain(it.label);
+    expect(labels).not.toContain('Reconnect'); // only while the world has disconnected
     const text = labels.join('\n');
     for (const gone of ['Widget', 'File Manager', 'Object Editor', 'Developer', 'layout', 'Package', 'snap'])
       expect(text, gone).not.toMatch(new RegExp(gone, 'i'));

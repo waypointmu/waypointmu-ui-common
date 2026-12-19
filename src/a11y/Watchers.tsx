@@ -9,6 +9,7 @@ import { useA11y } from './store';
 import { say } from './words';
 import { levelOf } from './verbosity';
 import { transitions } from './transitions';
+import { AutoReconnector, reconnecting } from './reconnect';
 import type { Memory, Snap } from './transitions';
 import { resetReadCursor } from './commands';
 import { REVIEW_KEY } from './keys';
@@ -21,7 +22,7 @@ function snap(): Snap {
   const s = useSessions.getState();
   const sessions: Snap['sessions'] = {};
   for (const [id, x] of Object.entries(s.sessions))
-    sessions[id] = { name: x.name, state: x.state, link: x.link, unread: x.unread };
+    sessions[id] = { name: x.name, state: x.state, link: x.link, unread: x.unread, endReason: x.endReason };
   return { fg: s.fg, sessions, paused: s.fg ? s.paused[s.fg] : undefined };
 }
 
@@ -101,13 +102,19 @@ export function A11yWatchers() {
     if (!enabled) return;
     let prev = snap();
     const mem: Memory = { at: {} };
-    return useSessions.subscribe(() => {
+    const auto = new AutoReconnector();
+    const stop = useSessions.subscribe(() => {
       const next = snap();
       const p = useA11y.getState();
-      const said = transitions(prev, next, { announceConnection: p.announceConnection, announcePause: p.announcePause, level: levelOf(p) }, mem, Date.now());
+      const said = transitions(prev, next, { announceConnection: p.announceConnection, announcePause: p.announcePause, level: levelOf(p), autoReconnect: p.autoReconnect, quiet: reconnecting }, mem, Date.now());
+      auto.see(prev, next, p.autoReconnect);
       prev = next;
       for (const t of said) announce(t);
     });
+    return () => {
+      stop();
+      auto.dispose();
+    };
   }, [enabled]);
 
   // activity in the worlds that are not in front: frequency, per-world choice, important lines (a11y/activity.ts)

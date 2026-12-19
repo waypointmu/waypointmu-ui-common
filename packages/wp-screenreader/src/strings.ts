@@ -33,6 +33,15 @@ const T = {
   'sh.connecting': [null, null, 'Connecting to {name}.'],
   'sh.updating': ['Checking.', 'Checking for updates.', 'Checking for updates.'],
   'sh.updatefail': ['Update check failed: {why}', 'Update check failed: {why}', 'The update check failed: {why}'],
+  // ---- the notice under the commands when the world has disconnected (purpose-built: no time, no icon-only button)
+  'dn.text': ['Disconnected from {w}', 'Disconnected from {w}', 'Disconnected from {w}: {why}'],
+  'dn.fail': ['Failed', 'Failed: {why}', 'The reconnect failed: {why}'],
+  'dn.reconnect': ['Reconnect', 'Reconnect', 'Reconnect'],
+  'dn.dismiss': ['Dismiss', 'Dismiss', 'Dismiss'],
+  'dn.close': ['Close {w}', 'Close {w}', 'Close {w}'],
+  'dn.warn': ['Unsent text will be lost.', 'Unsent text will be lost.', 'You have text you have not sent. Closing this world loses it.'],
+  'dn.closeanyway': ['Close {w} anyway', 'Close {w} anyway', 'Close {w} and lose the text'],
+  'dn.keep': ['Keep', 'Keep', 'Keep this world open'],
   // ---- Switch world and Quick Access
   'sw.desc': [null, 'Type to filter. Arrows move. Enter switches.', 'Choose a world. Open worlds come first, then saved worlds that can be connected. Down arrow moves into the list, Escape closes.'],
   'sw.label': ['Find world', 'Find world', 'Search worlds'],

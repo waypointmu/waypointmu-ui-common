@@ -154,3 +154,24 @@ html[data-a11y='on'] body {
   outline: 3px solid Highlight;
   outline-offset: 2px;
 }
+
+.shell-notice {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid currentColor;
+}
+.shell-notice p {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.shell-notice button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}

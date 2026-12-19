@@ -44,7 +44,8 @@ export function SessionOutput({ session }: { session: SessionInfo }) {
     <div className="lay-mush">
       {searchOpen && <SearchBar sessionId={session.id} />}
       {/* these keys must differ from the output's below: React never removes a sibling whose key repeats */}
-      {ended && <EndedBanner key={`strip:${session.id}`} session={session} />}
+      {/* the accessible shell has its own notice (wp-screenreader DisconnectNotice): no time, no icon-only button */}
+      {ended && !a11y && <EndedBanner key={`strip:${session.id}`} session={session} />}
       {ended && <EndedNote key={`note:${session.id}`} session={session} />}
       <ScreensBanner sessionId={session.id} />
       {!a11y && <GfxPane sessionId={session.id} />}

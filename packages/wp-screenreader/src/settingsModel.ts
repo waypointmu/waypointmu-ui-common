@@ -156,7 +156,8 @@ const SHORT: Record<string, [label: string | null, tip: string, button?: string]
   theme: [null, 'Only themes with 7 to 1 contrast.'],
   mincontrast: ['Game colour contrast', 'Game colours are adjusted to it.'],
   encoding: [null, 'For worlds that do not say.'],
-  reconnect: ['Reconnect relays automatically', 'After sleep or network loss.'],
+  autoreconnect: ['Reconnect automatically', 'After an unexpected disconnect.'],
+  reconnect: ['Reconnect relay links', 'After sleep or network loss.'],
   mute: [null, 'The beep has its own volume.'],
   volume: [null, 'Percent.'],
   update: [null, 'From the releases page.'],
@@ -211,6 +212,9 @@ export function buildRows(extra: { checkForUpdates(): void; openAbout(): void; o
     // ---- Connection
     { id: 'encoding', section: 'connection', label: 'Default text encoding', help: 'For worlds that do not say. Automatic works for nearly all of them.', words: 'charset utf-8 latin1', kind: 'select',
       options: () => [['auto', 'Automatic'], ['utf-8', 'UTF-8'], ['latin1', 'Latin 1']], get: () => S().defaultEncoding, set: (v) => saveSetting({ defaultEncoding: v }), reset: () => saveSetting({ defaultEncoding: 'auto' }) },
+    { id: 'autoreconnect', section: 'connection', label: 'Reconnect worlds automatically', help: 'After a world disconnects by itself: do nothing, announce it and offer Reconnect (Alt+Shift+K), or reconnect for you, up to 3 tries with growing waits.', words: 'disconnect retry', kind: 'select',
+      options: () => [['off', 'Off'], ['ask', 'Ask: announce and offer'], ['on', 'On: up to 3 tries']],
+      get: () => A().autoReconnect, set: (v) => A().set({ autoReconnect: v as A11yPrefs['autoReconnect'] }), reset: () => A().set({ autoReconnect: DEFAULT_A11Y.autoReconnect }) },
     sBool('reconnect', 'connection', 'autoReconnectSquatters', 'Reconnect to a relay by itself', 'Bring a lost link to a relay back after the computer sleeps or the network drops.', (v) => (v ? 'Lost relay links come back by themselves.' : 'Lost relay links stay lost until you reconnect.'), 'squatter'),
     // ---- Sound
     sBool('mute', 'sound', 'soundMuted', 'Mute all game sound', 'Silences the sounds games play. The accessibility beep has its own volume.', (v) => (v ? 'Game sound is muted.' : 'Game sound is on.')),

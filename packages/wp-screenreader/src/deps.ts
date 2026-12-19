@@ -25,3 +25,4 @@ export const { DEFAULT_SETTINGS } = h.app;
 export const { DEFAULT_TEMPLATE, blank, validateWorld } = h.app.worlds;
 export const { allThemes, contrastRatio } = h.app.themes;
 export const { canType } = h.app;
+export const { useReconnectState, reconnectWorld, reconnectFront, bindController, reasonShort } = h.a11y.reconnect;

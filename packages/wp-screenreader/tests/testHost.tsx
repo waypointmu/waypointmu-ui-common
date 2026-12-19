@@ -8,6 +8,7 @@ import * as activity from '../../../src/a11y/activity';
 import * as forward from '../../../src/a11y/forward';
 import * as a11yStore from '../../../src/a11y/store';
 import * as verbosity from '../../../src/a11y/verbosity';
+import * as reconnect from '../../../src/a11y/reconnect';
 import * as speechfilter from '../../../src/a11y/speechfilter';
 import * as filterCatalog from '../../../src/a11y/filter/catalog';
 import * as filterDraft from '../../../src/a11y/filter/draft';
@@ -43,6 +44,7 @@ export function testHost(over: Partial<ScreenReaderHost['capabilities']> = {}): 
       cue,
       activity,
       verbosity,
+      reconnect,
       speechfilter,
       filter: { catalog: filterCatalog, draft: filterDraft, settings: filterSettings, sources: filterSources, view: filterView },
     },

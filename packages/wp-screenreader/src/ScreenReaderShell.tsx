@@ -16,12 +16,13 @@ import { useEffect } from 'react';
 import type { SessionInfo } from '@common/api/types';
 import { A11yToolbar } from './Toolbar';
 import { Finder } from './Finder';
+import { DisconnectNotice } from './DisconnectNotice';
 import { ShellMenu } from './ShellMenu';
 import { useShell } from './shellStore';
 import './shell.css';
 import { say, useLevel } from './strings';
 import { worldName } from './Finder';
-import { ConsoleView, InputLine, SessionOutput, StatusBar, announce, canType, WindowChrome, focusInput, focusOutput, quickAccessModifier, useControllerRef, useSessions, useUi } from './deps';
+import { ConsoleView, InputLine, SessionOutput, StatusBar, announce, bindController, canType, WindowChrome, focusInput, focusOutput, quickAccessModifier, useControllerRef, useSessions, useUi } from './deps';
 
 const STATE_TEXT = { connecting: 'connecting', connected: 'connected', ended: 'disconnected' } as const;
 
@@ -90,6 +91,12 @@ export function ScreenReaderShell() {
   const consoleOpen = useUi((s) => s.consoleOpen);
   const mac = quickAccessModifier === 'meta';
   const world = !consoleOpen && fg && session ? session : undefined;
+  const controller = useControllerRef();
+  // the reconnect (by hand or by itself) closes the ended session that a new one replaces: it needs the window's controller
+  useEffect(() => {
+    bindController(controller);
+    return () => bindController(null);
+  }, [controller]);
 
   // the mode was just turned on: the focus lands in the input line, where the player types next
   useEffect(() => {
@@ -168,6 +175,7 @@ export function ScreenReaderShell() {
         <A11yToolbar />
       </nav>
       <Worlds />
+      <DisconnectNotice />
       {world ? (
         <>
           <main id="shell-output" aria-label={`${world.name} output`} className="shell-main">

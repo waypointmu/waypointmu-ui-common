@@ -13,11 +13,12 @@ import { useReviewView } from './filter/view';
 import { explain, ruleIds } from './speechfilter';
 import { lines, say as sayIt } from './words';
 import { levelOf } from './verbosity';
+import { reconnectFront } from './reconnect';
 
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
   'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick', 'rules',
-  'manager', 'raw', 'why', 'view',
+  'manager', 'raw', 'why', 'view', 'reconnect',
 ] as const;
 export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad';
 
@@ -162,6 +163,8 @@ export function runAction(a: A11yAction): void {
       return whyLine();
     case 'manager':
       return openManager();
+    case 'reconnect':
+      return void reconnectFront();
   }
 }
 
@@ -268,6 +271,8 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return openRules();
     case 'manager':
       return openManager();
+    case 'reconnect':
+      return runAction('reconnect');
     case 'raw':
       return readRawLine();
     case 'why':
