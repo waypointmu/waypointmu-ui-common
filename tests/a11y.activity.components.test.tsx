@@ -1,9 +1,10 @@
+import '../packages/wp-screenreader/tests/testHost';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import * as axeMatchers from 'vitest-axe/matchers';
 import { announce, resetAnnouncements, useAnnouncements } from '../src/a11y/announce';
-import { A11yToolbar, TOOLBAR_ITEMS } from '../src/a11y/Toolbar';
+import { A11yToolbar, TOOLBAR_ITEMS } from '../packages/wp-screenreader/src/Toolbar';
 import { A11yWatchers } from '../src/a11y/Watchers';
 import { resetA11y, useA11y } from '../src/a11y/store';
 import { getBuffer, resetStores, useSessions, useUi } from '../src/state/stores';
@@ -145,7 +146,7 @@ describe('the accessible toolbar', () => {
     getBuffer('a').merge([mkLine('a', 1, 'You are in a room.'), mkLine('a', 2, 'Exits: north.')]);
     useSessions.getState().bump(['a']);
     render(<A11yToolbar />);
-    const click = (n: string): void => void fireEvent.click(screen.getByRole('button', { name: n }));
+    const click = (n: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name: n }));
     click('Activity in other worlds');
     expect(heard().at(-1)).toBe('Home none; Trek 12 new lines');
     click('Status');
@@ -162,24 +163,20 @@ describe('the accessible toolbar', () => {
     useUi.setState({ consoleOpen: false });
     click('Review output');
     expect(useA11y.getState().reviewOpen).toBe(true);
-    click('History');
+    click(/^History/);
     expect(useUi.getState().dialog).toBe('history');
-    click('Preferences');
-    expect(useUi.getState().dialog).toBe('settings');
-    expect(useUi.getState().prefsTarget).toBe('accessibility');
     click('Turn off Accessibility mode');
     expect(useA11y.getState().enabled).toBe(false);
   });
-  it('Switch world and Quick Access ask the host; with no host the worlds dialog or a note', () => {
+  it('Switch world and Quick Access ask the shell for its two finders (worlds only, and every command)', () => {
     render(<A11yToolbar />);
-    const asked = vi.fn((e: Event) => void ((e as CustomEvent).detail.handled = true));
-    window.addEventListener('wpmu:quick-access', asked);
-    fireEvent.click(screen.getByRole('button', { name: 'Switch world' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Quick Access' }));
-    expect(asked).toHaveBeenCalledTimes(2);
-    window.removeEventListener('wpmu:quick-access', asked);
-    fireEvent.click(screen.getByRole('button', { name: 'Switch world' }));
-    expect(useUi.getState().dialog).toBe('worlds');
+    const asked: string[] = [];
+    const on = (e: Event): void => void asked.push((e as CustomEvent<{ kind: string }>).detail.kind);
+    window.addEventListener('wpmu:a11y-finder', on);
+    fireEvent.click(screen.getByRole('button', { name: /^Switch world/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Quick Access/ }));
+    window.removeEventListener('wpmu:a11y-finder', on);
+    expect(asked).toEqual(['worlds', 'commands']);
   });
   it('Escape leaves for the input line', () => {
     render(

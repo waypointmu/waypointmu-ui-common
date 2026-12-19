@@ -311,11 +311,9 @@ export const useUi = create<UiState>((set) => ({
   quickPrefill: null,
   diagAvailable: true,
   openDialog: (dialog) => {
-    // Accessibility mode has no File Manager, widget manager or layout settings: say so instead of showing nothing
-    if (a11yOn() && (dialog === 'files' || dialog === 'widget-manager' || dialog === 'gplus')) {
-      const text = UNAVAILABLE_TEXT(dialog === 'files' ? 'The File Manager' : dialog === 'gplus' ? 'Layout settings' : 'The widget manager');
-      announce(text);
-      useUi.getState().toast('info', text);
+    // Accessibility mode has no File Manager, widget manager, layout settings or Package Manager: one plain line, nothing is shown
+    if (a11yOn() && (dialog === 'files' || dialog === 'widget-manager' || dialog === 'gplus' || dialog === 'packages')) {
+      announce(UNAVAILABLE_TEXT(dialog === 'files' ? 'The File Manager' : dialog === 'gplus' ? 'Layout settings' : dialog === 'packages' ? 'The Package Manager' : 'The widget manager'));
       return;
     }
     diagLog('ui', `dialog ${dialog ?? 'closed'}`);

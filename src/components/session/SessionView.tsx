@@ -14,7 +14,7 @@ import { EndedNote } from '../tabs/EndedNote';
 import { ScreensBanner } from '../tabs/ScreensBanner';
 
 /** The game's output, with its search bar and a scene's text port. */
-function Output({ session }: { session: SessionInfo }) {
+export function SessionOutput({ session }: { session: SessionInfo }) {
   const searchOpen = useUi((s) => s.searchOpen);
   const store = useGfxPortStore(session.id);
   const out = useRef<HTMLDivElement>(null);
@@ -67,7 +67,7 @@ export function SessionView({ session }: { session: SessionInfo }) {
   const a11y = useA11y((s) => s.enabled);
   return (
     <main className="workspace lay-app" aria-label={`Session ${session.name ?? ''}`}>
-      <Output session={session} />
+      <SessionOutput session={session} />
       {/* an ended world keeps its command window, as in TinyFugue: /connect (or anything) runs right here */}
       {!a11y && <HintStrip />}
       <InputLine

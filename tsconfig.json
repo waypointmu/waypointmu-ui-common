@@ -18,8 +18,8 @@
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    "paths": { "@packages/*": ["./packages/*"], "@common/*": ["./src/*"], "wp-mudart-render/*": ["./packages/wp-mudart-render/src/*"] },
+    "paths": { "@packages/*": ["./packages/*"], "@common/*": ["./src/*"], "wp-mudart-render/*": ["./packages/wp-mudart-render/src/*"], "wp-screenreader": ["./packages/wp-screenreader/src/index.ts"], "wp-screenreader/*": ["./packages/wp-screenreader/src/*"] },
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "tests", "packages/*/src"]
+  "include": ["src", "tests", "packages/*/src", "packages/wp-screenreader/tests"]
 }

@@ -1,22 +1,23 @@
+import './testHost';
 // The Accessibility manager: one page, jump list, every section, announcements, keyboard paths, axe, overrides-only storage, import/export.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import * as axeMatchers from 'vitest-axe/matchers';
-import { resetAnnouncements, useAnnouncements } from '../src/a11y/announce';
-import { ManagerDialog, sampleSpeech } from '../src/a11y/manager/Manager';
-import { describeRule } from '../src/a11y/manager/FiltersSection';
-import { resetA11y, useA11y } from '../src/a11y/store';
-import { FILTERS_KEY, useFilters } from '../src/a11y/filter/settings';
-import { BUILTIN_RULES } from '../src/a11y/filter/catalog';
-import { draftToRule, emptyDraft, pcreWarnings, ruleToDraft, suggestDraft } from '../src/a11y/filter/draft';
-import { useReviewView } from '../src/a11y/filter/view';
-import { exportRules, importRules } from '../src/a11y/speechfilter';
-import { PRESET_VALUES, presetOf } from '../src/a11y/verbosity';
-import { LiveRegion } from '../src/components/output/LiveRegion';
-import { getBuffer, resetStores, useSessions, useUi } from '../src/state/stores';
-import { mkLine } from './helpers';
+import { resetAnnouncements, useAnnouncements } from '../../../src/a11y/announce';
+import { ManagerDialog, sampleSpeech } from '../src/Manager';
+import { describeRule } from '../src/FiltersSection';
+import { resetA11y, useA11y } from '../../../src/a11y/store';
+import { FILTERS_KEY, useFilters } from '../../../src/a11y/filter/settings';
+import { BUILTIN_RULES } from '../../../src/a11y/filter/catalog';
+import { draftToRule, emptyDraft, pcreWarnings, ruleToDraft, suggestDraft } from '../../../src/a11y/filter/draft';
+import { useReviewView } from '../../../src/a11y/filter/view';
+import { exportRules, importRules } from '../../../src/a11y/speechfilter';
+import { PRESET_VALUES, presetOf } from '../../../src/a11y/verbosity';
+import { LiveRegion } from '../../../src/components/output/LiveRegion';
+import { getBuffer, resetStores, useSessions, useUi } from '../../../src/state/stores';
+import { mkLine } from '../../../tests/helpers';
 
 expect.extend(axeMatchers);
 declare module 'vitest' {

@@ -18,11 +18,9 @@ import { BusyAnnouncer } from './components/busy/BusyIndicator';
 import { Announcer } from './a11y/Announcer';
 import { A11yWatchers } from './a11y/Watchers';
 import { FirstRunDialog } from './a11y/FirstRun';
-import { A11yToolbar } from './a11y/Toolbar';
+import { SCREEN_READER_DIALOGS, ScreenReaderContext, useScreenReaderLoader, useScreenReaderParts } from './a11y/screenReader';
 import { RulesDialog } from './a11y/rules/RulesDialog';
-import { ManagerDialog } from './a11y/manager/Manager';
 import { useA11y } from './a11y/store';
-import { openReview } from './a11y/commands';
 import { windowTitle } from './a11y/title';
 import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
 import { FocusTips } from './a11y/FocusTips';
@@ -88,6 +86,9 @@ const HelpBrowser = lazy(() => import('./components/help/HelpBrowser'));
 function Dialogs() {
   const d = useUi((s) => s.dialog);
   const a11y = useA11y((s) => s.enabled);
+  const sr = useScreenReaderParts();
+  // Accessibility mode: Worlds, Preferences and the Accessibility manager are the accessible shell's own pages
+  if (a11y && sr && d && SCREEN_READER_DIALOGS.includes(d)) return <sr.ScreenReaderDialog id={d} />;
   // Accessibility mode: these are not mounted at all (docs/accessibility-mode.md); openDialog refuses them too
   if (a11y && (d === 'files' || d === 'widget-manager' || d === 'gplus')) return null;
   switch (d) {
@@ -135,8 +136,6 @@ function Dialogs() {
       return <WidgetManager />;
     case 'a11y-rules':
       return a11y ? <RulesDialog /> : null;
-    case 'a11y-manager':
-      return a11y ? <ManagerDialog /> : null;
     case 'files': {
       const Files = parts().FileManager;
       return Files ? <Files onClose={() => useUi.getState().openDialog(null)} /> : null;
@@ -150,7 +149,7 @@ function Toasts() {
   const toasts = useUi((s) => s.toasts);
   const a11y = useA11y((s) => s.enabled);
   // a screen reader user reads at their own pace: messages stay longer, and an error stays until it is dismissed
-  const lasting = (level: string): number => (a11y ? (level === 'error' ? 0 : 20000) : 6000);
+  const lasting = (level: string): number => (a11y ? (level === 'info' ? 20000 : 0) : 6000);
   useEffect(() => {
     if (toasts.length === 0) return;
     const t = toasts[0];
@@ -317,6 +316,7 @@ export function App({ engine }: { engine: EngineAPI }) {
 
   // the clock the status bar and the tab tooltips read: not in Accessibility mode (the time is said on request)
   const a11yOn = useA11y((s) => s.enabled);
+  const sr = useScreenReaderLoader(a11yOn);
   useEffect(() => {
     if (a11yOn) return;
     const tick = setInterval(() => useUi.getState().tick(), 1000);
@@ -364,6 +364,7 @@ export function App({ engine }: { engine: EngineAPI }) {
 
   return (
     <ControllerContext.Provider value={controller}>
+      <ScreenReaderContext.Provider value={sr}>
       <GfxProvider engine={engine}>
         <div
           className={desktopHeader ? 'app dh-app' : 'app'}
@@ -374,6 +375,10 @@ export function App({ engine }: { engine: EngineAPI }) {
             } as React.CSSProperties
           }
         >
+          {sr ? (
+            <sr.ScreenReaderShell />
+          ) : (
+            <>
           <a
             className="skip"
             href="#main-input"
@@ -384,19 +389,6 @@ export function App({ engine }: { engine: EngineAPI }) {
           >
             Skip to input
           </a>
-          {a11yOn && (
-            <a
-              className="skip"
-              href="#review"
-              onClick={(e) => {
-                e.preventDefault();
-                openReview();
-              }}
-            >
-              Open the output review
-            </a>
-          )}
-          <A11yToolbar />
           {/* macOS: the room under the traffic lights when no tab bar takes it (the editor) */}
           {view !== 'terminal' && !desktopHeader && <div className="titlestrip" aria-hidden="true" />}
           {desktopHeader && DesktopHeader ? (
@@ -440,6 +432,8 @@ export function App({ engine }: { engine: EngineAPI }) {
           {!a11yOn && <ScreenHost engine={engine} />}
           <AddonCommandsBar />
           <StatusBar />
+            </>
+          )}
           <Announcer />
           <FocusTips />
           <LiveRegion />
@@ -458,6 +452,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           {RemoteControl && <RemoteControl />}
         </div>
       </GfxProvider>
+      </ScreenReaderContext.Provider>
     </ControllerContext.Provider>
   );
 }

@@ -64,6 +64,8 @@ export function activityText(): string {
 
 /** Ask the host for Quick Access (the desktop header listens); without one, the worlds dialog or a note. */
 export function openQuickAccess(worlds: boolean): void {
+  // the accessible shell has its own two finders: worlds only, and every command
+  if (useA11y.getState().enabled) return void window.dispatchEvent(new CustomEvent('wpmu:a11y-finder', { detail: { kind: worlds ? 'worlds' : 'commands' } }));
   const detail = { handled: false };
   window.dispatchEvent(new CustomEvent('wpmu:quick-access', { detail }));
   if (detail.handled) return;

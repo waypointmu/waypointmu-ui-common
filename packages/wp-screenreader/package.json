@@ -1,0 +1,17 @@
+{
+  "name": "wp-screenreader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WaypointMU's accessible shell for people who cannot see the screen: banner, commands, worlds, output, input and status as landmarks, the worlds finder and Quick Access, Preferences and Worlds as single pages, and the Accessibility manager. Compiled into the app and loaded only while Accessibility mode is on; it reaches the application only through its host interface.",
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./host": "./src/host.ts"
+  },
+  "types": "./src/index.ts",
+  "peerDependencies": {
+    "react": "^18.3.1",
+    "zustand": "^4.5.5"
+  }
+}

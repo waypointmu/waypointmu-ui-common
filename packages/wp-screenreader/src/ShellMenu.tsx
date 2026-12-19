@@ -1,0 +1,116 @@
+/*
+ * The application menu of the accessible shell: only what someone who cannot see the screen needs. One button in the banner opens a
+ * menu of native buttons (menu pattern: arrows, Home, End, Escape, typing a letter). The same words are on the toolbar, in
+ * Quick Access and in the native menus of the desktop application.
+ *   Worlds, Preferences, Accessibility manager, Help, About WaypointMU, Check for updates, Quit.
+ * Not here, on purpose: Package Manager (a tool for scripts and add-ons; turn the mode off to use it), Developer Mode, the Widget
+ * Manager, the File Manager, the Object Editor, layouts. docs/accessibility-shell.md has the reasons.
+ */
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { announce, capabilities, handleMenuAction, openManager, useControllerRef, useUi } from './deps';
+
+const ALL_ITEMS = ['Worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit'] as const;
+type Item = (typeof ALL_ITEMS)[number];
+/** The entries this host can do: an entry for something the host cannot do is not drawn. */
+export const menuItems = (): Item[] => ALL_ITEMS.filter((m) => (m === 'Quit' ? capabilities.quit : m === 'Check for updates' ? capabilities.checkForUpdates : true));
+export const MENU_ITEMS = ALL_ITEMS;
+
+export function ShellMenu() {
+  const [open, setOpen] = useState(false);
+  const controller = useControllerRef();
+  const engine = useUi((s) => s.engine);
+  const root = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const id = useId();
+
+  const items = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+  useEffect(() => {
+    if (open) items()[0]?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e: MouseEvent): void => {
+      if (!root.current?.contains(e.target as Node) && e.target !== btn.current) setOpen(false);
+    };
+    window.addEventListener('mousedown', away);
+    return () => window.removeEventListener('mousedown', away);
+  }, [open]);
+
+  const close = (back = true): void => {
+    setOpen(false);
+    if (back) btn.current?.focus();
+  };
+  const act = (a: string): void => {
+    close(false);
+    if (controller) handleMenuAction(a, controller);
+  };
+  const run: Record<Item, () => void> = {
+    Worlds: () => act('worlds'),
+    Preferences: () => act('settings'),
+    'Accessibility manager': () => {
+      close(false);
+      openManager();
+    },
+    Help: () => act('help'),
+    'About WaypointMU': () => act('about'),
+    'Check for updates': () => {
+      close(false);
+      announce('Checking for updates.');
+      void engine
+        ?.checkForUpdate?.()
+        .then(() => useUi.getState().openPrefs('general'))
+        .catch((e: unknown) => announce(`The update check failed: ${String(e instanceof Error ? e.message : e)}`));
+    },
+    Quit: () => {
+      close(false);
+      void engine?.quit().catch(() => undefined);
+    },
+  };
+
+  const onKey = (e: KeyboardEvent): void => {
+    const list = items();
+    const i = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      list[(i + 1) % list.length]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      list[(i - 1 + list.length) % list.length]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      list[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      list[list.length - 1]?.focus();
+    } else if (e.key === 'Tab') {
+      close(false);
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      const n = list.findIndex((b, j) => j > i && (b.textContent ?? '').toLowerCase().startsWith(k));
+      (n >= 0 ? list[n] : list.find((b) => (b.textContent ?? '').toLowerCase().startsWith(k)))?.focus();
+    }
+  };
+
+  return (
+    <div className="shell-menuwrap">
+      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)}>
+        Menu
+      </button>
+      {open && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (menu): focus stays on its items and this only implements the pattern keys
+        <div id={id} ref={root} role="menu" aria-label="Application menu" onKeyDown={onKey}>
+          {menuItems().map((m) => (
+            <button key={m} type="button" role="menuitem" onClick={run[m]}>
+              {m}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

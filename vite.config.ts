@@ -12,8 +12,10 @@ export default defineConfig({
     dedupe: ['react', 'react-dom', 'zustand'],
     alias: [
       { find: /^@packages\//, replacement: at('./packages/') },
+      { find: /^wp-screenreader$/, replacement: at('./packages/wp-screenreader/src/index.ts') },
+      { find: /^wp-screenreader\/(.+)$/, replacement: at('./packages/wp-screenreader/src/') + '$1.ts' },
       { find: /^wp-mudart-render\/(.+)$/, replacement: at('./packages/wp-mudart-render/src/') + '$1.ts' },
     ],
   },
-  test: { environment: 'jsdom', globals: true, setupFiles: ['tests/setup.ts'], include: ['tests/**/*.test.{ts,tsx}'] },
+  test: { environment: 'jsdom', globals: true, setupFiles: ['tests/setup.ts'], include: ['tests/**/*.test.{ts,tsx}', 'packages/wp-screenreader/tests/**/*.test.{ts,tsx}'] },
 });

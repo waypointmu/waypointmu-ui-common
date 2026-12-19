@@ -1,3 +1,4 @@
+import '../packages/wp-screenreader/tests/testHost';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import { resetAnnouncements, useAnnouncements } from '../src/a11y/announce';
 import { onA11yEvent, onLiveLine, resetAnnotationLimits } from '../src/a11y/annotation';
 import { A11Y_KEYS, a11yKeyAction } from '../src/a11y/keys';
 import { resetA11y, useA11y } from '../src/a11y/store';
-import { A11yToolbar, TOOLBAR_ITEMS } from '../src/a11y/Toolbar';
+import { A11yToolbar, TOOLBAR_ITEMS } from '../packages/wp-screenreader/src/Toolbar';
 import { RulesDialog } from '../src/a11y/rules/RulesDialog';
 import { resetRules, useRules } from '../src/a11y/rules/store';
 import { LiveRegion } from '../src/components/output/LiveRegion';
@@ -307,19 +308,19 @@ describe('the toolbar button, the shortcut and the command', () => {
     const user = userEvent.setup();
     useA11y.getState().set({ enabled: false });
     const { unmount } = render(<A11yToolbar />);
-    expect(screen.queryByRole('button', { name: /Announcement rules/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Accessibility manager/ })).toBeNull();
     unmount();
     useA11y.getState().set({ enabled: true });
     render(<A11yToolbar />);
-    const b = screen.getByRole('button', { name: 'Announcement rules, opens a dialog' });
+    const b = screen.getByRole('button', { name: 'Accessibility manager, opens a dialog' });
     expect(b).toHaveAttribute('aria-haspopup', 'dialog');
-    expect(b).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+U');
+    expect(b).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+F');
     // aria-posinset on a button fails axe (not allowed by ARIA), so the count is in the toolbar's description instead
     const all = screen.getAllByRole('button');
     expect(all).toHaveLength(TOOLBAR_ITEMS.length);
     expect(screen.getByRole('toolbar')).toHaveAccessibleDescription(new RegExp(`^${all.length} commands`));
     await user.click(b);
-    expect(useUi.getState().dialog).toBe('a11y-rules');
+    expect(useUi.getState().dialog).toBe('a11y-manager');
     expect(await axe(document.body, AXE)).toHaveNoViolations();
   });
   it('Alt+Shift+U is the shortcut, only in the mode, and not one of the keys Chrome and Edge use', () => {

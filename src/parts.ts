@@ -28,6 +28,8 @@ export interface DesktopParts {
   FileManager: Part;
   /** Is the File Manager on? Off by default: the menu entry is hidden and the 'files' action does nothing. */
   filesEnabled: () => boolean;
+  /** Load the accessible shell (the package wp-screenreader, through a dynamic import) with this app's host. Called only while Accessibility mode is on. */
+  loadScreenReader: () => Promise<{ ScreenReaderShell: ComponentType; ScreenReaderDialog: ComponentType<{ id: string | null }> }>;
 }
 
 export interface MobileParts {

@@ -7,7 +7,7 @@ import { transitions } from '../src/a11y/transitions';
 import type { Snap } from '../src/a11y/transitions';
 import { DEFAULT_A11Y, resetA11y, sanitize, STORAGE_KEY, useA11y } from '../src/a11y/store';
 import { parseAccessibilityCommand } from '../src/a11y/commands';
-import { noted, actionUnavailable } from '../src/a11y/gate';
+import { actionUnavailable, UNAVAILABLE_TEXT, unavailableName } from '../src/a11y/gate';
 import { windowTitle } from '../src/a11y/title';
 import { mkLine } from './helpers';
 
@@ -250,13 +250,15 @@ describe('the setting', () => {
 
 describe('the gate and the title', () => {
   beforeEach(() => resetA11y());
-  it('notes what the mode has switched off, only while it is on', () => {
-    expect(noted('File Manager...', 'files')).toBe('File Manager...');
+  it('knows what the mode does not have, only while it is on; the one line says so plainly', () => {
+    expect(actionUnavailable('files')).toBe(false);
     useA11y.getState().set({ enabled: true });
-    expect(noted('File Manager...', 'files')).toBe('File Manager (not available in accessibility mode)');
-    expect(noted('Worlds...', 'worlds')).toBe('Worlds...');
+    expect(actionUnavailable('files')).toBe(true);
     expect(actionUnavailable('editor')).toBe(true);
+    expect(actionUnavailable('packages')).toBe(true);
     expect(actionUnavailable('settings')).toBe(false);
+    expect(actionUnavailable('worlds')).toBe(false);
+    expect(UNAVAILABLE_TEXT(unavailableName('files'))).toBe('The File Manager is not part of Accessibility mode.');
   });
   it('titles the window with the world in front and its state', () => {
     expect(windowTitle({ name: 'Cairn', state: 'connected' }, 0)).toBe('Cairn (connected) - WaypointMU');

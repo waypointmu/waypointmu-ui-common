@@ -495,11 +495,9 @@ export async function autoConnect(engine: EngineAPI): Promise<void> {
 
 export function handleMenuAction(action: string, controller: Controller): void {
   const u = useUi.getState();
-  // Accessibility mode has no File Manager, Object Editor, developer tools or widget layout: say so
+  // Accessibility mode has no File Manager, Object Editor, developer tools, widget layout or Package Manager: one plain line
   if (actionUnavailable(action)) {
-    const text = UNAVAILABLE_TEXT(unavailableName(action));
-    announce(text);
-    u.toast('info', text);
+    announce(UNAVAILABLE_TEXT(unavailableName(action)));
     return;
   }
   const s = useSessions.getState();

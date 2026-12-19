@@ -6,22 +6,13 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Dialog } from '../../components/dialogs/Dialog';
-import { useUi } from '../../state/stores';
-import { announce } from '../announce';
-import { playCue } from '../cue';
-import { CATEGORIES, DEFAULT_A11Y, LIMITS, ROUTES, useA11y } from '../store';
-import type { CategoryRoute } from '../store';
-import { BUILTIN_RULES, CATALOGUE_VERSION, GROUP_ORDER, GROUP_TITLES, onByDefault } from '../filter/catalog';
-import type { BuiltinRule } from '../filter/catalog';
-import { filterOptions, ruleOn, useFilters, waitingRuleIds } from '../filter/settings';
-import { useReviewView } from '../filter/view';
-import { testRules } from '../speechfilter';
-import { PRESETS, PRESET_TEXT, PRESET_VALUES, presetOf } from '../verbosity';
-import type { Preset } from '../verbosity';
+import type { CategoryRoute } from '@common/a11y/store';
+import type { BuiltinRule } from '@common/a11y/filter/catalog';
+import type { Preset } from '@common/a11y/verbosity';
 import { FiltersSection } from './FiltersSection';
 import { plural } from './util';
 import './manager.css';
+import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds } from './deps';
 
 const SECTIONS = [
   ['spoken', 'What is spoken'],

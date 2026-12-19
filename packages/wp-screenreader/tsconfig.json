@@ -1,0 +1,5 @@
+{
+  "//": "Compiled with the app's own settings (class fields etc.); listed so that the package has a tsconfig of its own.",
+  "extends": "../../tsconfig.json",
+  "include": ["src", "tests"]
+}

@@ -1,10 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { announce } from './announce';
-import { runAccessibilityCommand } from './commands';
-import type { AccessibilityCommand } from './commands';
-import { focusInput } from './forward';
-import { useA11y } from './store';
+import type { AccessibilityCommand } from '@common/a11y/commands';
+import { announce, focusInput, runAccessibilityCommand, useA11y } from './deps';
 
 /** One command on the toolbar. Each is also a `/accessibility <slash>` command and an entry in Quick Access (see toolbarItems). */
 export interface ToolbarItem {
@@ -20,7 +17,7 @@ export interface ToolbarItem {
 }
 
 export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
-  { id: 'worlds', label: 'Switch world', slash: 'worlds', what: 'Open Quick Access to choose a world' },
+  { id: 'worlds', label: 'Switch world', slash: 'worlds', what: 'Choose an open or a saved world', dialog: true },
   { id: 'review', label: 'Review output', slash: 'review', keys: 'Alt+Shift+R', what: 'Open the review pane to read back through the text' },
   { id: 'last', label: 'Read last lines', slash: 'last', keys: 'Alt+Shift+B', what: 'Read the last lines again' },
   { id: 'newest', label: 'Read newest line', slash: 'newest', keys: 'Alt+Shift+L', what: 'Read the newest line' },
@@ -28,10 +25,9 @@ export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
   { id: 'time', label: 'Time', slash: 'time', keys: 'Alt+Shift+T', what: 'Say the time and how long this world has been connected' },
   { id: 'activity', label: 'Activity in other worlds', slash: 'activity', keys: 'Alt+Shift+W', what: 'Read the new lines waiting in every world' },
   { id: 'stop', label: 'Stop speech', slash: 'stop', keys: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
-  { id: 'rules', label: 'Announcement rules', slash: 'rules', keys: 'Alt+Shift+U', what: 'Choose what the client says or mutes for lines, pages and events', dialog: true },
-  { id: 'history', label: 'History', slash: 'history', what: 'Open the command history' },
-  { id: 'quick', label: 'Quick Access', slash: 'quick', keys: 'Control+K Meta+K', what: 'Open Quick Access with every command' },
-  { id: 'prefs', label: 'Preferences', slash: 'prefs', what: 'Open the Accessibility preferences' },
+  { id: 'manager', label: 'Accessibility manager', slash: 'manager', keys: 'Alt+Shift+F', what: 'What is spoken: filters, announcement rules, verbosity, sounds', dialog: true },
+  { id: 'history', label: 'History', slash: 'history', what: 'Open the command history', dialog: true },
+  { id: 'quick', label: 'Quick Access', slash: 'quick', keys: 'Control+K Meta+K', what: 'Every command, and every world', dialog: true },
   { id: 'off', label: 'Turn off Accessibility mode', slash: 'off', keys: 'Alt+Shift+A', what: 'Turn Accessibility mode off' },
 ];
 

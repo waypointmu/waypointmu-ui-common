@@ -1,0 +1,27 @@
+/** What the package's modules take from the host, under the names the app has for them. Loaded only after registerHost. */
+import { host } from './host';
+
+const h = host();
+
+export const { Dialog, InputLine, SessionOutput, ConsoleView, StatusBar, WindowChrome } = h.components;
+export const capabilities = h.capabilities;
+export const quickAccessModifier = h.app.quickAccessModifier;
+export const { useSessions, useUi, useSettings } = h.stores;
+export const { showConnected, handleMenuAction, useControllerRef } = h.controller;
+export const { announce } = h.a11y;
+export const { useA11y, DEFAULT_A11Y, LIMITS, CATEGORIES, ROUTES, onResetA11y } = h.a11y.store;
+export const { openManager, runAccessibilityCommand } = h.a11y.commands;
+export const { focusInput, focusOutput } = h.a11y.forward;
+export const { playCue } = h.a11y.cue;
+export const { CUES, FREQS, FREQ_LABEL } = h.a11y.activity;
+export const { PRESETS, PRESET_TEXT, PRESET_VALUES, presetOf } = h.a11y.verbosity;
+export const { exportRules, importRules, testRules, validateRule } = h.a11y.speechfilter;
+export const { BUILTIN_RULES, CATALOGUE_VERSION, GROUP_ORDER, GROUP_TITLES, onByDefault } = h.a11y.filter.catalog;
+export const { KIND_LABEL, draftToRule, emptyDraft, pcreWarnings, ruleId, ruleToDraft, sourceOf } = h.a11y.filter.draft;
+export const { filterOptions, ruleOn, useFilters, waitingRuleIds } = h.a11y.filter.settings;
+export const { listSources } = h.a11y.filter.sources;
+export const { useReviewView } = h.a11y.filter.view;
+export const { DEFAULT_SETTINGS } = h.app;
+export const { DEFAULT_TEMPLATE, blank, validateWorld } = h.app.worlds;
+export const { allThemes, contrastRatio } = h.app.themes;
+export const { canType } = h.app;

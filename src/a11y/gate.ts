@@ -1,6 +1,7 @@
 /*
- * What Accessibility mode switches off (docs/accessibility-mode.md, "What the mode turns off").
- * A menu or palette entry for any of these stays in place and says so; choosing it explains instead of acting.
+ * What Accessibility mode does not have (docs/accessibility-mode.md, "What the mode shows"). The accessible shell does not draw any
+ * of it: no menu entry, no palette entry, no toolbar button, no Preferences row. The only place it is mentioned is here: typing a
+ * command (or a shortcut) for one of them gets one plain line.
  */
 import { a11yOn } from './store';
 
@@ -15,20 +16,15 @@ export const UNAVAILABLE_ACTIONS: ReadonlySet<string> = new Set([
   'snap-regions',
   'add-widget',
   'widgets',
+  'packages', // the Package Manager (scripts and add-ons)
 ]);
 
-export const UNAVAILABLE_NOTE = 'not available in accessibility mode';
-export const UNAVAILABLE_TEXT = (what: string): string =>
-  `${what} is ${UNAVAILABLE_NOTE}. Turn the mode off in Preferences, Accessibility, to use it.`;
+/** The one line said when someone asks for one of them. */
+export const UNAVAILABLE_TEXT = (what: string): string => `${what} is not part of Accessibility mode.`;
 
-/** Is this action switched off right now? */
+/** Is this action absent right now? */
 export function actionUnavailable(action: string | undefined): boolean {
   return !!action && a11yOn() && UNAVAILABLE_ACTIONS.has(action);
-}
-
-/** A menu label with the note added while the mode has the action off. */
-export function noted(label: string, action: string | undefined): string {
-  return actionUnavailable(action) ? `${label.replace(/\.\.\.$/, '')} (${UNAVAILABLE_NOTE})` : label;
 }
 
 const NAMES: Record<string, string> = {
@@ -41,5 +37,6 @@ const NAMES: Record<string, string> = {
   'snap-regions': 'Widget snap regions',
   'add-widget': 'Widgets',
   widgets: 'Widgets',
+  packages: 'The Package Manager',
 };
 export const unavailableName = (action: string): string => NAMES[action] ?? 'This';

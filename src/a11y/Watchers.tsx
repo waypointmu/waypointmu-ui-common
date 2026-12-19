@@ -157,6 +157,7 @@ export function A11yWatchers() {
             if (text && importantReason(text, ctx)) {
               important = true;
               tracker.important(id, x.name, text);
+              window.dispatchEvent(new CustomEvent('wpmu:a11y-important', { detail: { session: id } })); // the accessible shell marks the world in its list
             }
           }
         }

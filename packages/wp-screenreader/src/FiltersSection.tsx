@@ -5,16 +5,10 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { announce } from '../announce';
-import { useSessions } from '../../state/stores';
-import { useFilters } from '../filter/settings';
-import { KIND_LABEL, draftToRule, emptyDraft, pcreWarnings, ruleId, ruleToDraft, sourceOf } from '../filter/draft';
-import type { FilterDraft, MatchKind } from '../filter/draft';
-import { CATEGORIES } from '../store';
-import { exportRules, importRules, testRules, validateRule } from '../speechfilter';
-import type { RuleAction, UserRule } from '../speechfilter';
+import type { FilterDraft, MatchKind } from '@common/a11y/filter/draft';
+import type { RuleAction, UserRule } from '@common/a11y/speechfilter';
 import { plural, useDebounced } from './util';
-import { listSources } from '../filter/sources';
+import { CATEGORIES, KIND_LABEL, announce, draftToRule, emptyDraft, exportRules, importRules, listSources, pcreWarnings, ruleId, ruleToDraft, sourceOf, testRules, useFilters, useSessions, validateRule } from './deps';
 
 const ACTION_LABEL: Record<RuleAction, string> = {
   ignore: 'Do not speak the line',

@@ -58,9 +58,9 @@ type RelaySel =
 
 const DRAG_RELAY_WORLD = 'text/x-relay-world';
 
-const DEFAULT_TEMPLATE = 'connect {name} {password}';
+export const DEFAULT_TEMPLATE = 'connect {name} {password}';
 
-const blank = (): WorldConfig => ({
+export const blank = (): WorldConfig => ({
   id: '',
   name: '',
   host: '',
