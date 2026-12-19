@@ -1487,6 +1487,11 @@ export class MockEngine implements EngineAPI {
   async screenReaderActive(): Promise<boolean> {
     return this.screenReader;
   }
+  /** what the window last told the application about its shell; tests read it */
+  accessibleShell = false;
+  async setAccessibleShell(on: boolean): Promise<void> {
+    this.accessibleShell = on;
+  }
   async setBadge(n: number): Promise<void> {
     this.badge.push(n);
   }

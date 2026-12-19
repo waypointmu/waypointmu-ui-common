@@ -1378,6 +1378,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   setBadge(n: number): Promise<void>;
   /** Does the operating system say a screen reader is running? Advisory (other software can set the flag; Linux is less reliable). Absent in the browser build. */
   screenReaderActive?(): Promise<boolean>;
+  /** Tell the application the window shows the accessible shell (Accessibility mode) or not, so that the native menu matches. Local only; absent in the browser build. */
+  setAccessibleShell?(on: boolean): Promise<void>;
   /** A native desktop notification; `session` is what a click on it should bring to the front. */
   notify(title: string, body: string, session: string): Promise<void>;
   saveTheme(id: string, json: string): Promise<void>;

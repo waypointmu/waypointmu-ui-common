@@ -87,7 +87,7 @@ export function LiveRegion() {
         say(wf.tick());
         if (wf.held === 0) stopTimer();
       }, TICK_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [enabled, fg, version]);
 
   // nothing is held back when the player types or the window is hidden; a new filter is made (after flushing the old one) when the choices change
@@ -108,7 +108,7 @@ export function LiveRegion() {
       document.removeEventListener('visibilitychange', hidden);
       off();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [enabled, fg]);
 
   useEffect(

@@ -130,7 +130,7 @@ export function suggestDraft(text: string, action: 'ignore' | 'speak'): FilterDr
   // numbers, times and names change from line to line: the start of the line, up to the first digit, is what repeats
   const upToDigit = clean.search(/\d/);
   let lead = upToDigit > 3 ? clean.slice(0, upToDigit).trim() : words.slice(0, 3).join(' ');
-  lead = lead.replace(/[\s,:;"'(\[]+$/, '');
+  lead = lead.replace(/[\s,:;"'([]+$/, '');
   const short = lead.length >= 3 ? lead : clean.slice(0, 40);
   return {
     ...emptyDraft(),

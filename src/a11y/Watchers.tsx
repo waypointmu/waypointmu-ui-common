@@ -68,6 +68,12 @@ export function A11yWatchers() {
     return () => void delete root.dataset.a11y;
   }, [enabled]);
 
+  // the native menu follows the shell that is showing (desktop: the menus of the accessible shell have only what it has)
+  useEffect(() => {
+    void engine?.setAccessibleShell?.(enabled).catch(() => undefined);
+    return () => void engine?.setAccessibleShell?.(false).catch(() => undefined);
+  }, [engine, enabled]);
+
   // the old "Screen-reader mode" setting: adopted once by a profile with no stored choice, and kept in step after
   useEffect(() => {
     useA11y.setState({

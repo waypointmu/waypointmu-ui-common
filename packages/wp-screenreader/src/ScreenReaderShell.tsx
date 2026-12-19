@@ -82,7 +82,9 @@ export function ScreenReaderShell() {
 
   // the mode was just turned on: the focus lands in the input line, where the player types next
   useEffect(() => {
-    const t = setTimeout(() => focusInput(), 0);
+    const t = setTimeout(() => {
+      if (!useUi.getState().dialog && !document.querySelector('[role="dialog"]')) focusInput(); // not over a dialog that opened meanwhile
+    }, 0);
     return () => clearTimeout(t);
   }, []);
 
@@ -120,8 +122,11 @@ export function ScreenReaderShell() {
 
   const skip = (what: 'input' | 'output' | 'worlds') => (e: React.MouseEvent): void => {
     e.preventDefault();
-    if (what === 'input') focusInput() || announce('The input line is not available.');
-    else if (what === 'output') focusOutput() || announce('The game output is not available.');
+    if (what === 'input') {
+      if (!focusInput()) announce('The input line is not available.');
+    } else if (what === 'output') {
+      if (!focusOutput()) announce('The game output is not available.');
+    }
     else document.getElementById('shell-worlds')?.querySelector<HTMLElement>('button')?.focus();
   };
   return (
@@ -156,7 +161,7 @@ export function ScreenReaderShell() {
           </main>
           <form
             id="shell-input"
-            aria-label="Command input"
+            aria-label="Send a command"
             className="shell-input"
             onSubmit={(e) => e.preventDefault()}
           >

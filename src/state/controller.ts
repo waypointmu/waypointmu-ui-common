@@ -500,6 +500,11 @@ export function handleMenuAction(action: string, controller: Controller): void {
     announce(UNAVAILABLE_TEXT(unavailableName(action)));
     return;
   }
+  // the native menu of the accessible shell (Accessibility menu): a11y-<command> is /accessibility <command>
+  if (action.startsWith('a11y-')) {
+    void import('../a11y/commands').then((m) => m.runAccessibilityCommand(action.slice(5) as never));
+    return;
+  }
   const s = useSessions.getState();
   const engine = u.engine;
   switch (action) {

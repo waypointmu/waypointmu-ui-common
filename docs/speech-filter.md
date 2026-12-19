@@ -211,9 +211,9 @@ the screen reader are the real limit.
     counter (B.9), T2-3, T2-5, T2-6, T2-7, "Minimal" table speech, and `Everything` verbosity. All of these belong to the announcer or
     to later work; the filter's output has the hooks they need (`category`, `sound`, `changes`, `confidence`).
 
-## How the integration should call it
+## How the integration calls it
 
-(Not done yet: two other branches are editing the announcer, review pane, preferences and output pane.)
+Done: see [accessibility-manager.md](accessibility-manager.md) ("How the filter is applied", "What is stored") and `src/a11y/filter/`. The notes below are the contract it follows.
 
 1. **One filter per world session**, created with the world's options (`createSpeechFilter({ ...prefs, world })`). Feed it every line
    that reaches the display, in order, as `{ text, spans, kind, category, world, time }`, after the engine's own triggers and gags
@@ -237,8 +237,8 @@ the screen reader are the real limit.
 
 ## Open integration TODOs
 
-- Wire it into the announcer, review pane, output pane and preferences (separate task); decide the defaults (design: Tier 0 on, Tier 1
-  after the first-run question).
+- Done: wired into the announcer and review pane; defaults decided (Follow recommended: Tier 0 and the recommended Tier 1 rules; map summary, colour words and
+  times are opt-in).
 - The flood summary and speech queue cap (B.7) belong in the announcer; they must count `speech !== null` outputs, not input lines.
 - Engine annotation `line.a11y` (B.8) and a speech-mute that is not a gag.
 - GMCP first for room, vitals and maps (the filter only has the text heuristics).

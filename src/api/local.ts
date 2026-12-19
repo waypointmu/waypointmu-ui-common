@@ -514,6 +514,7 @@ const rest: Rest = {
   requestAttention: nothing,
   setBadge: nothing,
   screenReaderActive: value(false),
+  setAccessibleShell: nothing,
   setClientThemes: nothing,
   exportTheme: no,
   themesDir: value(''),

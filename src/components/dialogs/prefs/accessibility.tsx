@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { A11yPrefs, DetectMode, TimestampMode } from '../../../a11y/store';
 import { LIMITS, useA11y } from '../../../a11y/store';
-import { setMode } from '../../../a11y/commands';
+import { openManager, setMode } from '../../../a11y/commands';
 import { A11Y_KEYS } from '../../../a11y/keys';
 import { CUES, DEFAULT_TEMPLATE, FREQS, FREQ_LABEL, renderTemplate, validateTemplate, WORLD_FREQS, WORLD_FREQ_LABEL } from '../../../a11y/activity';
 import type { Cue, Freq, WorldFreq } from '../../../a11y/activity';
@@ -66,9 +66,15 @@ function Mode({ id }: { id: string }) {
   return <input id={id} type="checkbox" checked={on} onChange={(e) => setMode(e.target.checked)} />;
 }
 
-function Mute({ id }: { id: string }) {
-  const v = useA11y((s) => s.mutePatterns);
-  return <textarea id={id} rows={4} value={v} onChange={(e) => useA11y.getState().set({ mutePatterns: e.target.value })} />;
+function ManagerLink({ id }: { id: string }) {
+  const on = useA11y((s) => s.enabled);
+  return on ? (
+    <button id={id} type="button" onClick={() => openManager()}>
+      Open the Accessibility manager
+    </button>
+  ) : (
+    <span id={id}>Turn Accessibility mode on to open the Accessibility manager.</span>
+  );
 }
 
 function Keys() {
@@ -273,7 +279,13 @@ export function accessibilitySections(update: (patch: Partial<Settings>) => void
         row({ id: 'speak-others', label: 'Say when other worlds have new text', hint: 'The master switch for the section "Other worlds" below; off means nothing is said about other worlds, important lines included.', keys: ['speakOtherWorlds'], control: (c) => <Check id={c} k="speakOtherWorlds" /> }),
         row({ id: 'speak-conn', label: 'Announce connection changes', hint: 'Connected, disconnected, link lost or restored, switching worlds.', keys: ['announceConnection'], control: (c) => <Check id={c} k="announceConnection" /> }),
         row({ id: 'speak-pause', label: 'Announce when output pauses and resumes', keys: ['announcePause', '--More--'], control: (c) => <Check id={c} k="announcePause" /> }),
-        row({ id: 'silence-decoration', label: 'Skip decoration', hint: 'Box drawing, rules and runs of punctuation are not spoken.', keys: ['silenceDecoration', 'ascii art'], control: (c) => <Check id={c} k="silenceDecoration" /> }),
+        row({
+          id: 'filters',
+          label: 'Filters: decoration, tables, bars and lines you keep quiet',
+          hint: 'What is left out or reworded before it is spoken is now a set of filters with their own page, the Accessibility manager (Alt+Shift+F, /accessibility manager).',
+          keys: ['filters', 'decoration', 'mutePatterns', 'silenceDecoration', 'gag', 'ascii art'],
+          control: (c) => <ManagerLink id={c} />,
+        }),
         row({
           id: 'timestamps',
           label: 'Timestamps',
@@ -290,13 +302,6 @@ export function accessibilitySections(update: (patch: Partial<Settings>) => void
               ]}
             />
           ),
-        }),
-        row({
-          id: 'mute',
-          label: 'Do not speak lines containing',
-          hint: 'One per row: text, or a /regular expression/. The lines stay in the review pane. Game-side gags already remove their lines before they get here.',
-          keys: ['mutePatterns', 'gag'],
-          control: (c) => <Mute id={c} />,
         }),
       ],
     },

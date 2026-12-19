@@ -31,26 +31,47 @@ old "Screen-reader mode" check box; its label promised "decoration and motion ar
 the migration: a profile with no stored choice whose `screenReader` is on starts with the mode on (`adoptLegacy`), and a profile whose
 local storage was cleared gets the mode back from `screenReader`.
 
-## What the mode turns off, and what it keeps
+## What the mode shows
 
-Switched off means not mounted at all (not hidden):
+While the mode is on the window is the **accessible shell** (the package `wp-screenreader`, [accessibility-shell.md](accessibility-shell.md)): a different
+interface, not the standard one with parts removed. What the mode does not have is **not there**: no menu entry, no palette entry, no toolbar
+button, no Preferences row, no tooltip. Nothing says "not available". The one exception: typing a command or pressing a shortcut for one of them
+gets one plain line, "The File Manager is not part of Accessibility mode." (`a11y/gate.ts`).
 
-| Off | Where |
+| Surface | What it shows in the mode | Decision | Why |
+|---|---|---|---|
+| Window | banner (name, Menu, the world's name as `h1`, state), Commands, Worlds, output, input, status | replaced | purpose-built landmarks; see the shell note |
+| Header buttons (Quick, Worlds, sound, search, settings, help, status pill, layouts, add widget, Object Editor) | none: only **Menu** | removed | every one is a toolbar, menu or Quick Access command |
+| Tab strip and the "+" button | the list of open worlds (buttons: name, state, new lines); Switch world connects others | replaced | a list reads better than a tab widget and carries state in the name |
+| Toolbar | Switch world, Review output, Read last lines, Read newest line, Status, Time, Activity in other worlds, Stop speech, Accessibility manager, History, Quick Access, Turn off Accessibility mode | kept, trimmed | Announcement rules moved into the manager (its own shortcut and command remain); Preferences is in the Menu |
+| Application menu | Worlds, Preferences, Accessibility manager, Help, About, Check for updates, Quit | trimmed | only what someone who cannot see needs; the last two only where the host can |
+| Package Manager, Developer Mode, Widget Manager, File Manager, Object Editor, layouts | none | removed | graphical or for programmers; turn the mode off to use them |
+| Native macOS menus | Session, Edit, View (Find), Accessibility, Window, Help; no Tools | rebuilt | `App.SetAccessibleShell`; Go test |
+| In-window menu bar (Windows, Linux) | none: the Menu button | removed | one menu, keyboard reachable |
+| Quick Access | the commands above plus the worlds | trimmed | exactly the commands that exist in the mode; Control+K |
+| Switch world | worlds only: open (with state, new lines, important), then saved | new | the old button opened all commands |
+| Worlds dialog | a plain list (Connect, Edit, Delete) and a short form | replaced | the World manager has groups, relays, login templates, limits |
+| Preferences | one page: Accessibility, Other worlds, Input, Output, Text and contrast, Connection, Sound, Updates, Privacy, About | replaced | search, jump list, help on every control, changes said; same stores |
+| History | the command history dialog | kept | a list a reader can walk |
+| Help, About, Report a bug | the standard dialogs | kept | native controls, labelled |
+| Context menus on output and world tabs | none | removed | pointer shortcuts; the commands are on the toolbar |
+| Toasts and notices | polite messages stay 20 s; warnings and errors stay until dismissed | kept | no timing needed for anything important |
+| Status bar | one line of text | kept | no clock, no timers |
+
+What the mode switches off, and how, in the standard code (still true in the shell):
+
+| What | How |
 |---|---|
-| File Manager | `Dialogs` in `App.tsx`; `openDialog('files')` is refused |
-| Workbench, CodeMirror editors (the multi-line editor of the input line), Object Editor and its screen | `InputLine` (no editor, no Multi-line button), `ScreenHost` not mounted, header button hidden |
-| maps, vitals widgets, viewscreens, custom layouts, dock panels, widget space, Mudlet overlay | `Workspace` renders the session view only (no `GplusFrame`, `MudletFrame`, `DockFrame`, `WidgetSpace`) |
-| scene graphics | `GfxPane` not mounted; no `canvas` |
+| File Manager | the dialog is refused (`openDialog`); one plain line |
+| Workbench, CodeMirror editors (the multi-line editor of the input line), Object Editor and its screen | `InputLine` (no editor, no Multi-line button), the shell has no screen host |
+| maps, vitals widgets, viewscreens, custom layouts, dock panels, widget space, Mudlet overlay | the shell shows the session view only |
+| scene graphics | no `GfxPane`; no `canvas` |
 | images (MXP, Pueblo, pictures) | shown as their alternative text (`useImageMode`) |
-| developer tools row, the hint strip | `DevToolsRow`, `HintStrip` not mounted |
+| developer tools row, the hint strip | not mounted |
 | animations, transitions, effects | CSS under `html[data-a11y='on']` (also `.blink`) |
-| clocks and timers | the one-second tick is not started; the status bar has no clock |
-| Add widget, Layouts buttons of the header | not rendered |
+| clocks and timers | the one-second tick is not started; the status line has no clock |
 
-Menu and palette entries for these do not vanish: they stay, say "(not available in accessibility mode)" in their label, and choosing one
-announces and shows "X is not available in accessibility mode. Turn the mode off in Preferences, Accessibility, to use it." (`a11y/gate.ts`,
-`handleMenuAction`, `openDialog`, the Quick Access items, the in-window menus and the macOS popover). Turning the mode on closes a dialog
-it does not have.
+Turning the mode on closes a dialog it does not have.
 
 Kept, and made correct for the mode:
 
@@ -131,16 +152,15 @@ play, Sound mode speaks the sentence instead. Important lines are always spoken,
 
 ## The accessible toolbar
 
-While the mode is on, a toolbar sits first on the page after the skip links (WAI-ARIA toolbar pattern, `a11y/Toolbar.tsx`): role
+While the mode is on, a toolbar sits in the Commands landmark after the banner (WAI-ARIA toolbar pattern, `packages/wp-screenreader/src/Toolbar.tsx`): role
 `toolbar`, named "Accessibility commands", horizontal; one tab stop (roving tabindex), Left/Right (wrapping), Home and End move
 between the buttons, Enter and Space activate, Escape goes to the input line and Tab leaves it. It never takes the focus by itself and says
-nothing when it appears. Every button has a text label, `aria-keyshortcuts` where there is a key, and a tooltip; targets are at least 44 px,
-high contrast (system colours) with a visible focus ring. The commands announce their results through the announcer. None of
-them is a toggle, so none has `aria-pressed`. The toolbar's description says how many commands there are ("13 commands. Left and Right arrows move, Home and End jump."): `aria-posinset`/`aria-setsize` on the buttons would give a "button 3 of 13" in Chromium but axe rejects them on a button (not allowed by ARIA), so the count is text.
+nothing when it appears. Every button has a text label, `aria-keyshortcuts` where there is a key, and a tooltip; targets are at least 44 px, laid out in rows that wrap (never one row that overflows), with room under the title bar, in system colours with a visible 3 px focus ring. The commands announce their results through the announcer. None of
+them is a toggle, so none has `aria-pressed`. The toolbar's description says how many commands there are ("12 commands. Left and Right arrows move, Home and End jump."): `aria-posinset`/`aria-setsize` on the buttons would give a "button 3 of 13" in Chromium but axe rejects them on a button (not allowed by ARIA), so the count is text.
 
 | Button | Slash command | Key |
 |---|---|---|
-| Switch world | `/accessibility worlds` | opens Quick Access (the worlds dialog if there is none) |
+| Switch world | `/accessibility worlds` | opens the worlds-only finder |
 | Review output | `/accessibility review` | Alt+Shift+R |
 | Read last lines | `/accessibility last` | Alt+Shift+B |
 | Read newest line | `/accessibility newest` | Alt+Shift+L |
@@ -148,13 +168,12 @@ them is a toggle, so none has `aria-pressed`. The toolbar's description says how
 | Time | `/accessibility time` | Alt+Shift+T |
 | Activity in other worlds | `/accessibility activity` | Alt+Shift+W |
 | Stop speech | `/accessibility stop` | Alt+Shift+Q |
-| Announcement rules (named "Announcement rules, opens a dialog") | `/accessibility rules` | Alt+Shift+U |
+| Accessibility manager (named "Accessibility manager, opens a dialog") | `/accessibility manager` | Alt+Shift+F |
 | History | `/accessibility history` | |
 | Quick Access | `/accessibility quick` | Ctrl+K (Cmd+K) |
-| Preferences | `/accessibility prefs` (opens Accessibility) | |
 | Turn off Accessibility mode | `/accessibility off` | Alt+Shift+A |
 
-Each one except Switch world and Quick Access (which are Quick Access itself) is also a Quick Access entry "Accessibility: <label>".
+Each one except Quick Access is also an entry of Quick Access under the same name (Switch world opens the worlds-only finder: `/accessibility worlds`). Preferences is in the Menu and Quick Access (`/accessibility prefs`). Announcement rules (Alt+Shift+U, `/accessibility rules`) are linked from the manager and listed in Quick Access.
 
 ## The review pane (audit P1.3, O1; research 2.2 points 5 and 8)
 
@@ -199,6 +218,10 @@ live region applies mute and say per line; sounds and important says happen when
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
 | Alt+Shift+U | open the announcement rules ([accessibility-tf-hooks.md](accessibility-tf-hooks.md)); U because Chrome and Edge use Alt+Shift+A, B, I, N and T |
+| Alt+Shift+F | open the Accessibility manager ([accessibility-manager.md](accessibility-manager.md)): filters, verbosity, sounds; F for filters |
+| Alt+Shift+C | review pane: clean text or raw lines |
+| Alt+Shift+E | read the line you are on exactly as the game sent it |
+| Alt+Shift+Y | say why the line you are on was changed |
 | Alt+Shift+Backspace (in the input line) | clear the line (Escape no longer does) |
 | Tab / Shift+Tab (in the input line) | leave / return (no tab character) |
 
@@ -325,11 +348,10 @@ the speech viewer.
 7. Status. Stay on the game 60 seconds: no time is read. Alt+Shift+T says the time; Alt+Shift+S says the state. Disconnect the game:
    "disconnected" once. Reconnect: "connected". Open a second world and make the first print: "Activity detected in <name>" once, not per line (with the default "Once, until I visit that world"; then visit the world and make it print again). Send yourself a page from another character: it is read at once with the world name.
    PageUp in the visual output (Alt+Shift+O first): "Output paused, N new lines"; End: "Output resumed."
-8. Tabs. Alt+Shift+O, Shift+Tab to the tab strip: the reader says "tab, Cairn, connected, selected, 1 of 3". Left/Right move the focus
-   and read the names; Enter opens one; Shift+F10 opens its menu (Close).
+8. Worlds. Tab to the Worlds list: "Cairn, connected, current world", "Trek, connected, 12 new lines"; Enter switches and says "Switched to Trek". Switch world (toolbar) lists open then saved worlds.
 9. Dialogs. Open Worlds and Preferences: the reader says the dialog's name; browse mode cannot reach the game behind; Escape closes and
    the focus returns to where it was. Quick Access (Ctrl+K): arrows read the options, the count is read once.
-10. Off items. Open the Tools menu: "File Manager (not available in accessibility mode)"; choosing it explains. The same in Quick Access.
+10. Absent items. Open the Menu and Quick Access: no File Manager, Widget Manager, Object Editor, Developer tools or Package Manager anywhere; typing `/files` or pressing its shortcut gives one line, "... is not part of Accessibility mode."
 11. Window title. Switch to another app and back: the title read is "World (connected) - WaypointMU".
 12. Toasts. Cause an error (connect to a closed port): the error is read at once; an info message is read politely.
 13. With the mode **off** on a sighted profile, nothing in the list above changes behaviour: Tab types a tab, Escape clears the line,

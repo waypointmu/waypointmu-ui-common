@@ -102,7 +102,7 @@ export function ShellMenu() {
         Menu
       </button>
       {open && (
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (menu): focus stays on its items and this only implements the pattern keys
+        // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus is managed by the owner (the menu items take it); the container only implements the pattern keys
         <div id={id} ref={root} role="menu" aria-label="Application menu" onKeyDown={onKey}>
           {menuItems().map((m) => (
             <button key={m} type="button" role="menuitem" onClick={run[m]}>

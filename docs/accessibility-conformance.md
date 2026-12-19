@@ -144,6 +144,22 @@ says otherwise, and note reader, version, platform and what was heard.
 
 Report anything that differs from the matrix by editing the row and moving the cell to Gap, with the reader and version.
 
+## The accessible shell (wp-screenreader)
+
+Rows for the shell and its pages; columns as above. Nothing is **SR** confirmed: no real reader was run. See
+[accessibility-shell.md](accessibility-shell.md) for the technology matrix (screen readers, braille, magnifiers, voice control, switches, OS settings).
+
+| Part | Name | Kbd | Focus | Pattern | Contrast | Motion | Zoom | axe | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| Landmarks and outline (banner, Commands, Worlds, main, Send a command, Status; one h1) | Pass | Pass | Pass | Pass | Pass (system colours) | n/a | SR | Pass | structure snapshot test |
+| Skip links, tab order (under 20 stops) | Pass | Pass | Pass | Pass | Pass | n/a | n/a | Pass | `shell.test.tsx` |
+| Toolbar (one tab stop, 12 commands, wraps) | Pass | Pass | Pass | Pass (toolbar) | Pass | n/a | Pass (rem, flex-wrap) | Pass | 44 px targets |
+| Menu (7 items, capability gated) | Pass | Pass | Pass | Pass (menu) | Pass | n/a | n/a | Pass | Escape returns focus |
+| Worlds list, Switch world, Quick Access | Pass | Pass | Pass | Pass (list of buttons) | Pass | n/a | Pass | Pass | voice-name walker |
+| Preferences page, Worlds page, Accessibility manager | Pass | Pass | Pass | Pass (native forms) | Pass | n/a | SR | Pass | changes announced and written as text |
+| Voice control (Label in Name, unique names) | Pass | n/a | n/a | n/a | n/a | n/a | n/a | n/a | `voice.ts` over every shell screen; real Dragon, Voice Control, Voice Access: untested |
+| Braille (plain lines, text for every cue) | SR | SR | SR | n/a | n/a | n/a | n/a | n/a | untested on a display |
+
 ## Sighted-look check of the conformance pass (before and after)
 
 Headless Chrome, 1280 by 800, the app in the browser preview with the mock engine, the parent of the conformance commits (7ab8ce5) against `main`, all seven built-in themes, the

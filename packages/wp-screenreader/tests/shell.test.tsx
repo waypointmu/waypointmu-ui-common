@@ -67,7 +67,7 @@ describe('the shell', () => {
     expect(screen.getByRole('navigation', { name: 'Commands' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Worlds' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveAccessibleName('Cairn output');
-    expect(screen.getByRole('form', { name: 'Command input' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Send a command' })).toBeInTheDocument();
     expect(screen.getByRole('contentinfo', { name: 'Status' })).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: 'Accessibility commands' })).toBeInTheDocument();
     const h = screen.getAllByRole('heading').map((x) => `${x.tagName.toLowerCase()}: ${x.textContent}`);
@@ -101,7 +101,7 @@ describe('the shell', () => {
       'button "Cairn, connected, current world"',
     ]);
     expect(o).toContain('button "Trek, connected, 12 new lines"');
-    expect(o.indexOf('landmark form "Command input"')).toBeGreaterThan(o.indexOf('landmark nav "Worlds"'));
+    expect(o.indexOf('landmark form "Send a command"')).toBeGreaterThan(o.indexOf('landmark nav "Worlds"'));
   });
   it('has a short, predictable tab order: skip links, menu, one stop for the toolbar, worlds, output, input', () => {
     const { container } = renderShell();
