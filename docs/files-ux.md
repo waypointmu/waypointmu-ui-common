@@ -16,6 +16,8 @@ lowest tier that still lets people find it.
 
 - when a game is bound, one quiet **sync chip** next to the Game chip: Not checked / In sync / N need attention / N changed on
   the game / N of yours to upload / Uploaded, not verified. It opens the Game tab. It shows nothing while no game is bound.
+  A check read back from an earlier session says when it was made ("In sync, checked 2 h ago") and becomes "Stale check
+  (2 h ago)" when the files changed since or it is older than 24 hours.
 
 No pane, drawer or toolbar of a project is open until it is asked for. A first-use tip (dismissible, remembered) says where to look.
 
@@ -80,3 +82,29 @@ The report is grouped by what to DO: Needs your attention, Safe to take from the
 words (the technical class is the tooltip). The Upload dialog says, at the plan, what the last check found that the upload
 would replace (or that no check was made). After an upload it asks for the verify, and failure text says nothing is undone
 automatically (gmpp has no rollback).
+
+### The last check survives a restart (derived data)
+
+The result of Check for changes is also kept in the editor's **cache**, so it is still there after the app is closed and
+opened again. The cache is *derived data*: it lives outside the project (never in the project folder or in `.murcs`), it is
+disposable (delete it and nothing is lost; check again), and it is rebuilt on demand. It holds only the last result per
+project and game. The Go client keeps it as
+`<settings folder>/cache/projects/<hash of the project's absolute folder>/check-<hash of the game>.json` (the settings folder
+is `~/.wpmu`), written through a temporary file and renamed, with a schema number; a file that cannot be read, has another
+schema or names another game is ignored. The bridge calls are `gmpp.cache.get / put / clear / fingerprint`, for the File
+Manager only.
+
+What is kept: the result, when it was taken, the game it was taken on (host:port, else the world's name) and a fingerprint
+of what it was computed from (the tracked objects, the defines and the text of every project file). When the project and a
+game come up, the check kept for that game is put back, worded as an earlier session's ("Checked 2 h ago (last session)."),
+never as if it were fresh. It is called **stale**, calmly, when the fingerprint no longer matches ("Stale: your files changed
+since; check again.") or it is older than 24 hours ("Stale: older than 24 hours; check again."). A stale check counts as not
+checked for the next-step line and the chip, its report is shown but cannot be applied, and the Upload dialog does not quote
+it as what the game holds. A check kept for another game is not shown. Pressing Check for changes replaces it.
+
+### Verify against the game
+
+After an upload the dialog asks for the verify (it is never automatic). It is also reachable later: the **Upload** step of the
+Game tab, the Workbench `...` menu and the command palette all have "Verify against the game". It reads the game with the bound
+connection and compares it with what the last upload sent; it is off, with a one-line reason, while no game is bound or there
+is no upload of this run of the app to verify (the upload record is kept in memory).
