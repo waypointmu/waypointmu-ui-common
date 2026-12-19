@@ -382,7 +382,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
 
   /** A number field of a global setting, clamped. */
   const num = (
-    k: 'fontSize' | 'scrollbackLines' | 'sendLineDelayMs' | 'historyMax' | 'inputHeight' | 'editorHeight',
+    k: 'fontSize' | 'scrollbackLines' | 'wrapSize' | 'sendLineDelayMs' | 'historyMax' | 'inputHeight' | 'editorHeight',
     id: string,
     label: string,
     hint: string,
@@ -709,6 +709,15 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           1000,
           1_000_000,
           1000,
+        ),
+        num(
+          'wrapSize',
+          'wrap-size',
+          'Wrap long lines at (columns, 0 = the window width)',
+          'The default for new sessions. /wrap N changes it for one session, /wrap off stops wrapping.',
+          0,
+          1000,
+          10,
         ),
         check('pauseOnScroll', 'pause-on-scroll', 'Pause output when scrolled up'),
       ],

@@ -16,6 +16,10 @@ import { WorldStartArt, WORLD_START_ART_HEIGHT } from '../brand/Brand';
 import { BusyLine } from '../busy/BusyIndicator';
 import { parts } from '../../parts';
 import { onPictureSettled } from '../../lib/pictures';
+import { caughtUp, heldTop, settle, moreFollow, morePage, pausedAria, pausedLabel, waitingRows } from '../../lib/more';
+import type { Rows } from '../../lib/more';
+import type { MoreState } from '../../lib/more';
+import { useTfMore } from '../../lib/tfvars';
 
 const OVERSCAN = 20;
 const EMPTY_HIGHLIGHTS: readonly HighlightRange[] = [];
@@ -34,6 +38,16 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [pause, setPause] = useState<PauseState>(INITIAL_PAUSE);
   const pauseRef = useRef<PauseState>(INITIAL_PAUSE);
+  // `/more on` (TinyFugue's pager): follow only until a screenful of new text has arrived
+  const more = useTfMore((s) => s.more);
+  const moreOn = useRef(more);
+  moreOn.current = more;
+  const moreRef = useRef<MoreState>(caughtUp(0));
+  // while the pager holds: re-assert the held page when a size change moves its top row (the start we last put at the top)
+  const heldStart = useRef(-1);
+  const lastArrival = useRef(0);
+  const seenSeq = useRef(0);
+  const reassert = useRef<() => void>(() => undefined);
   const lastTop = useRef(0);
   const lastHeight = useRef(0);
   const lastContent = useRef(0);
@@ -68,6 +82,8 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     (e: PauseEvent) => {
       const next = pauseReducer(pauseRef.current, e);
       if (next === pauseRef.current) return;
+      // letting go of a pause (back at the live end, or the pager's page reached it) is being caught up again
+      if (pauseRef.current.paused && !next.paused) moreRef.current = caughtUp(getBuffer(sessionId).last);
       pauseRef.current = next;
       setPause(next);
       useSessions.getState().setPaused(sessionId, next);
@@ -96,9 +112,13 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     estimateSize: () => lineHeight,
     overscan: OVERSCAN,
     getItemKey: (i) => lines[i]?.seq ?? i,
+    // rows are measured as they render and the sizes move: a held page stays on its row, never on a pixel
+    onChange: (_inst, sync) => {
+      if (!sync) reassert.current();
+    },
   });
 
-  const scrollToBottom = useCallback(() => {
+  const toEnd = useCallback(() => {
     const el = parentRef.current;
     if (!el) return;
     if (lines.length) virtualizer.scrollToIndex(lines.length - 1, { align: 'end' });
@@ -107,15 +127,128 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     lastHeight.current = el.clientHeight;
   }, [lines.length, virtualizer]);
 
+  /** To the live end, and caught up: the pager starts counting a new screen from here. */
+  const scrollToBottom = useCallback(() => {
+    toEnd();
+    moreRef.current = caughtUp(getBuffer(sessionId).last);
+    heldStart.current = -1;
+  }, [toEnd, sessionId]);
+
+  /** The rows as the pager sees them: measured heights where the virtualizer has them, its estimate for the rest. */
+  const rowsOf = useCallback((): Rows => {
+    virtualizer.getTotalSize(); // brings the measurements up to date
+    const rows = getBuffer(sessionId).lines;
+    const mc = virtualizer.measurementsCache;
+    return { count: rows.length, seqAt: (i) => rows[i].seq, heightAt: (i) => mc[i]?.size ?? lineHeight };
+  }, [virtualizer, sessionId, lineHeight]);
+
+  /** Put the held page's first row at the top of the screen. Sets the offset itself: the row's start is known exactly. */
+  const showHeld = useCallback(() => {
+    const el = parentRef.current;
+    if (!el) return;
+    const rows = rowsOf();
+    const top = heldTop(moreRef.current, rows);
+    const start = virtualizer.measurementsCache[top]?.start;
+    if (top >= rows.count || start === undefined || !Number.isFinite(start)) return;
+    heldStart.current = start;
+    el.scrollTop = start;
+    lastTop.current = el.scrollTop;
+  }, [rowsOf, virtualizer]);
+
+  const countWaiting = useCallback((): number => {
+    const el = parentRef.current;
+    const rows = rowsOf();
+    return waitingRows(rows, heldTop(moreRef.current, rows), el?.clientHeight ?? 0);
+  }, [rowsOf]);
+
+  // Sizes move as rows are measured: keep the held page on its row. Never from inside the virtualizer's own callback
+  // (it would feed back into it), and a bounded number of times per hold, so it settles instead of chasing.
+  const reassertTimer = useRef(0);
+  const reassertLeft = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(reassertTimer.current), []);
+  reassert.current = () => {
+    if (!moreRef.current.held || reassertTimer.current) return;
+    reassertTimer.current = requestAnimationFrame(() => {
+      reassertTimer.current = 0;
+      if (!moreRef.current.held) return;
+      const rows = rowsOf();
+      const start = virtualizer.measurementsCache[heldTop(moreRef.current, rows)]?.start;
+      if (start !== undefined && Math.abs(start - heldStart.current) > 1 && reassertLeft.current > 0) {
+        reassertLeft.current--;
+        showHeld();
+      }
+      dispatch({ type: 'hold', unread: countWaiting() });
+    });
+  };
+
+  /** New text arrived: follow the live end, unless `/more on` and a screenful has come in since the player caught up. */
+  const followLive = useCallback(() => {
+    const el = parentRef.current;
+    if (!el) return;
+    if (!moreOn.current) {
+      toEnd();
+      moreRef.current = caughtUp(getBuffer(sessionId).last);
+      return;
+    }
+    if (moreRef.current.held) {
+      reassert.current();
+      return;
+    }
+    // output after a quiet spell: what was on screen then has been read, so the page starts after it
+    const now = Date.now();
+    moreRef.current = settle(moreRef.current, seenSeq.current, now - lastArrival.current);
+    lastArrival.current = now;
+    seenSeq.current = getBuffer(sessionId).last;
+    const r = moreFollow(moreRef.current, rowsOf(), el.clientHeight);
+    moreRef.current = r.state;
+    if (r.action.kind === 'follow') toEnd();
+    else if (r.action.kind === 'hold') {
+      reassertLeft.current = 8;
+      showHeld();
+      dispatch({ type: 'hold', unread: countWaiting() });
+    }
+  }, [toEnd, dispatch, rowsOf, showHeld, countWaiting, sessionId]);
+
+  /** One screen forward through what the pager holds back; false when nothing is held. */
+  const pageMore = useCallback((): boolean => {
+    const el = parentRef.current;
+    if (!el || !pauseRef.current.more) return false;
+    const r = morePage(moreRef.current, rowsOf(), el.clientHeight);
+    if (r.caught) {
+      dispatch({ type: 'jump' });
+      toEnd();
+      moreRef.current = r.state;
+      heldStart.current = -1;
+    } else {
+      moreRef.current = r.state;
+      reassertLeft.current = 8;
+      showHeld();
+      dispatch({ type: 'hold', unread: countWaiting() });
+    }
+    return true;
+  }, [dispatch, rowsOf, toEnd, showHeld, countWaiting]);
+
+  // the pager switched on starts counting from here; switched off it lets go at once
+  useEffect(() => {
+    const el = parentRef.current;
+    if (!el) return;
+    moreRef.current = caughtUp(getBuffer(sessionId).last);
+    if (!more && pauseRef.current.more) {
+      dispatch({ type: 'jump' });
+      toEnd();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [more]);
+
   // Follow output unless paused; count unread while paused.
   useLayoutEffect(() => {
     const added = lines.length - prevCount.current + (buffer.droppedFront - prevDropped.current);
     prevCount.current = lines.length;
     prevDropped.current = buffer.droppedFront;
-    if (pauseRef.current.paused) {
+    if (pauseRef.current.paused && !pauseRef.current.more) {
       if (added > 0) dispatch({ type: 'lines', count: added });
     } else {
-      scrollToBottom();
+      followLive();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
@@ -166,6 +299,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     const movedUp = !resized && !shrank && !byItself && el.scrollTop < lastTop.current - 1;
     lastTop.current = el.scrollTop;
     dispatch({ type: 'scroll', atBottom: isAtBottom(el, 6), movedUp, enabled: pauseEnabled });
+    // paged by hand (the scrollbar, the browser's own Page Down) through what the pager holds: count what still waits
     if (el.scrollTop < lineHeight * 30) void loadOlder();
   }, [dispatch, pauseEnabled, loadOlder, lineHeight]);
 
@@ -182,7 +316,10 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     registerOutput({
       pageUp: () => parentRef.current?.scrollBy({ top: -(parentRef.current.clientHeight * 0.9) }),
-      pageDown: () => parentRef.current?.scrollBy({ top: parentRef.current.clientHeight * 0.9 }),
+      pageDown: () => {
+        if (!pageMore()) parentRef.current?.scrollBy({ top: parentRef.current.clientHeight * 0.9 });
+      },
+      moreHeld: () => !!pauseRef.current.more,
       jumpLive: () => {
         dispatch({ type: 'jump' });
         scrollToBottom();
@@ -200,11 +337,11 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       },
     });
     return () => registerOutput(null);
-  }, [dispatch, scrollToBottom, loadOlder, sessionId, virtualizer]);
+  }, [dispatch, scrollToBottom, loadOlder, sessionId, virtualizer, pageMore]);
 
   // a pane made lower (a game screen taking the room, a smaller window) stays at the live end
-  const followRef = useRef(scrollToBottom);
-  followRef.current = scrollToBottom;
+  const followRef = useRef(followLive);
+  followRef.current = followLive;
   useEffect(() => {
     const el = parentRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -376,9 +513,13 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       {MudletOverlay && <MudletOverlay session={sessionId} />}
       <BusyLine />
       {pause.paused && (
-        <button type="button" className="jump-live" onClick={() => getOutputJump(dispatch, scrollToBottom)}>
-          {pause.unread > 0 ? `${pause.unread} new line${pause.unread === 1 ? '' : 's'}` : 'Paused'} &middot;
-          jump to live (End)
+        <button
+          type="button"
+          className="jump-live"
+          aria-label={pause.more ? pausedAria(pause.unread) : undefined}
+          onClick={() => (pause.more ? pageMore() : getOutputJump(dispatch, scrollToBottom))}
+        >
+          {pausedLabel(pause)}
         </button>
       )}
     </div>

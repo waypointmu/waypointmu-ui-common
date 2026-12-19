@@ -98,7 +98,7 @@ Focus the bar above the input (Tab to it), then:
 
 | Key                  | Action                                                   |
 | -------------------- | -------------------------------------------------------- |
-| PageUp, PageDown     | scroll the output (pauses live output)                   |
+| PageUp, PageDown     | scroll the output (pauses live output); with `/more on`, Page Down, Space and Tab (empty input) page forward |
 | End (output focused) | jump to live output                                      |
 | Cmd-F, Ctrl-Shift-F  | search the scrollback (Ctrl-F when the output has focus) |
 

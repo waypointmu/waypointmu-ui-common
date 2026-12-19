@@ -475,6 +475,8 @@ export interface Settings {
   fontFamily: string;
   fontSize: number;
   scrollbackLines: number;
+  /** The column the output wraps long lines at; 0 wraps at the window's width. TinyFugue's %wrapsize. */
+  wrapSize: number;
   timestamps: boolean;
   boldAsBright: boolean;
   minContrast: number;
@@ -1299,6 +1301,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   sendGmcp(sessionId: string, pkg: string, dataJson: string): Promise<void>;
   /** The key sequences TinyFugue scripts have bound. */
   tfKeyBindings(): Promise<string[]>;
+  /** The TinyFugue variables the window follows (wrap, wrapsize, wrapspace, wrappunct, visual, more) that have changed since the engine started, by name: pulled once at mount, then the `tfvar` event keeps them current. */
+  tfVars(): Promise<Record<string, string>>;
   /** Run the script binding of one keystroke; text and cursor (a byte offset) are the input line as it is. */
   tfKey(sessionId: string, seq: string, text: string, cursor: number): Promise<TFKeyResult>;
   sendMsdp(sessionId: string, varsJson: string): Promise<void>;
@@ -1556,6 +1560,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: DEFAULT_FONT,
   fontSize: 14,
   scrollbackLines: 20000,
+  wrapSize: 0,
   timestamps: false,
   boldAsBright: true,
   minContrast: 3,
