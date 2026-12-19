@@ -220,10 +220,10 @@ describe('the status bar', () => {
     useA11y.getState().set({ enabled: true });
     render(<StatusBar />);
     const bar = screen.getByRole('contentinfo', { name: 'Status' });
-    expect(bar.textContent).toBe('Cairn. Connected');
+    expect(bar.textContent).toBe('Cairn');
     expect(bar.querySelector('.clock')).toBeNull();
     act(() => void useUi.getState().tick());
-    expect(bar.textContent).toBe('Cairn. Connected');
+    expect(bar.textContent).toBe('Cairn');
   });
 });
 

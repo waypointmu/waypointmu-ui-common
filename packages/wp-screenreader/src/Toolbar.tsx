@@ -53,6 +53,7 @@ export function A11yToolbar() {
   const consoleOpen = useUi((s) => s.consoleOpen);
   const disconnected = endedFront && !consoleOpen;
   const items = toolbarItems(disconnected);
+  const buttons = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
   const focusIdx = useRef(-1);
   const focusId = useRef('');
   // a button that goes away while it has the focus (Reconnect, once it worked): the focus moves to the next button, it is never lost
@@ -68,7 +69,6 @@ export function A11yToolbar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the list of commands changes
   }, [items.length]);
   if (!on) return null;
-  const buttons = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
   const go = (i: number): void => {
     const b = buttons();
     const n = ((i % b.length) + b.length) % b.length;

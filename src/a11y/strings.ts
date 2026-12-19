@@ -49,7 +49,7 @@ const T = {
   'tr.held': ['Held.', 'Held, {n} waiting.', 'Output held, {n} {lines} waiting.'],
   'tr.resumed': ['Resumed.', 'Resumed.', 'Output resumed.'],
   'tr.waiting': ['{n} new.', '{n} new waiting.', '{n} new {lines} waiting.'],
-  'act.more': ['{name}: {n} more.', '{name}: {n} more important.', '{name}: {n} more important {lines}'],
+  'act.more': ['{name}: {n} more.', '{name}: {n} more important {lines}', '{name}: {n} more important {lines}'],
   'tr.conn': ['Connected to {w}.', 'Connected to {w}.', '{w} connected.'],
   'tr.connecting': ['Connecting.', 'Connecting to {w}.', 'Connecting to {w}.'],
   'tr.disc': ['Disconnected from {w}.', 'Disconnected from {w}. {key} reconnects.', 'Disconnected from {w}. {key} reconnects. The Reconnect button is on the toolbar.'],
@@ -65,7 +65,7 @@ const T = {
   'rc.none': ['No world.', 'No world open.', 'There is no world to reconnect.'],
   // first run
   'first.title': ['Screen reader found', 'Screen reader found', 'A screen reader is running'],
-  'first.body': [null, 'Accessibility mode is a simple layout for screen readers.', 'WaypointMU can switch to Accessibility mode: one simple layout, new game text read as it arrives, a review pane to read back through earlier text, and no editors, maps or animations. It is built for playing with a screen reader.'],
+  'first.body': [null, 'A simple layout for screen readers.', 'WaypointMU can switch to Accessibility mode: one simple layout, new game text read as it arrives, a review pane to read back through earlier text, and no editors, maps or animations. It is built for playing with a screen reader.'],
   'first.hint': [null, 'Change it in Preferences.', 'You can change this any time in Preferences, Accessibility, with the command /accessibility, or with Alt+Shift+A. Escape asks again next time.'],
   'first.no': ['Keep full interface', 'Keep full interface', 'No, keep the full interface'],
   'first.always': ['Turn on always', 'Turn on always', 'Turn on now and every time'],

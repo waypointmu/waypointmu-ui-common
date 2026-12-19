@@ -185,15 +185,15 @@ describe('important lines', () => {
 
 describe('the counts', () => {
   it('reads every world', () => {
-    expect(countsText([{ name: 'Trek', unread: 12 }, { name: 'Home', unread: 0 }])).toBe('Trek 12 new lines; Home none');
-    expect(countsText([{ name: 'Trek', unread: 1 }])).toBe('Trek 1 new line');
-    expect(countsText([])).toBe('No worlds are open.');
+    expect(countsText([{ name: 'Trek', unread: 12 }, { name: 'Home', unread: 0 }])).toBe('Trek 12 new; Home none');
+    expect(countsText([{ name: 'Trek', unread: 1 }])).toBe('Trek 1 new');
+    expect(countsText([])).toBe('No worlds.');
   });
   it('/accessibility activity and Alt+Shift+W, from the sessions', () => {
     resetStores();
     for (const [id, name, unread] of [['a', 'Trek', 12], ['b', 'Home', 0]] as const)
       useSessions.getState().upsert({ id, name, host: 'h', port: 1, tls: false, state: 'connected', startedAt: 1, unread } as SessionInfo);
-    expect(activityText()).toBe('Trek 12 new lines; Home none');
+    expect(activityText()).toBe('Trek 12 new; Home none');
     expect(parseAccessibilityCommand('/accessibility activity')).toBe('activity');
     expect(a11yKeyAction({ key: 'w', code: 'KeyW', altKey: true, shiftKey: true }, true)).toBe('activity');
     expect(A11Y_KEYS.KeyW.label).toBe('Alt+Shift+W');

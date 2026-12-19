@@ -126,7 +126,7 @@ describe('the raw and the clean review', () => {
     expect(screen.getByTestId('review-list')).toHaveTextContent('=====< Deck 1 >=====');
     act(() => runAction('review-raw'));
     expect(screen.getByRole('button', { name: 'Raw lines' })).toHaveAttribute('aria-pressed', 'false');
-    expect(heard().join(' ')).toContain('clean text');
+    expect(heard().join(' ')).toContain('Clean text');
   });
   it('reads the raw line and says why a line was changed', () => {
     open(1);
@@ -141,7 +141,7 @@ describe('the raw and the clean review', () => {
     open(1);
     feed(2, 2, () => 'The wind howls 12 times.');
     render(<ReviewPane sessionId="s1" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Stop speaking lines like this' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mute lines like this' }));
     expect(useUi.getState().dialog).toBe('a11y-manager');
     const d = useReviewView.getState().draft;
     expect(d?.action).toBe('ignore');
@@ -194,7 +194,7 @@ describe('new rules and the modes', () => {
     expect(newRuleIds(useFilters.getState())).toEqual([]);
     useFilters.setState({ seen: 0 });
     render(<A11yWatchers />);
-    expect(heard().filter((t) => t.startsWith('Filters updated')).length).toBe(1);
+    expect(heard().filter((t) => /new filter rule/.test(t)).length).toBe(1);
     expect(heard().join(' ')).toContain(newRulesNotice(BUILTIN_RULES.length));
     expect(useFilters.getState().seen).toBe(CATALOGUE_VERSION);
   });

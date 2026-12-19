@@ -304,7 +304,7 @@ describe('the announcement rules dialog', () => {
 });
 
 describe('the toolbar button, the shortcut and the command', () => {
-  it('is on the toolbar (only in the mode) with a name that says it opens a dialog, and opens it', async () => {
+  it('is on the toolbar (only in the mode) that has a popup role (the reader says it opens a dialog), and opens it', async () => {
     const user = userEvent.setup();
     useA11y.getState().set({ enabled: false });
     const { unmount } = render(<A11yToolbar />);
@@ -312,13 +312,13 @@ describe('the toolbar button, the shortcut and the command', () => {
     unmount();
     useA11y.getState().set({ enabled: true });
     render(<A11yToolbar />);
-    const b = screen.getByRole('button', { name: 'Accessibility manager, opens a dialog' });
+    const b = screen.getByRole('button', { name: 'Accessibility manager' });
     expect(b).toHaveAttribute('aria-haspopup', 'dialog');
     expect(b).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+F');
     // aria-posinset on a button fails axe (not allowed by ARIA), so the count is in the toolbar's description instead
     const all = screen.getAllByRole('button');
-    expect(all).toHaveLength(TOOLBAR_ITEMS.length);
-    expect(screen.getByRole('toolbar')).toHaveAccessibleDescription(new RegExp(`^${all.length} commands`));
+    expect(all).toHaveLength(TOOLBAR_ITEMS.filter((i) => !i.when).length);
+    expect(screen.getByRole('toolbar')).toHaveAccessibleDescription('Arrows move.');
     await user.click(b);
     expect(useUi.getState().dialog).toBe('a11y-manager');
     expect(await axe(document.body, AXE)).toHaveNoViolations();

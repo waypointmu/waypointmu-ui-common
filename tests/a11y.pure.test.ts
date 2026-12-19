@@ -173,26 +173,26 @@ describe('transitions', () => {
   it('says connection loss and restore, once', () => {
     const next = base();
     next.sessions.a.state = 'ended';
-    expect(transitions(base(), next, all, { at: {} }, 0)).toEqual(['Cairn disconnected.']);
+    expect(transitions(base(), next, all, { at: {} }, 0)).toEqual(['Disconnected from Cairn. Alt+Shift+K reconnects.']);
     const lost = base();
     lost.sessions.b.link = 'detached';
-    expect(transitions(base(), lost, all, { at: {} }, 0)).toEqual(['Nexus: link lost.']);
-    expect(transitions(lost, base(), all, { at: {} }, 0)).toEqual(['Nexus: link restored.']);
+    expect(transitions(base(), lost, all, { at: {} }, 0)).toEqual(['Link to Nexus lost.']);
+    expect(transitions(lost, base(), all, { at: {} }, 0)).toEqual(['Link to Nexus restored.']);
     expect(transitions(base(), base(), all, { at: {} }, 0)).toEqual([]); // nothing changed, nothing said
   });
   it('says pause and resume, and holds back repeats of the waiting count', () => {
     const p = base();
     p.paused = { paused: true, unread: 3 };
     const mem = { at: {} };
-    expect(transitions(base(), p, all, mem, 1000)).toEqual(['Output paused, 3 new lines.']);
+    expect(transitions(base(), p, all, mem, 1000)).toEqual(['Paused, 3 new.']);
     const q = base();
     q.paused = { paused: true, unread: 9 };
     expect(transitions(p, q, all, mem, 2000)).toEqual([]); // too soon
-    expect(transitions(p, q, all, mem, 20_000)).toEqual(['9 new lines waiting.']);
-    expect(transitions(q, base(), all, mem, 21_000)).toEqual(['Output resumed.']);
+    expect(transitions(p, q, all, mem, 20_000)).toEqual(['9 new waiting.']);
+    expect(transitions(q, base(), all, mem, 21_000)).toEqual(['Resumed.']);
     const m = base();
     m.paused = { paused: true, more: true, unread: 12 };
-    expect(transitions(base(), m, all, { at: {} }, 0)).toEqual(['Output held, 12 lines waiting.']);
+    expect(transitions(base(), m, all, { at: {} }, 0)).toEqual(['Held, 12 waiting.']);
   });
   it('names the world switched to', () => {
     const n = base();

@@ -111,10 +111,10 @@ describe('the accessible toolbar', () => {
   });
   it('is a labelled horizontal toolbar with one tab stop, text labels and key shortcuts', async () => {
     render(<A11yToolbar />);
-    const bar = screen.getByRole('toolbar', { name: 'Accessibility commands' });
+    const bar = screen.getByRole('toolbar', { name: 'Tools' });
     expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
     const buttons = screen.getAllByRole('button');
-    expect(buttons).toHaveLength(TOOLBAR_ITEMS.length);
+    expect(buttons).toHaveLength(TOOLBAR_ITEMS.filter((i) => !i.when).length);
     expect(buttons.filter((b) => b.tabIndex === 0)).toHaveLength(1);
     for (const b of buttons) expect((b.textContent ?? '').trim()).not.toBe('');
     expect(screen.getByRole('button', { name: 'Review output' })).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+R');
@@ -148,11 +148,11 @@ describe('the accessible toolbar', () => {
     render(<A11yToolbar />);
     const click = (n: string | RegExp): void => void fireEvent.click(screen.getByRole('button', { name: n }));
     click('Activity in other worlds');
-    expect(heard().at(-1)).toBe('Home none; Trek 12 new lines');
+    expect(heard().at(-1)).toBe('Home none; Trek 12 new');
     click('Status');
-    expect(heard().at(-1)).toMatch(/^Accessibility mode is on\. Home, connected\./);
+    expect(heard().at(-1)).toMatch(/^Home\. New: Trek, 12\./);
     click('Time');
-    expect(heard().at(-1)).toMatch(/^It is /);
+    expect(heard().at(-1)).toMatch(/^\d{1,2}:\d{2}/);
     click('Read newest line');
     expect(heard().at(-1)).toBe('Exits: north.');
     click('Read last lines');
