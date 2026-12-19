@@ -6,12 +6,12 @@ export function Announcer() {
   const assertive = useAnnouncements((s) => s.assertive);
   return (
     <>
-      <div className="sr-only" role="status" aria-label="Messages" aria-live="polite" aria-atomic="false" aria-relevant="additions" data-testid="announcer-polite">
+      <div className="sr-only" aria-live="polite" aria-atomic="false" aria-relevant="additions" data-testid="announcer-polite">
         {polite.map((m) => (
           <div key={m.id}>{m.text}</div>
         ))}
       </div>
-      <div className="sr-only" role="alert" aria-label="Alerts" aria-live="assertive" aria-atomic="false" aria-relevant="additions" data-testid="announcer-assertive">
+      <div className="sr-only" aria-live="assertive" aria-atomic="false" aria-relevant="additions" data-testid="announcer-assertive">
         {assertive.map((m) => (
           <div key={m.id}>{m.text}</div>
         ))}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useSettings, useUi } from '../../state/stores';
+import { a11yOn } from '../../a11y/store';
 import './dialog-frame.css';
 
 const FOCUSABLE =
@@ -198,7 +199,8 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
       el?.querySelector<HTMLElement>('[data-autofocus],input,select,textarea') ??
       el?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? el)?.focus();
-    const away = isolateBackground(el);
+    // Accessibility mode only: elsewhere the backdrop already keeps the pointer out, and the page stays readable behind
+    const away = a11yOn() ? isolateBackground(el) : () => undefined;
     return () => {
       away();
       // the opener may be gone (a menu that closed): the input line is where play continues

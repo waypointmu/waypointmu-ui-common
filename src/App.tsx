@@ -151,7 +151,7 @@ function Toasts() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toasts, a11y]);
   const row = (t: (typeof toasts)[number]) => (
-    <div key={t.id} className={`toast ${t.level}`}>
+    <div key={t.id} className={`toast ${t.level}`} role={t.level === 'error' ? 'alert' : undefined}>
       {t.text}
       <button type="button" aria-label="Dismiss message" onClick={() => useUi.getState().dismissToast(t.id)}>
         &times;
@@ -161,12 +161,10 @@ function Toasts() {
   // errors are alerts (spoken at once); the rest are polite status messages
   return (
     <div className="toasts">
-      <div role="status" aria-live="polite" aria-label="Notices">
+      <div role="status" aria-live="polite">
         {toasts.filter((t) => t.level !== 'error').map(row)}
       </div>
-      <div role="alert" aria-label="Errors">
-        {toasts.filter((t) => t.level === 'error').map(row)}
-      </div>
+      {toasts.filter((t) => t.level === 'error').map(row)}
     </div>
   );
 }

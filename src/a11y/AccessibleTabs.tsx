@@ -19,7 +19,8 @@ export const tabName = (s: SessionInfo, active: boolean): string =>
 
 /**
  * The world tabs in Accessibility mode, as the ARIA tabs pattern has them: a tablist holding only tabs, one tab stop
- * (roving tabindex), Left and Right (and Home and End) move and select, and the tab panel is the world's area.
+ * (roving tabindex), Left and Right (and Home and End) move the focus along the tabs and Enter or Space opens the one the
+ * focus is on, and the tab panel is the world's area.
  * A tab's menu (Shift+F10, the Menu key) has Close and the rest; there is no close button inside the list.
  */
 export function AccessibleTabs({ variant }: { variant?: 'header' }) {
@@ -30,6 +31,9 @@ export function AccessibleTabs({ variant }: { variant?: 'header' }) {
   const engine = useUi((s) => s.engine);
   const controller = useControllerRef();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  // the tab that is the one tab stop: the front world's, until an arrow key moves it (manual activation: Enter or Space
+  // opens the tab the focus is on, so a screen reader user can hear the tabs without leaving the world they are in)
+  const [roving, setRoving] = useState<string | null>(null);
   const showingConsole = consoleOpen || order.length === 0 || !fg;
   const ids = [CONSOLE_ID, ...order.filter((id) => sessions[id])];
   const active = showingConsole ? CONSOLE_ID : (fg as string);
@@ -57,9 +61,7 @@ export function AccessibleTabs({ variant }: { variant?: 'header' }) {
       e.key === 'ArrowRight' ? ids[(i + 1) % ids.length] : e.key === 'ArrowLeft' ? ids[(i - 1 + ids.length) % ids.length] : e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[ids.length - 1] : undefined;
     if (!to) return;
     e.preventDefault();
-    select(to);
-    // the tab that became the front one has the focus (the list is redrawn with it as the one tab stop)
-    requestAnimationFrame(() => document.getElementById(tabId(to))?.focus());
+    setRoving(to);
     document.getElementById(tabId(to))?.focus();
   };
 
@@ -78,10 +80,13 @@ export function AccessibleTabs({ variant }: { variant?: 'header' }) {
               aria-selected={on}
               aria-controls={TABPANEL_ID}
               aria-label={s ? tabName(s, on) : 'Home'}
-              tabIndex={on ? 0 : -1}
+              tabIndex={id === (ids.includes(roving ?? '') ? roving : active) ? 0 : -1}
               className={`tab tabmain${on ? ' active' : ''}${s ? ` ${s.state}` : ' home'}`}
               data-testid={id === CONSOLE_ID ? 'console-tab' : undefined}
-              onClick={() => select(id)}
+              onClick={() => {
+                setRoving(null);
+                select(id);
+              }}
               onKeyDown={(e) => onKeyDown(e, id)}
               onContextMenu={(e) => {
                 if (!s) return;

@@ -3,6 +3,7 @@ import type { ImageMode } from '../../api/types';
 import type { Run } from '../../lib/runs';
 import { loadPicture, peekFailure, peekPicture } from '../../lib/pictures';
 import { useSessions, useSettings, useUi } from '../../state/stores';
+import { useA11yOn } from '../../a11y/store';
 
 /** The picture mode in force for a session's world: the world's own choice, else the global one, else auto. */
 export function useImageMode(session: string | undefined): ImageMode {
@@ -11,7 +12,8 @@ export function useImageMode(session: string | undefined): ImageMode {
     const id = session ? useSessions.getState().sessions[session]?.worldId : undefined;
     return id ? s.worlds.find((w) => w.id === id)?.images : undefined;
   });
-  return worldMode || global || 'auto';
+  // Accessibility mode shows a picture's alternative text, never the picture (MXP and Pueblo images included)
+  return useA11yOn() ? 'off' : worldMode || global || 'auto';
 }
 
 type View = { pic: ReturnType<typeof peekPicture>; failure?: string };
