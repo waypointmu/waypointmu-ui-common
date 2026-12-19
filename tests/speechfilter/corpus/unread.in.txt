@@ -1,0 +1,13 @@
+47 unread: 1, 2, 3, ..., 47
+You have 4 new messages: 1, 2, 3, 4
+12 files: 3, 4, 5
+1. Welcome to the board
+2. Rules of the road
+3. Trading post news
+4. Harbour schedule
+5. Lost and found
+6. Library hours
+7. Festival plans
+8. Bake sale
+9. Volunteer list
+Done reading.

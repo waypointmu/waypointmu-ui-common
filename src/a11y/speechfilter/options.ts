@@ -1,0 +1,102 @@
+import type { LineHook, MapOptions, SpeechFilterOptions, Tier1Flags, UserRule } from './types';
+
+export const TIER1_OFF: Tier1Flags = {
+  tables: false,
+  bars: false,
+  repeats: false,
+  rangeLists: false,
+  numberedLists: false,
+  emoji: false,
+  arrows: false,
+  exits: false,
+  rulers: false,
+  minTableConfidence: 0.8,
+  minNumberedRun: 8,
+};
+
+export const TIER1_ALL: Tier1Flags = {
+  ...TIER1_OFF,
+  tables: true,
+  bars: true,
+  repeats: true,
+  rangeLists: true,
+  numberedLists: true,
+  emoji: true,
+  arrows: true,
+  exits: true,
+  rulers: true,
+};
+
+export interface ResolvedMap extends Required<MapOptions> {
+  on: boolean;
+}
+
+export interface Resolved {
+  tier0: boolean;
+  tier1: Tier1Flags;
+  map: ResolvedMap;
+  colourWords: ReadonlyMap<string, string> | null;
+  timestamps: { on: boolean; utc: boolean; seconds: boolean };
+  rules: readonly UserRule[];
+  enabled: Readonly<Record<string, boolean>>;
+  maxHold: number;
+  maxHoldMs: number;
+  repeatGapMs: number;
+  world: string | undefined;
+  clock: () => number;
+  hooks: readonly LineHook[];
+  /** a block detector is in use at all: lines may be held back */
+  blocks: boolean;
+}
+
+const defaultClock = (): number => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+
+export function resolve(o: SpeechFilterOptions = {}): Resolved {
+  const t1: Tier1Flags = { ...(o.tier1 === true ? TIER1_ALL : o.tier1 === false || o.tier1 === undefined ? TIER1_OFF : { ...TIER1_OFF, ...o.tier1 }) };
+  // a single rule can be switched on or off by id, whatever the tier flag says
+  const en = o.enabled ?? {};
+  const byId: ReadonlyArray<readonly [keyof Tier1Flags, readonly string[]]> = [
+    ['tables', ['T1-1', 'T1-2']],
+    ['bars', ['T1-3']],
+    ['repeats', ['T1-4']],
+    ['numberedLists', ['T1-5']],
+    ['rangeLists', ['T1-6']],
+    ['emoji', ['T1-7']],
+    ['arrows', ['T1-8']],
+    ['exits', ['T1-9']],
+    ['rulers', ['T1-10']],
+  ];
+  for (const [flag, ids] of byId) {
+    if (ids.some((id) => en[id] === true)) (t1[flag] as boolean) = true;
+    else if (ids.every((id) => en[id] === false)) (t1[flag] as boolean) = false;
+  }
+  const m = o.tier2?.map;
+  const map: ResolvedMap = {
+    on: en['T2-2'] === true ? true : en['T2-2'] === false ? false : !!m,
+    minLines: 3,
+    label: 'map',
+    minSymbolRatio: 0.6,
+    maxLetterRatio: 0.25,
+    maxWidthSpread: 0.25,
+    ...(typeof m === 'object' ? m : {}),
+  };
+  const cw = o.tier2?.colourWords;
+  const ts = o.tier2?.timestamps;
+  const hold = Math.max(1, Math.floor(o.maxHold ?? 40));
+  return {
+    tier0: o.tier0 !== false,
+    tier1: t1,
+    map,
+    colourWords: cw ? new Map(Object.entries(cw).map(([k, v]) => [k.toLowerCase(), v])) : null,
+    timestamps: { on: !!ts, utc: typeof ts === 'object' && !!ts.utc, seconds: typeof ts === 'object' && !!ts.seconds },
+    rules: [...(o.rules ?? [])].filter((r) => r.enabled !== false),
+    enabled: o.enabled ?? {},
+    maxHold: hold,
+    maxHoldMs: Math.max(0, o.maxHoldMs ?? 150),
+    repeatGapMs: Math.max(0, o.repeatGapMs ?? 1000),
+    world: o.world,
+    clock: o.clock ?? defaultClock,
+    hooks: o.hooks ?? [],
+    blocks: t1.tables || t1.numberedLists || map.on,
+  };
+}

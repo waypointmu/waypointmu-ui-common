@@ -1,0 +1,16 @@
+IN : 
+OUT: <silent>
+
+IN : 
+OUT: <silent>
+
+IN :    
+OUT: <silent>
+BY : T0-11
+
+IN : Text after blanks
+OUT: Text after blanks
+
+IN : 	
+OUT: <silent>
+BY : T0-11

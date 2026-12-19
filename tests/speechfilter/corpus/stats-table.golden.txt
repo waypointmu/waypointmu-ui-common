@@ -1,0 +1,59 @@
+IN : +----------+-------+-------+
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : | Skill    | Level | Bonus |
+OUT: Columns: Skill, Level, Bonus
+REV: Skill, Level, Bonus
+BY : T0-5 T1-2
+
+IN : +----------+-------+-------+
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : | Sword    |    12 |    +3 |
+OUT: Skill Sword, Level 12, Bonus +3
+REV: Sword, 12, +3
+BY : T0-5 T1-2
+
+IN : | Archery  |     7 |    +1 |
+OUT: Skill Archery, Level 7, Bonus +1
+REV: Archery, 7, +1
+BY : T0-5 T1-2
+
+IN : | Healing  |    20 |    +5 |
+OUT: Skill Healing, Level 20, Bonus +5
+REV: Healing, 20, +5
+BY : T0-5 T1-2
+
+IN : +----------+-------+-------+
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : Item   Qty   Price
+OUT: Columns: Item, Qty, Price
+REV: Item, Qty, Price
+BY : T0-7 T1-2
+
+IN : ----   ---   -----
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : Sword  12    5g
+OUT: Item Sword, Qty 12, Price 5g
+REV: Sword, 12, 5g
+BY : T0-7 T1-2
+
+IN : Shield  7    9g
+OUT: Item Shield, Qty 7, Price 9g
+REV: Shield, 7, 9g
+BY : T0-7 T1-2
+
+IN : Rope   40    1g
+OUT: Item Rope, Qty 40, Price 1g
+REV: Rope, 40, 1g
+BY : T0-7 T1-2

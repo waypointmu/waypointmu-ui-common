@@ -1,0 +1,50 @@
+IN : 47 unread: 1, 2, 3, ..., 47
+OUT: 47 unread (1 to 47)
+BY : T1-6
+
+IN : You have 4 new messages: 1, 2, 3, 4
+OUT: You have 4 new messages (1 to 4)
+BY : T1-6
+
+IN : 12 files: 3, 4, 5
+OUT: 12 files: 3, 4, 5
+
+IN : 1. Welcome to the board
+OUT: 9 items, 1 to 9. First: Welcome to the board. Second: Rules of the road. Third: Trading post news. Review to read all.
+REV: 1. Welcome to the board
+BY : T1-5
+
+IN : 2. Rules of the road
+OUT: <silent>
+REV: 2. Rules of the road
+
+IN : 3. Trading post news
+OUT: <silent>
+REV: 3. Trading post news
+
+IN : 4. Harbour schedule
+OUT: <silent>
+REV: 4. Harbour schedule
+
+IN : 5. Lost and found
+OUT: <silent>
+REV: 5. Lost and found
+
+IN : 6. Library hours
+OUT: <silent>
+REV: 6. Library hours
+
+IN : 7. Festival plans
+OUT: <silent>
+REV: 7. Festival plans
+
+IN : 8. Bake sale
+OUT: <silent>
+REV: 8. Bake sale
+
+IN : 9. Volunteer list
+OUT: <silent>
+REV: 9. Volunteer list
+
+IN : Done reading.
+OUT: Done reading.

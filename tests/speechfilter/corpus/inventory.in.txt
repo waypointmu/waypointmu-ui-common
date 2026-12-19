@@ -1,0 +1,8 @@
+You are carrying:
+  * a rusty key
+  * a coil of rope
+  - a lantern (lit)
+  - 5 gold coins
+Total weight:   12.5 kg      Capacity:   40 kg
+Sword      12     5g
+Shield      7     9g

@@ -1,0 +1,39 @@
+IN : ╔═════════════════╗
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : ║  Welcome to Foo    ║
+OUT: Welcome to Foo
+BY : T0-5
+
+IN : ║  a generic game    ║
+OUT: a generic game
+BY : T0-5
+
+IN : ╚══════════════════╝
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : ┌────────────┐
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : │ Name: guest │
+OUT: Name: guest
+BY : T0-5
+
+IN : └────────────┘
+OUT: <silent>
+REV: [divider]
+BY : T0-6
+
+IN : ████████
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : Please enter your name:
+OUT: Please enter your name:

@@ -1,0 +1,42 @@
+IN : [Public] Aria says, "Anyone up for a trip to the harbour?"
+OUT: [Public] Aria says, "Anyone up for a trip to the harbour?"
+
+IN : [Public] Bram says, "Count me in."
+OUT: [Public] Bram says, "Count me in."
+
+IN : <Trade> Corin: selling 3 lanterns, 5 coins each ----- msg me
+OUT: <Trade> Corin: selling 3 lanterns, 5 coins each, msg me
+BY : T0-2
+
+IN : [Guild]  Delia  waves at everyone.
+OUT: [Guild] Delia waves at everyone.
+BY : T0-7
+
+IN : You say, "On my way."
+OUT: You say, "On my way."
+
+IN : Fenwick pages: "Meet me at the fountain at 7."
+OUT: Fenwick pages: "Meet me at the fountain at 7."
+
+IN : Hel\u200blo from the n\u00adorth!
+OUT: Hello from the north!
+BY : T0-8
+
+IN : ***** Server will restart in 10 minutes *****
+OUT: Server will restart in 10 minutes
+BY : T0-4
+
+IN : Trailing spaces here   
+OUT: Trailing spaces here
+BY : T0-7
+
+IN :    Leading spaces here
+OUT: Leading spaces here
+BY : T0-7
+
+IN : Wait.....
+OUT: Wait
+BY : T0-3
+
+IN : What??? No way!!!
+OUT: What??? No way!!!

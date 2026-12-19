@@ -1,0 +1,27 @@
+IN : Name:	Aria
+OUT: Name: Aria
+BY : T0-7
+
+IN : HP:   120/150     MP:  40/60
+OUT: HP: 120/150, MP: 40/60
+BY : T0-7
+
+IN : A	B	C
+OUT: A, B, C
+BY : T0-7
+
+IN : Item	12	5
+OUT: Item, 12, 5
+BY : T0-7
+
+IN : One  two  three
+OUT: One two three
+BY : T0-7
+
+IN : A sentence.  Another sentence.
+OUT: A sentence. Another sentence.
+BY : T0-7
+
+IN : Hello    world
+OUT: Hello, world
+BY : T0-7

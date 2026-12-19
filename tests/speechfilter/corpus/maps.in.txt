@@ -1,0 +1,11 @@
+You see the following area:
+#########
+#..@....#
+#.......#
+#...o...#
+#########
+You see a wall.
+  /\
+ /  \
+/____\
+Legend: # wall, . floor

@@ -1,0 +1,25 @@
+IN : <SAMP>Exits: n, e</SAMP>
+OUT: Exits: n, e
+BY : T0-10
+
+IN : <A HREF="x">click here</A> to continue
+OUT: click here to continue
+BY : T0-10
+
+IN : <B>Warning</B>: the bridge is out.
+OUT: Warning: the bridge is out.
+BY : T0-10
+
+IN : Say <3 to the cat.
+OUT: Say <3 to the cat.
+
+IN : if a < b and c > d then
+OUT: if a < b and c > d then
+
+IN : <COLOR RED>danger</COLOR>
+OUT: danger
+BY : T0-10
+
+IN : <BR>after break
+OUT: after break
+BY : T0-10 T0-7

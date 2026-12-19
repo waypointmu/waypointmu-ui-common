@@ -1,0 +1,5 @@
+[Exits: n s u]
+Obvious exits: e, w
+Exits: north south
+[Exits: n x]
+Exits are blocked by a boulder.

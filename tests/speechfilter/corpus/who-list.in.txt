@@ -1,0 +1,6 @@
+Name          Race     Idle   Location
+------------  -------  -----  ---------------
+Aria          Elf      2m     Harbour
+Bram          Dwarf    15m    Deep Mine
+Corin         Human    0s     Market Square
+Delia         Halfling 1h     Library

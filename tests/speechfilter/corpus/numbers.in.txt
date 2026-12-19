@@ -1,0 +1,5 @@
+Gold: 1,234,567   Silver: 89
+Total:   1 234    5 678
+Price: 12.50 ---- 7,000
+HP 100/100  MP 50/50  SP 10/10
+Score: 1,000   Rank: 3

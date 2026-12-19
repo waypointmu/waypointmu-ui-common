@@ -1,0 +1,7 @@
+Name:	Aria
+HP:   120/150     MP:  40/60
+A	B	C
+Item	12	5
+One  two  three
+A sentence.  Another sentence.
+Hello    world

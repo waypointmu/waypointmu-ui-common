@@ -1,0 +1,28 @@
+IN : Name          Race     Idle   Location
+OUT: Columns: Name, Race, Idle, Location
+REV: Name, Race, Idle, Location
+BY : T0-7 T1-2
+
+IN : ------------  -------  -----  ---------------
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : Aria          Elf      2m     Harbour
+OUT: Name Aria, Race Elf, Idle 2m, Location Harbour
+REV: Aria, Elf, 2m, Harbour
+BY : T0-7 T1-2
+
+IN : Bram          Dwarf    15m    Deep Mine
+OUT: Name Bram, Race Dwarf, Idle 15m, Location Deep Mine
+REV: Bram, Dwarf, 15m, Deep Mine
+BY : T0-7 T1-2
+
+IN : Corin         Human    0s     Market Square
+OUT: Name Corin, Race Human, Idle 0s, Location Market Square
+REV: Corin, Human, 0s, Market Square
+BY : T0-7 T1-2
+
+IN : Delia         Halfling 1h     Library
+OUT: Delia, Halfling 1h, Library
+BY : T0-7

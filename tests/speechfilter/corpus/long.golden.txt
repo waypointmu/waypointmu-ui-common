@@ -1,0 +1,11 @@
+IN : word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ... (599 characters)
+OUT: word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ... (599 characters)
+
+IN : ================================================================================================================================================================... (400 characters)
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem   ipsum lorem ... (839 characters)
+OUT: lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lorem, ipsum lore... (779 characters)
+BY : T0-7

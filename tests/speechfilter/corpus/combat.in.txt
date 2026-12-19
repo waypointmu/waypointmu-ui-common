@@ -1,0 +1,10 @@
+You swing at the goblin.
+You hit the goblin.
+You hit the goblin.
+You hit the goblin.
+You hit the goblin.
+You hit the goblin.
+The goblin falls dead.
+You are hit for 3.
+You are hit for 3.
+The goblin shrieks.

@@ -1,0 +1,33 @@
+IN : You are carrying:
+OUT: You are carrying:
+
+IN :   * a rusty key
+OUT: a rusty key
+REV: * a rusty key
+BY : T0-7 T1-8
+
+IN :   * a coil of rope
+OUT: a coil of rope
+REV: * a coil of rope
+BY : T0-7 T1-8
+
+IN :   - a lantern (lit)
+OUT: a lantern (lit)
+REV: - a lantern (lit)
+BY : T0-7 T1-8
+
+IN :   - 5 gold coins
+OUT: - 5 gold coins
+BY : T0-7
+
+IN : Total weight:   12.5 kg      Capacity:   40 kg
+OUT: Total weight: 12.5 kg, Capacity: 40 kg
+BY : T0-7
+
+IN : Sword      12     5g
+OUT: Sword, 12, 5g
+BY : T0-7
+
+IN : Shield      7     9g
+OUT: Shield, 7, 9g
+BY : T0-7

@@ -1,0 +1,7 @@
+<SAMP>Exits: n, e</SAMP>
+<A HREF="x">click here</A> to continue
+<B>Warning</B>: the bridge is out.
+Say <3 to the cat.
+if a < b and c > d then
+<COLOR RED>danger</COLOR>
+<BR>after break

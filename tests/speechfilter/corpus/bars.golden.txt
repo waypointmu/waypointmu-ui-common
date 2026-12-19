@@ -1,0 +1,24 @@
+IN : HP [#######---]
+OUT: HP 70 percent
+BY : T1-3
+
+IN : MP [########--] 80%
+OUT: MP 80%
+BY : T1-3
+
+IN : Stamina: [====>     ]
+OUT: Stamina: 50 percent
+BY : T1-3
+
+IN : XP ████░░░░
+OUT: XP 50 percent
+BY : T1-3
+
+IN : Loading [##########] 
+OUT: Loading 100 percent
+BY : T1-3 T0-7
+
+IN : [-----]
+OUT: <silent>
+REV: [divider]
+BY : T0-3

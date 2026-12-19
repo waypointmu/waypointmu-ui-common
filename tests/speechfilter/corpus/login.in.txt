@@ -1,0 +1,9 @@
+╔═════════════════╗
+║  Welcome to Foo    ║
+║  a generic game    ║
+╚══════════════════╝
+┌────────────┐
+│ Name: guest │
+└────────────┘
+████████
+Please enter your name:

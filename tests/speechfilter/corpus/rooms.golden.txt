@@ -1,0 +1,47 @@
+IN : =====< Deck 1 - Pathfinder >======
+OUT: Deck 1 - Pathfinder
+BY : T0-4
+
+IN : A narrow corridor of brushed steel runs fore and aft. Soft light spills from panels in the ceiling.
+OUT: A narrow corridor of brushed steel runs fore and aft. Soft light spills from panels in the ceiling.
+
+IN : --- Unread Postings ---
+OUT: Unread Postings
+BY : T0-4
+
+IN : ************************************
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : *   The Old Library of Merrow      *
+OUT: The Old Library of Merrow
+BY : T0-3
+
+IN : ************************************
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : ~~~~ Contents ~~~~
+OUT: Contents
+BY : T0-4
+
+IN : Obvious items: a desk, three chairs, a globe
+OUT: Obvious items: a desk, three chairs, a globe
+
+IN : -------------------------------------------------
+OUT: <silent>
+REV: [divider]
+BY : T0-1
+
+IN : Press the green button to open the door.
+OUT: Press the green button to open the door.
+
+IN : .... and then it was quiet.
+OUT: and then it was quiet.
+BY : T0-3
+
+IN : ##### Notes #####
+OUT: Notes
+BY : T0-4

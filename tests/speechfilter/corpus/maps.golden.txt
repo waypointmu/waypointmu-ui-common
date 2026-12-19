@@ -1,0 +1,48 @@
+IN : You see the following area:
+OUT: You see the following area:
+
+IN : #########
+OUT: map, 5 lines, review to read
+REV: #########
+BY : T2-2
+
+IN : #..@....#
+OUT: <silent>
+REV: #..@....#
+BY : T2-2
+
+IN : #.......#
+OUT: <silent>
+REV: #.......#
+BY : T2-2
+
+IN : #...o...#
+OUT: <silent>
+REV: #...o...#
+BY : T2-2
+
+IN : #########
+OUT: <silent>
+REV: #########
+BY : T2-2
+
+IN : You see a wall.
+OUT: You see a wall.
+
+IN :   /\
+OUT: map, 3 lines, review to read
+REV:   /\
+BY : T2-2
+
+IN :  /  \
+OUT: <silent>
+REV:  /  \
+BY : T2-2
+
+IN : /____\
+OUT: <silent>
+REV: /____\
+BY : T2-2
+
+IN : Legend: # wall, . floor
+OUT: Legend: # wall, . floor

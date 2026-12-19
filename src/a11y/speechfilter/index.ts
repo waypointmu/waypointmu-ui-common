@@ -1,0 +1,29 @@
+/**
+ * The screen reader speech filter: a pure TypeScript layer between the line buffer and the announcer / review pane.
+ * It never changes the stored line. See docs/speech-filter.md. Not wired into the client yet.
+ */
+export { createSpeechFilter, createLineFilter, filterLine } from './stream';
+export type { SpeechFilter } from './stream';
+export { explain, ruleIds } from './explain';
+export { CATALOGUE, ruleInfo } from './catalogue';
+export type { RuleInfo } from './catalogue';
+export { testRules } from './testpane';
+export type { TestLine, TestResult } from './testpane';
+export { MAX_LINE_FOR_RULES, MAX_REGEX_LENGTH, applyRules, catastrophicReason, compileRules, exportRules, importRules, validateRule, RULES_FORMAT } from './userrules';
+export type { ImportResult, RulesPackMeta } from './userrules';
+export { controlsOnly } from './tier0';
+export type {
+  Change,
+  FilterOutput,
+  LineContext,
+  LineHook,
+  LineInput,
+  MapOptions,
+  RuleAction,
+  Span,
+  SpeechFilterOptions,
+  Tier1Flags,
+  Tier2Options,
+  UserRule,
+  BlockKind,
+} from './types';

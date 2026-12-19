@@ -1,0 +1,13 @@
+[1;31mYou are hit.[0m
+]0;window titlePrompt ready
+Ding!
+Loading
+|
+/
+-
+\
+..
+...
+[0mplain after leftover
+hheelllloo world
+> 

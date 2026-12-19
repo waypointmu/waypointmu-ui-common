@@ -1,0 +1,57 @@
+IN : You win! 🎉
+OUT: You win! party popper
+REV: You win! 🎉
+BY : T1-7
+
+IN : Fire 🔥🔥 everywhere
+OUT: Fire fire fire everywhere
+REV: Fire 🔥🔥 everywhere
+BY : T1-7
+
+IN : Well ;)
+OUT: Well wink
+REV: Well ;)
+BY : T1-7
+
+IN : Not good :( sorry
+OUT: Not good frown sorry
+REV: Not good :( sorry
+BY : T1-7
+
+IN : I love it <3
+OUT: I love it heart
+REV: I love it <3
+BY : T1-7
+
+IN : Flag 🇨🇦 here
+OUT: Flag flag here
+REV: Flag 🇨🇦 here
+BY : T1-7
+
+IN : Rare 🧿 thing
+OUT: Rare symbol thing
+REV: Rare 🧿 thing
+BY : T1-7
+
+IN : -> north door
+OUT: to north door
+REV: -> north door
+BY : T1-8
+
+IN : <- back
+OUT: from back
+REV: <- back
+BY : T1-8
+
+IN : * a rusty key
+OUT: a rusty key
+REV: * a rusty key
+BY : T1-8
+
+IN : - a lantern
+OUT: a lantern
+REV: - a lantern
+BY : T1-8
+
+IN : - 5 gold
+OUT: - 5 gold

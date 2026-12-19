@@ -1,0 +1,39 @@
+IN : You swing at the goblin.
+OUT: You swing at the goblin.
+
+IN : You hit the goblin.
+OUT: You hit the goblin.
+
+IN : You hit the goblin.
+OUT: <silent>
+REV: You hit the goblin.
+BY : T1-4
+
+IN : You hit the goblin.
+OUT: <silent>
+REV: You hit the goblin.
+BY : T1-4
+
+IN : You hit the goblin.
+OUT: <silent>
+REV: You hit the goblin.
+BY : T1-4
+
+IN : You hit the goblin.
+OUT: previous line, 4 more times
+REV: You hit the goblin.
+BY : T1-4
+
+IN : The goblin falls dead.
+OUT: The goblin falls dead.
+
+IN : You are hit for 3.
+OUT: You are hit for 3.
+
+IN : You are hit for 3.
+OUT: previous line, 1 more time
+REV: You are hit for 3.
+BY : T1-4
+
+IN : The goblin shrieks.
+OUT: The goblin shrieks.

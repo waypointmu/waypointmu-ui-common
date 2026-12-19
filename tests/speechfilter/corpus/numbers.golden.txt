@@ -1,0 +1,19 @@
+IN : Gold: 1,234,567   Silver: 89
+OUT: Gold: 1,234,567, Silver: 89
+BY : T0-7
+
+IN : Total:   1 234    5 678
+OUT: Total: 1 234, 5 678
+BY : T0-7
+
+IN : Price: 12.50 ---- 7,000
+OUT: Price: 12.50, 7,000
+BY : T0-2
+
+IN : HP 100/100  MP 50/50  SP 10/10
+OUT: HP 100/100 MP 50/50 SP 10/10
+BY : T0-7
+
+IN : Score: 1,000   Rank: 3
+OUT: Score: 1,000, Rank: 3
+BY : T0-7

@@ -1,0 +1,211 @@
+/** Short names for common emoji, symbols and emoticons (T1-7). Unknown pictographs are spoken as "symbol". */
+
+const NAMES: ReadonlyArray<readonly [string, string]> = [
+  ['\u{1F600}\u{1F603}\u{1F604}\u{1F601}', 'grinning face'],
+  ['\u{1F606}\u{1F605}', 'grinning face with sweat'],
+  ['\u{1F602}', 'laughing with tears'],
+  ['\u{1F923}', 'rolling on the floor laughing'],
+  ['\u{1F60A}\u263A\u{1F642}', 'smiling face'],
+  ['\u{1F609}', 'wink'],
+  ['\u{1F60D}', 'heart eyes'],
+  ['\u{1F618}', 'blowing a kiss'],
+  ['\u{1F60E}', 'cool face'],
+  ['\u{1F914}', 'thinking face'],
+  ['\u{1F610}\u{1F611}', 'neutral face'],
+  ['\u{1F62E}', 'open mouth'],
+  ['\u{1F622}', 'crying face'],
+  ['\u{1F62D}', 'loudly crying face'],
+  ['\u{1F621}\u{1F620}', 'angry face'],
+  ['\u{1F631}', 'screaming face'],
+  ['\u{1F634}', 'sleeping face'],
+  ['\u{1F644}', 'rolling eyes'],
+  ['\u{1F607}', 'halo'],
+  ['\u{1F643}', 'upside down face'],
+  ['\u{1F61C}', 'winking tongue'],
+  ['\u{1F60F}', 'smirk'],
+  ['\u{1F61E}', 'disappointed face'],
+  ['\u{1F61F}', 'worried face'],
+  ['\u{1F62C}', 'grimace'],
+  ['\u{1F608}', 'devil face'],
+  ['\u{1F480}', 'skull'],
+  ['\u2620', 'skull and crossbones'],
+  ['\u{1F47B}', 'ghost'],
+  ['\u{1F44D}', 'thumbs up'],
+  ['\u{1F44E}', 'thumbs down'],
+  ['\u{1F44F}', 'clapping hands'],
+  ['\u{1F64F}', 'folded hands'],
+  ['\u{1F44B}', 'waving hand'],
+  ['\u270B', 'raised hand'],
+  ['\u{1F4AA}', 'flexed arm'],
+  ['\u{1F440}', 'eyes'],
+  ['\u{1F389}', 'party popper'],
+  ['\u{1F38A}', 'confetti ball'],
+  ['\u{1F381}', 'gift'],
+  ['\u{1F382}', 'birthday cake'],
+  ['\u{1F3C6}', 'trophy'],
+  ['\u{1F947}', 'gold medal'],
+  ['\u2B50\u2605', 'star'],
+  ['\u2606', 'star outline'],
+  ['\u{1F31F}', 'glowing star'],
+  ['\u2728', 'sparkles'],
+  ['\u{1F525}', 'fire'],
+  ['\u{1F4A5}', 'collision'],
+  ['\u{1F4A7}', 'droplet'],
+  ['\u2744', 'snowflake'],
+  ['\u26A1', 'lightning'],
+  ['\u2600', 'sun'],
+  ['\u2601', 'cloud'],
+  ['\u{1F319}', 'crescent moon'],
+  ['\u{1F327}', 'rain cloud'],
+  ['\u{1F308}', 'rainbow'],
+  ['\u2764\u2665', 'heart'],
+  ['\u{1F494}', 'broken heart'],
+  ['\u{1F499}', 'blue heart'],
+  ['\u{1F49A}', 'green heart'],
+  ['\u{1F49B}', 'yellow heart'],
+  ['\u{1F49C}', 'purple heart'],
+  ['\u{1F5A4}', 'black heart'],
+  ['\u2666', 'diamond'],
+  ['\u2663', 'club'],
+  ['\u2660', 'spade'],
+  ['\u{1F4AF}', 'hundred points'],
+  ['\u2705', 'check mark button'],
+  ['\u2714\u2713', 'check mark'],
+  ['\u2716\u2717\u2718', 'cross'],
+  ['\u274C', 'cross mark'],
+  ['\u274E', 'cross mark button'],
+  ['\u26A0', 'warning'],
+  ['\u26D4', 'no entry'],
+  ['\u{1F6AB}', 'prohibited'],
+  ['\u2753', 'question mark'],
+  ['\u2757\u2755', 'exclamation mark'],
+  ['\u203C', 'double exclamation mark'],
+  ['\u2049', 'exclamation question mark'],
+  ['\u2139', 'information'],
+  ['\u{1F514}', 'bell'],
+  ['\u{1F515}', 'bell with slash'],
+  ['\u{1F50A}', 'speaker'],
+  ['\u{1F507}', 'muted speaker'],
+  ['\u{1F3B5}', 'musical note'],
+  ['\u{1F3B6}', 'musical notes'],
+  ['\u{1F4E2}', 'loudspeaker'],
+  ['\u{1F4E3}', 'megaphone'],
+  ['\u{1F4AC}', 'speech balloon'],
+  ['\u{1F4AD}', 'thought balloon'],
+  ['\u{1F4E7}', 'email'],
+  ['\u2709', 'envelope'],
+  ['\u{1F4E8}', 'incoming envelope'],
+  ['\u{1F4EC}', 'mailbox'],
+  ['\u{1F4DD}', 'memo'],
+  ['\u{1F4D6}', 'open book'],
+  ['\u{1F4DA}', 'books'],
+  ['\u{1F4DC}', 'scroll'],
+  ['\u{1F4E6}', 'package'],
+  ['\u{1F511}', 'key'],
+  ['\u{1F512}', 'locked'],
+  ['\u{1F513}', 'unlocked'],
+  ['\u2694', 'crossed swords'],
+  ['\u{1F5E1}', 'dagger'],
+  ['\u{1F3F9}', 'bow and arrow'],
+  ['\u{1F6E1}', 'shield'],
+  ['\u{1F4A3}', 'bomb'],
+  ['\u{1F9EA}', 'potion'],
+  ['\u{1F4B0}', 'money bag'],
+  ['\u{1F48E}', 'gem'],
+  ['\u{1FA99}', 'coin'],
+  ['\u{1F451}', 'crown'],
+  ['\u{1F3E0}', 'house'],
+  ['\u{1F3F0}', 'castle'],
+  ['\u{1F332}\u{1F333}', 'tree'],
+  ['\u{1F409}\u{1F432}', 'dragon'],
+  ['\u{1F43A}', 'wolf'],
+  ['\u{1F400}', 'rat'],
+  ['\u{1F40D}', 'snake'],
+  ['\u{1F431}', 'cat face'],
+  ['\u{1F436}', 'dog face'],
+  ['\u{1F577}', 'spider'],
+  ['\u{1F37A}', 'beer'],
+  ['\u{1F377}', 'wine'],
+  ['\u{1F356}', 'meat'],
+  ['\u{1F34E}', 'apple'],
+  ['\u{1F680}', 'rocket'],
+  ['\u23F0', 'alarm clock'],
+  ['\u231B\u23F3', 'hourglass'],
+  ['\u25B6', 'play'],
+  ['\u23F8', 'pause'],
+  ['\u23F9', 'stop'],
+  ['\u2B06', 'up arrow'],
+  ['\u2B07', 'down arrow'],
+  ['\u2B05', 'left arrow'],
+  ['\u27A1', 'right arrow'],
+  ['\u2194', 'left right arrow'],
+  ['\u2195', 'up down arrow'],
+  ['\u00A9', 'copyright'],
+  ['\u00AE', 'registered'],
+  ['\u2122', 'trademark'],
+];
+
+const SYMBOL_NAME = new Map<string, string>();
+for (const [chars, name] of NAMES) for (const ch of chars) SYMBOL_NAME.set(ch, name);
+
+/** Emoticons: only when a whole space-delimited word. */
+const EMOTICONS = new Map<string, string>([
+  [':)', 'smile'],
+  [':-)', 'smile'],
+  [':]', 'smile'],
+  ['(:', 'smile'],
+  [':(', 'frown'],
+  [':-(', 'frown'],
+  [';)', 'wink'],
+  [';-)', 'wink'],
+  [':D', 'big grin'],
+  [':-D', 'big grin'],
+  [':P', 'tongue out'],
+  [':-P', 'tongue out'],
+  [':p', 'tongue out'],
+  [':O', 'surprised'],
+  [':o', 'surprised'],
+  [':/', 'unsure'],
+  [':\\', 'unsure'],
+  [":'(", 'crying'],
+  ['<3', 'heart'],
+  ['</3', 'broken heart'],
+  ['XD', 'laughing'],
+  ['xD', 'laughing'],
+  ['^_^', 'happy'],
+  ['o_O', 'confused'],
+  ['O_o', 'confused'],
+  ['T_T', 'crying'],
+  ['-_-', 'unimpressed'],
+  ['>_<', 'wincing'],
+]);
+
+const SYMBOL_RE =
+  /[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Extended_Pictographic}|[\u2605\u2606\u2713\u2717\u2718])[\u{1F3FB}-\u{1F3FF}]?(?:\u200d\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}]?)*/gu;
+const QUICK = /[^\x20-\xa8\xaa-\xad\xaf-\u2121]/u; // anything that could be a symbol: above the Latin-1 text range, or (c) (r)
+
+/** True when the text has something the symbol rule might name (a cheap test). */
+export function mayHaveSymbols(s: string): boolean {
+  return QUICK.test(s) || s.includes('\u00a9') || s.includes('\u00ae');
+}
+
+/** Replace emoji and symbols with their names, separated by spaces. */
+export function nameSymbols(s: string): string {
+  if (!mayHaveSymbols(s)) return s;
+  const t = s.replace(SYMBOL_RE, (m) => {
+    const cps = Array.from(m);
+    if (cps.length === 2 && cps[0] >= '\u{1F1E6}' && cps[0] <= '\u{1F1FF}') return ' flag ';
+    const first = cps[0];
+    return ` ${SYMBOL_NAME.get(first) ?? 'symbol'} `;
+  });
+  return t === s ? s : t.replace(/ {2,}/g, ' ').trim();
+}
+
+const EMO_KEYS = [...EMOTICONS.keys()].sort((a, b) => b.length - a.length);
+const EMO_RE = new RegExp(`(^|\\s)(${EMO_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')})(?=$|\\s|[.,!?;])`, 'g');
+
+/** Replace emoticons that stand alone with their meaning. */
+export function nameEmoticons(s: string): string {
+  if (s.length < 2) return s;
+  return s.replace(EMO_RE, (_m, lead: string, e: string) => `${lead}${EMOTICONS.get(e) ?? e}`);
+}

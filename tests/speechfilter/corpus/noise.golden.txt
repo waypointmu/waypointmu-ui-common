@@ -1,0 +1,50 @@
+IN : \u001b[1;31mYou are hit.\u001b[0m
+OUT: You are hit.
+BY : T0-0
+
+IN : \u001b]0;window title\u0007Prompt ready
+OUT: Prompt ready
+BY : T0-0
+
+IN : Ding!\u0007
+OUT: Ding!
+BY : T0-0
+
+IN : Loading
+OUT: Loading
+
+IN : |
+OUT: <silent>
+BY : T0-9
+
+IN : /
+OUT: <silent>
+BY : T0-9
+
+IN : -
+OUT: <silent>
+BY : T0-9
+
+IN : \
+OUT: <silent>
+BY : T0-9
+
+IN : ..
+OUT: <silent>
+BY : T0-9
+
+IN : ...
+OUT: <silent>
+BY : T0-9
+
+IN : [0mplain after leftover
+OUT: plain after leftover
+BY : T0-0
+
+IN : h\u0008he\u0008el\u0008ll\u0008lo\u0008o world
+OUT: hello world
+BY : T0-0
+
+IN : > 
+OUT: >
+BY : T0-7

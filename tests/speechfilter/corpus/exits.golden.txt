@@ -1,0 +1,18 @@
+IN : [Exits: n s u]
+OUT: Exits: north, south, up
+REV: [Exits: n s u]
+BY : T1-9
+
+IN : Obvious exits: e, w
+OUT: Obvious exits: east, west
+REV: Obvious exits: e, w
+BY : T1-9
+
+IN : Exits: north south
+OUT: Exits: north south
+
+IN : [Exits: n x]
+OUT: [Exits: n x]
+
+IN : Exits are blocked by a boulder.
+OUT: Exits are blocked by a boulder.
