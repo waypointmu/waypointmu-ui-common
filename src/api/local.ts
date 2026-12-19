@@ -16,6 +16,7 @@ import { mergeLimits, validateLimits } from '../lib/scriptLimits';
 import { DEFAULT_SETTINGS } from './types';
 import type {
   ConnectTarget,
+  Picture,
   EngineAPI,
   EngineEventName,
   EngineEvents,
@@ -341,6 +342,9 @@ class LocalBase {
   }
   async consoleInput(text: string): Promise<void> {
     this.consoleInputs.push(text);
+  }
+  async fetchImage(): Promise<Picture> {
+    throw new Error('pictures are not available here');
   }
   async scrollback(sessionId: string, opts: { beforeSeq?: number; limit: number }): Promise<Line[]> {
     const before = opts.beforeSeq ?? Infinity;

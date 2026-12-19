@@ -63,6 +63,33 @@ export class LineBuffer {
     return added;
   }
 
+  /** An MXP <EXPIRE name>: the links of that group stop being links. Returns the number of lines changed. */
+  expire(name: string): number {
+    return this.dropLinks((s) => s.expire === name);
+  }
+
+  /** Pueblo's <xch_page clear=links>: every send and prompt link stops being a link (web links stay). */
+  expireAll(): number {
+    return this.dropLinks((s) => s.linkKind === 'send' || s.linkKind === 'prompt');
+  }
+
+  private dropLinks(match: (s: Line['spans'][number]) => boolean): number {
+    let changed = 0;
+    for (let i = 0; i < this.lines.length; i++) {
+      const line = this.lines[i];
+      if (!line.spans.some(match)) continue;
+      const spans = line.spans.map((s) => {
+        if (!match(s)) return s;
+        const { link: _l, linkKind: _k, hint: _h, expire: _e, ...rest } = s;
+        return rest;
+      });
+      this.lines[i] = { ...line, spans };
+      changed++;
+    }
+    if (changed) this.version++;
+    return changed;
+  }
+
   /** Add a client-side (local) system line right after the newest line, with a fractional seq. */
   addLocal(session: string, text: string, ts = Date.now()): Line {
     const seq = this.last + LOCAL_STEP;

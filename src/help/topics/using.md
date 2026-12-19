@@ -27,8 +27,13 @@ Games that speak **MXP** or **Pueblo** can mark up links:
 - A **send link** sends its command to the game as if you had typed it. It goes through Lua and JavaScript aliases but never through TinyFugue, so a link from the game cannot run a client command.
 - A **prompt link** puts its text on your input line for you to finish and send.
 - A web address opens in your system browser after asking.
+- An MXP link group (`<SEND EXPIRE=name>`) stops being a link when the game later sends `<EXPIRE name>`; the text stays.
 
 Both protocols are on **auto** by default: used when the game offers them. TinyFugue's variables `%mxp` and `%pueblo` take `auto`, `on` or `off` (`/set mxp=off`), and a world can have its own choice in Preferences > Connection (switch the window to This world first).
+
+### Pictures and rules
+
+An MXP `<IMAGE>` or a Pueblo `<img>` is shown in the output, and `<hr>` draws a thin line across it. The picture is fetched for you, never by loading the game's address in the window: it must be small, a real picture, and not on your own network. **Pictures from games** (Preferences > Connection, and per world) chooses where from: **Automatic** is pictures over https, and over http from the game's own site; **Only over https** loads nothing else; **Never** loads no pictures at all. While a picture loads, when it cannot be loaded, and when pictures are off, its alternative text is shown instead (hover it to see why it failed). Screen readers and search get the alternative text, never the address.
 
 ## Scrollback and pausing
 

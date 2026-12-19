@@ -15,6 +15,7 @@ import { useControllerRef } from '../../state/controller-context';
 import { WorldStartArt, WORLD_START_ART_HEIGHT } from '../brand/Brand';
 import { BusyLine } from '../busy/BusyIndicator';
 import { parts } from '../../parts';
+import { onPictureSettled } from '../../lib/pictures';
 
 const OVERSCAN = 20;
 const EMPTY_HIGHLIGHTS: readonly HighlightRange[] = [];
@@ -213,6 +214,17 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // a picture that arrives makes its row taller (the virtualizer re-measures the row): at the live end, stay there
+  useEffect(
+    () =>
+      onPictureSettled(() => {
+        requestAnimationFrame(() => {
+          if (!pauseRef.current.paused) followRef.current();
+        });
+      }),
+    [],
+  );
 
   // Tell the engine our size (NAWS), debounced.
   const engine = useUi((s) => s.engine);

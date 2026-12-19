@@ -23,7 +23,7 @@ The editor has sections. Everything marked "follow" uses the matching setting in
 | | Group | optional folder name used to group the list (drag a world onto a group to move it) |
 | | Host and Port | where the game listens: a host name or address only (no `telnet://`), and a port from 1 to 65535 |
 | | Connect via | **Direct**, from this computer, or a paired relay that holds the connection; see [Relays](help:squatter) |
-| | Encoding | how text from the game is decoded: UTF-8 (default) or Latin-1 |
+| | Text encoding | an override for how the game's text is decoded: Auto-detect (default), UTF-8, Latin-1, or another charset |
 | | TLS, Certificate | encrypt the connection; check the certificate (verify), pin the first one, or do not check (insecure) |
 | | Auto-connect at startup | connect when the app starts |
 | Login | Login template | what to send after connecting, when the game wants something other than `connect {name} {password}`; empty sends nothing |
@@ -31,6 +31,7 @@ The editor has sections. Everything marked "follow" uses the matching setting in
 | | Login delay | milliseconds between the lines of a login |
 | Game | Game type | what kind of game it is: detected, or chosen here; see below |
 | | MXP, Pueblo | markup the game may send: follow, automatic, on or off |
+| | Pictures from games | follow, automatic, only over https, or never |
 | | Local development game | a game on this computer that serves its files over plain http |
 | Display and sound | Local echo | whether what you type is shown in the output |
 | | Sounds off in this world | mute this world only |
@@ -55,7 +56,7 @@ Tick **TLS** when the game offers an encrypted port. Certificates are checked st
 
 ## Text encoding
 
-UTF-8 is the default. It handles accented letters, emoji and box-drawing characters. Some older games send Latin-1; if accents look garbled, switch that world to Latin-1.
+The client finds each connection's charset itself: first by telnet CHARSET negotiation with the game, then by looking at the bytes, then UTF-8. The status bar shows the result, for example `UTF-8 (negotiated)` or `WINDOWS-1252 (detected)`. **Text encoding** in the world editor is only an override: **Auto-detect** is right for nearly every game. Choose another one only if a game shows wrong accented letters and does not tell the client which one it uses (**Other…** takes any charset name). You can also change it for one connection with `/charset`.
 
 ## Login templates
 

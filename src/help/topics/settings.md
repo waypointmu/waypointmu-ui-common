@@ -17,7 +17,7 @@ The window has a search box and twelve tabs in four groups. At the top you can s
 | Basics | Appearance      | theme, themes folder, font family and size, bold uses bright colours, timestamps, clickable bare URLs, layout      |
 | Basics | Display         | scrollback lines in memory, pause output when scrolled up                                                          |
 | Basics | Input & editor  | _Show what I type_, command history size and the current world's history, editor mode options, keys               |
-| Play   | Connection      | defaults for new worlds, MXP and Pueblo                                                                            |
+| Play   | Connection      | defaults for new worlds, MXP, Pueblo and pictures                                                                   |
 | Play   | Sound & media   | volume, a volume per category, test sound, game media                               |
 | Code   | Scripting       | scripts folder, extra library folders, Lua and JavaScript on or off, the Lua dialect, **script limits**, script errors, the installed libraries |
 | Code   | Packages        | installed packages, sources and updates                                                                            |

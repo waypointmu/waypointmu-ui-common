@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { charsetStatus } from '../../lib/charsets';
 import type { FormEvent } from 'react';
 import { Dialog } from './Dialog';
 import { useSessions, useUi } from '../../state/stores';
@@ -86,7 +87,7 @@ export function SessionSettings() {
         port: s.port,
         tls: s.tls,
         tlsVerify: s.tlsVerify === 'insecure' || s.tlsVerify === 'pin' ? s.tlsVerify : 'strict',
-        encoding: s.encoding === 'latin1' ? 'latin1' : 'utf-8',
+        encoding: s.encoding || 'auto',
         via: s.via || 'direct',
         ...(s.gameType && isGameTypeChoice(s.gameTypeSource) ? { gameType: s.gameType } : {}),
       };
@@ -137,7 +138,7 @@ export function SessionSettings() {
               : 'off'}
           </Row>
           <Row label="Encoding">
-            {via ? (s.charset ?? 'UTF-8') : s.encoding === 'latin1' ? 'Latin-1' : 'UTF-8'}
+            {charsetStatus(s) || (s.encoding === 'latin1' ? 'Latin-1' : !s.encoding || s.encoding === 'auto' ? 'Auto-detect' : s.encoding)}
           </Row>
           <Row label="Route">
             {live || s.worldId ? (

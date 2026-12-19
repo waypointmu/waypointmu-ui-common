@@ -546,7 +546,7 @@ export function RelayWorldEditor({
       port: Number.isInteger(port) && port > 0 ? port : 23,
       tls: !!orig.tls,
       tlsVerify: 'strict',
-      encoding: 'utf-8',
+      encoding: 'auto',
       via: relay.id,
       relayWorld: orig.name,
     };

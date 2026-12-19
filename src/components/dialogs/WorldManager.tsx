@@ -45,6 +45,9 @@ import {
   openRelayWorld,
 } from './RelayGroups';
 import type { RelayWorld } from '../../api/types';
+import { ENCODING_HINT } from '../../lib/charsets';
+import { EncodingSelect } from './EncodingSelect';
+import { IMAGES_HINT } from '../../lib/pictures';
 
 /** What the right side shows besides a local world: a relay group, one of its worlds (name null: a new one), or pairing a relay. */
 type RelaySel =
@@ -64,7 +67,7 @@ const blank = (): WorldConfig => ({
   port: 4201,
   tls: false,
   tlsVerify: 'strict',
-  encoding: 'utf-8',
+  encoding: 'auto',
   via: 'direct',
   login: { template: DEFAULT_TEMPLATE, charName: '', hasPassword: false },
 });
@@ -241,6 +244,12 @@ const FOLLOW_ON_OFF = [
   ['', 'Follow preferences'],
   ['on', 'On'],
   ['off', 'Off'],
+] as const;
+const IMAGE_CHOICES = [
+  ['', 'Follow preferences'],
+  ['auto', 'Automatic'],
+  ['https', 'Only over https'],
+  ['off', 'Never (show the alternative text)'],
 ] as const;
 const PROTO = [
   ['', 'Follow preferences'],
@@ -958,17 +967,10 @@ export function WorldManager() {
                   </Field>
                 )}
                 <Field
-                  label="Encoding"
-                  hint="How the game's text is decoded, unless the game says otherwise."
+                  label="Text encoding"
+                  hint={ENCODING_HINT}
                 >
-                  <select
-                    value={draft.encoding}
-                    disabled={locked('encoding')}
-                    onChange={(e) => set('encoding', e.target.value as WorldConfig['encoding'])}
-                  >
-                    <option value="utf-8">UTF-8</option>
-                    <option value="latin1">Latin-1</option>
-                  </select>
+                  <EncodingSelect value={draft.encoding} disabled={locked('encoding')} onChange={(v) => set('encoding', v)} />
                 </Field>
                 {!can('directConnect') && (
                   <Choice
@@ -1163,6 +1165,13 @@ export function WorldManager() {
                   options={PROTO}
                   onChange={(v) => set('pueblo', v || undefined)}
                   hint="The older HTML-like markup some MU*s send."
+                />
+                <Choice
+                  label="Pictures from games"
+                  value={draft.images}
+                  options={IMAGE_CHOICES}
+                  onChange={(v) => set('images', v || undefined)}
+                  hint={IMAGES_HINT}
                 />
                 {!hidden('devHttp') && (
                 <Field

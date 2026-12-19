@@ -29,6 +29,10 @@ export interface Run {
    * link (echoLink, insertLink) that its world's Mudlet layer runs. */
   action?: { kind: 'send' | 'prompt' | 'mudlet'; text: string };
   hint?: string;
+  /** A picture; `text` is its alternative text. Never merged with a neighbour. */
+  img?: { src: string; w?: number; h?: number; align?: 'left' | 'right' | 'top' | 'middle' | 'bottom'; alt: string };
+  /** A horizontal rule (no text). */
+  rule?: boolean;
 }
 
 /** Resolve a span's style to concrete colours/flags (no text). */
@@ -89,10 +93,36 @@ export function spansToRuns(spans: readonly Span[], theme: RenderTheme, opts: Re
   const push = (r: Run): void => {
     if (!r.text) return;
     const last = runs[runs.length - 1];
-    if (last && sameStyle(last, r)) last.text += r.text;
+    if (last && !last.img && !last.rule && sameStyle(last, r)) last.text += r.text;
     else runs.push(r);
   };
   for (const span of spans) {
+    if (span.rule) {
+      runs.push({ text: '', rule: true });
+      continue;
+    }
+    if (span.img) {
+      const run: Run = {
+        ...resolveStyle(span, theme, opts),
+        text: span.s,
+        img: {
+          src: span.img,
+          ...(span.imgW ? { w: span.imgW } : {}),
+          ...(span.imgH ? { h: span.imgH } : {}),
+          ...(span.imgAlign ? { align: span.imgAlign } : {}),
+          alt: span.s,
+        },
+      };
+      if (span.link && (span.linkKind === 'send' || span.linkKind === 'prompt' || span.linkKind === 'mudlet')) {
+        run.action = { kind: span.linkKind, text: span.link };
+        if (span.hint) run.hint = span.hint;
+      } else if (span.link) {
+        const u = safeUrl(span.link);
+        if (u) run.link = u;
+      }
+      runs.push(run);
+      continue;
+    }
     if (!span.s) continue;
     const style = resolveStyle(span, theme, opts);
     if (span.link && (span.linkKind === 'send' || span.linkKind === 'prompt' || span.linkKind === 'mudlet')) {
@@ -110,7 +140,8 @@ export function spansToRuns(spans: readonly Span[], theme: RenderTheme, opts: Re
   return runs;
 }
 
-export const lineText = (spans: readonly Span[]): string => spans.map((s) => s.s).join('');
+/** A line's text for search, copy and screen readers: a picture is its alternative text (never an address), a rule is nothing. */
+export const lineText = (spans: readonly Span[]): string => spans.map((s) => (s.rule ? '' : s.s)).join('');
 
 export interface HighlightRange {
   start: number;
@@ -128,6 +159,12 @@ export function applyHighlights(runs: readonly Run[], ranges: readonly Highlight
   const out: HlRun[] = [];
   let pos = 0;
   for (const run of runs) {
+    if (run.img || run.rule) {
+      // a picture is one piece: it is never split, and its alternative text is not drawn
+      out.push(run);
+      pos += run.text.length;
+      continue;
+    }
     const runEnd = pos + run.text.length;
     let cur = pos;
     for (const r of ranges) {

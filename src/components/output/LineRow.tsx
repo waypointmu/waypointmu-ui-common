@@ -50,15 +50,15 @@ export const LineRow = memo(function LineRow({ line, theme, opts, timestamps, hi
         // what is drawn is shortened; what is selected and copied is the line as it came
         <span className="text wl-rule">
           <span className="wl-view" aria-hidden="true">
-            <StyledRuns runs={cutRuns(shown, ruleCuts(shown.map((r) => r.text).join(''), ruleCols))} />
+            <StyledRuns runs={cutRuns(shown, ruleCuts(shown.map((r) => r.text).join(''), ruleCols))} session={line.session} />
           </span>
           <span className="wl-orig">
-            <StyledRuns runs={shown} />
+            <StyledRuns runs={shown} session={line.session} />
           </span>
         </span>
       ) : (
         <span className={zoom ? 'text wl-block' : 'text'} style={zoom ? { zoom } : undefined}>
-          <StyledRuns runs={shown} />
+          <StyledRuns runs={shown} session={line.session} />
         </span>
       )}
     </>

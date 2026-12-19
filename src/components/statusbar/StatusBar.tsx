@@ -1,6 +1,7 @@
 import { useSessions, useSettings, useUi } from '../../state/stores';
 import { WorldMuteButton } from '../SoundButtons';
 import { formatClock, formatElapsed } from '../../lib/humanize';
+import { charsetStatus } from '../../lib/charsets';
 import { BeaconLoader, StatusGlyph } from '../brand/Brand';
 
 const STATE_LABEL = { connecting: 'Connecting', connected: 'Connected', ended: 'Ended' } as const;
@@ -40,6 +41,11 @@ export function StatusBar() {
             <StatusGlyph status={cur.state === 'ended' ? (cur.link === 'unreachable' ? 'unreachable' : 'detached') : 'connected'} />
           )}{' '}
           {STATE_LABEL[cur.state]}
+        </span>
+      )}
+      {cur?.state === 'connected' && charsetStatus(cur) && (
+        <span className="seg charset" title="Text encoding of this connection and how it was found" data-testid="charset-state">
+          {charsetStatus(cur)}
         </span>
       )}
       {cur && cur.state !== 'ended' && <WorldMuteButton session={cur.id} />}

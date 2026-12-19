@@ -161,6 +161,10 @@ export async function startController(
   };
 
   const reloadSession = async (id: string): Promise<void> => {
+    // lines received but not merged yet were committed before this reset, so the engine's answer
+    // covers every one that is still wanted: merging them afterwards would bring back what a page
+    // clear (Pueblo's <xch_page clear=text>) just removed
+    pending.delete(id);
     dropBuffer(id);
     const lines = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
     const b = getBuffer(id);
@@ -296,6 +300,10 @@ export async function startController(
     }),
     engine.on('reset', ({ session }) => {
       void reloadSession(session);
+    }),
+    engine.on('expire', ({ session, name, all }) => {
+      const b = getBuffer(session);
+      if (all ? b.expireAll() : b.expire(name)) useSessions.getState().bump([session]);
     }),
     engine.on('menu', ({ action }) => handleMenuAction(action, controller)),
     // start-up's restore step (waypointmu docs/design/08): the worlds marked "connect at start"

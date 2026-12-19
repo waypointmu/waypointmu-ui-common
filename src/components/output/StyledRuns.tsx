@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { HlRun } from '../../lib/runs';
 import { openExternal } from '../../api/wails';
 import { activateLink } from '../../lib/mxplinks';
+import { PictureRun } from './PictureRun';
 import { boxPieces, isBorderRow, isFramedRow } from '../../lib/boxdraw';
 
 function runText(text: string, framed: boolean, border: boolean) {
@@ -63,15 +64,18 @@ function blockStyle(r: HlRun): CSSProperties | undefined {
   return st;
 }
 
-export const StyledRuns = memo(function StyledRuns({ runs }: { runs: readonly HlRun[] }) {
+export const StyledRuns = memo(function StyledRuns({ runs, session }: { runs: readonly HlRun[]; session?: string }) {
   if (runs.length === 0) return <br />;
   const line = runs.length === 1 ? runs[0].text : runs.map((r) => r.text).join('');
   const framed = isFramedRow(line);
   const border = isBorderRow(line);
+  const body = (r: HlRun) => (r.img ? <PictureRun img={r.img} session={session} /> : runText(r.text, framed, border));
   return (
     <>
       {runs.map((r, i) =>
-        r.action ? (
+        r.rule ? (
+          <span key={i} className="rule-run" role="separator" />
+        ) : r.action ? (
           <a
             key={i}
             href="#"
@@ -84,7 +88,7 @@ export const StyledRuns = memo(function StyledRuns({ runs }: { runs: readonly Hl
               if (r.action) activateLink(r.action.kind, r.action.text);
             }}
           >
-            {runText(r.text, framed, border)}
+            {body(r)}
           </a>
         ) : r.link ? (
           <a
@@ -98,11 +102,11 @@ export const StyledRuns = memo(function StyledRuns({ runs }: { runs: readonly Hl
               if (r.link) openExternal(r.link);
             }}
           >
-            {runText(r.text, framed, border)}
+            {body(r)}
           </a>
         ) : (
           <span key={i} className={runClass(r)} style={blockStyle(r) ?? runStyle(r)}>
-            {runText(r.text, framed, border)}
+            {body(r)}
           </span>
         ),
       )}

@@ -4,6 +4,7 @@
 // the WaypointMU Client yet") or, where the UI asks for it at start-up, a harmless empty answer.
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type {
+  Picture,
   UserWidgets,
   UserWidgetDef,
   ClientTheme,
@@ -280,6 +281,7 @@ export class WailsEngine implements EngineAPI {
   resize = (id: string, cols: number, rows: number) => call<void>('Resize', id, cols, rows);
   scrollback = (id: string, opts: { beforeSeq?: number; limit: number }) =>
     list(call<Line[] | null>('Scrollback', id, opts.beforeSeq ?? 0, opts.limit));
+  fetchImage = (world: string, src: string) => call<Picture>('FetchImage', world, src);
   consoleLines = (afterSeq: number) => list(call<Line[] | null>('ConsoleLines', afterSeq));
   ack = (id: string, seq: number) => call<void>('Ack', id, seq);
   listWorlds = () => list(call<WorldConfig[] | null>('ListWorlds'));

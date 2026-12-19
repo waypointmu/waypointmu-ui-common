@@ -33,7 +33,7 @@ The client shows the colours the game sends, but the 16 basic colours (plain `re
 
 ## Accents and symbols look garbled
 
-The game is probably sending Latin-1. Set the world's **Encoding** to Latin-1; see [Connecting and worlds](help:worlds-window#text-encoding).
+The game is probably sending an older charset it does not announce. Set the world's **Text encoding** to Latin-1 (or the right one); see [Connecting and worlds](help:worlds-window#text-encoding).
 
 ## A script stopped working
 

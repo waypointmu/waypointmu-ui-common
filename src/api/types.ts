@@ -18,7 +18,28 @@ export interface Span {
   linkKind?: 'url' | 'send' | 'prompt' | 'mudlet';
   /** The link's hint (tooltip). */
   hint?: string;
+  /** An MXP link group (<SEND EXPIRE=name>): a later <EXPIRE name> disables every link of the group. */
+  expire?: string;
+  /** A picture: the address exactly as the game wrote it. Never loaded directly; the engine fetches it (fetchImage). `s` is its alternative text. */
+  img?: string;
+  /** The picture's size in pixels; absent = its own size. */
+  imgW?: number;
+  imgH?: number;
+  imgAlign?: 'left' | 'right' | 'top' | 'middle' | 'bottom';
+  /** A horizontal rule; the span has no text. */
+  rule?: boolean;
 }
+
+/** A fetched picture: a full data: URI, its type and its size in pixels. */
+export interface Picture {
+  data: string;
+  mime: string;
+  w: number;
+  h: number;
+}
+
+/** Pictures from games: auto (https, and http from the game's own site), https only, or off. */
+export type ImageMode = 'auto' | 'https' | 'off';
 
 export type LineKind = 'game' | 'echo' | 'system';
 
@@ -84,6 +105,8 @@ export interface SessionInfo {
   utf8?: boolean;
   /** The effective charset's name ("UTF-8", "ISO-8859-1"...). */
   charset?: string;
+  /** How the charset was found: CHARSET negotiation, byte detection, the world's override, /charset, or the UTF-8 default. */
+  charsetSource?: 'negotiated' | 'detected' | 'override' | 'chosen' | 'default';
 }
 
 /** Where a session's game type came from: the world's or the player's choice, or a detection signal. */
@@ -168,7 +191,8 @@ export interface WorldConfig {
   type?: string;
   tls: boolean;
   tlsVerify: 'strict' | 'pin' | 'insecure';
-  encoding: 'utf-8' | 'latin1';
+  /** An override of the connection's charset: 'auto' (default: negotiated, then detected, then UTF-8), 'utf-8', 'latin1' or any charset name the engine knows. */
+  encoding: string;
   via: 'direct' | string;
   notes?: string;
   login?: WorldLogin;
@@ -189,6 +213,8 @@ export interface WorldConfig {
   /** MXP and Pueblo for this world: '' follows the global setting. */
   mxp?: ProtocolMode | '';
   pueblo?: ProtocolMode | '';
+  /** Pictures from this game: '' follows the global setting. */
+  images?: ImageMode | '';
   /** Lua and JavaScript in this world: '' follows the global switch, 'on' or 'off' (TF is always on). */
   lua?: '' | 'on' | 'off';
   js?: '' | 'on' | 'off';
@@ -460,7 +486,8 @@ export interface Settings {
   iconBadge: boolean;
   screenReader: boolean;
   pauseOnScroll: boolean;
-  defaultEncoding: 'utf-8' | 'latin1';
+  /** The encoding override for new worlds ('auto' by default). */
+  defaultEncoding: string;
   /** The browser build: the relay compresses what it sends the page (a world can say otherwise). */
   compressRelay: boolean;
   truecolor: true;
@@ -505,6 +532,8 @@ export interface Settings {
   /** MXP and Pueblo: auto (default), on or off; a world may override them. */
   mxp?: ProtocolMode | '';
   pueblo?: ProtocolMode | '';
+  /** Pictures from games: auto (default), https or off; a world may override it. */
+  images?: ImageMode;
   /** The player said no to the first-run library download (asked again from Help). */
   libsDeclined?: boolean;
   /** Lua and JavaScript switched off in every world (a world may switch them back on); TF is always on. */
@@ -899,6 +928,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   foreground: { session: string };
   /** The session's view filter (/limit) changed: drop the buffer and refetch scrollback. */
   reset: { session: string };
+  /** An MXP <EXPIRE name>: every link of that group in the session's stored lines is disabled. */
+  expire: { session: string; name: string; all?: boolean };
   /** A native menu item was chosen. */
   menu: { action: string };
   /** A squatter's connection state changed. */
@@ -1360,6 +1391,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   inputText(sessionId: string, text: string): Promise<void>;
   resize(sessionId: string, cols: number, rows: number): Promise<void>;
   scrollback(sessionId: string, opts: { beforeSeq?: number; limit: number }): Promise<Line[]>;
+  /** A picture a game sent, fetched by the engine under the world's policy. Rejects with a short human reason (pictures off, not https, blocked address, too large, not a picture, timed out). */
+  fetchImage(world: string, src: string): Promise<Picture>;
   search(
     sessionId: string,
     query: string,
@@ -1532,7 +1565,7 @@ export const DEFAULT_SETTINGS: Settings = {
   iconBadge: true,
   screenReader: false,
   pauseOnScroll: true,
-  defaultEncoding: 'utf-8',
+  defaultEncoding: 'auto',
   compressRelay: true,
   truecolor: true,
   inputHeight: 0,

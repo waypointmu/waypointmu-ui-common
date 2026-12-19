@@ -1,5 +1,8 @@
 // Every row of the Preferences window, by tab and section (docs/design/06 "Every setting has
 // exactly one place"). Each setting squatClient's six-tab Settings dialog had keeps a row here.
+import { ENCODING_HINT } from '../../../lib/charsets';
+import { EncodingSelect } from '../EncodingSelect';
+import { IMAGES_HINT } from '../../../lib/pictures';
 import { can } from '../../../lib/caps';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -7,6 +10,7 @@ import type {
   EngineAPI,
   GrantInfo,
   ProtocolMode,
+  ImageMode,
   ScriptFolders,
   ScriptLimits,
   Settings,
@@ -280,6 +284,12 @@ const PUSH: [MudletPush, string][] = [
   ['automatic', 'Install it'],
 ];
 
+const IMAGES: [ImageMode, string][] = [
+  ['auto', 'Automatic'],
+  ['https', 'Only over https'],
+  ['off', 'Never (show the alternative text)'],
+];
+
 const PROTO: [ProtocolMode, string][] = [
   ['auto', 'Automatic (the game turns it on)'],
   ['on', 'On'],
@@ -446,6 +456,31 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           />
         ) : (
           <Select id={cid} value={global} options={PROTO} onChange={(v) => c.update({ [k]: v })} />
+        ),
+    };
+  };
+
+  /** Pictures from games: global, or the world's choice ('' follows the global one). */
+  const images = (): RowDef => {
+    const global = (s.images || 'auto') as ImageMode;
+    return {
+      id: 'images',
+      label: 'Pictures from games',
+      hint: IMAGES_HINT,
+      keys: ['images', 'pictures', 'image'],
+      per: 'both',
+      overridden: inWorld && !!w?.images,
+      reset: () => c.updateWorld({ images: '' }),
+      control: (cid) =>
+        inWorld ? (
+          <Select
+            id={cid}
+            value={(w?.images ?? '') as ImageMode | ''}
+            options={[['', `As in all worlds (${global})`], ...IMAGES]}
+            onChange={(v) => c.updateWorld({ images: v })}
+          />
+        ) : (
+          <Select id={cid} value={global} options={IMAGES} onChange={(v) => c.update({ images: v })} />
         ),
     };
   };
@@ -918,17 +953,15 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       id: 'defaults',
       title: 'Defaults for new worlds',
       rows: [
-        pick(
-          'defaultEncoding',
-          'encoding',
-          'Default encoding',
-          'For a world that does not choose its own.',
-          s.defaultEncoding,
-          [
-            ['utf-8', 'UTF-8'],
-            ['latin1', 'Latin-1'],
-          ],
-        ),
+        {
+          id: 'defaultEncoding',
+          label: 'Text encoding',
+          hint: ENCODING_HINT,
+          keys: ['defaultEncoding', 'encoding', 'charset'],
+          control: (cid) => (
+            <EncodingSelect id={cid} value={s.defaultEncoding} onChange={(v) => c.update({ defaultEncoding: v })} />
+          ),
+        },
         {
           id: 'world-editor',
           label: !can('directConnect') ? 'Worlds (host, port, TLS and login)' : 'Host, port, TLS and login',
@@ -957,6 +990,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       rows: [
         proto('mxp', 'MXP', 'MUD eXtension Protocol: links, menus, colours and images the game marks up.'),
         proto('pueblo', 'Pueblo', 'Pueblo’s HTML markup, for games that send it.'),
+        images(),
       ],
     },
   ];

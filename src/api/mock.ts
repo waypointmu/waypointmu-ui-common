@@ -4,7 +4,7 @@ import { ansiSpans } from './ansi';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
-import type { UserWidget, UserWidgets, UserWidgetDef } from './types';
+import type { UserWidget, UserWidgets, UserWidgetDef, Picture } from './types';
 import type {
   LibraryItem,
   LibraryOp,
@@ -265,7 +265,7 @@ export class MockEngine implements EngineAPI {
       port,
       tls,
       tlsVerify: 'strict',
-      encoding: 'utf-8',
+      encoding: 'auto',
       via: 'direct',
       group,
       login: { template: 'connect {name} {password}', charName: 'Guest', hasPassword: false },
@@ -1961,6 +1961,16 @@ export class MockEngine implements EngineAPI {
   resizes: { session: string; cols: number; rows: number }[] = [];
   async resize(sessionId: string, cols: number, rows: number): Promise<void> {
     this.resizes.push({ session: sessionId, cols, rows });
+  }
+  /** the sources asked for, for tests */
+  imageFetches: { world: string; src: string }[] = [];
+  async fetchImage(world: string, src: string): Promise<Picture> {
+    this.imageFetches.push({ world, src });
+    if (src.includes('fail')) throw new Error('not a picture');
+    const w = 64;
+    const h = 32;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#556"/></svg>`;
+    return { data: `data:image/svg+xml;base64,${btoa(svg)}`, mime: 'image/svg+xml', w, h };
   }
   async scrollback(sessionId: string, opts: { beforeSeq?: number; limit: number }): Promise<Line[]> {
     const sd = this.must(sessionId);
