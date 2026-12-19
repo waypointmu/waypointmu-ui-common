@@ -6,7 +6,9 @@ lowest tier that still lets people find it.
 ## Tier 1: always visible (editing stays roomy and calm)
 
 - the file list with names, sizes and where you are (breadcrumb), Back / Forward / Up
-- search, **New**, and one **More** button
+- search, and one row of icons: **Places**, **New**, the dropdowns **File actions**, **Go to** and **View**, the list / icon
+  toggle (when the list is wide) and **Expand** (the file manager takes the whole window)
+- nothing else: with no file open there is no editor, the list has the whole width and its details columns
 - the open file's tab with its unsaved dot, **Save**, one **Editor actions** button
 - the text itself
 - one slim status bar: Files toggle, `Ln, Col`, language, encoding, line ends, and for a project the error / warning
@@ -28,8 +30,11 @@ searchable and filterable, with switch, value, add, remove, where it is set and 
 
 ## Tier 3: rarely (menus and dialogs)
 
-- **More** (file list): selected-item actions, new folder, upload, import / export, Go to Folder, Trash, hidden files,
-  sort, view, expand the browser, keyboard shortcuts, properties
+- **Places**: Home, Desktop / Documents / Downloads when they exist, other folders and drives, bookmarks, recent
+  folders, bookmark this folder, the Trash
+- **File actions**: open, rename, download, move to the trash, new folder, upload, import, export, properties
+- **Go to**: Go to Folder, Type a path, Home, bookmarks, keyboard shortcuts
+- **View**: refresh, hidden files, expand, sort, list or icons
 - **Editor actions**: Expand, Collapse, Format, Find, Go to line, language
 - Workbench bar `...`: game, dry run, save to the project file, help; presets are in the Define Manager
 - right-click menus on rows, tabs, the editor and the empty space
@@ -44,6 +49,9 @@ control is not on the main screen, it must be in the palette.
 1. Default view: file list and editor only.
 2. A control used less than most sessions goes behind a menu, the palette or a dialog.
 3. Panels share the one dock slot; do not add a second always-open pane.
-4. Every truncated text has a tooltip; every icon-only button has a name and a tip; one icon size (16px) and one
+4. Popups (menus, popovers, tooltips) are children of `<body>`, fixed, flipped and shifted into the window: no pane can clip
+   them. Dropdown buttons carry a caret and a label.
+5. Every truncated text has a tooltip; every icon-only button has a name and a tip; one icon size (16px) and one
    spacing scale (4 / 8 / 12).
-5. Nothing is told by colour alone.
+6. Nothing is told by colour alone.
+7. Upload is never silent: every press ends in a dialog (what is missing, or the plan to confirm).

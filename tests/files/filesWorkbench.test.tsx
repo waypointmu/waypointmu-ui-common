@@ -59,11 +59,10 @@ const key = async (el: Element, k: string, init: KeyboardEventInit = {}): Promis
   act(() => void el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init })));
   await settle();
 };
-/** "Expand the file browser" / "Collapse the file browser" is an item of the More menu. */
+/** The Expand / Collapse icon of the file list. */
 const toggleExpand = async (): Promise<void> => {
-  await click(byLabel('More'));
-  const m = [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((x) => /^(Expand|Collapse) the file browser$/.test(x.querySelector('.wpf-menu-label')!.textContent!))!;
-  await click(m);
+  const b = q<HTMLButtonElement>('button[aria-label="Expand the file browser"], button[aria-label="Collapse the file browser"]');
+  await click(b);
 };
 const files = { 'b.tf': 'bb', 'a.txt': 'a', 'c.json': '{}', 'd/x.tf': 'x', 'e/y.tf': 'y' };
 
@@ -71,7 +70,8 @@ describe('expanded view', () => {
   it('toggles by button and Ctrl+Shift+E, remembers it, and shows details columns', async () => {
     await mount(new WebLikeBackend(files));
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(false);
-    expect(host.querySelector('.wpf-heads')).toBeNull();
+    // nothing is open, so the list already has the whole window and its details columns
+    expect(host.querySelector('.wpf-heads')).not.toBeNull();
     await toggleExpand();
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(true);
     expect(q('.wpa').classList.contains('wpa-expanded')).toBe(true);
@@ -170,7 +170,7 @@ describe('expanded view', () => {
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(false);
     expect(host.querySelectorAll('[role=tab]').length).toBe(1);
     await toggleExpand();
-    await click(byLabel('More'));
+    await click(byLabel('View'));
     await pick('Return to the editor after opening a file');
     await click(row('b.tf'));
     await key(row('b.tf'), 'Enter');
@@ -230,7 +230,7 @@ describe('context menus', () => {
     expect(menu()).toBeNull();
     // the app data folder asks first
     await key(q('.wpf'), 'x');
-    await click(byLabel('More'));
+    await click(byLabel('View'));
     await pick('Show hidden files');
     await rightClick(row('.wpmu'));
     await pick('Delete');

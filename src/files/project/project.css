@@ -121,3 +121,8 @@
 .wpp-side .wpp-row { flex-wrap: wrap; row-gap: 0; }
 .wpp-side .wpp-row .wpp-name { flex: 1 1 8em; min-width: 6em; overflow-wrap: anywhere; }
 .wpp-side .wpp-mark { flex: 0 1 auto; max-width: 100%; text-align: right; }
+
+/* nothing open: the file list alone, the whole width; the editor, its splitters and the status bar come with the first file */
+.wpa-bare .wpa-files { flex: 1; width: auto !important; max-width: none; border-right: 0; }
+.wpa-bare .wpa-editor, .wpa-bare .wpa-split, .wpa-bare .wpa-hsplit, .wpa-bare .wpa-results, .wpa-bare .wpa-output, .wpa-bare .wpa-strip, .wpa-bare .wpa-statusbar, .wpa-bare .wpa-hintrow { display: none !important; }
+.wpa-bare .wpa-files:not(.wpa-open) { display: flex !important; }

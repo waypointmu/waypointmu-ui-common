@@ -187,7 +187,7 @@ describe('Go to Folder: opening', () => {
 
   it('opens from the Go to Folder button, whose tip names the shortcut', async () => {
     await mount();
-    expect(await m.openMenu()).toContain('Go to Folder\u2026');
+    expect(await m.openMenu('Go to')).toContain('Go to Folder\u2026');
     await m.pick('Go to Folder');
     expect(sheet()).not.toBeNull();
     expect(document.querySelector('.wpf-goto-hint')?.textContent).toContain('\u21e7\u2318G');
@@ -210,7 +210,7 @@ describe('Go to Folder: opening', () => {
     cmdShiftG(m.row('a.txt'));
     await settle();
     expect(sheet()).toBeNull();
-    expect(await m.openMenu()).not.toContain('Go to Folder\u2026');
+    expect(await m.openMenu('Go to')).not.toContain('Go to Folder\u2026');
     expect(m.has('Back')).toBe(false);
     m.stop();
     m.start();
@@ -218,7 +218,7 @@ describe('Go to Folder: opening', () => {
     cmdShiftG(m.row('a.txt'));
     await settle();
     expect(sheet()).toBeNull();
-    expect(await m.openMenu()).toContain('Go to Folder\u2026');
+    expect(await m.openMenu('Go to')).toContain('Go to Folder\u2026');
     await m.pick('Go to Folder');
     expect(sheet()).not.toBeNull();
     expect(document.querySelector('.wpf-goto-hint')?.textContent).not.toMatch(/opens this/);

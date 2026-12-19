@@ -20,14 +20,26 @@ const key = async (el: Element, k: string, init: KeyboardEventInit = {}) => {
 };
 
 describe('the file list toolbar', () => {
-  it('shows only navigation, search, New and More; everything else is in More, grouped', async () => {
+  it('has Places, New, three labelled dropdowns and Expand as icons; the rest is in the dropdowns, grouped', async () => {
     await mount();
-    const bars = [...m.host.querySelectorAll('.wpf-searchrow button, .wpf-navgroup button')].map((b) => b.getAttribute('aria-label'));
-    expect(bars).toEqual(['Up one folder', 'New file', 'More']);
-    const items = await m.openMenu();
-    expect(items).toEqual(expect.arrayContaining(['Open folder', 'Rename', 'Delete', 'New folder', 'Refresh', 'Show hidden files', 'Properties']));
+    const bars = [...m.host.querySelectorAll('.wpf-icons button, .wpf-navgroup button')].map((b) => b.getAttribute('aria-label'));
+    expect(bars).toEqual(['Up one folder', 'Places', 'New file', 'File actions', 'Go to', 'View', 'Icon view', 'Expand the file browser']);
+    expect(await m.openMenu('File actions')).toEqual(expect.arrayContaining(['Open folder', 'Rename', 'Delete', 'New folder', 'Properties']));
     const heads = [...document.body.querySelectorAll('.wpf-menu-head')].map((h) => h.textContent);
-    expect(heads).toEqual(expect.arrayContaining(['Selected item', 'View']));
+    expect(heads).toEqual(expect.arrayContaining(['Selected item']));
+    expect(await m.openMenu('View')).toEqual(expect.arrayContaining(['Refresh', 'Show hidden files', 'Expand the file browser']));
+    expect(await m.openMenu('Places')).toEqual(expect.arrayContaining(['Home']));
+  });
+
+  it('shows no editor until a file is open: the list has the whole width, and the editor comes with the first file', async () => {
+    await mount();
+    expect(m.host.querySelector('.wpa')!.classList.contains('wpa-bare')).toBe(true);
+    expect(m.host.querySelector('.wpf')!.classList.contains('wpf-bare')).toBe(true);
+    act(() => void m.row('a.txt').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    await settle();
+    expect(m.host.querySelector('.wpa')!.classList.contains('wpa-bare')).toBe(false);
+    await m.click('Close a.txt');
+    expect(m.host.querySelector('.wpa')!.classList.contains('wpa-bare')).toBe(true);
   });
 });
 
@@ -92,7 +104,7 @@ describe('the Workbench panel (the results slot)', () => {
     expect(container.querySelector('.wpa-results')!.classList.contains('wpa-open')).toBe(false);
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
-    expect(JSON.parse(localStorage.getItem('wpmu.files.layout')!).desktop.results).toBe(true);
+    expect(JSON.parse(localStorage.getItem('wpmu.files.layout.v2')!).desktop.results).toBe(true);
     fireEvent.keyDown(container.querySelector('.wpa-results')!, { key: 'Escape' });
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });

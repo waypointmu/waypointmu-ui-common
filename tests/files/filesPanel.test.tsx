@@ -330,7 +330,7 @@ describe('the files panel', () => {
     await mount(new WebLikeBackend({ 'page.html': '<b>x</b>' }));
     // the warning lives in the Import / export menu, not in a permanent paragraph
     expect(host.textContent).not.toContain('game passwords');
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="More"]')!.click());
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="File actions"]')!.click());
     expect(document.body.querySelector('[role=menu]')!.textContent).toContain('game passwords');
     act(() => [...document.body.querySelectorAll<HTMLElement>('[role=menuitem]')].find((m) => m.textContent === 'Export all (zip)')!.click());
     await settle();
@@ -437,7 +437,7 @@ describe('the files panel', () => {
     const names = (): string[] => [...host.querySelectorAll('.wpf-list .wpf-name')].map((n) => n.textContent!);
     // "Show hidden files" is a checkable item of the More menu
     const hideSwitch = (): { checked: boolean } => {
-      act(() => host.querySelector<HTMLButtonElement>('button[aria-label="More"]')!.click());
+      act(() => host.querySelector<HTMLButtonElement>('button[aria-label="View"]')!.click());
       const it = document.body.querySelector<HTMLElement>('[role=menuitemcheckbox]')!;
       const checked = [...document.body.querySelectorAll<HTMLElement>('[role=menuitemcheckbox]')].find((e) => e.textContent === 'Show hidden files')!.getAttribute('aria-checked') === 'true';
       it.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

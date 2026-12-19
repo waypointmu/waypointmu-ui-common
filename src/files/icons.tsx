@@ -73,6 +73,7 @@ export const IconFormat = make(<path d="M4 7h16 M4 12h10 M4 17h13" />, 'IconForm
 export const IconReveal = make(<><path d="M3 18.5V7A2 2 0 0 1 5 5h3.5l2 2.5H17A2 2 0 0 1 19 9.5V12" /><circle cx="16" cy="16" r="3.5" /><path d="m18.6 18.6 2.4 2.4" /></>, 'IconReveal');
 export const IconReopen = make(<path d="M4 12a8 8 0 1 0 2.5-5.8 M4 4v4.5h4.5 M12 8v4.5l3 1.5" />, 'IconReopen');
 export const IconCheck = make(<path d="M5 12.5l4.5 4.5L19 7.5" />, 'IconCheck');
+export const IconCaret = make(<path d="M7 10l5 5 5-5" />, 'IconCaret');
 export const IconBack = make(<path d="M19 12H6 M11.5 6.5 6 12l5.5 5.5" />, 'IconBack');
 
 // ---- file types (a single accent each; the shape alone reads, too)

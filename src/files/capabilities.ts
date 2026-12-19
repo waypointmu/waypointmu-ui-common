@@ -107,6 +107,8 @@ export interface ShellCapabilities {
   navKeys?: boolean;
   /** A menu of recent and bookmarked folders. */
   quickGoto?: QuickGoto;
+  /** Other folders and drives the shell can show (the Places menu lists them); go() switches to one. */
+  drives?(): Promise<{ label: string; current: boolean; go(): void }[]> | { label: string; current: boolean; go(): void }[];
   /** "Reveal in Finder / Explorer". Receives backend paths; the shell maps them to disk. */
   reveal?(path: string): void | Promise<void>;
   /** "Open with...": the system's own handler for the file. */

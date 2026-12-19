@@ -21,7 +21,7 @@ vi.mock('../../src/files/LazyCodeArea', () => ({
 // the parts start closed in the app; these tests look at them, so they start open
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('wpmu.files.layout', JSON.stringify({ desktop: { files: true, results: true, output: true } }));
+  localStorage.setItem('wpmu.files.layout.v2', JSON.stringify({ desktop: { files: true, results: true, output: true } }));
 });
 afterEach(() => registerFilesExtensions({}));
 
@@ -51,7 +51,7 @@ describe('AdaptiveWorkbench: the Output part', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(container.querySelector('.wpa-output')!.classList.contains('wpa-open')).toBe(false);
-    expect(JSON.parse(localStorage.getItem('wpmu.files.layout')!).desktop.output).toBe(false);
+    expect(JSON.parse(localStorage.getItem('wpmu.files.layout.v2')!).desktop.output).toBe(false);
   });
 
   it('resizes the output (left/right) and the bottom results (up/down) from the keyboard and remembers it', () => {
@@ -68,7 +68,7 @@ describe('AdaptiveWorkbench: the Output part', () => {
     fireEvent.keyDown(res, { key: 'ArrowDown' });
     fireEvent.keyDown(res, { key: 'ArrowDown' });
     expect(Number(res.getAttribute('aria-valuenow'))).toBe(h - 20);
-    const saved = JSON.parse(localStorage.getItem('wpmu.files.layout')!);
+    const saved = JSON.parse(localStorage.getItem('wpmu.files.layout.v2')!);
     expect(saved).toMatchObject({ output: w + 20, resultsH: h - 20 });
   });
 

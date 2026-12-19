@@ -38,7 +38,7 @@ interface Saved {
   phone: View;
 }
 // the results (the Workbench) start closed: the editor has the room until the player asks for more
-const DEFAULTS: Saved = { files: 250, results: 360, output: 380, resultsH: 300, desktop: { files: true, results: false, output: false }, sideFiles: true, side: 'edit', phone: 'edit' };
+const DEFAULTS: Saved = { files: 280, results: 360, output: 380, resultsH: 300, desktop: { files: true, results: false, output: false }, sideFiles: true, side: 'edit', phone: 'edit' };
 
 export function layoutOf(width: number): Layout {
   return width < PHONE_BELOW ? 'phone' : width < DESKTOP_FROM ? 'side' : 'desktop';
@@ -146,13 +146,15 @@ export interface AdaptiveWorkbenchProps {
   storageKey?: string;
   /** the files pane takes over most of the window; the editor stays as a strip with its tabs */
   expanded?: boolean;
+  /** nothing is open: the files pane has the whole width, with no editor, splitters or status bar */
+  bare?: boolean;
   /** animate the change (off for prefers-reduced-motion) */
   animate?: boolean;
   /** the size of the dialog, when the caller measures it; else the workbench measures itself */
   box?: Box;
 }
 
-export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, editorStatus, statusBar, resultsLabel = 'Results', openResults, hint, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout', expanded = false, animate = true, box }: AdaptiveWorkbenchProps) {
+export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, editorStatus, statusBar, resultsLabel = 'Results', openResults, hint, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout.v2', expanded = false, bare = false, animate = true, box }: AdaptiveWorkbenchProps) {
   const self = useRef<HTMLDivElement>(null);
   const own = useBox(self);
   const size = box ?? own;
@@ -299,7 +301,7 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
   const typing = layout === 'phone' && keyboard && view === 'edit';
 
   return (
-    <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${bottom ? ' wpa-dock-bottom' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
+    <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${bottom ? ' wpa-dock-bottom' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${bare && layout !== 'phone' ? ' wpa-bare' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
       {toolbar}
       {hint}
       <div className="wpa-body" style={bottom ? ({ '--wpa-results-h': `${saved.resultsH}px` } as CSSProperties) : undefined}>

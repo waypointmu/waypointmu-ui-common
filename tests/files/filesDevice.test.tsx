@@ -89,7 +89,7 @@ describe('the identity file is locked', () => {
   it('disables the toolbar actions while it is the selection', async () => {
     await intoApp(make());
     await click(row('.wpmu/device'));
-    act(() => q<HTMLButtonElement>('[aria-label="More"]')!.click());
+    act(() => q<HTMLButtonElement>('[aria-label="File actions"]')!.click());
     const off = (l: string): string | null | undefined => [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((m) => m.textContent?.startsWith(l))?.getAttribute('aria-disabled');
     for (const l of ['Rename', 'Delete', 'Download']) if (off(l) !== undefined) expect(off(l), l).toBe('true');
     expect(off('Rename')).toBe('true');

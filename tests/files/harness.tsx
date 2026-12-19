@@ -9,6 +9,8 @@ export const settle = async (): Promise<void> => {
   for (let i = 0; i < 5; i++) await act(async () => void (await new Promise((r) => setTimeout(r, 1))));
 };
 
+export const DROPDOWNS = ['File actions', 'Go to', 'View', 'Places', 'Editor actions'];
+
 export function mounter() {
   let host: HTMLDivElement;
   let root: Root;
@@ -44,19 +46,28 @@ export function mounter() {
       act(() => b.click());
       await settle();
     },
-    /** Opens a toolbar's menu button ("More", "Editor actions") and returns what it lists. */
-    async openMenu(opener = 'More'): Promise<string[]> {
+    /** Opens one of the toolbar's dropdowns ("File actions", "Go to", "View", "Places", "Editor actions") and returns what it lists. */
+    async openMenu(opener = 'File actions'): Promise<string[]> {
       await this.click(opener);
       return this.menu();
     },
-    /** Opens "More" (or the opener) and chooses an item by its label (a start of it is enough). */
-    async pick(label: string, opener = 'More') {
-      await this.click(opener);
-      const items = [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')];
-      const it = items.find((e) => (e.querySelector('.wpf-menu-label')?.textContent ?? '').startsWith(label));
-      if (!it) throw new Error(`no menu item ${label}: ${this.menu()}`);
-      act(() => it.click());
-      await settle();
+    /** Chooses an item of a dropdown by its label (a start of it is enough); without an opener, the first dropdown that has it. */
+    async pick(label: string, opener?: string) {
+      for (const o of opener ? [opener] : DROPDOWNS) {
+        const b = [...host.querySelectorAll<HTMLButtonElement>('button')].find((x) => x.getAttribute('aria-label') === o);
+        if (!b) continue;
+        act(() => b.click());
+        await settle();
+        const it = [...document.body.querySelectorAll<HTMLElement>('[role^=menuitem]')].find((e) => (e.querySelector('.wpf-menu-label')?.textContent ?? '').startsWith(label));
+        if (it) {
+          act(() => it.click());
+          await settle();
+          return;
+        }
+        act(() => void document.body.querySelector<HTMLElement>('.wpf-menu')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+        await settle();
+      }
+      throw new Error(`no menu item ${label}`);
     },
     async rightClick(el: Element) {
       act(() => void el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 })));

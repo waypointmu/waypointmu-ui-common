@@ -26,7 +26,7 @@ export const webCaps = (extra: ShellCapabilities = {}): ShellCapabilities => ({
  * clicks the item with that label. Returns false when no menu lists it.
  */
 export async function viaMenu(host: ParentNode, label: string, act: (f: () => void) => void, settle: () => Promise<void>): Promise<boolean> {
-  for (const opener of ['More', 'Editor actions']) {
+  for (const opener of ['File actions', 'Go to', 'View', 'Places', 'Editor actions']) {
     const b = host.querySelector<HTMLButtonElement>(`button[aria-label="${opener}"]`);
     if (!b || b.disabled) continue;
     act(() => b.click());

@@ -337,10 +337,13 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       vv.removeEventListener('scroll', fit);
     };
   }, []);
-  const wide = expanded && !phone;
   const [query, setQuery] = useState('');
   // the ref is what actions in progress read: it must see the newest editor text, not that of their first render
   const [tabs, setTabState] = useState<Tab[]>([]);
+  // nothing open: the file list has the whole window (and the details columns); the editor appears with the first file
+  const bare = tabs.length === 0 && !phone;
+  const wide = (expanded || bare) && !phone;
+
   const tabsRef = useRef<Tab[]>([]);
   const [activeId, setActiveState] = useState<number | null>(null);
   const activeRef = useRef<number | null>(null);
@@ -1583,12 +1586,11 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     }
     return items.map((it, i) => (i === 0 ? { ...it, separator: true } : it));
   };
-  /** Recents and bookmarks, as a menu under the path bar. */
+  /** Places: Home, the usual folders, other drives, bookmarks, recents, the Trash. A menu under its button. */
   const placesMenu = (el: HTMLElement | null): void =>
     void (async () => {
       const q = caps.quickGoto;
-      if (!q) return;
-      const places = await q.places();
+      const places = q ? await q.places() : [];
       const here = places.find((p) => p.kind === 'bookmark' && p.path === cwdRef.current);
       const item = (p: (typeof places)[number]): MenuItem => ({
         label: p.label ?? (p.path ? crumbText(p.path) : rootLabel),
@@ -1597,21 +1599,31 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       });
       const marks = places.filter((p) => p.kind === 'bookmark').map(item);
       const recents = places.filter((p) => p.kind === 'recent').map(item);
+      // the usual folders of the folder being looked at, those that are there
+      const usual: MenuItem[] = [];
+      for (const name of ['Desktop', 'Documents', 'Downloads']) {
+        const at = await backend.stat(name).catch(() => null);
+        if (at?.dir) usual.push({ label: name, icon: <I.IconFolder />, onSelect: () => goTo(name) });
+      }
+      const drives = (await caps.drives?.()) ?? [];
       const list: MenuItem[] = [
-        ...marks,
-        ...recents.map((r, i) => (i === 0 && marks.length ? { ...r, separator: true } : r)),
-        ...(q.setBookmark
+        { group: 'Places', label: rootLabel, icon: <I.IconHome />, onSelect: goHome },
+        ...usual,
+        ...(drives.length ? drives.map((d, i) => ({ ...(i === 0 ? { group: 'Folders and drives' } : {}), label: d.label, icon: <I.IconOpenFolder />, checked: d.current || undefined, onSelect: d.go })) : []),
+        ...(marks.length ? marks.map((m, i) => (i === 0 ? { ...m, group: 'Bookmarks' } : m)) : []),
+        ...(recents.length ? recents.map((r, i) => (i === 0 ? { ...r, group: 'Recent' } : r)) : []),
+        ...(q?.setBookmark
           ? [
               {
+                group: 'This folder',
                 label: here ? 'Remove bookmark for this folder' : 'Bookmark this folder',
                 icon: <I.IconInfo />,
-                separator: marks.length + recents.length > 0,
                 onSelect: () => void run(async () => void (await q.setBookmark!(cwdRef.current, !here))),
               },
             ]
           : []),
+        ...(trashBin ? [{ group: 'Trash', label: 'Show the Trash', icon: <I.IconDelete />, disabled: busy, onSelect: openTrash }] : []),
       ];
-      if (!list.length) list.push({ label: 'No recent folders yet', disabled: true });
       menuFrom(el, list, 'Places');
     })();
 
@@ -1770,51 +1782,55 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     ...(main && caps.copyPath ? [{ label: 'Copy main file path', icon: <I.IconCopy />, onSelect: () => copyPaths([main]) }] : []),
     { label: 'Refresh file list', icon: <I.IconRefresh />, onSelect: () => void refresh() },
   ];
-  /** Everything the toolbar does not show, in groups: what the selection can do, making and moving files, going places, the view. */
-  const moreItems = (from: HTMLElement | null): MenuItem[] => {
-    const here = crumbText(cwd);
-    const list: MenuItem[] = [
-      { group: 'Selected item', label: 'Open folder', icon: <I.IconOpenFolder />, keys: 'Enter', disabled: busy || !sel?.dir, onSelect: () => sel && goTo(sel.path) },
-      ...(readOnly ? [] : [{ label: 'Rename', icon: <I.IconRename />, keys: 'F2', disabled: busy || !sel || multi.size > 1 || lockedSel, onSelect: () => rename() }]),
-      ...(transfer ? [{ label: 'Download', icon: <I.IconDownload />, disabled: busy || !sel || (multi.size < 2 && !!sel.dir) || lockedSel, onSelect: () => downloadPaths() }] : []),
-      ...(readOnly ? [] : [{ label: trashLabel, icon: <I.IconDelete />, keys: 'Delete', danger: true, disabled: busy || !sel || lockedSel, onSelect: () => remove() }]),
-      ...(readOnly
-        ? []
-        : [
-            { group: `Add to ${here}`, label: 'New folder', icon: <I.IconNewFolder />, keys: 'Alt+Shift+N', disabled: busy, onSelect: () => newEntry(true) },
-            ...(writeTransfer
-              ? [
-                  { label: 'Upload files\u2026', icon: <I.IconUpload />, disabled: busy, onSelect: () => uploadInput.current?.click() },
-                  { label: 'Import folder\u2026', icon: <I.IconImportFolder />, disabled: busy, onSelect: importFolder },
-                  { label: 'Import zip\u2026', icon: <I.IconImportZip />, disabled: busy, onSelect: () => importInput.current?.click() },
-                ]
-              : []),
-          ]),
-      ...(transfer
-        ? [
-            { ...(readOnly ? { group: 'Backup' } : {}), label: 'Export all (zip)', icon: <I.IconExportZip />, disabled: busy, onSelect: exportZip },
-            { label: PASSWORD_NOTE, icon: <I.IconInfo />, disabled: true },
-          ]
-        : []),
-      ...(caps.gotoPath
-        ? [
-            { group: 'Go to', label: 'Go to Folder\u2026', icon: <I.IconGoto />, keys: caps.gotoShortcut, onSelect: () => setGoing(true) },
-            { label: 'Type a path', icon: <I.IconRename />, keys: keyOf('Ctrl+L'), onSelect: () => setTyping(caps.gotoPath!.display(cwd)) },
-          ]
-        : []),
-      ...(caps.quickGoto ? [{ ...(caps.gotoPath ? {} : { group: 'Go to' }), label: 'Bookmarks and recent folders\u2026', icon: <I.IconHome />, onSelect: () => placesMenu(from) }] : []),
-      ...(trashBin ? [{ ...(caps.gotoPath || caps.quickGoto ? {} : { group: 'Go to' }), label: 'Show the Trash', icon: <I.IconDelete />, disabled: busy, onSelect: openTrash }] : []),
-      { group: 'View', label: 'Refresh', icon: <I.IconRefresh />, onSelect: () => void refresh() },
-      { label: 'Show hidden files', icon: <I.IconEye />, checked: showHidden, onSelect: () => setShowHidden(!showHidden) },
-      ...(phone ? [] : [{ label: expanded ? 'Collapse the file browser' : 'Expand the file browser', icon: expanded ? <I.IconCollapse /> : <I.IconExpand />, keys: keyOf('Ctrl+Shift+E'), onSelect: () => setExpanded(!expanded) }]),
-      { label: 'Return to the editor after opening a file', checked: collapseOnOpen, onSelect: () => setCollapse(!collapseOnOpen) },
-      ...sortItems(),
-      ...viewItems(),
-      ...(caps.navKeys ? [{ label: 'Keyboard shortcuts', icon: <IconKeys />, keys: '?', separator: true, onSelect: () => setKeysHelp(true) }] : []),
-      { label: 'Properties', icon: <I.IconInfo />, separator: !caps.navKeys, onSelect: () => info(sel?.path ?? cwd) },
-    ];
-    return list;
-  };
+  /** The File actions dropdown: what the selection can do, and making and moving files. */
+  const fileActionItems = (): MenuItem[] => [
+    { group: 'Selected item', label: 'Open folder', icon: <I.IconOpenFolder />, keys: 'Enter', disabled: busy || !sel?.dir, onSelect: () => sel && goTo(sel.path) },
+    ...(readOnly ? [] : [{ label: 'Rename', icon: <I.IconRename />, keys: 'F2', disabled: busy || !sel || multi.size > 1 || lockedSel, onSelect: () => rename() }]),
+    ...(transfer ? [{ label: 'Download', icon: <I.IconDownload />, disabled: busy || !sel || (multi.size < 2 && !!sel.dir) || lockedSel, onSelect: () => downloadPaths() }] : []),
+    ...(readOnly ? [] : [{ label: trashLabel, icon: <I.IconDelete />, keys: 'Delete', danger: true, disabled: busy || !sel || lockedSel, onSelect: () => remove() }]),
+    ...(readOnly
+      ? []
+      : [
+          { group: `Add to ${crumbText(cwd)}`, label: 'New folder', icon: <I.IconNewFolder />, keys: 'Alt+Shift+N', disabled: busy, onSelect: () => newEntry(true) },
+          ...(writeTransfer
+            ? [
+                { label: 'Upload files\u2026', icon: <I.IconUpload />, disabled: busy, onSelect: () => uploadInput.current?.click() },
+                { label: 'Import folder\u2026', icon: <I.IconImportFolder />, disabled: busy, onSelect: importFolder },
+                { label: 'Import zip\u2026', icon: <I.IconImportZip />, disabled: busy, onSelect: () => importInput.current?.click() },
+              ]
+            : []),
+        ]),
+    ...(transfer
+      ? [
+          { ...(readOnly ? { group: 'Backup' } : {}), label: 'Export all (zip)', icon: <I.IconExportZip />, disabled: busy, onSelect: exportZip },
+          { label: PASSWORD_NOTE, icon: <I.IconInfo />, disabled: true },
+        ]
+      : []),
+    { group: 'About', label: 'Properties', icon: <I.IconInfo />, onSelect: () => info(sel?.path ?? cwd) },
+  ];
+  /** The Go to dropdown: folders by name, by path, by the keys. */
+  const goToItems = (from: HTMLElement | null): MenuItem[] => [
+    ...(caps.gotoPath
+      ? [
+          { group: 'Go to', label: 'Go to Folder\u2026', icon: <I.IconGoto />, keys: caps.gotoShortcut, onSelect: () => setGoing(true) },
+          { label: 'Type a path', icon: <I.IconRename />, keys: keyOf('Ctrl+L'), onSelect: () => setTyping(caps.gotoPath!.display(cwd)) },
+        ]
+      : []),
+    { ...(caps.gotoPath ? {} : { group: 'Go to' }), label: 'Home', icon: <I.IconHome />, keys: caps.navKeys ? keyOf('Ctrl+Shift+H') : undefined, onSelect: goHome },
+    ...(caps.quickGoto ? [{ label: 'Bookmarks and recent folders\u2026', icon: <I.IconHome />, onSelect: () => placesMenu(from) }] : []),
+    ...(caps.navKeys ? [{ label: 'Keyboard shortcuts', icon: <IconKeys />, keys: '?', separator: true, onSelect: () => setKeysHelp(true) }] : []),
+  ];
+  /** The View dropdown: refresh, hidden files, how the list looks and is sorted. */
+  const viewMenuItems = (): MenuItem[] => [
+    { group: 'View', label: 'Refresh', icon: <I.IconRefresh />, onSelect: () => void refresh() },
+    { label: 'Show hidden files', icon: <I.IconEye />, checked: showHidden, onSelect: () => setShowHidden(!showHidden) },
+    ...(phone ? [] : [{ label: expanded ? 'Collapse the file browser' : 'Expand the file browser', icon: expanded ? <I.IconCollapse /> : <I.IconExpand />, keys: keyOf('Ctrl+Shift+E'), onSelect: () => setExpanded(!expanded) }]),
+    { label: 'Return to the editor after opening a file', checked: collapseOnOpen, onSelect: () => setCollapse(!collapseOnOpen) },
+    ...sortItems(),
+    ...viewItems(),
+  ];
+  /** All of them in one list (the command palette). */
+  const moreItems = (from: HTMLElement | null): MenuItem[] => [...fileActionItems(), ...goToItems(from), ...(trashBin ? [{ label: 'Show the Trash', icon: <I.IconDelete />, disabled: busy, onSelect: openTrash }] : []), ...viewMenuItems()];
   /** What the editor's header keeps out of sight: the format actions, find, the language. */
   const editorMoreItems = (from: HTMLElement | null): MenuItem[] => {
     const o = current();
@@ -1964,7 +1980,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       anchor.current = e.path;
       return;
     }
-    if (!wide && !e.dir) return openFile(e.path);
+    if (!(expanded && !phone) && !e.dir) return openFile(e.path);
     setSelected(e.path);
   };
 
@@ -2158,7 +2174,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
           This is your settings and installed packages. Changing it can break them, so export a backup first.
         </p>
       )}
-      <div className="wpf-searchrow" role="toolbar" aria-label="File actions">
+      <div className="wpf-searchrow">
         <I.IconSearch size={16} style={phone && !searchOpen && query === '' ? { display: 'none' } : undefined} />
         <input
           hidden={phone && !searchOpen && query === ''}
@@ -2173,17 +2189,33 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
           autoCorrect="off"
           spellCheck={false}
         />
+      </div>
+      <div className="wpf-icons" role="toolbar" aria-label="File list toolbar">
+        <IconButton caret icon={<I.IconHome size={16} />} label="Places" tip="Places: Home, usual folders, drives, bookmarks, recent folders, the Trash" onClick={(e) => placesMenu(e.currentTarget)} />
         {!readOnly && (
-          <IconButton className="wpf-showlbl wpf-new" icon={<I.IconNewFile size={16} />} label="New file" text="New" keys="Alt+N" tip={`New file in ${crumbText(cwd)}`} disabled={busy} onClick={() => newEntry(false)} />
+          <IconButton className="wpf-new" icon={<I.IconNewFile size={16} />} label="New file" text="New" keys="Alt+N" tip={`New file in ${crumbText(cwd)}`} disabled={busy} onClick={() => newEntry(false)} />
         )}
-        {expanded && !phone && (
+        <IconButton caret icon={<I.IconOpen size={16} />} label="File actions" tip="File actions: open, rename, download, move to the trash, new folder, upload, import and export" onClick={(e) => menuFrom(e.currentTarget, fileActionItems(), 'File actions')} />
+        <IconButton caret icon={<I.IconGoto size={16} />} label="Go to" tip="Go to a folder by name or path, home, bookmarks, shortcuts" onClick={(e) => menuFrom(e.currentTarget, goToItems(e.currentTarget), 'Go to')} />
+        <IconButton caret icon={<I.IconViewList size={16} />} label="View" tip="View: refresh, hidden files, sort, list or icons" onClick={(e) => menuFrom(e.currentTarget, viewMenuItems(), 'View')} />
+        {wide && (
           <IconButton
             icon={view === 'grid' ? <I.IconViewList size={16} /> : <I.IconViewGrid size={16} />}
             label={view === 'grid' ? 'List view' : 'Icon view'}
+            aria-pressed={undefined}
             onClick={() => setView(view === 'grid' ? 'details' : 'grid')}
           />
         )}
-        <IconButton icon={<I.IconMore size={16} />} label="More" tip="More actions: rename, download, trash, import, go to folder, view" aria-haspopup="menu" onClick={(e) => menuFrom(e.currentTarget, moreItems(e.currentTarget), 'More actions')} />
+        {!phone && (
+          <IconButton
+            icon={expanded ? <I.IconCollapse size={16} /> : <I.IconExpand size={16} />}
+            label={expanded ? 'Collapse the file browser' : 'Expand the file browser'}
+            text={expanded ? 'Collapse' : 'Expand'}
+            keys={keyOf('Ctrl+Shift+E')}
+            aria-pressed={expanded}
+            onClick={() => setExpanded(!expanded)}
+          />
+        )}
       </div>
       <FileList
         rows={rows}
@@ -2228,7 +2260,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
 
   return (
     <div
-      className={`wpf wpf-l-${layout}${short ? ' wpf-short' : ''}${dropping ? ' wpf-dropping' : ''}${expanded && !phone ? ' wpf-expanded' : ''}${animate ? ' wpf-anim' : ''}`}
+      className={`wpf wpf-l-${layout}${short ? ' wpf-short' : ''}${dropping ? ' wpf-dropping' : ''}${expanded && !phone ? ' wpf-expanded' : ''}${bare ? ' wpf-bare' : ''}${animate ? ' wpf-anim' : ''}`}
       ref={root}
       tabIndex={-1}
       role="dialog"
@@ -2275,6 +2307,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         <div className="wpf-main">
           <AdaptiveWorkbench
             expanded={expanded && !phone}
+            bare={bare}
             animate={animate}
             box={box}
             toolbar={wb?.toolbar}
