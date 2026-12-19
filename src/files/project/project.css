@@ -1,0 +1,73 @@
+/* Project view and adaptive layout. Targets are at least 40px where a finger may be. */
+.wpa { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: hidden; color: var(--ui-text); background: var(--ui-panel); font-family: var(--ui-font); }
+.wpa button, .wpp-side button, .wpp-results button, .wpp-results select, .wpp-strip, .wpp-file { min-height: 40px; min-width: 40px; font: inherit; color: var(--ui-text); background: var(--ui-panel-alt); border: 1px solid var(--ui-border); border-radius: 8px; cursor: pointer; }
+.wpa button:disabled, .wpp-results button:disabled { opacity: 0.45; cursor: default; }
+.wpa button[aria-pressed='true'], .wpa button[aria-current='page'], .wpp-tabs button[aria-selected='true'] { border-color: var(--ui-accent); font-weight: 700; }
+.wpa-toolbar { display: flex; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--ui-border); }
+.wpa-toolbar span { flex: 1; }
+.wpa-body { position: relative; display: flex; flex: 1; min-height: 0; }
+.wpa-files, .wpa-results { display: flex; flex-direction: column; flex: none; min-height: 0; min-width: 0; overflow: auto; background: var(--ui-panel); }
+.wpa-files { border-right: 1px solid var(--ui-border); }
+.wpa-results { border-left: 1px solid var(--ui-border); }
+.wpa-editor { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.wpa-editor > * { flex: 1; min-height: 0; }
+.wpa-desktop .wpa-files:not(.wpa-open), .wpa-desktop .wpa-results:not(.wpa-open), .wpa-side .wpa-files:not(.wpa-open) { display: none; }
+.wpa-split { flex: none; width: 8px; cursor: col-resize; touch-action: none; background: var(--ui-border); opacity: 0.5; }
+.wpa-split[hidden] { display: none; }
+.wpa-strip { display: flex; flex: none; }
+.wpp-strip { display: flex; flex-direction: column; gap: 8px; padding: 8px 4px; font-size: 0.8rem; white-space: nowrap; }
+/* side: the files pane docked beside the editor; results as a bottom sheet */
+.wpa-side .wpa-results { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 55%; border-left: 0; border-top: 2px solid var(--ui-accent); box-shadow: 0 -4px 16px #0006; } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+.wpa-side .wpa-results:not(.wpa-open) { visibility: hidden; }
+/* phone: stacked, one visible; visibility (not display) so that scroll positions live on */
+.wpa-phone .wpa-files, .wpa-phone .wpa-results, .wpa-phone .wpa-editor { position: absolute; inset: 0; border: 0; }
+.wpa-phone .wpa-files:not(.wpa-open), .wpa-phone .wpa-results:not(.wpa-open), .wpa-phone:not([data-view='edit']) .wpa-editor { visibility: hidden; }
+.wpa-symbols, .wpa-views { display: flex; flex: none; gap: 4px; padding: 4px; border-top: 1px solid var(--ui-border); }
+.wpa-symbols button, .wpa-views button { flex: 1; min-width: 0; }
+.wpa-symbols button { font-family: var(--font, monospace); font-size: 1.1rem; }
+.wpa-views { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+.wpa-typing .wpa-toolbar { display: none; }
+
+.wpp-side, .wpp-results { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.wpp-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; }
+.wpp-scroll[hidden] { display: none; }
+.wpp-scroll h3 { margin: 10px 0 4px; font-size: 1em; }
+.wpp-tabs { display: flex; gap: 4px; padding: 4px; }
+.wpp-tabs button { flex: 1; padding: 2px 6px; }
+.wpp-tree, .wpp-tree ul { list-style: none; margin: 0; padding: 0; }
+.wpp-tree ul { padding-left: 14px; }
+.wpp-side .wpp-row { display: flex; width: 100%; gap: 8px; align-items: center; justify-content: space-between; text-align: left; background: none; border-color: transparent; }
+.wpp-side .wpp-row[aria-current='true'] { border-color: var(--ui-accent); }
+.wpp-name { overflow-wrap: anywhere; }
+.wpp-mark { font-size: 0.8em; color: var(--ui-text-dim); }
+.wpp-inc-missing .wpp-mark, .wpp-inc-cycle .wpp-mark, .wpp-inc-needs-ok .wpp-mark, .wpp-inc-outside .wpp-mark { color: var(--mc-warn, #c08a00); } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+.wpp-inc-off { opacity: 0.55; }
+.wpp-acts { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 6px 14px; }
+.wpp-file { position: relative; display: inline-flex; align-items: center; padding: 0 8px; }
+.wpp-file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.wpp-note { color: var(--ui-text-dim); font-size: 0.9em; margin: 6px 8px; }
+.wpp-bar { display: flex; gap: 4px; padding: 4px; }
+.wpp-bar select { flex: 1; min-width: 0; }
+.wpp-results .wpp-primary { border-color: var(--ui-accent); background: var(--ui-accent); color: var(--ui-accent-text); }
+.wpp-confirm { margin: 4px; padding: 8px; border: 2px solid var(--ui-accent); border-radius: 8px; }
+.wpp-confirm button { margin-right: 8px; }
+.wpp-log { max-height: 30%; overflow: auto; padding: 0 8px; }
+.wpp-switch { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+.wpp-switch input { width: 22px; height: 22px; }
+.wpp-results .um-link, .wpp-results .wpp-loc { background: none; border-color: transparent; color: var(--ui-link, #4a8fe0); text-decoration: underline; } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+.wpp-results .wpp-loc { flex: none; min-width: 7em; text-align: left; }
+
+/* expanded file browser: the files pane takes over; the editor stays as a strip of tabs on the right */
+.wpa-expanded .wpa-files { width: calc(100% - 232px) !important; max-width: none; }
+.wpa-expanded.wpa-side .wpa-files { width: calc(100% - 56px) !important; min-width: 0; }
+.wpa-expanded .wpa-split, .wpa-expanded .wpa-results, .wpa-expanded .wpa-strip { display: none; }
+.wpa-anim .wpa-files, .wpa-anim .wpa-editor { transition: width 200ms ease; }
+@media (prefers-reduced-motion: reduce) { .wpa-anim .wpa-files, .wpa-anim .wpa-editor { transition: none; } }
+
+/* a phone on its side: the views become a rail on the left, so that the height is left to the editor */
+.wpa-phone.wpa-short { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.wpa-phone.wpa-short .wpa-body { grid-column: 2; grid-row: 1; }
+.wpa-phone.wpa-short .wpa-symbols { grid-column: 2; grid-row: 2; }
+.wpa-phone.wpa-short .wpa-views { grid-column: 1; grid-row: 1 / 3; flex-direction: column; justify-content: center; border-top: 0; border-right: 1px solid var(--ui-border); padding: 4px max(4px, env(safe-area-inset-left)) 4px 4px; }
+.wpa-phone.wpa-short .wpa-views button { flex: none; min-height: 48px; min-width: 72px; }
+.wpa-phone.wpa-short .wpa-symbols button { min-height: 36px; }

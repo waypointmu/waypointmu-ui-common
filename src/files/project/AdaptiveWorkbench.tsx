@@ -1,0 +1,259 @@
+// The same three parts in different containers, by the window's shape (gplus/shape.ts):
+//   desktop            project | editor | results, draggable, results collapsible to a strip
+//   tablet landscape   the editor and at most one side pane
+//   tablet portrait    project as a drawer, results as a bottom sheet
+//   phone              one view at a time (Files | Edit | Results) and a row of symbols
+// The three slot elements are the same for every shape and never change place in the tree, so a
+// resize or rotation keeps the editor's text, cursor and scroll: only class names change.
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import './project.css';
+
+/** desktop: files | editor | results. side: a narrow files pane beside the editor, results as a sheet.
+ * phone: one view at a time. Chosen by the width the workbench itself has (not the window's, not the device's). */
+export type Layout = 'desktop' | 'side' | 'phone';
+export interface Box {
+  width: number;
+  height: number;
+}
+/** Below this the files pane and the editor cannot both have room: one view at a time. */
+export const PHONE_BELOW = 640;
+/** From this the three parts stand side by side. */
+export const DESKTOP_FROM = 1000;
+/** Shorter than this (a phone on its side) the chrome shrinks. */
+export const SHORT_BELOW = 500;
+export type View = 'files' | 'edit' | 'results';
+
+export const SYMBOLS = ['[', ']', '{', '}', '%', ';', '#'];
+
+interface Saved {
+  files: number;
+  results: number;
+  desktop: { files: boolean; results: boolean };
+  /** the files pane docked beside the editor */
+  sideFiles: boolean;
+  side: View;
+  phone: View;
+}
+const DEFAULTS: Saved = { files: 240, results: 360, desktop: { files: true, results: true }, sideFiles: true, side: 'edit', phone: 'edit' };
+
+export function layoutOf(width: number): Layout {
+  return width < PHONE_BELOW ? 'phone' : width < DESKTOP_FROM ? 'side' : 'desktop';
+}
+
+/** The width of the files pane beside the editor: the editor keeps at least 360px. */
+export const sidePane = (width: number): number => Math.min(320, Math.max(240, width - 360));
+
+/** The element's own size, followed with a ResizeObserver. Without layout (no observer, or a box of
+ * nothing) the window's size stands in. */
+export function useBox(ref: { current: HTMLElement | null }): Box {
+  const window_ = (): Box => ({ width: window.innerWidth, height: window.visualViewport?.height ?? window.innerHeight });
+  const [box, setBox] = useState<Box>(window_);
+  useEffect(() => {
+    const el = ref.current;
+    const measure = (): void => {
+      const r = el?.getBoundingClientRect();
+      setBox((old) => {
+        const n = r && r.width > 0 ? { width: Math.round(r.width), height: Math.round(r.height) } : window_();
+        return n.width === old.width && n.height === old.height ? old : n;
+      });
+    };
+    measure();
+    let ro: ResizeObserver | undefined;
+    if (el && typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [ref]);
+  return box;
+}
+
+const height = (): number => window.visualViewport?.height ?? window.innerHeight;
+
+/** Whether an on-screen keyboard seems to be up: the visible height fell far below the tallest seen at this width. */
+function useKeyboard(): boolean {
+  const seen = useRef({ width: 0, height: 0 });
+  const measure = (): boolean => {
+    const width = window.innerWidth;
+    const h = height();
+    if (width !== seen.current.width) seen.current = { width, height: h };
+    else seen.current.height = Math.max(seen.current.height, h);
+    return h < seen.current.height - 150;
+  };
+  const [k, set] = useState(measure);
+  useEffect(() => {
+    const on = () => set(measure());
+    window.addEventListener('resize', on);
+    window.visualViewport?.addEventListener('resize', on);
+    return () => {
+      window.removeEventListener('resize', on);
+      window.visualViewport?.removeEventListener('resize', on);
+    };
+  }, []);
+  return k;
+}
+
+function load(key: string): Saved {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Saved>;
+    return { ...DEFAULTS, ...v, desktop: { ...DEFAULTS.desktop, ...v.desktop } };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+export interface AdaptiveWorkbenchProps {
+  files: ReactNode;
+  editor: ReactNode;
+  /** null: no results pane (not a preprocessor file) */
+  results: ReactNode | null;
+  /** what stands for a collapsed results pane (ResultsStrip) */
+  resultsStrip?(open: () => void): ReactNode;
+  /** a symbol of the phone's row was tapped: insert it at the editor's cursor */
+  onInsert(text: string): void;
+  /** change it (a jump, a file opened) to bring the editor to the front on narrow screens */
+  showEditor?: number;
+  /** nothing is open: a phone shows the files */
+  noFile?: boolean;
+  storageKey?: string;
+  /** the files pane takes over most of the window; the editor stays as a strip with its tabs */
+  expanded?: boolean;
+  /** animate the change (off for prefers-reduced-motion) */
+  animate?: boolean;
+  /** the size of the dialog, when the caller measures it; else the workbench measures itself */
+  box?: Box;
+}
+
+export function AdaptiveWorkbench({ files, editor, results, resultsStrip, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout', expanded = false, animate = true, box }: AdaptiveWorkbenchProps) {
+  const self = useRef<HTMLDivElement>(null);
+  const own = useBox(self);
+  const size = box ?? own;
+  const keyboard = useKeyboard();
+  const layout = layoutOf(size.width);
+  const short = size.height < SHORT_BELOW;
+  const [saved, setSaved] = useState(() => load(storageKey));
+  const update = (f: (s: Saved) => Saved) => setSaved(f);
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(saved));
+    } catch {
+      /* private mode: remembered for as long as the screen lives */
+    }
+  }, [saved, storageKey]);
+
+  const first = useRef(showEditor);
+  useEffect(() => {
+    if (showEditor === first.current) return;
+    first.current = showEditor;
+    update((s) => ({ ...s, side: 'edit', phone: 'edit' }));
+  }, [showEditor]);
+
+  let view: View = layout === 'desktop' ? 'edit' : saved[layout];
+  if (layout === 'side' && view === 'files') view = 'edit';
+  if (view === 'results' && results === null) view = 'edit';
+  if (noFile && layout === 'phone') view = 'files';
+  const open = {
+    files: expanded || (layout === 'desktop' ? saved.desktop.files : layout === 'side' ? saved.sideFiles : view === 'files'),
+    results: results !== null && (layout === 'desktop' ? saved.desktop.results : view === 'results'),
+  };
+  const toggle = (side: 'files' | 'results') => {
+    if (layout === 'desktop') update((s) => ({ ...s, desktop: { ...s.desktop, [side]: !s.desktop[side] } }));
+    else if (layout === 'side' && side === 'files') update((s) => ({ ...s, sideFiles: !s.sideFiles }));
+    else update((s) => ({ ...s, [layout]: s[layout] === side ? 'edit' : side }));
+  };
+  const go = (v: View) => layout !== 'desktop' && update((s) => ({ ...s, [layout]: v }));
+
+  const resize = (side: 'files' | 'results', by: number) =>
+    update((s) => ({ ...s, [side]: Math.min(Math.max(s[side] + by, 160), Math.max(160, size.width - 480)) }));
+  const splitter = (side: 'files' | 'results') => {
+    const sign = side === 'files' ? 1 : -1;
+    const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      let x = e.clientX;
+      el.setPointerCapture?.(e.pointerId);
+      const move = (m: globalThis.PointerEvent) => {
+        resize(side, sign * (m.clientX - x));
+        x = m.clientX;
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    };
+    return (
+      <div
+        className={`wpa-split wpa-split-${side}`}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={`Resize the ${side} pane`}
+        aria-valuenow={saved[side]}
+        tabIndex={0}
+        hidden={layout !== 'desktop' || !open[side]}
+        onPointerDown={down}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') resize(side, -20 * sign);
+          if (e.key === 'ArrowRight') resize(side, 20 * sign);
+        }}
+      />
+    );
+  };
+  const width = (side: 'files' | 'results') =>
+    layout === 'desktop' ? { width: saved[side] } : layout === 'side' && side === 'files' ? { width: sidePane(size.width) } : undefined;
+  // the transition runs only for a moment after a change, so that dragging a splitter stays direct
+  const [moving, setMoving] = useState(false);
+  const seenExpanded = useRef(expanded);
+  useEffect(() => {
+    if (seenExpanded.current === expanded) return;
+    seenExpanded.current = expanded;
+    if (!animate) return;
+    setMoving(true);
+    const t = window.setTimeout(() => setMoving(false), 300);
+    return () => window.clearTimeout(t);
+  }, [expanded, animate]);
+  const typing = layout === 'phone' && keyboard && view === 'edit';
+
+  return (
+    <div ref={self} className={`wpa wpa-${layout}${short ? ' wpa-short' : ''}${typing ? ' wpa-typing' : ''}${expanded ? ' wpa-expanded' : ''}${moving ? ' wpa-anim' : ''}`} data-layout={layout} data-view={view}>
+      {layout !== 'phone' && (
+        <div className="wpa-toolbar">
+          <button type="button" aria-pressed={open.files} onClick={() => toggle('files')}>Files</button>
+          <span />
+          {results !== null && <button type="button" aria-pressed={open.results} onClick={() => toggle('results')}>Results</button>}
+        </div>
+      )}
+      <div className="wpa-body">
+        <div className={`wpa-files${open.files ? ' wpa-open' : ''}`} style={width('files')}>{files}</div>
+        {splitter('files')}
+        <div className="wpa-editor">{editor}</div>
+        {splitter('results')}
+        <div className={`wpa-results${open.results ? ' wpa-open' : ''}`} style={width('results')}>{results}</div>
+        {layout === 'desktop' && results !== null && !open.results && resultsStrip && <div className="wpa-strip">{resultsStrip(() => toggle('results'))}</div>}
+      </div>
+      {layout === 'phone' && view === 'edit' && (
+        <div className="wpa-symbols" role="toolbar" aria-label="Symbols">
+          {SYMBOLS.map((s) => (
+            // keeping the focus in the editor keeps the keyboard up
+            <button key={s} type="button" aria-label={`Insert ${s}`} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => onInsert(s)}>{s}</button>
+          ))}
+        </div>
+      )}
+      {layout === 'phone' && !typing && (
+        <nav className="wpa-views" aria-label="Views">
+          {(['files', 'edit', 'results'] as View[]).map((v) => (
+            <button key={v} type="button" aria-current={view === v ? 'page' : undefined} disabled={v === 'results' && results === null} onClick={() => go(v)}>
+              {v === 'files' ? 'Files' : v === 'edit' ? 'Edit' : 'Results'}
+            </button>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}

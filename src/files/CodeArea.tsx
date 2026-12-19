@@ -1,0 +1,301 @@
+/* eslint-disable react-hooks/exhaustive-deps -- ported intact from the web client; the dependency lists are deliberate */
+// The editor behind the tabs: one CodeMirror view, one state per open file, so that each file keeps its
+// undo history, cursor and scroll position while another is shown. Loaded with the first file.
+import { useEffect, useRef } from 'react';
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, selectAll, undo } from '@codemirror/commands';
+import {
+  bracketMatching,
+  codeFolding,
+  foldGutter,
+  foldKeymap,
+  foldService,
+  indentOnInput,
+  indentUnit,
+} from '@codemirror/language';
+import { gotoLine, highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
+import { Compartment, EditorState, RangeSetBuilder, type Extension, type StateEffect } from '@codemirror/state';
+import {
+  Decoration,
+  drawSelection,
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+} from '@codemirror/view';
+import '../styles/codeeditor.css';
+import { fileType } from './fileTypes';
+
+export interface CodeAreaProps {
+  /** which open file; a new number is a fresh editor state */
+  id: number;
+  /** every open file: the states of the others are dropped */
+  open: number[];
+  value: string;
+  typeId: string;
+  ariaLabel: string;
+  onChange(id: number, value: string): void;
+  /** lines the preprocessor leaves out, shown greyed; 1-based */
+  offLines?: number[];
+  /** put the cursor on a line of file `id`; a new n is a new request */
+  goto?: { id: number; line: number; n: number };
+  /** type text at the cursor; a new n is a new request */
+  insert?: { text: string; n: number };
+  /** an editor command from a menu; a new n is a new request. copy and cut put the selection on the clipboard (a failure is told through onMessage). */
+  command?: { name: EditorCommand; n: number };
+  onMessage?(text: string): void;
+}
+
+export type EditorCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'selectAll' | 'find' | 'gotoLine';
+
+const FOLD_LINES = 20_000;
+
+/** A line folds away the more deeply indented lines below it. */
+export function indentFold(state: EditorState, lineStart: number): { from: number; to: number } | null {
+  const first = state.doc.lineAt(lineStart);
+  const depth = (text: string): number => /^[ \t]*/.exec(text)![0].replace(/\t/g, '    ').length;
+  if (!first.text.trim()) return null;
+  const own = depth(first.text);
+  let to = first.to;
+  const last = Math.min(state.doc.lines, first.number + FOLD_LINES);
+  for (let n = first.number + 1; n <= last; n++) {
+    const line = state.doc.line(n);
+    if (!line.text.trim()) continue;
+    if (depth(line.text) <= own) break;
+    to = line.to;
+  }
+  return to > first.to ? { from: first.to, to } : null;
+}
+
+const language = new Compartment();
+const aria = new Compartment();
+const off = new Compartment();
+
+const greyed = (lines: number[]): Extension =>
+  EditorView.decorations.compute(['doc'], (state) => {
+    const marks = new RangeSetBuilder<Decoration>();
+    for (const n of [...lines].sort((a, b) => a - b)) {
+      if (n < 1 || n > state.doc.lines) continue;
+      const at = state.doc.line(n).from;
+      marks.add(at, at, Decoration.line({ class: 'wpf-off' }));
+    }
+    return marks.finish();
+  });
+
+const label = (text: string): Extension =>
+  EditorView.contentAttributes.of({
+    'aria-label': text,
+    'aria-multiline': 'true',
+    spellcheck: 'false',
+    autocapitalize: 'off',
+    autocorrect: 'off',
+  });
+
+async function languageOf(typeId: string): Promise<Extension> {
+  const type = fileType(typeId);
+  return [
+    (await type.load?.()) ?? [],
+    type.fold ? [foldService.of((s, from) => indentFold(s, from)), codeFolding(), foldGutter()] : [],
+    type.mush ? [] : bracketMatching(),
+    // only real brackets are closed for the user in MUSH text: apostrophes are everywhere in it
+    type.mush || type.id === 'tf' || type.id === 'text'
+      ? EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['(', '[', '{'] } }])
+      : [],
+  ];
+}
+
+interface Kept {
+  state: EditorState;
+  /** the type whose language the state holds */
+  typeId: string;
+  scroll?: StateEffect<unknown>;
+}
+
+export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, goto, insert, command, onMessage }: CodeAreaProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const kept = useRef(new Map<number, Kept>());
+  const shownId = useRef<number | null>(null);
+  const types = useRef(new Map<number, string>());
+  const change = useRef(onChange);
+  change.current = onChange;
+
+  const create = (doc: string): EditorState => {
+    // Escape then Tab leaves the editor (Tab is otherwise indentation, which would trap the keyboard)
+    let escaped = false;
+    return EditorState.create({
+      doc,
+      extensions: [
+        EditorView.domEventHandlers({
+          keydown(e) {
+            if (e.key === 'Escape') escaped = true;
+            else if (e.key !== 'Tab' && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) escaped = false;
+            return false;
+          },
+          blur() {
+            escaped = false;
+            return false;
+          },
+        }),
+        keymap.of([
+          {
+            key: 'Tab',
+            run: (v) => !escaped && indentMore(v),
+            shift: (v) => !escaped && indentLess(v),
+          },
+          ...closeBracketsKeymap,
+          ...searchKeymap,
+          ...historyKeymap,
+          ...foldKeymap,
+          ...defaultKeymap,
+        ]),
+        lineNumbers(),
+        history(),
+        drawSelection(),
+        highlightActiveLine(),
+        highlightActiveLineGutter(),
+        highlightSelectionMatches(),
+        search({ top: true }),
+        indentUnit.of('  '),
+        EditorState.tabSize.of(2),
+        indentOnInput(),
+        closeBrackets(),
+        EditorView.lineWrapping,
+        language.of([]),
+        aria.of(label(ariaLabel)),
+        off.of([]),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged && shownId.current !== null) change.current(shownId.current, u.state.doc.toString());
+        }),
+      ],
+    });
+  };
+
+  useEffect(() => {
+    const v = new EditorView({ parent: host.current! });
+    view.current = v;
+    return () => {
+      v.destroy();
+      view.current = null;
+      shownId.current = null;
+      kept.current.clear();
+      types.current.clear();
+    };
+  }, []);
+
+  // show the state of file `id`, keeping the one that was there
+  useEffect(() => {
+    const v = view.current!;
+    const before = shownId.current;
+    if (before !== id) {
+      if (before !== null)
+        kept.current.set(before, { state: v.state, typeId: types.current.get(before) ?? '', scroll: v.scrollSnapshot() });
+      const then = kept.current.get(id);
+      shownId.current = id;
+      v.setState(then?.state ?? create(value));
+      if (then) types.current.set(id, then.typeId);
+      if (then?.scroll) v.dispatch({ effects: then.scroll });
+    }
+    for (const other of [...kept.current.keys()]) if (!open.includes(other)) kept.current.delete(other);
+  });
+
+  // text set from outside (a format action): an edit like any other, so it can be undone
+  useEffect(() => {
+    const v = view.current!;
+    const now = v.state.doc.toString();
+    if (now === value) return;
+    let from = 0;
+    while (from < now.length && now[from] === value[from]) from++;
+    let a = now.length;
+    let b = value.length;
+    while (a > from && b > from && now[a - 1] === value[b - 1]) {
+      a--;
+      b--;
+    }
+    v.dispatch({ changes: { from, to: a, insert: value.slice(from, b) }, userEvent: 'input.format' });
+  }, [id, value]);
+
+  useEffect(() => {
+    view.current!.dispatch({ effects: aria.reconfigure(label(ariaLabel)) });
+  }, [id, ariaLabel]);
+
+  useEffect(() => {
+    if (types.current.get(id) === typeId) return;
+    let late = false;
+    void languageOf(typeId)
+      // a highlighter that cannot be fetched leaves plain text, which can still be edited
+      .catch(() => null)
+      .then((ext) => {
+        if (late || !view.current || shownId.current !== id) return;
+        view.current.dispatch({ effects: language.reconfigure(ext ?? []) });
+        if (ext) types.current.set(id, typeId);
+        else types.current.delete(id);
+      });
+    return () => {
+      late = true;
+    };
+  }, [id, typeId]);
+
+  const offKey = offLines?.join(',') ?? '';
+  useEffect(() => {
+    view.current!.dispatch({ effects: off.reconfigure(offKey ? greyed(offKey.split(',').map(Number)) : []) });
+  }, [id, offKey]);
+
+  const went = useRef(0);
+  useEffect(() => {
+    const v = view.current!;
+    if (!goto || goto.n === went.current || goto.id !== id) return;
+    went.current = goto.n;
+    const at = v.state.doc.line(Math.min(Math.max(1, goto.line), v.state.doc.lines)).from;
+    v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) });
+    v.focus();
+  }, [id, goto]);
+
+  const typed = useRef(insert?.n ?? 0);
+  useEffect(() => {
+    const v = view.current!;
+    if (!insert || insert.n === typed.current) return;
+    typed.current = insert.n;
+    v.dispatch(v.state.replaceSelection(insert.text), { scrollIntoView: true, userEvent: 'input.type' });
+    v.focus();
+  }, [insert]);
+
+  const ran = useRef(command?.n ?? 0);
+  useEffect(() => {
+    const v = view.current!;
+    if (!command || command.n === ran.current) return;
+    ran.current = command.n;
+    v.focus();
+    const sel = v.state.sliceDoc(v.state.selection.main.from, v.state.selection.main.to);
+    switch (command.name) {
+      case 'undo':
+        undo(v);
+        break;
+      case 'redo':
+        redo(v);
+        break;
+      case 'selectAll':
+        selectAll(v);
+        break;
+      case 'find':
+        openSearchPanel(v);
+        break;
+      case 'gotoLine':
+        gotoLine(v);
+        break;
+      case 'copy':
+      case 'cut': {
+        if (!sel) break;
+        const cut = command.name === 'cut';
+        void navigator.clipboard
+          .writeText(sel)
+          .then(() => cut && v.dispatch(v.state.replaceSelection(''), { userEvent: 'delete.cut' }))
+          .catch(() => onMessage?.('The browser would not copy. Use Ctrl+C in the editor.'));
+        break;
+      }
+    }
+  }, [command]);
+
+  return <div ref={host} className="codeeditor wpf-code" data-type={typeId} />;
+}

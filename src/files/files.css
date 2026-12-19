@@ -1,0 +1,690 @@
+/* The files panel: tree and editor side by side; on a phone, one of them at a time, full screen. */
+
+/* the shared client's body is at least 600px wide, which would push a phone's panel off the screen */
+body:has(.wpf) {
+  min-width: 0;
+}
+.wpf {
+  position: fixed;
+  left: 0;
+  top: var(--wpf-top, 0px);
+  width: 100%;
+  /* the visible height: an on-screen keyboard shortens it (FilesPanel sets --wpf-vh) */
+  height: var(--wpf-vh, 100dvh);
+  max-width: 100vw;
+  overflow: hidden;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--ui-scrim, color-mix(in srgb, black 65%, transparent));
+  font-family: var(--ui-font);
+  color: var(--ui-text);
+}
+.wpf-card {
+  display: flex;
+  flex-direction: column;
+  width: min(1500px, 100%);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+}
+.wpf.wpf-dropping .wpf-card {
+  border: 2px dashed var(--ui-accent);
+}
+.wpf button {
+  min-height: 34px;
+  padding: 4px 12px;
+  font: inherit;
+  color: var(--ui-text);
+  background: var(--ui-panel-alt);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.wpf button.primary {
+  color: var(--ui-accent-text);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.wpf button.danger {
+  color: var(--ui-accent-text);
+  background: var(--ui-danger);
+  border-color: var(--ui-danger);
+}
+.wpf button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wpf input[type='search'],
+.wpf input[type='text'] {
+  width: 100%;
+  font: inherit;
+  font-size: 16px; /* smaller makes iOS zoom the page on focus */
+  color: var(--ui-text);
+  background: var(--ui-panel-alt);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.wpf-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.wpf-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.wpf-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.wpf-side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+}
+.wpf-edit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+}
+.wpf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.wpf-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wpf-code {
+  flex: 1;
+  min-height: 0;
+}
+.wpf-tree {
+  flex: 1;
+  min-height: 80px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+}
+.wpf .wpf-tree button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.wpf .wpf-tree button.selected {
+  background: color-mix(in srgb, var(--ui-accent) 30%, transparent);
+}
+.wpf-twist {
+  width: 1em;
+  flex: none;
+}
+.wpf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+.wpf-size,
+.wpf-where,
+.wpf-backup p,
+.wpf-empty,
+.wpf-note {
+  color: var(--ui-text-dim);
+  font-size: 0.85rem;
+}
+.wpf-where,
+.wpf-backup p {
+  margin: 0;
+}
+.wpf-empty {
+  padding: 10px;
+}
+.wpf-backup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wpf-status {
+  margin: 0;
+  padding: 0 12px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.wpf-status:not(:empty) {
+  padding: 6px 12px;
+  border-top: 1px solid var(--ui-border);
+}
+.wpf-status.error {
+  color: var(--ui-danger);
+}
+.wpf-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--ui-scrim, color-mix(in srgb, black 50%, transparent));
+}
+.wpf-ask-card {
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 16px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.wpf-ask-card h3 {
+  margin: 0 0 8px;
+}
+.wpf-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.wpf-pathrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.wpf-path {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.wpf-crumb {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.wpf .wpf-path button {
+  min-height: 34px;
+  padding: 2px 6px;
+  background: transparent;
+  border: 0;
+}
+.wpf .wpf-path button[aria-current='location'] {
+  font-weight: 600;
+}
+.wpf-private,
+.wpf-badge {
+  color: var(--ui-danger);
+  font-size: 0.8rem;
+}
+.wpf-private {
+  margin: 0;
+}
+.wpf-badge {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+.wpf-hidden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 0.9rem;
+}
+
+/* touch: the layout class (by the dialog's width) and a coarse pointer both make the targets big */
+.wpf-l-phone .wpf-tools button,
+.wpf-l-phone .wpf-pathrow button,
+.wpf-l-phone .wpf-path button,
+.wpf-l-phone .wpf-hidden,
+.wpf-l-phone .wpf-head button {
+  min-height: 44px;
+}
+.wpf-l-phone .wpf-hidden input {
+  width: 22px;
+  height: 22px;
+}
+.wpf-l-phone .wpf-tree button {
+  min-height: 48px;
+}
+.wpf-l-phone {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--ui-panel);
+}
+.wpf-l-phone .wpf-card {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.wpf-l-phone .wpf-edit {
+  padding: 8px;
+}
+.wpf-l-phone .wpf-side {
+  padding: 8px;
+}
+.wpf-l-phone .wpf-head {
+  padding: 4px 8px 4px 12px;
+}
+.wpf-l-phone .wpf-heading {
+  flex: 1;
+  min-width: 0;
+}
+.wpf-l-phone .wpf-heading h2 {
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wpf-l-phone .wpf-heading p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wpf-l-phone .wpf-sec,
+.wpf-l-phone .wpf-where {
+  display: none !important;
+}
+.wpf-l-phone .wpf-tools {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wpf-l-phone .wpf-side .wpf-tools {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.wpf-l-phone .wpf-edit .wpf-title {
+  flex: 1 1 4em;
+}
+.wpf-l-phone .wpf-edit .wpf-tools .wpf-ib .wpf-lbl,
+.wpf-l-phone .wpf-edit .wpf-tools > button.primary .wpf-lbl {
+  display: none;
+}
+.wpf-l-phone .wpf-edit .wpf-title {
+  display: none;
+}
+.wpf-l-phone .wpf-edit .wpf-tools {
+  justify-content: flex-end;
+}
+.wpf-l-phone .wpf-edit select {
+  min-height: 44px;
+  max-width: 9em;
+}
+/* a phone on its side: little height, so the chrome is a single thin line */
+.wpf-short .wpf-heading p,
+.wpf-short .wpf-where {
+  display: none;
+}
+.wpf-short .wpf-head {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.wpf-short .wpf-head button {
+  min-height: 36px;
+}
+.wpf-short .wpf-status:not(:empty) {
+  padding: 2px 12px;
+}
+.wpf-short.wpf-l-phone .wpf-edit {
+  gap: 4px;
+  padding: 4px 8px;
+}
+.wpf-short.wpf-l-phone .wpf-side {
+  gap: 4px;
+  padding: 4px 8px;
+}
+.wpf-short.wpf-l-phone .wpf-tools button,
+.wpf-short.wpf-l-phone .wpf-pathrow button {
+  min-height: 40px;
+}
+.wpf-short.wpf-l-phone .wpf-tab button {
+  min-height: 36px;
+}
+.wpf-short.wpf-l-phone .wpf-tree button {
+  min-height: 40px;
+}
+.wpf-short .wpf-head {
+  padding-right: 4px;
+}
+@media (pointer: coarse) {
+  .wpf .wpf-tools button,
+  .wpf .wpf-pathrow button,
+  .wpf .wpf-path button,
+  .wpf .wpf-head button,
+  .wpf .wpf-tab button,
+  .wpf .wpf-hidden {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .wpf .wpf-tree button {
+    min-height: 48px;
+  }
+}
+.wpf-searchrow[hidden] {
+  display: none;
+}
+.wpf-heading p {
+  margin: 2px 0 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+/* tabs, type chooser and syntax colours (the editor's frame and MUSH colours are the client's) */
+.wpf-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  overflow-x: auto;
+}
+.wpf-tab {
+  display: flex;
+  flex: none;
+  max-width: 220px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+}
+.wpf-tab.selected {
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 25%, transparent);
+}
+.wpf .wpf-tab button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+}
+.wpf .wpf-tab .wpf-shut {
+  flex: none;
+  padding: 4px 9px;
+}
+.wpf select {
+  min-height: 34px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ui-text);
+  background: var(--ui-panel-alt);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+}
+.wpf-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.wpf-area[hidden] {
+  display: none;
+}
+.wpf .tok-keyword {
+  color: var(--mc-brace);
+}
+.wpf .tok-string,
+.wpf .tok-string2 {
+  color: var(--mc-substitution);
+}
+.wpf .tok-comment {
+  color: var(--mc-comment);
+  font-style: italic;
+}
+.wpf .tok-number,
+.wpf .tok-atom,
+.wpf .tok-bool {
+  color: var(--mc-number);
+}
+.wpf .tok-typeName,
+.wpf .tok-className,
+.wpf .tok-propertyName {
+  color: var(--mc-function);
+}
+.wpf .tok-variableName {
+  color: var(--mc-dbref);
+}
+.wpf .tok-meta {
+  color: var(--mc-command);
+}
+.wpf .codeeditor .cm-matchingBracket {
+  background: var(--mc-match-bg);
+}
+
+/* a line the preprocessor leaves out */
+.wpf .cm-line.wpf-off {
+  opacity: 0.45;
+}
+
+/* ---- icons: one accent per kind, for the dark and the light theme */
+.wpf, .wpf-menu, .wpf-tip {
+  --wpf-c-folder: #e3b341; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-app: #f0883e; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-file: var(--ui-text-dim, #9aa4b2); /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-text: #9aa4b2; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-tf: #58a6ff; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-lua: #6e8bff; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-js: #e3c13d; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-json: #3fb950; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-mush: #d2a8ff; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-world: #39c5cf; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-zip: #db61a2; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-image: #56d364; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-sound: #ff7b72; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-locked: #8b949e; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+}
+:root[data-theme-kind='light'] .wpf, :root[data-theme-kind='light'] .wpf-menu, :root[data-theme-kind='light'] .wpf-tip {
+  --wpf-c-folder: #9a6700; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-app: #bc4c00; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-file: #57606a; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-text: #57606a; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-tf: #0969da; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-lua: #3b4fd1; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-js: #8a6d00; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-json: #1a7f37; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-mush: #8250df; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-world: #0a7c86; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-zip: #bf3989; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-image: #1a7f37; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-sound: #cf222e; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+  --wpf-c-locked: #6e7781; /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+}
+.wpf-ficon { display: inline-flex; flex: none; color: var(--wpf-c-file); }
+.wpf-ficon[data-kind='folder'] { color: var(--wpf-c-folder); }
+.wpf-ficon[data-kind='app'] { color: var(--wpf-c-app); }
+.wpf-ficon[data-kind='text'] { color: var(--wpf-c-text); }
+.wpf-ficon[data-kind='tf'] { color: var(--wpf-c-tf); }
+.wpf-ficon[data-kind='lua'] { color: var(--wpf-c-lua); }
+.wpf-ficon[data-kind='js'] { color: var(--wpf-c-js); }
+.wpf-ficon[data-kind='json'] { color: var(--wpf-c-json); }
+.wpf-ficon[data-kind='mush'] { color: var(--wpf-c-mush); }
+.wpf-ficon[data-kind='world'] { color: var(--wpf-c-world); }
+.wpf-ficon[data-kind='zip'] { color: var(--wpf-c-zip); }
+.wpf-ficon[data-kind='image'] { color: var(--wpf-c-image); }
+.wpf-ficon[data-kind='sound'] { color: var(--wpf-c-sound); }
+.wpf-ficon[data-kind='locked'] { color: var(--wpf-c-locked); }
+.wpf svg { flex: none; }
+
+/* ---- icon buttons: the label shows when there is room (the expanded view, a wide pane) */
+.wpf .wpf-ib { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px; min-width: 34px; }
+.wpf .wpf-ib .wpf-lbl { display: none; }
+.wpf-expanded .wpf-ib .wpf-lbl { display: inline; }
+.wpf .wpf-ib[aria-pressed='true'] { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 25%, var(--ui-panel-alt)); }
+.wpf .wpf-tools > button.primary .wpf-lbl, .wpf-edit .wpf-tools .wpf-ib .wpf-lbl { display: inline; }
+.wpf-hidden { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-panel-alt); padding: 4px 8px; cursor: pointer; position: relative; }
+.wpf-hidden.on { border-color: var(--ui-accent); }
+.wpf-hidden input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.wpf-hidden:focus-within { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.wpf-hidden .wpf-lbl { display: none; }
+.wpf-expanded .wpf-hidden .wpf-lbl { display: inline; }
+.wpf-searchrow { display: flex; align-items: center; gap: 6px; }
+.wpf-searchrow > svg { color: var(--ui-text-dim); }
+.wpf-searchrow .wpf-search { flex: 1; min-width: 0; }
+.wpf .wpf-path button { display: inline-flex; align-items: center; gap: 4px; }
+.wpf .wpf-path button.drop, .wpf .wpf-row.drop { outline: 2px dashed var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 20%, transparent); }
+.wpf-ctxfill { display: contents; }
+
+/* ---- the list */
+.wpf-listbox { display: flex; flex: 1; flex-direction: column; min-height: 80px; border: 1px solid var(--ui-border); border-radius: 8px; overflow: hidden; }
+.wpf-listbox .wpf-tree { border: 0; border-radius: 0; flex: 1; }
+.wpf .wpf-tree .wpf-row { gap: 8px; }
+.wpf .wpf-tree .wpf-row.selected { background: color-mix(in srgb, var(--ui-accent) 30%, transparent); }
+.wpf .wpf-tree .wpf-row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.wpf-heads { display: flex; flex: none; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel-alt); }
+.wpf .wpf-heads .wpf-col { display: flex; align-items: center; gap: 4px; min-height: 30px; border: 0; border-radius: 0; background: transparent; font-weight: 600; font-size: 0.85rem; text-align: left; }
+.wpf .wpf-heads .wpf-col:hover { background: color-mix(in srgb, var(--ui-accent) 15%, transparent); }
+.wpf-mode-details .c-name { flex: 1; min-width: 0; padding-left: 38px; }
+.wpf-mode-details .c-size { width: 90px; flex: none; text-align: right; justify-content: flex-end; }
+.wpf-mode-details .c-when { width: 150px; flex: none; }
+.wpf-mode-details .c-type { width: 140px; flex: none; }
+.wpf-cell { flex: none; color: var(--ui-text-dim); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wpf-mode-details .wpf-twist { display: none; }
+.wpf-mode-details .wpf-tree .wpf-row { min-height: 34px; padding: 2px 8px 2px 10px; }
+.wpf-mode-details .wpf-tree .wpf-row .wpf-name { flex: 1; }
+.wpf-mode-details .wpf-tree .wpf-row .wpf-cell.c-size { text-align: right; }
+.wpf-mode-details .wpf-tree .wpf-row .wpf-badge { order: 2; }
+.wpf-mode-grid .wpf-tree { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); align-content: start; gap: 6px; padding: 8px; }
+.wpf .wpf-mode-grid .wpf-tree button { flex-direction: column; justify-content: flex-start; min-height: 104px; padding: 10px 6px; text-align: center; border-radius: 8px; }
+.wpf-mode-grid .wpf-twist, .wpf-mode-grid .wpf-size { display: none; }
+.wpf-mode-grid .wpf-name { flex: none; width: 100%; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.wpf-statusline { margin: 0; padding: 2px 4px; font-size: 0.85rem; color: var(--ui-text-dim); }
+.wpf-progress { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 12px; border-top: 1px solid var(--ui-border); font-size: 0.85rem; }
+.wpf-ask-card p { white-space: pre-line; }
+
+/* ---- expanded: a real file manager; the editor is a strip of tabs */
+.wpf-expanded .wpf-card { width: 100%; }
+.wpf-expanded .wpf-heading p { display: none; }
+.wpf-expanded .wpf-side { padding: 10px 14px; }
+.wpf-expanded .wpf-private { display: block; }
+.wpa-expanded .wpf-edit { padding: 6px; }
+.wpa-expanded .wpf-edit .wpf-area, .wpa-expanded .wpf-edit .wpf-tools, .wpa-expanded .wpf-edit .wpf-note { display: none; }
+.wpa-expanded .wpf-tabs { flex-direction: column; overflow-y: auto; }
+.wpa-expanded .wpf-tab { max-width: none; }
+.wpa-expanded .wpf-tab .wpf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* tabs */
+.wpf .wpf-tab button[role='tab'] { flex: 1; min-width: 0; }
+.wpf-dot { font-size: 0; }
+.wpf-dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ui-accent); }
+.wpf .wpf-tab .wpf-shut { display: inline-flex; align-items: center; }
+
+/* ---- tooltips and menus (portals: outside .wpf) */
+.wpf-tip { position: fixed; z-index: 200; max-width: min(320px, 90vw); padding: 5px 9px; font: 0.8rem var(--ui-font, system-ui); color: var(--ui-text); background: var(--ui-panel-alt, #222); border: 1px solid var(--ui-border); border-radius: 6px; box-shadow: 0 4px 14px #0006; pointer-events: none; overflow-wrap: anywhere; } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+.wpf-menu { position: fixed; z-index: 210; min-width: 210px; max-width: min(340px, 94vw); max-height: calc(100vh - 12px); overflow: auto; padding: 4px; font: 0.9rem var(--ui-font, system-ui); color: var(--ui-text); background: var(--ui-panel, #1b1b1b); border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: 0 8px 28px #0008; } /* theme-ok: file-type icon colours and fallbacks of tokens a shell may not define */
+.wpf-menu-sep { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ui-border); }
+.wpf-menu .wpf-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 4px 10px; font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
+.wpf-menu .wpf-menu-item:focus, .wpf-menu .wpf-menu-item:hover:not([aria-disabled='true']) { background: color-mix(in srgb, var(--ui-accent) 28%, transparent); outline: none; }
+.wpf-menu .wpf-menu-item[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.wpf-menu .wpf-menu-item.danger { color: var(--ui-danger); }
+.wpf-menu-icon { display: inline-flex; width: 18px; flex: none; }
+.wpf-menu-label { flex: 1; min-width: 0; }
+.wpf-menu-keys { color: var(--ui-text-dim); font-size: 0.8rem; }
+@media (max-width: 700px), (pointer: coarse) {
+  .wpf-menu .wpf-menu-item { min-height: 44px; }
+  .wpf .wpf-ib { min-width: 44px; }
+}
+.wpf-menu { max-height: calc(100dvh - 12px); }
+
+/* ---- motion: the expanded view only animates when allowed */
+.wpf-anim .wpf-row { transition: background-color 120ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .wpf *, .wpa * { transition: none !important; animation: none !important; }
+}
+
+/* details table: header and rows share the same columns */
+.wpf-mode-details .wpf-heads { gap: 8px; padding: 0 8px 0 10px; }
+.wpf .wpf-heads .wpf-col { padding: 0; }
+.wpf-mode-details .wpf-heads .c-name { padding-left: 26px; }
+.wpf-mode-details .wpf-badge { display: none; }
+.wpf-mode-details .wpf-tree .wpf-row { gap: 8px; }
+.wpf .wpf-hidden { min-height: 34px; box-sizing: border-box; }
+
+/* a double tap opens a row: it must not also select its text */
+.wpf .wpf-tree .wpf-row, .wpf .wpf-heads, .wpf .wpf-tab, .wpa-views, .wpa-symbols { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* this browser's identity file: a notice, never its contents */
+.wpf-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 16px;
+  padding: 16px 18px;
+  max-width: 46ch;
+  border: 1px solid var(--ui-border, currentColor);
+  border-radius: 8px;
+  color: var(--ui-text);
+}
+.wpf-locked h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.wpf-locked p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* the panel asked to pick one file (a widget's script) */
+.wpf-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  color: var(--ui-text);
+  border-bottom: 1px solid var(--ui-border);
+}
+.wpf-pick span {
+  flex: 1;
+}
+.wpf-pick button {
+  padding: 5px 12px;
+  border-radius: var(--ui-radius, 8px);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-panel-alt);
+  color: var(--ui-text);
+}
+.wpf-pick button:first-of-type:not(:disabled) {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text, var(--ui-bg));
+}
