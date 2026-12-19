@@ -80,6 +80,8 @@ export interface SessionInfo {
   endReason?: string;
   endDetail?: string;
   lastText?: string;
+  /** The game's current prompt, for a window that loads after it arrived. */
+  prompt?: string;
   /** The world runs Mudlet mode now (its Lua has Mudlet's layer: keys, links, windows). */
   mudlet?: boolean;
   /** Kind of game ("pennmush", "cobramush", "tinymux", "evennia", "circlemud", ... "other"); absent until known. */

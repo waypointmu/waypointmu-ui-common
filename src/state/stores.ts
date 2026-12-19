@@ -78,11 +78,14 @@ export const useSessions = create<SessionsState>((set) => ({
       sessions: { ...s.sessions, [info.id]: info },
       order: s.order.includes(info.id) ? s.order : [...s.order, info.id],
       fg: s.fg ?? info.id,
+      // a session new to this window: the prompt it already has (later ones arrive as "prompt" events)
+      prompts: info.prompt && s.prompts[info.id] === undefined ? { ...s.prompts, [info.id]: info.prompt } : s.prompts,
     })),
   setAll: (list) =>
-    set(() => ({
+    set((s) => ({
       sessions: Object.fromEntries(list.map((i) => [i.id, i])),
       order: list.map((i) => i.id),
+      prompts: { ...s.prompts, ...Object.fromEntries(list.filter((i) => i.prompt).map((i) => [i.id, i.prompt as string])) },
     })),
   remove: (id) =>
     set((s) => {
