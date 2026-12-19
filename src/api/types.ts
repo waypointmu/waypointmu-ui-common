@@ -1563,7 +1563,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: DEFAULT_FONT,
   fontSize: 14,
   scrollbackLines: 20000,
-  wrapSize: 0,
+  wrapSize: 80,
   timestamps: false,
   boldAsBright: true,
   minContrast: 3,

@@ -28,14 +28,20 @@ describe('TinyFugue variables in the window', () => {
     await expect(engine.tfVars()).resolves.toEqual({});
   });
 
-  it('Preferences: the wrap width is a setting and defaults to the window width', () => {
+  it('Preferences: the wrap width is a setting and defaults to 80 columns', () => {
     useSettings.setState({ settings: { ...DEFAULT_SETTINGS } });
-    expect(DEFAULT_SETTINGS.wrapSize).toBe(0);
+    expect(DEFAULT_SETTINGS.wrapSize).toBe(80);
     render(<SettingsDialog />);
     fireEvent.click(screen.getByRole('tab', { name: 'Display' }));
     const input = screen.getByLabelText(/Wrap long lines at/) as HTMLInputElement;
-    expect(input.value).toBe('0');
-    fireEvent.change(input, { target: { value: '80' } });
-    expect(useSettings.getState().settings.wrapSize).toBe(80);
+    expect(input.value).toBe('80');
+    // typing replaces the number: what is typed stays as typed until the field is left (it once became "080")
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '1' } });
+    fireEvent.change(input, { target: { value: '100' } });
+    expect(input.value).toBe('100');
+    expect(useSettings.getState().settings.wrapSize).toBe(100);
+    fireEvent.blur(input);
+    expect(input.value).toBe('100');
   });
 });
