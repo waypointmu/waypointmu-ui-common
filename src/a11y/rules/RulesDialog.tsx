@@ -590,6 +590,7 @@ export function RulesDialog() {
       <span id={descId + '-d'} className="sr-only">
         Choose what the client says, plays or mutes for lines and events.
       </span>
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- key handling for the steps inside the dialog (focus stays on its controls); one comment added by the accessibility pass */}
       <div ref={bodyRef} onKeyDown={onKeyDown} className="a11y-rules">
         {body}
       </div>
