@@ -117,7 +117,7 @@ export function WidgetMenu({ name, groups, close, at }: { name: string; groups: 
     </button>
   );
   const body = (
-    <div className={`ws-menu ws-wmenu${at ? '' : ' ws-wmenu-here'}`} role="menu" aria-label={`${name} options`} ref={ref} style={pos} onKeyDown={keys}>
+    <div className={`ws-menu ws-wmenu${at ? '' : ' ws-wmenu-here'}`} role="menu" tabIndex={-1} aria-label={`${name} options`} ref={ref} style={pos} onKeyDown={keys}>
       {groups.map(([title, items]) => (
         <div key={title} role="group" aria-label={title}>
           {items.map(item)}

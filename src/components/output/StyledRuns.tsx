@@ -76,6 +76,7 @@ export const StyledRuns = memo(function StyledRuns({ runs, session }: { runs: re
         r.rule ? (
           <span key={i} className="rule-run" role="separator" />
         ) : r.action ? (
+          // eslint-disable-next-line jsx-a11y/anchor-is-valid -- an action link (MXP, Pueblo or widget command) with role=button activated through onClick; there is no URL to navigate to
           <a
             key={i}
             href="#"

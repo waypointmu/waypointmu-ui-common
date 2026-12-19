@@ -88,6 +88,7 @@ export function MenuPopup({
       ref={ref}
       className="mw-popup"
       role="menu"
+      tabIndex={-1}
       style={style}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {

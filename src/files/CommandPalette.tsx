@@ -39,7 +39,8 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
     c.run();
   };
   return (
-    <div className="wpf-palette-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="wpf-palette-scrim" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div
         className="wpf-palette"
         role="dialog"
@@ -79,6 +80,7 @@ export function CommandPalette({ commands, onClose }: { commands: PaletteCommand
         />
         <ul id="wpf-palette-list" role="listbox" aria-label="Commands">
           {list.map((c, i) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus)
             <li key={c.id} id={`wpf-pc-${c.id}`} role="option" aria-selected={i === at} className={i === at ? 'on' : undefined} onMouseMove={() => setAt(i)} onClick={() => run(c)}>
               <span className="wpf-pc-label">{c.label}</span>
               {c.group && <span className="wpf-pc-group">{c.group}</span>}

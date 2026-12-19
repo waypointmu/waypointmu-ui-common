@@ -528,6 +528,7 @@ export function GplusFrame({ session, children }: { session: string; children: R
       : found;
   const placed = !!screens && !!rect && rect.w > 0 && rect.h > 0;
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
     <div
       className={`gpf${screens ? ' gpf-on' : ''}`}
       // a click anywhere in a screen or widget leaves the keyboard where the player types

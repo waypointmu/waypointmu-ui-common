@@ -84,6 +84,7 @@ export function HistoryList({
           const ranges = matchRanges(e.text, query, match);
           const pv = preview(e.text, ranges);
           return (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus)
             <div
               key={it.key}
               id={optionId(id, it.index)}

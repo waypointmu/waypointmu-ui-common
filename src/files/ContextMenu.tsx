@@ -110,6 +110,7 @@ export function ContextMenu({ menu, onClose }: { menu: OpenMenu; onClose(): void
       ref={box}
       className="wpf-menu"
       role="menu"
+      tabIndex={-1}
       aria-label={menu.label ?? 'Actions'}
       style={{ left: pos?.left ?? menu.x, top: pos?.top ?? menu.y, visibility: pos ? 'visible' : 'hidden' }}
       onKeyDown={onKey}

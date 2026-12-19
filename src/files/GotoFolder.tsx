@@ -154,7 +154,8 @@ export function GotoFolder({ backend, gotoPath, quickGoto, cwd, shortcut, ci, on
 
   let shownGroup = '';
   return (
-    <div className="wpf-goto" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+    <div className="wpf-goto" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div className="wpf-goto-card" role="dialog" aria-modal="true" aria-label="Go to Folder" ref={card} onKeyDown={onKeyDown}>
         <label htmlFor="wpf-goto-field">Go to the folder:</label>
         <input
@@ -186,6 +187,7 @@ export function GotoFolder({ backend, gotoPath, quickGoto, cwd, shortcut, ci, on
             return (
               <li key={r.id} role="presentation">
                 {head && <div className="wpf-goto-group">{GROUPS[r.group]}</div>}
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus) */}
                 <div
                   id={`wpf-goto-${i}`}
                   role="option"

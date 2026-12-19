@@ -196,6 +196,7 @@ export function EmojiPicker({ table, onPick, onClose, emojiType = false, exclude
   const auto = cat === AUTO && !query.trim();
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <div ref={rootRef} className="emoji-picker" role="dialog" aria-label="Emoji picker" onKeyDown={onRootKey}>
       <div className="ep-head">
         <span className="ep-title">Emoji</span>
@@ -313,6 +314,7 @@ export function EmojiPicker({ table, onPick, onClose, emojiType = false, exclude
           </table>
         </div>
       )}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div
         hidden={auto}
         ref={gridRef}

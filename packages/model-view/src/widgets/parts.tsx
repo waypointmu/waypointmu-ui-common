@@ -123,6 +123,7 @@ function MeterPart({ p, base }: WidgetProps) {
 
 function Members({ p, base }: WidgetProps) {
   return (
+    // eslint-disable-next-line jsx-a11y/no-redundant-roles -- role=list kept on purpose: list-style none removes the list semantics in Safari and VoiceOver
     <ul {...base} role="list" className={`${base.className} mw-part-members`}>
       {list(p.rows)
         .filter(isObj)

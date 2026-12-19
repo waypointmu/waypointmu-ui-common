@@ -50,6 +50,7 @@ export function Gauge({ node, p, base, session, fire }: WidgetProps) {
   const low = p.tone ? '' : frac < 0.25 ? ' mw-low' : frac < 0.5 ? ' mw-mid' : '';
   const click = node.on?.click ? () => fire('click') : undefined;
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <div
       {...base}
       className={`mw-gauge ${base.className}${vertical ? ' mw-vertical' : ''}${low}`}
@@ -60,6 +61,7 @@ export function Gauge({ node, p, base, session, fire }: WidgetProps) {
       aria-valuemax={max}
       aria-valuetext={`${v} of ${max}`}
       aria-label={name}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
       tabIndex={click ? 0 : undefined}
       onClick={click}
       onKeyDown={(e) => {

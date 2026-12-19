@@ -251,7 +251,8 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
   };
 
   return (
-    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div
         ref={ref}
         className={`dialog${wide ? ' wide' : ''}${fixed ? ` fixed size-${fixed}` : ''}${resizable ? ' resizable' : ''}${dragging ? ' dragging' : ''}${className ? ` ${className}` : ''}`}
@@ -263,6 +264,7 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
+        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here */}
         <div
           className="dhead"
           title="Drag to move (double-click to reset)"

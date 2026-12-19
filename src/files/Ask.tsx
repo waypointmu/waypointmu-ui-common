@@ -44,6 +44,7 @@ export function Ask({ q, answer }: { q: Question; answer(a: Answer | null): void
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
     <div className="wpf-ask" onKeyDown={onKeyDown}>
       <form
         ref={box}

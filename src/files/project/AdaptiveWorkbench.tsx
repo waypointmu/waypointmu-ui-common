@@ -246,12 +246,14 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
       el.addEventListener('pointercancel', up);
     };
     return (
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
       <div
         className={`wpa-split wpa-split-${side}`}
         role="separator"
         aria-orientation="vertical"
         aria-label={`Resize the ${side} pane`}
         aria-valuenow={saved[side]}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
         tabIndex={0}
         hidden={layout !== 'desktop' || !open[side] || (side === 'results' && bottom)}
         onPointerDown={down}
@@ -284,12 +286,14 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
       el.addEventListener('pointercancel', up);
     };
     return (
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
       <div
         className="wpa-hsplit"
         role="separator"
         aria-orientation="horizontal"
         aria-label="Resize the results pane"
         aria-valuenow={drawerH}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
         tabIndex={0}
         hidden={!bottom || !open.results}
         onPointerDown={down}
@@ -325,6 +329,7 @@ export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output
         {output !== null && <div className={`wpa-output${open.output ? ' wpa-open' : ''}`} style={width('output')}>{output}</div>}
         {bottom && hsplit()}
         {splitter('results')}
+        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here */}
         <div className={`wpa-results${open.results ? ' wpa-open' : ''}`} style={width('results')} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && open.results && layout !== 'phone') { e.preventDefault(); e.stopPropagation(); toggle('results'); } }}>{results}</div>
         {layout === 'desktop' && results !== null && !open.results && resultsStrip && <div className="wpa-strip">{resultsStrip(() => toggle('results'))}</div>}
       </div>

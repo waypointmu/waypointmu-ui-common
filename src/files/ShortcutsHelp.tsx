@@ -24,7 +24,8 @@ export function ShortcutsHelp({ mac, goto, onClose }: { mac: boolean; goto?: str
     }
   };
   return (
-    <div className="wpf-goto" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="wpf-goto" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div className="wpf-goto-card" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabIndex={-1} ref={box} onKeyDown={onKeyDown}>
         <h3>Keyboard shortcuts</h3>
         <dl className="wpf-keys">

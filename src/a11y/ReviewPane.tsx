@@ -27,6 +27,7 @@ const Row = memo(function Row({
     <li
       data-seq={line.seq}
       data-review-current={current ? '' : undefined}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
       tabIndex={current ? 0 : -1}
       aria-hidden={hidden || undefined}
       className={`rline k-${line.kind}`}
@@ -156,7 +157,8 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
   };
 
   return (
-    <section className="review" role="region" aria-label="Output review" data-testid="review-pane" onKeyDown={onKeyDown} onCopy={onCopy}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
+    <section className="review" aria-label="Output review" data-testid="review-pane" onKeyDown={onKeyDown} onCopy={onCopy}>
       <p id="review-help" className="review-help">
         Review of the last {lines.length} lines. Up and Down move by a line, Home and End go to the first and last, Page Up and Page Down by ten,
         Control+F searches, Control+C copies the line, typing goes back to the input line, Escape closes the review.

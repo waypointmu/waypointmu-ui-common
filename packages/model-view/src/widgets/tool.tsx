@@ -34,6 +34,7 @@ export function Menubar({ p, base, fire }: WidgetProps) {
       {...base}
       ref={ref}
       role="menubar"
+      tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === 'Escape') setOpen(null);
         else if (open !== null && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
@@ -229,6 +230,7 @@ export function Workspace({ node, p, base, fire, children }: WidgetProps) {
   const dir = dirOf(node);
   const title = text(p.title);
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <div
       {...base}
       role="region"
@@ -275,6 +277,7 @@ export function Dialog({ p, base, node, fire, children }: WidgetProps) {
   const dir = dirOf(node);
   return (
     <div className="mw-dialog-back">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div
         {...base}
         ref={ref}

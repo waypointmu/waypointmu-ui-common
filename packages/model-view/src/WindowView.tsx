@@ -77,7 +77,7 @@ export function WindowView({
   if (!t?.root) return null;
   const name = layout?.titles?.[window] || t.surface.title || window;
   return (
-    <section className="model-window" role="region" aria-label={name} data-window={window}>
+    <section className="model-window" aria-label={name} data-window={window}>
       {title && <header className="mw-window-title">{name}</header>}
       <div className="mw-body">
         <TreeView

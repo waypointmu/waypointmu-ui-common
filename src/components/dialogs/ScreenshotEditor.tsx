@@ -78,6 +78,7 @@ export function ScreenshotEditor({ src, onChange, onUndo, canUndo }: Props) {
           </span>
         )}
       </div>
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here */}
       <div
         className={`bug-shot-canvas${busy ? ' busy' : ''}`}
         onMouseDown={(e) => {

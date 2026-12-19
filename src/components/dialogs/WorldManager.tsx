@@ -843,6 +843,7 @@ export function WorldManager() {
                 aria-label="New group name"
                 placeholder="Group name"
                 value={newGroup}
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes
                 autoFocus
                 onChange={(e) => setNewGroup(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setNewGroup(null))}

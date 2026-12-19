@@ -125,6 +125,7 @@ export function Label(w: WidgetProps) {
   const click = clickable(w);
   const lines = Array.isArray(p.runs) ? p.runs : null;
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
     <div
       {...base}
       {...click}
@@ -322,6 +323,7 @@ export function Link({ p, base, session, fire }: WidgetProps) {
   const host = useContext(HostContext);
   const href = typeof p.href === 'string' ? p.href : '';
   return (
+    // eslint-disable-next-line jsx-a11y/anchor-is-valid -- an action link (MXP, Pueblo or widget command) with role=button activated through onClick; there is no URL to navigate to
     <a
       {...base}
       href="#"

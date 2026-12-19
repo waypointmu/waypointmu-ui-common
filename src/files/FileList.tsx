@@ -65,9 +65,8 @@ export function FileList(p: FileListProps) {
   const head = (key: SortKey, text: string, cls: string) => (
     <button
       type="button"
-      role="columnheader"
       className={`wpf-col ${cls}`}
-      aria-sort={p.sort.key === key ? (p.sort.desc ? 'descending' : 'ascending') : 'none'}
+      aria-label={`Sort by ${text}${p.sort.key === key ? (p.sort.desc ? ', sorted descending' : ', sorted ascending') : ''}`}
       onClick={() => p.onSort(key)}
     >
       <span>{text}</span>
@@ -94,17 +93,17 @@ export function FileList(p: FileListProps) {
   return (
     <div className={`wpf-listbox wpf-mode-${p.mode}`}>
       {details && (
-        <div className="wpf-heads" role="row">
+        <div className="wpf-heads" role="group" aria-label="Sort the list">
           {head('name', 'Name', 'c-name')}
           {head('size', 'Size', 'c-size')}
           {head('mtime', 'Modified', 'c-when')}
           {head('type', 'Type', 'c-type')}
         </div>
       )}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <ul
         className="wpf-tree wpf-list"
         aria-label={p.label}
-        aria-multiselectable="true"
         {...p.spaceMenu}
         onClick={(e) => e.target === e.currentTarget && p.onClear()}
         onKeyDown={p.onKeyDown}

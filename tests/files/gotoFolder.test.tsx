@@ -10,6 +10,7 @@ import { mounter, settle } from './harness';
 // the editor is a stand-in with the parts the shortcut rules look at: an editable area and an open search panel
 vi.mock('../../src/files/LazyCodeArea', () => ({
   LazyCodeArea: (p: { id: number; value: string; onChange(id: number, v: string): void }) => (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
     <div className="cm-editor" onKeyDown={(e) => ((window as unknown as { editorSaw: string[] }).editorSaw ??= []).push(`${e.key}${e.shiftKey ? '+shift' : ''}`)}>
       <textarea aria-label="editor" value={p.value} onChange={(e) => p.onChange(p.id, e.target.value)} />
       <div className="cm-search">

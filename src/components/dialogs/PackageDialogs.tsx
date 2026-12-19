@@ -105,6 +105,7 @@ export function PackageConsentHost() {
         onClose={() => answer(false)}
         footer={
           <>
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
             <button type="button" onClick={() => answer(false)} autoFocus>
               Cancel
             </button>
@@ -135,9 +136,11 @@ export function PackageConsentHost() {
         onClose={close}
         footer={
           <>
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
             <button type="button" onClick={() => answer(false)} title={q.no} autoFocus={q.question === 'trust-game'}>
               {buttonLabel(q.no, 'No')}
             </button>
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
             <button type="button" className="primary" onClick={() => answer(true)} title={q.yes} autoFocus={q.question !== 'trust-game'}>
               {buttonLabel(q.yes, 'Yes')}
             </button>
@@ -172,6 +175,7 @@ export function PackageConsentHost() {
       onClose={close}
       footer={
         <>
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
           <button type="button" onClick={() => answer(false)} autoFocus>
             No
           </button>
@@ -1606,6 +1610,7 @@ export function MudletRepoBrowser() {
             placeholder="Search packages"
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes
             autoFocus
           />
           <button type="button" onClick={() => load(true)}>

@@ -17,6 +17,7 @@ export function SpeechConsentHost() {
           <button type="button" onClick={() => answerConsent(engine, false)}>
             Not now
           </button>
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
           <button type="button" className="primary" onClick={() => answerConsent(engine, true)} autoFocus>
             Allow
           </button>

@@ -300,21 +300,26 @@ const PROTO: [ProtocolMode, string][] = [
 /** A key field that takes the next key pressed (keyName notation: "F8", "C-F9"); Backspace or Delete clears it to F8. */
 function KeyCapture({ id, value, onChange }: { id: string; value: string; onChange(k: string): void }) {
   return (
+    <>
+      <span id={`${id}-hint`} className="sr-only">
+        Press the key to use. Backspace puts F8 back. Tab and Escape leave the field.
+      </span>
     <input
       id={id}
       type="text"
       readOnly
       value={value}
-      aria-description="Press the key to use"
+      aria-describedby={`${id}-hint`}
       title="Click here and press the key to use (Backspace puts F8 back)"
       onKeyDown={(e) => {
-        if (e.key === 'Tab' || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+        if (e.key === 'Tab' || e.key === 'Escape' || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
         e.preventDefault();
         e.stopPropagation();
         if (e.key === 'Backspace' || e.key === 'Delete') onChange('F8');
-        else if (e.key !== 'Escape') onChange(keyName(e));
+        else onChange(keyName(e));
       }}
     />
+    </>
   );
 }
 

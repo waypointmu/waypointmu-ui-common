@@ -21,6 +21,7 @@ export function Ask({ q, onNo }: { q: Question; onNo(): void }) {
     <div className="pkg-ask" role="alertdialog" aria-label={q.text} data-testid="pkg-ask">
       <p>{q.text}</p>
       <div className="actions">
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
         <button type="button" onClick={onNo} autoFocus>
           Cancel
         </button>

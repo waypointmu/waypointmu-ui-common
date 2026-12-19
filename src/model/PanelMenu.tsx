@@ -114,7 +114,7 @@ export function PanelMenu({ session, window, title }: { session: string; window:
     e.stopPropagation();
   };
   return (
-    <div className="pm-bar" role="menubar" aria-label={`${title} menu`} ref={root} onKeyDown={onKey}>
+    <div className="pm-bar" role="menubar" tabIndex={-1} aria-label={`${title} menu`} ref={root} onKeyDown={onKey}>
       {menus.map((m, mi) => (
         <div key={m.label} className="pm-menu">
           <button

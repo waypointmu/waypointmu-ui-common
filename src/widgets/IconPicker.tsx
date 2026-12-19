@@ -172,6 +172,7 @@ export function IconPicker({ value, onChange, disabled, fallback, id: triggerId 
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
     <div ref={wrapRef} className="uw-iconpick" onKeyDown={onRootKey}>
       <button
         ref={triggerRef}
@@ -230,6 +231,7 @@ export function IconPicker({ value, onChange, disabled, fallback, id: triggerId 
               );
             })}
           </div>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
           <div
             id={`${uid}-grid`}
             ref={gridRef}

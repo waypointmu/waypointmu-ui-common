@@ -2213,6 +2213,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
               type="text"
               aria-label="Go to folder"
               value={typing}
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes
               autoFocus
               autoCapitalize="off"
               autoCorrect="off"
@@ -2356,6 +2357,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   );
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <div
       className={`wpf wpf-l-${layout}${short ? ' wpf-short' : ''}${dropping ? ' wpf-dropping' : ''}${expanded && !phone ? ' wpf-expanded' : ''}${bare ? ' wpf-bare' : ''}${animate ? ' wpf-anim' : ''}`}
       ref={root}

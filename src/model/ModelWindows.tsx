@@ -263,6 +263,7 @@ export function DockFrame({
     );
     const place1 = (op: string, arg = '') => () => placePanel(p.window, op, arg);
     return (
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-redundant-roles -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
       <section
         key={p.window}
         className={cls}

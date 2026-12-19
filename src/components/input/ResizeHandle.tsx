@@ -89,6 +89,7 @@ export function ResizeHandle({ value, measure, min, max, lineHeight, onChange, o
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <div
       className="resize-handle"
       role="separator"
@@ -97,6 +98,7 @@ export function ResizeHandle({ value, measure, min, max, lineHeight, onChange, o
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={value}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
       tabIndex={0}
       title="Drag to resize; double-click to reset"
       onMouseDown={onMouseDown}

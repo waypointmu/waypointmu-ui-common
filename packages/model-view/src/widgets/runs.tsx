@@ -32,6 +32,7 @@ export function Runs({
   const host = useContext(HostContext);
   return runs.map((r, i) =>
     r.link ? (
+      // eslint-disable-next-line jsx-a11y/anchor-is-valid -- an action link (MXP, Pueblo or widget command) with role=button activated through onClick; there is no URL to navigate to
       <a
         key={i}
         href="#"

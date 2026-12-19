@@ -70,6 +70,7 @@ export function SearchBar({ sessionId }: { sessionId: string }) {
         aria-label="Search text"
         placeholder="Search scrollback"
         value={query}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes
         autoFocus
         onChange={(e) => set({ query: e.target.value, current: 0 })}
         onKeyDown={(e) => {

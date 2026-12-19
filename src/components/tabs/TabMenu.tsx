@@ -93,6 +93,7 @@ export function TabMenu({ session: s, x, y, onClose, onCloseSession }: TabMenuPr
       ref={ref}
       className="tabmenu"
       role="menu"
+      tabIndex={-1}
       aria-label={`${s.name} menu`}
       style={{ left: x, top: y }}
       onKeyDown={onKey}

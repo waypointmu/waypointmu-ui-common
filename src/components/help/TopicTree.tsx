@@ -122,6 +122,7 @@ export function TopicTree({ currentId, onOpen }: TopicTreeProps) {
         className="treeitem"
         onFocus={(e) => e.target === e.currentTarget && setFocusId(id)}
       >
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus) */}
         <div
           className={`treerow${id === currentId ? ' current' : ''}`}
           onClick={() => {

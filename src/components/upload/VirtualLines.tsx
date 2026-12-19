@@ -34,6 +34,7 @@ export function VirtualLines({ lines, ariaLabel, first = 1 }: VirtualLinesProps)
       className="cw-vl"
       role="region"
       aria-label={ariaLabel}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
       tabIndex={0}
       style={{ height: VIEW_H }}
       onScroll={(e: UIEvent<HTMLDivElement>) => setTop(e.currentTarget.scrollTop)}

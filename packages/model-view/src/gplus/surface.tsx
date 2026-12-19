@@ -58,6 +58,7 @@ export function HostedSurface({
     if (ship) pick?.(ship);
   };
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus)
     <div
       className={`gp-surface${pick ? ' gp-picks' : ''}`}
       role="group"

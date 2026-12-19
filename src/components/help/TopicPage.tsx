@@ -107,6 +107,7 @@ export function TopicPage({ id, anchor, term, onNavigate }: TopicPageProps) {
           </ul>
         </nav>
       )}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus) */}
       <div className="helpbody" ref={bodyRef} onClick={onClick} />
       {kids.length > 0 && (
         <nav aria-label="In this section" className="kids">

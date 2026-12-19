@@ -174,6 +174,7 @@ export function WidgetBox({
   );
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <section
       ref={ref}
       className={`gpf-widget${float ? ' gpf-floating' : ''}${w.collapsed ? ' gpf-collapsed' : ''}${w.titlebar ? '' : ' gpf-bare'}${w.locked ? ' gpf-locked' : ''}`}
@@ -200,6 +201,7 @@ export function WidgetBox({
             ))}
           </span>
         ) : (
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
           <span className="gpf-name" tabIndex={0}>
             {w.name}
           </span>

@@ -94,6 +94,7 @@ export function Tabs({ node, p, base, fire, children }: WidgetProps) {
   };
   return (
     <div {...base} style={merge(base.style, { display: 'flex', flexDirection: 'column' })}>
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus is managed by the owner (roving tabindex or aria-activedescendant); the element is a composite container */}
       <div className="mw-tablist" role="tablist" onKeyDown={key}>
         {kids.map((k, i) => (
           <button
@@ -164,11 +165,13 @@ export function Split({ node, p, base, fire, children }: WidgetProps) {
       <div className="mw-pane" style={{ flex: `${ratio} 1 0px` }}>
         {children('col', [kids[0]])}
       </div>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div
         className={`mw-splitter mw-splitter-${row ? 'v' : 'h'}`}
         role="separator"
         aria-orientation={row ? 'vertical' : 'horizontal'}
         aria-valuenow={Math.round(ratio * 100)}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
         tabIndex={resizable ? 0 : undefined}
         onPointerDown={down}
         onKeyDown={(e) => {
@@ -196,6 +199,7 @@ export function Scroll({ node, p, base, children }: WidgetProps) {
     <div
       {...base}
       ref={ref}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- deliberate tab stop: a focusable separator (splitter pattern, arrow keys) or a scrollable region that must be reachable by keyboard
       tabIndex={0}
       onScroll={(e) => {
         const el = e.currentTarget;

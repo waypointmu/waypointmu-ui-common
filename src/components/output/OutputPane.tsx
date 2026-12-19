@@ -471,6 +471,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="output-wrap" ref={wrapRef} style={insetStyle}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
       <div
         ref={parentRef}
         className="output"
@@ -493,6 +494,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
         data-testid="output"
         style={{ lineHeight: `${lineHeight}px` }}
       >
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus) */}
         <div className="output-inner" style={style} onClick={fit ? tapBlock : undefined}>
           {startArt && <WorldStartArt />}
           {items.map((vi) => {

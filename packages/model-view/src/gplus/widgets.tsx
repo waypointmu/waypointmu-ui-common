@@ -150,6 +150,7 @@ export function GpLights({ node, base, fire }: OptionalProps): ReactNode {
   const list = items(p.lights ?? p.items ?? p.rows ?? p.value);
   const ev = picks(p);
   return (
+    // eslint-disable-next-line jsx-a11y/no-redundant-roles -- role=list kept on purpose: list-style none removes the list semantics in Safari and VoiceOver
     <ul {...base} className={`${base.className} gp-lights`} role="list" aria-label={text(p.label) || undefined}>
       {list.map((c) => {
         const raw = c.on ?? c.state ?? c.value;
@@ -241,6 +242,7 @@ export function GpJoystick({ node, base, fire }: OptionalProps): ReactNode {
   return (
     <div {...base} className={`${base.className} gp-joystick`} role="group" aria-label={label}>
       <div className="gp-padbox">
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys */}
         <div
           className="gp-pad"
           role="application"

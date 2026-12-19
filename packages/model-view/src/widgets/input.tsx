@@ -181,7 +181,7 @@ export function CmdLine({ p, base, fire }: WidgetProps) {
 
 export function Menu({ p, base, fire }: WidgetProps) {
   return (
-    <div {...base} role="menu" onKeyDown={menuKeys}>
+    <div {...base} role="menu" tabIndex={-1} onKeyDown={menuKeys}>
       <MenuItems items={list(p.items)} onPick={(id) => fire('pick', id)} />
     </div>
   );
