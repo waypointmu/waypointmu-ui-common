@@ -811,3 +811,19 @@ body:has(.wpf) {
 /* the ".." row at the top of a folder's list */
 .wpf-uprow .wpf-updots { width: 18px; text-align: center; font-weight: 700; opacity: 0.8; }
 .wpf-uprow .wpf-upnote { opacity: 0.65; margin-left: 6px; }
+
+/* ---- never sideways; chrome is not text ----
+   The File Manager's roots and panes do not scroll horizontally (holdSideways.ts puts one back that a dragged selection moved), their
+   flex and grid children may shrink, and wide tables and diffs scroll inside their own container (.wpf-xscroll). The drawer's content
+   scrolls inside the drawer and no further (overscroll-behavior). Chrome (tabs, chips, toolbars, labels, titles, buttons, rows) cannot be
+   selected, so a drag that starts in the content never highlights it; the content (the editor, command output, report text, diffs, the
+   Next line) stays selectable. */
+.wpf, .wpf-card, .wpa, .wpa-body, .wpa-editor, .wpa-files, .wpa-results, .wpa-output, .wpp-side, .wpp-results, .wpp-scroll { overflow-x: hidden; min-width: 0; }
+.wpf-card > *, .wpa-body > *, .wpp-results > *, .wpp-side > * { min-width: 0; }
+.wpp-scroll, .wbres-body, .wpa-results, .wpa-files { overscroll-behavior: contain; }
+.wpf-xscroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.wpf, .wpa { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.wpf :is(input, textarea, pre, code, samp, td, th, dd, [role='status'], [role='alert'], [contenteditable], .cm-editor, .cm-content, .wpf-selectable),
+.wpa :is(input, textarea, pre, code, samp, td, th, dd, [role='status'], [role='alert'], [contenteditable], .cm-editor, .cm-content, .wpf-selectable) { -webkit-user-select: text; user-select: text; }
+.wpf :is(button, summary, label, select, [role='tab'], [role='tablist'], [role='menu'], [role='menuitem'], h1, h2, h3, h4, h5) { -webkit-user-select: none; user-select: none; }
+.wpf .cm-gutters, .wpf .cm-gutters *, .wpa .cm-gutters, .wpa .cm-gutters * { -webkit-user-select: none; user-select: none; }

@@ -364,6 +364,8 @@ export function WorldManager() {
   const [limits, setLimits] = useState<Partial<Record<LimitName, string>>>({});
   const [err, setErr] = useState('');
   const [note, setNote] = useState('');
+  // a world saved at the address of a connection that is open under another name: offer the name to that connection
+  const [nameOpen, setNameOpen] = useState<{ id: string; from: string; to: string } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [pin, setPin] = useState<WorldPin | null>(null);
   const [extFields, setExtFields] = useState<WorldField[]>([]);
@@ -580,6 +582,8 @@ export function WorldManager() {
           return;
         }
       } else setNote(`Saved ${saved.name}.`);
+      const openAt = Object.values(sessions).find((x) => !x.worldId && x.state !== 'ended' && x.via === 'direct' && x.host === saved.host && x.port === saved.port && x.name !== saved.name);
+      setNameOpen(openAt && !orig ? { id: openAt.id, from: openAt.name, to: saved.name } : null);
       if (thenConnect) await connect(saved);
     } catch (x) {
       fail(x);
@@ -1359,6 +1363,24 @@ export function WorldManager() {
               {note && !err && (
                 <p role="status" className="hint wide">
                   {note}
+                </p>
+              )}
+              {nameOpen && !err && (
+                <p role="status" className="hint wide wm-nameopen">
+                  {nameOpen.from} is open at this address.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const o = nameOpen;
+                      setNameOpen(null);
+                      engine
+                        ?.renameSession(o.id, o.to)
+                        .then(() => setNote(`The open connection is now called ${o.to}.`))
+                        .catch(fail);
+                    }}
+                  >
+                    Use this name for the open connection
+                  </button>
                 </p>
               )}
               {compact ? (

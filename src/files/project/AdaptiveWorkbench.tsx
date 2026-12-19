@@ -5,6 +5,7 @@
 //   phone              one view at a time (Files | Edit | Results) and a row of symbols
 // The three slot elements are the same for every shape and never change place in the tree, so a
 // resize or rotation keeps the editor's text, cursor and scroll: only class names change.
+import { useHoldSideways } from '../holdSideways';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import './project.css';
 
@@ -159,6 +160,7 @@ export interface AdaptiveWorkbenchProps {
 
 export function AdaptiveWorkbench({ files, editor, results, resultsStrip, output = null, resultsDock = 'right', toolbar, editorStatus, statusBar, resultsLabel = 'Results', openResults, closeResults, hint, toggleOutput, onInsert, showEditor, noFile, storageKey = 'wpmu.files.layout.v2', expanded = false, bare = false, animate = true, box }: AdaptiveWorkbenchProps) {
   const self = useRef<HTMLDivElement>(null);
+  useHoldSideways();
   const own = useBox(self);
   const size = box ?? own;
   const keyboard = useKeyboard();

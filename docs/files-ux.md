@@ -108,3 +108,46 @@ After an upload the dialog asks for the verify (it is never automatic). It is al
 Game tab, the Workbench `...` menu and the command palette all have "Verify against the game". It reads the game with the bound
 connection and compares it with what the last upload sent; it is off, with a one-line reason, while no game is bound or there
 is no upload of this run of the app to verify (the upload record is kept in memory).
+
+### Recognising the game (is it the one existing/ came from?)
+
+A game with no baseline is not a blank: when the project's existing/ is the decompile of the owner's own database and that
+database is the game that is bound, the tool should say so. When a game is bound and has no baseline, one quiet, read-only
+look runs in the background, once per bind and game: gmpp reads a bounded sample (at most 20, a spread over the objects
+existing/ names; paced to the account's limit, with progress and a Stop button, never blocking) and compares each attribute with
+the text existing/ holds. It says, in plain words in the Next line, the Game chip's tooltip and the Baseline section:
+
+- **Original**: nearly all (97 % or more) attributes identical, every sampled object found: "This game matches your existing/
+  files: it looks like the original database (N of M attributes identical). That makes it a good game to upload your new code
+  to." One primary button, **Use it as this game's baseline** (existing/ exactly as it is becomes the game's baseline: nothing
+  is rewritten and no game is read; the label existing/ had stays in the store).
+- **Close**: mostly alike (60 % or more) but some differ: "The game has changed since existing/ was taken: N attributes
+  differ." Use it / Check for changes; the differences are listed on demand under "Why it says this".
+- **Not the same game**: objects missing or unrelated: "This does not look like the game existing/ came from." Match and
+  Create baseline stay as they were.
+- A game that already has a baseline is not looked at.
+
+The Upload dialog says under "Send to" whether the chosen game is a **Good upload target** (original) or to take care
+("close to existing/, but N differ: uploading replaces the game's changes"; "not the game existing/ came from"). Everything is
+read-only until a button is pressed. The answer is derived data: kept in memory and in the editor's cache (kind `recognise`,
+per project and game), so it survives a restart, worded as an earlier session's and stale on the same rules as the check
+(files changed since, or older than 24 hours; a stale one is shown but not trusted, with Look at the game again).
+
+### Never sideways, and chrome is not text
+
+The File Manager's root, card, panes and the Workbench drawer never scroll horizontally: they are `overflow-x: hidden` with
+`min-width: 0` children, long text wraps, and a wide table, diff or `pre` scrolls inside its own container (`.wpf-xscroll`, and
+tables in the Game tab). The drawer's content scrolls inside the drawer (`overscroll-behavior: contain`). Dragging a text
+selection past an edge scrolls the nearest scrollable ancestor even when it is `overflow: hidden`, so `holdSideways.ts` puts a
+root or pane that got scrolled sideways back to 0. Chrome (tabs, step chips, buttons, labels, section titles, toolbars, the
+status bar, sidebar rows, the editor gutter) is `user-select: none`; content (the editor text, command output, report cards,
+diffs, tables, the Next line, status and alert text) stays selectable. A new control is chrome unless it shows text a person
+may want to copy.
+
+### Naming an open connection
+
+A connection opened by address is called `host:port` (never `host,port`). **Name this game...** in the Game chip's menu (only
+for a connection that is not a saved world) opens the app's rename dialog: the open session is renamed without reconnecting and
+the tab, status bar, chip and "Send to" list follow. Saving a new world at the address of an open connection in the World
+manager offers, in one line, "Use this name for the open connection". The game's profile id keeps the id it had while the
+connection was named by its address.

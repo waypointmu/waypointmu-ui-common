@@ -19,6 +19,7 @@ export {
   type TrashItem,
   type WatchEvent,
 } from './backend';
+export { HOLD_SIDEWAYS, useHoldSideways } from './holdSideways';
 export { MemoryBackend, fakeZip } from './memoryBackend';
 export { noCapabilities, type ContextItem, type GotoPath, type QuickGoto, type QuickPlace, type Selection, type ShellCapabilities, type UploadToWorld } from './capabilities';
 export { filesExtensions, projectPlugin, registerFilesExtensions, type EditorAt, type LanguageContext, type EditorHooks, type Finding, type FilesExtensions, type WorkbenchExtension, type WorkbenchHost, type WorkbenchParts, type WorkspaceExtension, type WorkspaceProps } from './extensions';

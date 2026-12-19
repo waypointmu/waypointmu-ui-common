@@ -3,6 +3,7 @@
 // The file manager: the root of a FileBackend, one folder at a time with a path bar, and a tabbed editor. It talks to storage only
 // through FileBackend and to its shell only through ShellCapabilities. File names and contents are untrusted and are only ever
 // rendered as text.
+import { useHoldSideways } from './holdSideways';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useContextMenu, type MenuItem } from './ContextMenu';
 import { FileList, sizeText, sortEntries, type ListMode, type Sort, type SortKey } from './FileList';
@@ -342,6 +343,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     setSortState(s);
     store(SORT_KEY, JSON.stringify(s));
   };
+  useHoldSideways();
   const setCollapse = (on: boolean): void => {
     collapseRef.current = on;
     setCollapseState(on);
