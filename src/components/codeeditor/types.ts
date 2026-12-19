@@ -1,4 +1,5 @@
 import type { BalanceIssue } from '../../lib/mushcode';
+import type { MushSyntaxOptions } from '../../lib/mushcode/gmpp';
 
 export interface CursorInfo {
   /** 1-based line and column of the cursor (selection head). */
@@ -28,6 +29,12 @@ export interface CodeEditorProps {
   /** CSS height (number = px). Omit to grow with the content (min 6 lines). */
   height?: number | string;
   ariaLabel?: string;
+  /**
+   * How the text is highlighted: `mode` 'mush' (default; plain MUSH, as typed in a command window or an
+   * attribute), 'umpp' (source files: comments, directives, macros) or 'lisp'; `defines` for the `#if`
+   * branches; `overlay` to refine with gmpp's tokens when a host is there.
+   */
+  syntax?: MushSyntaxOptions;
   /** Bracket checking mode for the linter (default 'code'). */
   balanceMode?: 'code' | 'lenient';
   /** Called whenever the set of balance issues may have changed (initially and after edits). */

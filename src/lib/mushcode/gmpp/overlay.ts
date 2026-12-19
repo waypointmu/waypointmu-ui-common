@@ -413,6 +413,9 @@ export class OverlayController {
     try {
       return await f();
     } catch (e) {
+      // a host without the method: stop asking (the local highlighting stands alone)
+      const code = (e as { code?: string } | null)?.code;
+      if (code === 'unsupported' || code === 'disabled') this.dead = true;
       this.d.onError?.(e);
       return null;
     } finally {

@@ -24,6 +24,8 @@ const allowed: Record<string, number> = {
   'src/devtools/devtools.css': 24,
   'src/devtools/hints.css': 32,
   'src/styles/codeeditor.css': 28, // syntax colours
+  'src/lib/mushcode/gmpp/palette.ts': 120, // the syntax palette itself
+  'src/styles/mushsyntax.css': 118, // the syntax palette (generated from lib/mushcode/gmpp/palette.ts, contrast-tested per theme)
   'src/lib/palette.ts': 1, // contrast maths
   'src/lib/bugreport.ts': 1, // blacks out parts of a screenshot
   'src/mudlet/MudletLayer.tsx': 1, // Mudlet's own default
