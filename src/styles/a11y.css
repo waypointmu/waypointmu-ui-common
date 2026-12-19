@@ -1,0 +1,176 @@
+/*
+ * Accessibility rules that apply on top of every other stylesheet (imported last in App.tsx), with Accessibility mode
+ * on or off: a visible focus indicator wherever a stylesheet took the default away, pointer targets of at least
+ * 24 by 24 CSS pixels (WCAG 2.5.8), the user's contrast preference, and Windows High Contrast (forced colours).
+ * docs/accessibility-conformance.md lists what is checked and what is not.
+ */
+
+/* ---- focus: the places that set outline: none and kept no other indicator ---- */
+.output:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+.dh-qp input:focus-visible {
+  box-shadow: inset 0 -3px 0 var(--ui-accent);
+}
+.dh-qp:focus-within {
+  border-color: var(--ui-accent);
+}
+.helppage:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+/* a focused combobox option or tree row that is only "active" (aria-activedescendant) is marked as well as coloured */
+[role='option'][aria-selected='true'],
+[role='menuitem']:focus-visible,
+[role='menuitemradio'][aria-checked='true'],
+[role='menuitemcheckbox'][aria-checked='true'] {
+  text-decoration-color: currentColor;
+}
+
+/* ---- pointer targets: 24 by 24 CSS pixels at least (2.5.8), with a larger hit area for thin splitters ---- */
+button,
+[role='button'],
+[role='tab'],
+[role='menuitem'],
+[role='menuitemradio'],
+[role='menuitemcheckbox'],
+select {
+  min-height: 24px;
+}
+button:not(:empty),
+[role='tab'] {
+  min-width: 24px;
+}
+.ws-tools button,
+.wse-tools button {
+  width: 24px;
+  height: 24px;
+}
+.resize-handle::before,
+.wpa-split::before,
+.wpa-hsplit::before {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
+.wpa-split,
+.wpa-hsplit {
+  position: relative;
+}
+.wpa-split::before {
+  inset: 0 -9px;
+}
+.resize-handle::before {
+  inset: -9px 0;
+}
+
+/* ---- the contrast preference of the system: more of everything, never less ---- */
+@media (prefers-contrast: more) {
+  :root {
+    --ui-border: var(--ui-control-border, var(--ui-text));
+    --border: var(--ui-control-border, var(--ui-text));
+    --ui-text-dim: var(--ui-text);
+    --muted: var(--ui-text);
+    --fg-dim: var(--ui-text);
+    --ui-muted: var(--ui-text);
+  }
+  :focus-visible {
+    outline-width: 3px;
+    outline-offset: 2px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    border-color: var(--ui-text);
+  }
+  .dim,
+  .hint {
+    opacity: 1;
+  }
+}
+
+/* ---- Windows High Contrast and other forced-colour modes: system colours, borders where a fill carried the shape ---- */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    border: 1px solid ButtonText;
+  }
+  button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+  .dialog,
+  .tabmenu,
+  .wpf-menu,
+  .wpf-palette,
+  .dh-pop,
+  .dh-qp,
+  .mw-popup,
+  .ws-menu {
+    border: 1px solid CanvasText;
+  }
+  /* selected, current, pressed and checked are shown by colour in the themes: say it with an edge and a mark as well */
+  [aria-selected='true'],
+  [aria-current]:not([aria-current='false']),
+  [aria-pressed='true'],
+  [aria-checked='true'],
+  .tab.active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  [role='option'][aria-selected='true']::before,
+  [role='tab'][aria-selected='true']::before {
+    content: '\25B6\00a0';
+  }
+  /* status dots lose their fill: give them an edge and let the text beside them carry the state */
+  .dh-dot,
+  .gpf-dot,
+  .uw-dot,
+  .wpf-dot::before,
+  .wgc-dot {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+  .skip:focus {
+    outline: 3px solid Highlight;
+  }
+  a,
+  .link {
+    color: LinkText;
+  }
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .resize-handle:hover,
+  .resize-handle:focus-visible {
+    background: Highlight;
+  }
+  .gfx-scene,
+  canvas {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---- motion: the global rule in app.css covers CSS; animated SVG and smooth scrolling are covered here ---- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  svg animate,
+  svg animateTransform {
+    display: none;
+  }
+}

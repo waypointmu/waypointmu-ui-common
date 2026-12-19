@@ -1,5 +1,5 @@
 // The files panel's own question box: confirmations and the name prompts.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 export interface Choice {
   id: string;
@@ -24,6 +24,7 @@ export interface Answer {
 export function Ask({ q, answer }: { q: Question; answer(a: Answer | null): void }) {
   const [value, setValue] = useState(q.input ?? '');
   const box = useRef<HTMLFormElement>(null);
+  const uid = useId();
 
   // a question starts on its field, or on Cancel: Enter alone never destroys anything
   useEffect(() => {
@@ -44,22 +45,19 @@ export function Ask({ q, answer }: { q: Question; answer(a: Answer | null): void
   };
 
   return (
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
-    <div className="wpf-ask" onKeyDown={onKeyDown}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for the dialog (Esc answers no, Tab stays inside); focus stays on its buttons and field
+    <div className="wpf-ask" role="alertdialog" aria-modal="true" aria-labelledby={`${uid}-t`} aria-describedby={q.message ? `${uid}-m` : undefined} onKeyDown={onKeyDown}>
       <form
         ref={box}
         className="wpf-ask-card"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={q.title}
         onSubmit={(e) => {
           e.preventDefault();
           // Enter in the text field means the first choice
           if (q.input !== undefined) answer({ id: q.choices[0].id, value });
         }}
       >
-        <h3>{q.title}</h3>
-        {q.message && <p>{q.message}</p>}
+        <h3 id={`${uid}-t`}>{q.title}</h3>
+        {q.message && <p id={`${uid}-m`}>{q.message}</p>}
         {q.input !== undefined && (
           <input
             type="text"

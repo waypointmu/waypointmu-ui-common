@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useSettings, useUi } from '../../state/stores';
-import { a11yOn } from '../../a11y/store';
 import './dialog-frame.css';
 
 const FOCUSABLE =
@@ -201,15 +200,22 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
       el?.querySelector<HTMLElement>('[data-autofocus],input,select,textarea') ??
       el?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? el)?.focus();
-    // Accessibility mode only: elsewhere the backdrop already keeps the pointer out, and the page stays readable behind
-    const away = a11yOn() ? isolateBackground(el) : () => undefined;
+    // the rest of the page is inert and hidden from a screen reader while a dialog is open, in both modes: the backdrop
+    // only keeps the pointer out, it does not stop a virtual cursor or Tab from reaching the page behind
+    const away = isolateBackground(el);
+    // a short question describes itself: its first paragraph is the dialog's description
+    const lead = el?.querySelector<HTMLElement>(':scope > .body > p:first-child');
+    if (el && lead && !el.hasAttribute('aria-describedby')) {
+      lead.id ||= `${titleId}-d`;
+      el.setAttribute('aria-describedby', lead.id);
+    }
     return () => {
       away();
       // the opener may be gone (a menu that closed): the input line is where play continues
       if (prev && prev.isConnected) prev.focus?.();
       else document.querySelector<HTMLElement>('.inputline textarea, .inputline input')?.focus();
     };
-  }, []);
+  }, [titleId]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (e.key === 'Escape') {

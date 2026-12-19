@@ -3,6 +3,7 @@ import type { ThemeSet } from '../api/types';
 import { fallbackTheme } from './fallback';
 import type { Theme } from './schema';
 import type { ClientTheme } from '../api/types';
+import { ensureContrast, readableOn, contrastRatio } from './contrast';
 
 export * from './schema';
 export { fallbackTheme } from './fallback';
@@ -53,7 +54,17 @@ export function themeTokens(theme: Theme): Record<string, string> {
   const c = theme.chrome;
   const light = theme.kind === 'light';
   const shadow = c.shadow ?? (light ? c.text : '#000000');
-  const edit = c.edit ?? c.warn;
+  // Chrome colours that carry text or a control's edge are nudged to the WCAG minimum against the surfaces they sit on
+  // (4.5:1 for text, 3:1 for a control's border): a theme file, the player's own included, cannot make unreadable chrome.
+  const surfaces = [c.panel, c.panelAlt, theme.bg];
+  const textDim = ensureContrast(c.textDim, surfaces, 4.5, c.text);
+  const accent = ensureContrast(c.accent, surfaces, 4.5);
+  const danger = ensureContrast(c.danger, surfaces, 4.5);
+  const warn = ensureContrast(c.warn, surfaces, 4.5);
+  const ok = ensureContrast(c.ok, surfaces, 4.5);
+  const accentText = contrastRatio(c.accentText, accent) >= 4.5 ? c.accentText : readableOn(accent);
+  const controlBorder = ensureContrast(c.border, surfaces, 3, c.text);
+  const edit = c.edit ?? warn;
   const out: Record<string, string> = {
     '--fg': theme.fg,
     '--bg': theme.bg,
@@ -63,36 +74,37 @@ export function themeTokens(theme: Theme): Record<string, string> {
     '--ui-panel': c.panel,
     '--ui-panel-alt': c.panelAlt,
     '--ui-border': c.border,
+    '--ui-control-border': controlBorder,
     '--ui-text': c.text,
-    '--ui-text-dim': c.textDim,
-    '--ui-accent': c.accent,
-    '--ui-accent-text': c.accentText,
-    '--ui-danger': c.danger,
-    '--ui-warn': c.warn,
-    '--ui-ok': c.ok,
+    '--ui-text-dim': textDim,
+    '--ui-accent': accent,
+    '--ui-accent-text': accentText,
+    '--ui-danger': danger,
+    '--ui-warn': warn,
+    '--ui-ok': ok,
     '--ui-shadow': shadow,
     '--ui-scrim': c.scrim ?? shadow,
-    '--ui-danger-text': c.dangerText ?? on(c.danger),
-    '--ui-warn-text': on(c.warn),
+    '--ui-danger-text': c.dangerText ?? on(danger),
+    '--ui-warn-text': on(warn),
     '--ui-edit': edit,
     '--ui-edit-text': c.editText ?? on(edit),
     '--ui-tertiary': c.tertiary ?? theme.ansi[light ? 5 : 13],
     '--ui-quaternary': c.quaternary ?? theme.ansi[light ? 2 : 10],
-    '--ui-header-accent': c.headerAccent ?? c.accent,
+    '--ui-header-accent': c.headerAccent ?? accent,
     // names older stylesheets use
-    '--accent': c.accent,
+    '--accent': accent,
     '--border': c.border,
     '--bg-elev': c.panelAlt,
     '--panel': c.panel,
     '--hover': `color-mix(in srgb, ${c.text} 10%, transparent)`,
-    '--danger': c.danger,
-    '--error': c.danger,
-    '--warn': c.warn,
-    '--muted': c.textDim,
-    '--fg-dim': c.textDim,
-    '--focus': c.accent,
+    '--danger': danger,
+    '--error': danger,
+    '--warn': warn,
+    '--muted': textDim,
+    '--fg-dim': textDim,
+    '--focus': accent,
     '--ui-bg': theme.bg,
-    '--ui-muted': c.textDim,
+    '--ui-muted': textDim,
     '--ui-selection': theme.selection,
     '--font-ui': 'var(--ui-font)',
   };

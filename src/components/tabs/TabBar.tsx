@@ -14,7 +14,7 @@ import { listeningAnywhere, useSpeech } from '../../state/speech';
 import { hostSupport } from '../../lib/host';
 import { CloseIcon, HomeMark, PlusIcon } from '../icons';
 import { useA11yOn } from '../../a11y/store';
-import { AccessibleTabs } from '../../a11y/AccessibleTabs';
+import { AccessibleTabs, TABPANEL_ID, tabId, tabName } from '../../a11y/AccessibleTabs';
 
 /** The hover text of a tab: the world, its address and where it lives (this computer, or the relay that holds it). */
 export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[]): string {
@@ -47,6 +47,21 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
   const consoleOpen = useUi((s) => s.consoleOpen);
   const showingConsole = consoleOpen || order.length === 0 || !fg;
   const micOwner = useSpeech((s) => (listeningAnywhere(s) ? s.owner : ''));
+  // the tabs pattern: one tab stop (the front world's tab, until an arrow key moves it), Left and Right (Home and End) move
+  // the focus, Enter or Space opens the tab the focus is on, the world's area is the tab panel
+  const [roving, setRoving] = useState<string | null>(null);
+  const ids = [CONSOLE_ID, ...order.filter((id) => sessions[id])];
+  const active = showingConsole ? CONSOLE_ID : (fg as string);
+  const stop = (id: string): 0 | -1 => (id === (ids.includes(roving ?? '') ? roving : active) ? 0 : -1);
+  const arrows = (e: React.KeyboardEvent, id: string): void => {
+    const i = ids.indexOf(id);
+    const to =
+      e.key === 'ArrowRight' ? ids[(i + 1) % ids.length] : e.key === 'ArrowLeft' ? ids[(i - 1 + ids.length) % ids.length] : e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[ids.length - 1] : undefined;
+    if (!to) return;
+    e.preventDefault();
+    setRoving(to);
+    document.getElementById(tabId(to))?.focus();
+  };
 
   const close = (id: string): void => {
     const s = sessions[id];
@@ -61,11 +76,18 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
         <button
           type="button"
           role="tab"
+          id={tabId(CONSOLE_ID)}
           aria-selected={showingConsole}
+          aria-controls={TABPANEL_ID}
+          tabIndex={stop(CONSOLE_ID)}
           className="tabmain"
           title="Home: the client's own screen (start-up output, commands with no world)"
           data-testid="console-tab"
-          onClick={() => useUi.getState().showConsole(true)}
+          onClick={() => {
+            setRoving(null);
+            useUi.getState().showConsole(true);
+          }}
+          onKeyDown={(e) => arrows(e, CONSOLE_ID)}
         >
           {variant === 'header' && <HomeMark className="dh-homemark" />}
           <span className="tabname">Home</span>
@@ -89,11 +111,19 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
             <button
               type="button"
               role="tab"
+              id={tabId(id)}
               aria-selected={active}
+              aria-controls={TABPANEL_ID}
+              aria-label={tabName(s, active) + (s.tf ? ', through TinyFugue' : '')}
+              tabIndex={stop(id)}
               className="tabmain"
               title={tabTitle(s, i, squatters)}
-              onClick={() => controller?.switchTo(id)}
+              onClick={() => {
+                setRoving(null);
+                controller?.switchTo(id);
+              }}
               onKeyDown={(e) => {
+                arrows(e, id);
                 if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
                   e.preventDefault();
                   const r = e.currentTarget.getBoundingClientRect();
@@ -137,6 +167,9 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
               type="button"
               className="tabclose"
               aria-label={s.state === 'ended' ? `Dismiss ${s.name}` : `Disconnect ${s.name}`}
+              // a pointer shortcut kept out of the tab list: the tab's menu (Menu key or Shift+F10) has Close
+              aria-hidden="true"
+              tabIndex={-1}
               onClick={() => close(id)}
             >
               {variant === 'header' ? <CloseIcon /> : <>&times;</>}

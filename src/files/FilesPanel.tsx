@@ -4,7 +4,7 @@
 // through FileBackend and to its shell only through ShellCapabilities. File names and contents are untrusted and are only ever
 // rendered as text.
 import { useHoldSideways } from './holdSideways';
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useContextMenu, type MenuItem } from './ContextMenu';
 import { FileList, sizeText, sortEntries, type ListMode, type Sort, type SortKey } from './FileList';
 import { IconButton } from './IconButton';
@@ -375,6 +375,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
 
   const tabsRef = useRef<Tab[]>(snap?.tabs ?? []);
   const [activeId, setActiveState] = useState<number | null>(snap?.active ?? null);
+  const uid = useId();
   const activeRef = useRef<number | null>(snap?.active ?? null);
   /** the file the project view and the upload are about */
   const [main, setMain] = useState<string | null>(null);
@@ -2395,13 +2396,13 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             </button>
           </div>
         )}
-        <header className="wpf-head">
+        <div className="wpf-head">
           <div className="wpf-heading">
             <h2>{title}</h2>
             {blurb && <p title={blurb}>{blurb}</p>}
           </div>
           <IconButton icon={<I.IconClose />} label="Close" keys="Esc" onClick={close} disabled={busy} />
-        </header>
+        </div>
 
         <div className="wpf-main">
           <AdaptiveWorkbench
@@ -2430,17 +2431,41 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
               />
             }
             editor={
-                <section className="wpf-edit" aria-label="Editor">
+                <section
+                  className="wpf-edit"
+                  aria-label="Editor"
+                  {...(tabs.length > 0 && activeId !== null ? { id: `${uid}-editor`, role: 'tabpanel', 'aria-labelledby': `${uid}-tab-${activeId}` } : {})}
+                >
                   {tabs.length > 0 && (
                     <div className="wpf-tabrow">
-                    <div className="wpf-tabs" role="tablist" aria-label="Open files" {...ctx.target(tabStripItems, 'Tabs')}>
+                    {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the tabs inside carry the focus (roving tabindex); this container only moves it with the arrow keys */}
+                    <div
+                      className="wpf-tabs"
+                      role="tablist"
+                      aria-label="Open files"
+                      {...ctx.target(tabStripItems, 'Tabs')}
+                      onKeyDown={(e) => {
+                        // roving focus: Left and Right (Up and Down), Home and End move between the tabs; Enter or Space opens one
+                        const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+                        if (!keys.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+                        const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)')];
+                        const at = all.indexOf(document.activeElement as HTMLElement);
+                        if (at < 0) return;
+                        e.preventDefault();
+                        const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (at + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + all.length) % all.length;
+                        all[to]?.focus();
+                      }}
+                    >
                       {tabs.map((t) => (
                         <span key={t.id} className={`wpf-tab${t.id === activeId ? ' selected' : ''}`} {...ctx.target(() => tabItems(t), shown(baseName(t.path)))}>
                           <Tooltip text={shown(t.path)}>
                             <button
                               type="button"
                               role="tab"
+                              id={`${uid}-tab-${t.id}`}
                               aria-selected={t.id === activeId}
+                              aria-controls={t.id === activeId ? `${uid}-editor` : undefined}
+                              tabIndex={t.id === activeId || (activeId === null && t === tabs[0]) ? 0 : -1}
                               disabled={busy}
                               onClick={() => openFile(t.path)}
                             >
@@ -2454,6 +2479,9 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                               type="button"
                               className="wpf-shut"
                               aria-label={`Close ${shown(t.path)}`}
+                              // a pointer shortcut kept out of the tab list: the tab's menu (Menu key or Shift+F10) has Close
+                              aria-hidden="true"
+                              tabIndex={-1}
                               disabled={busy}
                               onClick={() => closeTab(t.id)}
                             >

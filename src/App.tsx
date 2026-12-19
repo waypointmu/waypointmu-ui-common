@@ -77,6 +77,8 @@ import { ScreenHost } from './screens/ScreenHost';
 import './styles/app.css';
 // the WaypointMU theme's glass chrome: after app.css, so its rules win ties
 import './components/brand/theme-waypointmu.css';
+// accessibility rules over everything above (focus indicators, target sizes, contrast and forced-colour modes)
+import './styles/a11y.css';
 
 // The help browser and its content load on first use, keeping the main bundle small.
 const HelpBrowser = lazy(() => import('./components/help/HelpBrowser'));
@@ -425,13 +427,9 @@ export function App({ engine }: { engine: EngineAPI }) {
             </p>
           ) : view === 'screen' ? null : (
             <DevToolsRow>
-              {a11yOn ? (
-                <div role="tabpanel" id={TABPANEL_ID} aria-labelledby={tabId(consoleOpen || !front ? 'console' : front.id)} className="a11y-panel">
-                  <Workspace engine={engine} />
-                </div>
-              ) : (
+              <div role="tabpanel" id={TABPANEL_ID} aria-labelledby={tabId(consoleOpen || !front ? 'console' : front.id)} className="a11y-panel">
                 <Workspace engine={engine} />
-              )}
+              </div>
             </DevToolsRow>
           )}
           {/* kept mounted so a screen keeps what it holds while the terminal shows */}
