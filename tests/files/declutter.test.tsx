@@ -23,11 +23,11 @@ describe('the file list toolbar', () => {
   it('has Places, New, three labelled dropdowns and Expand as icons; the rest is in the dropdowns, grouped', async () => {
     await mount();
     const bars = [...m.host.querySelectorAll('.wpf-icons button, .wpf-navgroup button')].map((b) => b.getAttribute('aria-label'));
-    expect(bars).toEqual(['Up one folder', 'Places', 'New file', 'File actions', 'Go to', 'View', 'Icon view', 'Expand the file browser']);
+    expect(bars).toEqual(['Up one folder', 'Places', 'New file', 'File actions', 'Go to', 'View', 'Icon view']); // no Expand while nothing is open: the list already has the whole window
     expect(await m.openMenu('File actions')).toEqual(expect.arrayContaining(['Open folder', 'Rename', 'Delete', 'New folder', 'Properties']));
     const heads = [...document.body.querySelectorAll('.wpf-menu-head')].map((h) => h.textContent);
     expect(heads).toEqual(expect.arrayContaining(['Selected item']));
-    expect(await m.openMenu('View')).toEqual(expect.arrayContaining(['Refresh', 'Show hidden files', 'Expand the file browser']));
+    expect(await m.openMenu('View')).toEqual(expect.arrayContaining(['Refresh', 'Show hidden files']));
     expect(await m.openMenu('Places')).toEqual(expect.arrayContaining(['Home']));
   });
 
@@ -117,5 +117,19 @@ describe('the Workbench panel (the results slot)', () => {
     expect(files.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(files);
     expect(files.getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe('the ".." row', () => {
+  it('goes up one folder, and is absent at the top', async () => {
+    await mount();
+    expect(m.host.querySelector('.wpf-uprow')).toBeNull();
+    act(() => void m.host.querySelector('[data-path="sub"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })));
+    await settle();
+    const up = m.host.querySelector<HTMLButtonElement>('.wpf-uprow')!;
+    expect(up).not.toBeNull();
+    act(() => void up.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+    await settle();
+    expect(m.host.querySelector('.wpf-uprow')).toBeNull();
   });
 });

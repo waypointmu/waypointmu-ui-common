@@ -1824,7 +1824,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const viewMenuItems = (): MenuItem[] => [
     { group: 'View', label: 'Refresh', icon: <I.IconRefresh />, onSelect: () => void refresh() },
     { label: 'Show hidden files', icon: <I.IconEye />, checked: showHidden, onSelect: () => setShowHidden(!showHidden) },
-    ...(phone ? [] : [{ label: expanded ? 'Collapse the file browser' : 'Expand the file browser', icon: expanded ? <I.IconCollapse /> : <I.IconExpand />, keys: keyOf('Ctrl+Shift+E'), onSelect: () => setExpanded(!expanded) }]),
+    ...(phone || bare ? [] : [{ label: expanded ? 'Collapse the file browser' : 'Expand the file browser', icon: expanded ? <I.IconCollapse /> : <I.IconExpand />, keys: keyOf('Ctrl+Shift+E'), onSelect: () => setExpanded(!expanded) }]),
     { label: 'Return to the editor after opening a file', checked: collapseOnOpen, onSelect: () => setCollapse(!collapseOnOpen) },
     ...sortItems(),
     ...viewItems(),
@@ -2206,7 +2206,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             onClick={() => setView(view === 'grid' ? 'details' : 'grid')}
           />
         )}
-        {!phone && (
+        {!phone && !bare && (
           <IconButton
             icon={expanded ? <I.IconCollapse size={16} /> : <I.IconExpand size={16} />}
             label={expanded ? 'Collapse the file browser' : 'Expand the file browser'}
@@ -2218,6 +2218,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         )}
       </div>
       <FileList
+        onUp={cwd && !needle ? () => goTo(parentOf(cwd)) : undefined}
         rows={rows}
         mode={mode}
         selection={multi}

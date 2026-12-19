@@ -55,6 +55,8 @@ export interface FileListProps {
   spaceMenu: object;
   /** a status icon beside a row (cloud sync); left out, rows are as they always were */
   mark?(e: FileEntry): ReactNode;
+  /** the ".." row that goes up one folder; left out at the top */
+  onUp?(): void;
 }
 
 export function FileList(p: FileListProps) {
@@ -107,6 +109,15 @@ export function FileList(p: FileListProps) {
         onClick={(e) => e.target === e.currentTarget && p.onClear()}
         onKeyDown={p.onKeyDown}
       >
+        {p.onUp && (
+          <li>
+            <button type="button" className="wpf-row wpf-uprow" aria-label="Up one folder (..)" onClick={p.onUp} onDoubleClick={p.onUp}>
+              <span className="wpf-twist" aria-hidden="true" />
+              <span className="wpf-updots" aria-hidden="true">..</span>
+              <span className="wpf-upnote">Up one folder</span>
+            </button>
+          </li>
+        )}
         {p.rows.map((e) => {
           const on = p.selection.has(e.path);
           const app = p.isApp(e.path);

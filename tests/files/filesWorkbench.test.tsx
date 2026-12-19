@@ -61,8 +61,13 @@ const key = async (el: Element, k: string, init: KeyboardEventInit = {}): Promis
 };
 /** The Expand / Collapse icon of the file list. */
 const toggleExpand = async (): Promise<void> => {
-  const b = q<HTMLButtonElement>('button[aria-label="Expand the file browser"], button[aria-label="Collapse the file browser"]');
-  await click(b);
+  const sel = 'button[aria-label="Expand the file browser"], button[aria-label="Collapse the file browser"]';
+  // nothing open: the list already has the whole window and there is no Expand; opening a file brings it
+  if (!host.querySelector(sel)) {
+    act(() => void row('a.txt').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })));
+    await settle();
+  }
+  await click(q<HTMLButtonElement>(sel));
 };
 const files = { 'b.tf': 'bb', 'a.txt': 'a', 'c.json': '{}', 'd/x.tf': 'x', 'e/y.tf': 'y' };
 
@@ -76,7 +81,7 @@ describe('expanded view', () => {
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(true);
     expect(q('.wpa').classList.contains('wpa-expanded')).toBe(true);
     expect([...host.querySelectorAll('.wpf-col')].map((c) => c.textContent)).toEqual(['Name', 'Size', 'Modified', 'Type']);
-    expect(q('.wpf-statusline').textContent).toBe('5 items');
+    expect(q('.wpf-statusline').textContent).toMatch(/^5 items/);
     expect(sessionStorage.getItem('wpf-expanded')).toBe('1');
     await key(q('.wpf'), 'E', { ctrlKey: true, shiftKey: true });
     expect(q('.wpf').classList.contains('wpf-expanded')).toBe(false);

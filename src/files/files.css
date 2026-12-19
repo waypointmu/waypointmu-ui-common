@@ -807,3 +807,7 @@ body:has(.wpf) {
 .wpf-bare .wpf-mode-details .wpf-tree .wpf-row { min-height: 38px; font-size: 0.95rem; }
 .wpf-bare .wpf-mode-details .c-type, .wpf-bare .wpf-mode-details .wpf-heads .c-type { display: block; width: 140px; }
 .wpf-bare.wpf-expanded .wpf-mode-details .wpf-tree .wpf-row .wpf-cell.c-type { display: block; }
+
+/* the ".." row at the top of a folder's list */
+.wpf-uprow .wpf-updots { width: 18px; text-align: center; font-weight: 700; opacity: 0.8; }
+.wpf-uprow .wpf-upnote { opacity: 0.65; margin-left: 6px; }
