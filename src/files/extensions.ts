@@ -51,6 +51,12 @@ export interface WorkspaceExtension {
   Panel: ComponentType<WorkspaceProps>;
 }
 
+/** What a highlighter is told about the file it is for. */
+export interface LanguageContext {
+  /** the file's path in the file manager's root */
+  path?: string;
+}
+
 /** A place in the open file: 1-based line and column. */
 export interface EditorAt {
   line: number;
@@ -99,6 +105,8 @@ export interface WorkbenchParts {
   editor?: EditorHooks;
   /** keys typed anywhere in the panel; it may call preventDefault */
   onKeyDown?(e: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; preventDefault(): void }): void;
+  /** changes whenever the project's options change: the editor then reads its highlighting again */
+  syntaxKey?: string | number;
   /** a new number toggles the Output part */
   toggleOutput?: number;
 }
@@ -114,7 +122,7 @@ export interface FilesExtensions {
   /** A project workbench: toolbar, include tree, output and results around the editor. Default: none. */
   workbench?: WorkbenchExtension;
   /** CodeMirror extensions for MUSH files. Default: plain text editing. */
-  mushLanguage?(): Promise<Extension>;
+  mushLanguage?(ctx?: LanguageContext): Promise<Extension>;
   /** Format actions of a file type id ("mush", "json"...), added to the type's own. Default: none. */
   formats?(typeId: string): Promise<FormatAction[]>;
   /** The preprocessor plugin. Default: none (folder tree and editor only). */

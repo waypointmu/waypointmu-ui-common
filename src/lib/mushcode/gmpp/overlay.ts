@@ -43,6 +43,9 @@ export interface WireResult {
   tookMs?: number;
 }
 export interface HighlightRequest {
+  /** with `dir`: the project (P = {root, dir}) the file belongs to; `file` is then relative to dir */
+  root?: string;
+  dir?: string;
   file?: string;
   text?: string;
   dialect?: "auto" | "mush" | "lisp" | "umpp";

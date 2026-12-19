@@ -53,6 +53,10 @@ export interface CodeAreaProps {
   onMessage?(text: string): void;
   /** keys and a hover of a shell's workbench (kept by reference: a new object each render is fine) */
   hooks?: EditorHooks;
+  /** the file's path (a highlighter may read it with its project) */
+  path?: string;
+  /** a new value makes the highlighter be loaded again (the project's options changed) */
+  syntaxKey?: string | number;
   /** the cursor moved (also on a change of file) */
   onCursor?(c: { id: number; line: number; col: number }): void;
 }
@@ -160,10 +164,10 @@ const label = (text: string): Extension =>
     autocorrect: 'off',
   });
 
-async function languageOf(typeId: string): Promise<Extension> {
+async function languageOf(typeId: string, path?: string): Promise<Extension> {
   const type = fileType(typeId);
   return [
-    (await type.load?.()) ?? [],
+    (await type.load?.({ path })) ?? [],
     type.fold ? [foldService.of((s, from) => indentFold(s, from)), codeFolding(), foldGutter()] : [],
     type.mush ? [] : bracketMatching(),
     // only real brackets are closed for the user in MUSH text: apostrophes are everywhere in it
@@ -180,7 +184,7 @@ interface Kept {
   scroll?: StateEffect<unknown>;
 }
 
-export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage, hooks, onCursor }: CodeAreaProps) {
+export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange, offLines, findings, goto, insert, command, onMessage, hooks, onCursor, path, syntaxKey }: CodeAreaProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const kept = useRef(new Map<number, Kept>());
@@ -319,21 +323,22 @@ export default function CodeArea({ id, open, value, typeId, ariaLabel, onChange,
   }, [id, ariaLabel]);
 
   useEffect(() => {
-    if (types.current.get(id) === typeId) return;
+    const want = `${typeId}|${syntaxKey ?? ''}`;
+    if (types.current.get(id) === want) return;
     let late = false;
-    void languageOf(typeId)
+    void languageOf(typeId, path)
       // a highlighter that cannot be fetched leaves plain text, which can still be edited
       .catch(() => null)
       .then((ext) => {
         if (late || !view.current || shownId.current !== id) return;
         view.current.dispatch({ effects: language.reconfigure(ext ?? []) });
-        if (ext) types.current.set(id, typeId);
+        if (ext) types.current.set(id, want);
         else types.current.delete(id);
       });
     return () => {
       late = true;
     };
-  }, [id, typeId]);
+  }, [id, typeId, syntaxKey]);
 
   const offKey = offLines?.join(',') ?? '';
   useEffect(() => {

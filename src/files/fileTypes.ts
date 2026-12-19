@@ -2,7 +2,7 @@
 // only this interface. Highlighters and format actions are loaded the first time a file needs them, so
 // this module must not import CodeMirror (types only). File contents are only ever read as text.
 import type { Extension } from '@codemirror/state';
-import { filesExtensions } from './extensions';
+import { filesExtensions, type LanguageContext } from './extensions';
 
 export interface FormatAction {
   id: string;
@@ -19,7 +19,7 @@ export interface FileType {
   /** whole file names, lower case */
   fileNames?: string[];
   /** highlighting and indent rules; left out: plain text */
-  load?(): Promise<Extension>;
+  load?(ctx?: LanguageContext): Promise<Extension>;
   /** fold by indentation */
   fold?: boolean;
   /** bracket checking and marking of the MUSH editor instead of the general bracket matching */
@@ -84,7 +84,7 @@ export const FILE_TYPES: FileType[] = [
     extensions: ['mush', 'minc'],
     fold: true,
     mush: true,
-    load: async () => (await filesExtensions().mushLanguage?.()) ?? [],
+    load: async (ctx) => (await filesExtensions().mushLanguage?.(ctx)) ?? [],
   },
   {
     // highlighting only: TF text is never reformatted or preprocessed here

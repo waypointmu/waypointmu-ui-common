@@ -211,7 +211,7 @@ function CodeTabs({
   tabs,
   open,
   ...rest
-}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage' | 'hooks' | 'onCursor'>) {
+}: { tabs: Tab[]; open: Tab | null } & Pick<CodeAreaProps, 'onChange' | 'offLines' | 'findings' | 'goto' | 'insert' | 'command' | 'onMessage' | 'hooks' | 'onCursor' | 'syntaxKey'>) {
   const last = useRef<number | null>(null);
   const texts = tabs.filter((t) => t.note === null);
   const tab = (open?.note === null ? open : texts.find((t) => t.id === last.current)) ?? texts[0];
@@ -223,6 +223,7 @@ function CodeTabs({
       value={tab.text}
       typeId={tab.typeId}
       ariaLabel={`Contents of ${shown(tab.path)}`}
+      path={tab.path}
       {...rest}
     />
   );
@@ -2318,6 +2319,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
                         offLines={wb ? wb.offLines : (open && model?.offLines[open.path]) || undefined}
                         findings={mergeFindings(wb?.findings, open && findings.id === open.id ? findings.list : undefined)}
                         hooks={wb?.editor}
+                        syntaxKey={wb?.syntaxKey}
                         onCursor={wb ? onCursor : undefined}
                         goto={goto}
                         insert={insert}

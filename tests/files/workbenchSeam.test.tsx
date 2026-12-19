@@ -139,6 +139,22 @@ describe('CodeArea: keys, hover and the cursor of a workbench', () => {
   });
 });
 
+describe('CodeArea: the highlighter is told the file, and loaded again when the project\'s options change', () => {
+  it('calls mushLanguage with the path, and again for a new syntaxKey', async () => {
+    const lang = vi.fn(async () => []);
+    registerFilesExtensions({ mushLanguage: lang });
+    const host = document.body.appendChild(document.createElement('div'));
+    const root: Root = createRoot(host);
+    const el = (key: number) => <CodeArea id={3} open={[3]} value={'&A #1=x\n'} typeId="mush" ariaLabel="C" onChange={() => {}} path="proj/a.mush" syntaxKey={key} />;
+    await act(async () => root.render(el(1)));
+    await vi.waitFor(() => expect(lang).toHaveBeenCalledTimes(1));
+    expect(lang).toHaveBeenLastCalledWith({ path: 'proj/a.mush' });
+    await act(async () => root.render(el(1)));
+    await act(async () => root.render(el(2)));
+    await vi.waitFor(() => expect(lang).toHaveBeenCalledTimes(2));
+  });
+});
+
 describe('FilesExtensions.workbench', () => {
   let host: HTMLDivElement;
   let root: Root;

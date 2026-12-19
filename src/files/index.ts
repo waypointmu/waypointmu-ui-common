@@ -21,6 +21,6 @@ export {
 } from './backend';
 export { MemoryBackend, fakeZip } from './memoryBackend';
 export { noCapabilities, type ContextItem, type GotoPath, type QuickGoto, type QuickPlace, type Selection, type ShellCapabilities, type UploadToWorld } from './capabilities';
-export { filesExtensions, projectPlugin, registerFilesExtensions, type EditorAt, type EditorHooks, type Finding, type FilesExtensions, type WorkbenchExtension, type WorkbenchHost, type WorkbenchParts, type WorkspaceExtension, type WorkspaceProps } from './extensions';
+export { filesExtensions, projectPlugin, registerFilesExtensions, type EditorAt, type LanguageContext, type EditorHooks, type Finding, type FilesExtensions, type WorkbenchExtension, type WorkbenchHost, type WorkbenchParts, type WorkspaceExtension, type WorkspaceProps } from './extensions';
 export { FILE_TYPES, fileType, formatsFor, hasKnownType, typeForPath, type FileType, type FormatAction } from './fileTypes';
 export * from './project';

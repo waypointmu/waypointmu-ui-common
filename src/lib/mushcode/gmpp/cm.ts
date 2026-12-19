@@ -38,6 +38,8 @@ export interface OverlayOptions {
   host: HighlightHost;
   /** the file the text belongs to (a path of the open project): gives gmpp the project's macros and off lines */
   file?: string;
+  /** the project P = {root, dir} the file is part of: gmpp then reads it with the project's options and macros */
+  project?: { root: string; dir: string };
   debounceMs?: number;
   /** count the places where gmpp and the local tokenizer disagree (highlightDebug) */
   dev?: boolean;
@@ -216,6 +218,8 @@ class Painter {
         return out;
       },
       base: () => ({
+        root: ov.project?.root,
+        dir: ov.project?.dir,
         file: ov.file,
         dialect: o.mode === "lisp" ? "lisp" : "auto",
         defines: defineStrings(o),
