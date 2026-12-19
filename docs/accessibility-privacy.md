@@ -13,6 +13,11 @@ Rules for everything accessibility-related in the client. Owner decision, 2026-1
    Which assistive technology someone uses reveals a disability.
 3. **Detection is advisory.** Operating-system detection (a screen reader seems to be running, or which one)
    only picks a default and offers Accessibility mode; the player can always override it.
+   **Detection.** The desktop shell's `AssistiveTechnologies()` binding reports, best effort, the screen reader
+   kind (NVDA, JAWS, Narrator, VoiceOver, Orca and others), voice control, switch access, high contrast, reduced
+   motion and text scale, each with a confidence (certain, likely, guess). It is read from process names and
+   operating-system settings, cached for a few seconds, and used only to adapt the local UI. It is never logged
+   (a log may only say that detection ran), sent, or stored. Magnifiers are not detected: the OS handles them.
 4. **Local storage.** Accessibility settings live in the app's local settings on that computer.
 
 Anyone adding a screen-reader profile, detection of a specific reader, or any telemetry must follow these rules.
