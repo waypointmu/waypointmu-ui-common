@@ -1,5 +1,8 @@
 import { can } from '../../lib/caps';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { spansToRuns } from '../../lib/runs';
+import { useRenderOptions, useRenderTheme } from '../../state/hooks';
+import { StyledRuns } from '../output/StyledRuns';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 import { byteOffset, hasTfBindings, indexOfByte, isTfBound, tfKeySeq } from '../../lib/tfkeys';
 import { handleKey, initialEdit, keyName, NO_NAV, pasteToLines } from '../../lib/keymap';
@@ -182,6 +185,13 @@ export function InputLine({
   const session = useSessions((s) => s.sessions[sessionId]);
   // the game's prompt (an unterminated line), shown before what you type as TinyFugue does
   const gamePrompt = useSessions((s) => s.prompts[sessionId] ?? '');
+  const promptSpans = useSessions((s) => s.promptSpans[sessionId]);
+  const promptTheme = useRenderTheme();
+  const promptOpts = useRenderOptions();
+  const promptRuns = useMemo(
+    () => (promptSpans?.length ? spansToRuns(promptSpans, promptTheme, promptOpts) : null),
+    [promptSpans, promptTheme, promptOpts],
+  );
   const key = session ? worldKey(session) : sessionId;
   const worlds = useUi((s) => s.worlds);
   const world = session?.worldId ? worlds.find((w) => w.id === session.worldId) : undefined;
@@ -1034,7 +1044,7 @@ export function InputLine({
       <div className="inputline">
         {gamePrompt ? (
           <span className="game-prompt" data-testid="game-prompt" title={gamePrompt}>
-            {gamePrompt}
+            {promptRuns ? <StyledRuns runs={promptRuns} /> : gamePrompt}
           </span>
         ) : (
           <span className="prompt-mark" aria-hidden="true">

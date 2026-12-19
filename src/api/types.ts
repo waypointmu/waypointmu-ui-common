@@ -80,6 +80,9 @@ export interface SessionInfo {
   endReason?: string;
   endDetail?: string;
   lastText?: string;
+  /** The game's current prompt, for a window that loads after it arrived. */
+  prompt?: string;
+  promptSpans?: Span[];
   /** The world runs Mudlet mode now (its Lua has Mudlet's layer: keys, links, windows). */
   mudlet?: boolean;
   /** Kind of game ("pennmush", "cobramush", "tinymux", "evennia", "circlemud", ... "other"); absent until known. */
@@ -891,7 +894,7 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   session: SessionInfo;
   status: { session: string; fields: StatusField[] };
   /** The game's prompt for a session (an unterminated line, or one a script set with prompt()); empty when cleared. */
-  prompt: { session: string; text: string };
+  prompt: { session: string; text: string; spans?: Span[] };
   notice: { level: 'info' | 'warn' | 'error'; text: string; session?: string };
   bell: { session: string };
   gmcp: { session: string; package: string; data: unknown };
@@ -1560,7 +1563,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: DEFAULT_FONT,
   fontSize: 14,
   scrollbackLines: 20000,
-  wrapSize: 0,
+  wrapSize: 80,
   timestamps: false,
   boldAsBright: true,
   minContrast: 3,

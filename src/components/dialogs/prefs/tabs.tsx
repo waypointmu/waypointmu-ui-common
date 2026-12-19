@@ -319,6 +319,46 @@ function KeyCapture({ id, value, onChange }: { id: string; value: string; onChan
 
 // ---------------------------------------------------------------- the tabs
 
+/**
+ * A number field that keeps what is being typed until it loses focus: committing each keystroke to a
+ * controlled value turned "0" + "8" + "0" into "080" (the value was already 0, so the digits were added
+ * after it).
+ */
+function NumField({
+  id,
+  value,
+  min,
+  max,
+  step,
+  onCommit,
+}: {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onCommit: (v: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={draft ?? String(value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const v = Number(e.target.value);
+        if (e.target.value.trim() !== '' && Number.isFinite(v)) onCommit(Math.min(max, Math.max(min, v)));
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}
+
 export function buildTabs(c: PrefsCtx): TabDef[] {
   const s = c.settings;
   const w = c.world;
@@ -395,18 +435,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
     hint,
     keys: [k],
     control: (cid) => (
-      <input
-        id={cid}
-        type="number"
-        min={min}
-        max={max}
-        step={step}
-        value={s[k]}
-        onChange={(e) => {
-          const v = Number(e.target.value);
-          if (Number.isFinite(v)) c.update({ [k]: Math.min(max, Math.max(min, v)) });
-        }}
-      />
+      <NumField id={cid} value={s[k]} min={min} max={max} step={step} onCommit={(v) => c.update({ [k]: v })} />
     ),
   });
 
