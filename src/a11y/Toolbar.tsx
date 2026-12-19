@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { announce } from './announce';
 import { runAccessibilityCommand } from './commands';
@@ -15,6 +15,8 @@ export interface ToolbarItem {
   keys?: string;
   /** what it does, for the tooltip and the Quick Access entry */
   what: string;
+  /** it opens a dialog: its name says so */
+  dialog?: boolean;
 }
 
 export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
@@ -26,6 +28,7 @@ export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
   { id: 'time', label: 'Time', slash: 'time', keys: 'Alt+Shift+T', what: 'Say the time and how long this world has been connected' },
   { id: 'activity', label: 'Activity in other worlds', slash: 'activity', keys: 'Alt+Shift+W', what: 'Read the new lines waiting in every world' },
   { id: 'stop', label: 'Stop speech', slash: 'stop', keys: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
+  { id: 'rules', label: 'Announcement rules', slash: 'rules', keys: 'Alt+Shift+U', what: 'Choose what the client says or mutes for lines, pages and events', dialog: true },
   { id: 'history', label: 'History', slash: 'history', what: 'Open the command history' },
   { id: 'quick', label: 'Quick Access', slash: 'quick', keys: 'Control+K Meta+K', what: 'Open Quick Access with every command' },
   { id: 'prefs', label: 'Preferences', slash: 'prefs', what: 'Open the Accessibility preferences' },
@@ -41,6 +44,7 @@ export function A11yToolbar() {
   const on = useA11y((s) => s.enabled);
   const [cur, setCur] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const descId = useId();
   if (!on) return null;
   const buttons = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
   const go = (i: number): void => {
@@ -70,13 +74,18 @@ export function A11yToolbar() {
     }
   };
   return (
-    <div ref={root} className="a11y-toolbar" role="toolbar" aria-label="Accessibility commands" aria-orientation="horizontal" onKeyDown={onKey}>
+    <div ref={root} className="a11y-toolbar" role="toolbar" aria-label="Accessibility commands" aria-orientation="horizontal" aria-describedby={descId} onKeyDown={onKey}>
+      <span id={descId} className="sr-only">
+        {TOOLBAR_ITEMS.length} commands. Left and Right arrows move, Home and End jump.
+      </span>
       {TOOLBAR_ITEMS.map((it, i) => (
         <button
           key={it.id}
           type="button"
           data-tool={it.id}
           tabIndex={i === cur ? 0 : -1}
+          aria-label={it.dialog ? `${it.label}, opens a dialog` : undefined}
+          aria-haspopup={it.dialog ? 'dialog' : undefined}
           aria-keyshortcuts={it.keys}
           title={it.keys ? `${it.what} (${it.keys.replace(' Meta+K', '')})` : it.what}
           onFocus={() => setCur(i)}

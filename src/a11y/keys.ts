@@ -21,7 +21,8 @@ export type A11yAction =
   | 'time'
   | 'status'
   | 'quiet'
-  | 'activity';
+  | 'activity'
+  | 'rules';
 
 export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what: string }> = {
   KeyA: { action: 'toggle-mode', label: 'Alt+Shift+A', what: 'Turn Accessibility mode on or off' },
@@ -35,6 +36,7 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyT: { action: 'time', label: 'Alt+Shift+T', what: 'Say the time and how long this world has been connected' },
   KeyS: { action: 'status', label: 'Alt+Shift+S', what: 'Say where you are: world, state, activity in other worlds' },
   KeyW: { action: 'activity', label: 'Alt+Shift+W', what: 'Read the new lines waiting in every world' },
+  KeyU: { action: 'rules', label: 'Alt+Shift+U', what: 'Open the announcement rules: what the client says for lines you choose' },
   KeyQ: { action: 'quiet', label: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
 };
 

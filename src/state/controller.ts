@@ -1,6 +1,8 @@
 import { toggleDevTools, winnav } from '../devtools/winnav';
 import { actionUnavailable, UNAVAILABLE_TEXT, unavailableName } from '../a11y/gate';
 import { announce } from '../a11y/announce';
+import { onA11yEvent, onLiveLine } from '../a11y/annotation';
+import { useRules } from '../a11y/rules/store';
 import {
   installDiagHooks,
   logEnvironment,
@@ -199,6 +201,7 @@ export async function startController(
   }
   offs.push(
     engine.on('line', (l) => {
+      if (l.a11y) onLiveLine(l, l.session === useSessions.getState().fg ? undefined : sessionName(l.session));
       flashTaskbar(engine, l.kind);
       if (l.kind === 'game') notifyLine(engine, l);
       const arr = pending.get(l.session);
@@ -313,6 +316,10 @@ export async function startController(
     engine.on('emojitype', ({ on }) => {
       useSettings.setState((st) => ({ settings: { ...st.settings, emojiType: on } }));
     }),
+    // a hook's or a typed /a11y say and /a11y sound (outside any line)
+    engine.on('a11y', (p) => onA11yEvent(p, !p.session || p.session === useSessions.getState().fg ? undefined : sessionName(p.session))),
+    // the engine's announcement rules (/a11y list -j): the rule builder's list
+    engine.on('a11y-rules', (p) => useRules.getState().setRules(p.rules)),
     engine.on('bell', (b) => {
       const s = useSessions.getState();
       if (b.session === s.fg && document.hasFocus()) return;
@@ -627,4 +634,9 @@ export function handleMenuAction(action: string, controller: Controller): void {
     default:
       break;
   }
+}
+
+/** A world's name for what is spoken about it. */
+function sessionName(id: string): string {
+  return useSessions.getState().sessions[id]?.name ?? id;
 }

@@ -20,7 +20,7 @@ similar tools get no accessibility work; the mode switches them off instead.
 | How | Notes |
 |---|---|
 | Preferences > Accessibility > "Accessibility mode" | a plain form; every control has its label |
-| `/accessibility on`, `off`, `toggle`, `status`, `keys`, `review` (also `/a11y`) | typed in the input line, never sent to the game |
+| `/accessibility on`, `off`, `toggle`, `status`, `keys`, `review`, `rules` | typed in the input line, never sent to the game. (`/a11y` is no longer an alias: it is the engine's command for TinyFugue scripts, [accessibility-tf-hooks.md](accessibility-tf-hooks.md).) |
 | **Alt+Shift+A** | works everywhere (also with a dialog open) and announces the change |
 | the first-run question | when the system reports a screen reader (below) |
 
@@ -136,7 +136,7 @@ While the mode is on, a toolbar sits first on the page after the skip links (WAI
 between the buttons, Enter and Space activate, Escape goes to the input line and Tab leaves it. It never takes the focus by itself and says
 nothing when it appears. Every button has a text label, `aria-keyshortcuts` where there is a key, and a tooltip; targets are at least 44 px,
 high contrast (system colours) with a visible focus ring. The commands announce their results through the announcer. None of
-them is a toggle, so none has `aria-pressed`.
+them is a toggle, so none has `aria-pressed`. The toolbar's description says how many commands there are ("13 commands. Left and Right arrows move, Home and End jump."): `aria-posinset`/`aria-setsize` on the buttons would give a "button 3 of 13" in Chromium but axe rejects them on a button (not allowed by ARIA), so the count is text.
 
 | Button | Slash command | Key |
 |---|---|---|
@@ -148,6 +148,7 @@ them is a toggle, so none has `aria-pressed`.
 | Time | `/accessibility time` | Alt+Shift+T |
 | Activity in other worlds | `/accessibility activity` | Alt+Shift+W |
 | Stop speech | `/accessibility stop` | Alt+Shift+Q |
+| Announcement rules (named "Announcement rules, opens a dialog") | `/accessibility rules` | Alt+Shift+U |
 | History | `/accessibility history` | |
 | Quick Access | `/accessibility quick` | Ctrl+K (Cmd+K) |
 | Preferences | `/accessibility prefs` (opens Accessibility) | |
@@ -175,6 +176,13 @@ New lines are appended below; the cursor, the scroll position and the focus neve
 `aria-hidden` there when "Skip decoration" is on, but stay visible and selectable. The visual output keeps its place under the pane and is
 out of reach (`inert`) while the pane is open.
 
+## Announcement rules and TinyFugue hooks
+
+A TinyFugue trigger or hook can tell the window what to say, play or mute with the engine's `/a11y` command, and the toolbar's
+"Announcement rules" dialog writes such triggers for people who do not write TinyFugue. Both are in
+[accessibility-tf-hooks.md](accessibility-tf-hooks.md). The window honours them only while the mode is on (`a11y/annotation.ts`; the
+live region applies mute and say per line; sounds and important says happen when the line arrives and are rate limited).
+
 ## Keys
 
 | Key | Action |
@@ -190,6 +198,7 @@ out of reach (`inert`) while the pane is open.
 | Alt+Shift+S | status: world, state, pause, activity in other worlds |
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
+| Alt+Shift+U | open the announcement rules ([accessibility-tf-hooks.md](accessibility-tf-hooks.md)); U because Chrome and Edge use Alt+Shift+A, B, I, N and T |
 | Alt+Shift+Backspace (in the input line) | clear the line (Escape no longer does) |
 | Tab / Shift+Tab (in the input line) | leave / return (no tab character) |
 
@@ -275,6 +284,10 @@ Nothing game-side is done by the client: how a game uses the bit is its own busi
   detection values, and axe (`vitest-axe`, colour contrast and page-level landmark rules off because jsdom has no layout) on the main
   screen, Preferences, Worlds and Quick Access in both modes, and on the review pane. With the mode off the axe run skips
   `aria-required-children` for the legacy tab strip (buttons inside its tablist); the mode's tabs are the fixed form.
+
+- `tests/a11y.rules.pure.test.ts`, `tests/a11y.rules.components.test.tsx`: the rule builder (golden TinyFugue text for every match kind
+  and template, sample-line matching, validation), the dialog (axe on every step, the keystroke counts and focus targets, errors tied to
+  fields, add, edit, switch off, delete, discard prompt), the toolbar button and the annotations in the live region.
 
 ## Not verified
 

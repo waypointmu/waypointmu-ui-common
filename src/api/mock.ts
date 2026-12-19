@@ -4,7 +4,7 @@ import { ansiSpans } from './ansi';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
-import type { UserWidget, UserWidgets, UserWidgetDef, Picture } from './types';
+import type { UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo } from './types';
 import type {
   LibraryItem,
   LibraryOp,
@@ -1239,8 +1239,59 @@ export class MockEngine implements EngineAPI {
     return this.consoleLog.filter((l) => l.seq > afterSeq);
   }
   consoleInputs: string[] = [];
+  /** the announcement rules (macros named a11y_*) a mock TinyFugue holds, as the engine's /a11y list -j reports them */
+  readonly a11yMacros: A11yRuleInfo[] = [];
+  /** /a11y off was typed */
+  a11yOff = false;
+  /** how often /a11y save was typed */
+  a11ySaves = 0;
+  /** The few TinyFugue commands the rule builder uses: /def of an a11y_ macro, /undef, /a11y list -j, /a11y on|off. */
+  private a11yCommand(text: string): boolean {
+    const t = text.trim();
+    let m: RegExpExecArray | null;
+    if ((m = /^\/a11y (on|off)$/.exec(t))) {
+      this.a11yOff = m[1] === 'off';
+      return true;
+    }
+    if (t === '/a11y save') {
+      this.a11ySaves++;
+      return true;
+    }
+    if (t === '/a11y list -j') {
+      this.emit('a11y-rules', { rules: this.a11yMacros.map((r) => ({ ...r })) });
+      return true;
+    }
+    if ((m = /^\/undef (a11y_\S+)$/.exec(t))) {
+      const i = this.a11yMacros.findIndex((r) => r.name === m![1]);
+      if (i >= 0) this.a11yMacros.splice(i, 1);
+      return true;
+    }
+    const def = /^(\/def .*?) (a11y_\S+) = ([\s\S]*)$/.exec(t);
+    if (def) {
+      const [, head, name, body] = def;
+      const pat = /-t'([^']*)'|-t"([^"]*)"/.exec(head);
+      const hook = /-h(\w+)/.test(head);
+      const w = /-w(\S+)/.exec(head);
+      const rule: A11yRuleInfo = {
+        name,
+        pattern: pat ? (pat[1] ?? pat[2]) : '',
+        style: pat ? 'regexp' : '',
+        hook,
+        body,
+        world: w ? w[1] : '',
+        enabled: !/ -E0\b/.test(head),
+        priority: 1,
+      };
+      const i = this.a11yMacros.findIndex((r) => r.name === rule.name);
+      if (i >= 0) this.a11yMacros[i] = rule;
+      else this.a11yMacros.push(rule);
+      return true;
+    }
+    return false;
+  }
   async consoleInput(text: string): Promise<void> {
     this.consoleInputs.push(text);
+    if (this.a11yCommand(text)) return;
     const add = (kind: Line['kind'], s: string): void => {
       const line: Line = {
         session: '',

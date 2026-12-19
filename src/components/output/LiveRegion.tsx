@@ -4,6 +4,7 @@ import { lineText } from '../../lib/runs';
 import { useA11y } from '../../a11y/store';
 import { SpeechBatcher } from '../../a11y/batch';
 import { speakGame, useAnnouncements } from '../../a11y/announce';
+import { spokenFor } from '../../a11y/annotation';
 import { clockText, compileMute, speakable } from '../../a11y/speech-text';
 import { REVIEW_KEY } from '../../a11y/keys';
 import type { Line } from '../../api/types';
@@ -56,9 +57,11 @@ export function LiveRegion() {
     const out: string[] = [];
     for (const l of newerThan(buf.lines, lastSeq.current)) {
       if (l.kind === 'echo' && !prefs.speakEcho) continue;
-      const text = speakable(lineText(l.spans), prefs.silenceDecoration);
-      if (!text || mute(text)) continue;
-      out.push(prefs.timestamps === 'every' ? `${clockText(l.ts)} ${text}` : text);
+      const own = speakable(lineText(l.spans), prefs.silenceDecoration);
+      const own2 = own && !mute(own) ? own : '';
+      // a TinyFugue trigger's annotation (/a11y): muted, or said in the line's place
+      for (const text of l.a11y ? spokenFor(l, own2) : own2 ? [own2] : [])
+        out.push(prefs.timestamps === 'every' ? `${clockText(l.ts)} ${text}` : text);
     }
     lastSeq.current = buf.last;
     batcher.current?.push(out);

@@ -237,7 +237,10 @@ describe('the setting', () => {
   });
   it('parses /accessibility', () => {
     expect(parseAccessibilityCommand('/accessibility on')).toBe('on');
-    expect(parseAccessibilityCommand('/a11y STATUS')).toBe('status');
+    expect(parseAccessibilityCommand('/accessibility STATUS')).toBe('status');
+    expect(parseAccessibilityCommand('/accessibility rules')).toBe('rules');
+    // /a11y belongs to the engine (TinyFugue scripts): it is typed through to it, never taken by the window
+    for (const t of ['/a11y status', '/a11y on', '/a11y off', '/a11y mute', '/a11y say hi']) expect(parseAccessibilityCommand(t)).toBeNull();
     expect(parseAccessibilityCommand('/accessibility')).toBe('');
     expect(parseAccessibilityCommand('/accessibility sideways')).toBe('bad');
     expect(parseAccessibilityCommand('/accessible')).toBeNull();

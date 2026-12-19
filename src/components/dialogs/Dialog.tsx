@@ -25,6 +25,8 @@ export interface DialogProps {
   size?: DialogSizeName;
   /** Extra class names for the dialog frame (a screen of its own on a phone, say). */
   className?: string;
+  /** The id of ONE short sentence that says what the dialog is for (screen readers read it when the dialog opens). */
+  describedBy?: string;
 }
 
 export type DialogSizeName = 'prefs' | 'large' | 'medium' | 'small';
@@ -93,7 +95,7 @@ function isolateBackground(dialog: HTMLElement | null): () => void {
  * Drag it by its title bar (double-click the title bar to put it back); Alt+Shift+Arrow keys move
  * it too. Large dialogs can be resized from the bottom-right corner.
  */
-export function Dialog({ title, onClose, children, wide, footer, resizable = wide, size, className }: DialogProps) {
+export function Dialog({ title, onClose, children, wide, footer, resizable = wide, size, className, describedBy }: DialogProps) {
   const fixed: DialogSizeName | undefined = size ?? (wide ? 'large' : undefined);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -257,6 +259,7 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >

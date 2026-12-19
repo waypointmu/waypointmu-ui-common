@@ -43,6 +43,37 @@ export type ImageMode = 'auto' | 'https' | 'off';
 
 export type LineKind = 'game' | 'echo' | 'system';
 
+/**
+ * What a TinyFugue trigger or hook said about a line for the screen reader (/a11y, docs/accessibility-tf-hooks.md). The window
+ * follows it only in Accessibility mode; every field is optional and a window that does not know it shows the line as usual.
+ */
+export interface A11yNote {
+  /** spoken instead of the line (with `also`: before it) */
+  say?: string;
+  /** the say is not batched or held back by the activity frequency (it is still rate limited) */
+  important?: boolean;
+  /** the line itself is spoken too */
+  also?: boolean;
+  /** "beep" (or any name: the accessibility cue is the one sound there is) */
+  sound?: string;
+  /** channel, page, combat, system or a name of the player's own */
+  category?: string;
+  /** shown and logged, not spoken */
+  mute?: boolean;
+}
+
+/** One announcement rule of a world: a TinyFugue macro named a11y_<n> (the engine's /a11y list -j). */
+export interface A11yRuleInfo {
+  name: string;
+  pattern: string;
+  style: string;
+  hook: boolean;
+  body: string;
+  world: string;
+  enabled: boolean;
+  priority: number;
+}
+
 export interface Line {
   session: string;
   seq: number;
@@ -50,6 +81,7 @@ export interface Line {
   kind: LineKind;
   spans: Span[];
   prompt?: true;
+  a11y?: A11yNote;
 }
 
 export type SessionState = 'connecting' | 'connected' | 'ended';
@@ -892,6 +924,10 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   /** The Go side wrote a diagnostics snapshot: the page adds its own state lines (tabs, audio, mutes). */
   'diag-snapshot': { why: string };
   line: Line;
+  /** An announcement from a trigger or hook outside any line (/a11y say, /a11y sound). */
+  a11y: { session: string; a11y: A11yNote };
+  /** The announcement rules the engine holds (answer to /a11y list -j). */
+  'a11y-rules': { rules: A11yRuleInfo[] };
   /** A line of the console (its `session` is empty; the page keeps it under CONSOLE_ID). */
   console: Line;
   session: SessionInfo;

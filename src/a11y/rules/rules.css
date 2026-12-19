@@ -1,0 +1,15 @@
+.a11y-rules .rules-heading { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.a11y-rules .rules-heading:focus { outline: 2px solid currentColor; outline-offset: 2px; }
+.a11y-rules .rules-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+.a11y-rules .rules-fieldset { margin: 0.5rem 0; padding: 0.5rem 0.75rem; }
+.a11y-rules .rules-option { margin: 0.4rem 0; }
+.a11y-rules .rules-option .hint, .a11y-rules .rules-field .hint { display: block; margin-left: 1.5rem; }
+.a11y-rules .rules-field { margin: 0.6rem 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.a11y-rules .rules-field input[type='text'], .a11y-rules .rules-field select, .a11y-rules .rules-field textarea { width: 100%; box-sizing: border-box; }
+.a11y-rules .rules-error { color: var(--ui-danger-text, var(--ui-danger)); font-weight: 600; }
+.a11y-rules .rules-error:empty { display: none; }
+.a11y-rules .rules-alert { border: 2px solid var(--ui-danger); padding: 0.5rem; margin: 0.5rem 0; }
+.a11y-rules .rules-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.a11y-rules .rules-list li { border-top: 1px solid currentColor; padding: 0.5rem 0; }
+.a11y-rules .rules-result { border-left: 4px solid currentColor; padding: 0.25rem 0.5rem; margin: 0.5rem 0; }
+.a11y-rules .rules-name { margin: 0; }

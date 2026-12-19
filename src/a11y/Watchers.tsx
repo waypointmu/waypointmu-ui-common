@@ -10,6 +10,8 @@ import { transitions } from './transitions';
 import type { Memory, Snap } from './transitions';
 import { resetReadCursor } from './commands';
 import { REVIEW_KEY } from './keys';
+import { useRules } from './rules/store';
+import { applyPaused } from './rules/ops';
 
 function snap(): Snap {
   const s = useSessions.getState();
@@ -29,6 +31,12 @@ export function A11yWatchers() {
   const engine = useUi((s) => s.engine);
   const legacy = useSettings((s) => s.settings.screenReader);
   const loaded = useSettings((s) => s.loaded);
+  const rulesPaused = useRules((s) => s.paused);
+
+  // "Disable all announcement rules" is kept by the window and told to the engine again whenever it starts
+  useEffect(() => {
+    if (engine && rulesPaused) void applyPaused(engine, true).catch(() => undefined);
+  }, [engine, rulesPaused]);
 
   // the mode on the page: CSS and tests hang off it (no motion or effects, the focus ring of the output)
   useEffect(() => {
@@ -129,7 +137,7 @@ export function A11yWatchers() {
         if (buf.last > was.seq) {
           const ctx = { charName: chars.get(x.name), words: wordList(p.importantWords) };
           for (const l of newerThan(buf.lines, was.seq).slice(-50)) {
-            if (l.kind !== 'game') continue;
+            if (l.kind !== 'game' || l.a11y?.mute) continue; // a muted line (a TinyFugue rule) is not important either
             const text = lineText(l.spans).trim();
             if (text && importantReason(text, ctx)) {
               important = true;

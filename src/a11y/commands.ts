@@ -11,13 +11,13 @@ import { focusInput, focusOutput } from './forward';
 
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
-  'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick',
+  'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick', 'rules',
 ] as const;
 export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad';
 
-/** `/accessibility [on|off|toggle|status|keys|review]` (also /a11y); null when the text is not that command. */
+/** `/accessibility [on|off|toggle|status|keys|review|rules]` (`/a11y` is the engine's own command for TinyFugue scripts: it is not an alias); null when the text is not that command. */
 export function parseAccessibilityCommand(text: string): AccessibilityCommand | '' | null {
-  const m = /^\/(?:accessibility|a11y)(?:\s+(\S+))?\s*$/i.exec(text.trim());
+  const m = /^\/accessibility(?:\s+(\S+))?\s*$/i.exec(text.trim());
   if (!m) return null;
   const arg = (m[1] ?? '').toLowerCase();
   if (arg === '') return '';
@@ -141,7 +141,15 @@ export function runAction(a: A11yAction): void {
       return announce('Quiet.');
     case 'activity':
       return announce(activityText());
+    case 'rules':
+      return openRules();
   }
+}
+
+/** Open the announcement rules dialog (Accessibility mode only). */
+export function openRules(): void {
+  if (!useA11y.getState().enabled) return void announce('Accessibility mode is off. Use /accessibility on first.');
+  useUi.getState().openDialog('a11y-rules');
 }
 
 /** Open the review pane (or go to it when it is open). */
@@ -187,6 +195,8 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return openQuickAccess(true);
     case 'quick':
       return openQuickAccess(false);
+    case 'rules':
+      return openRules();
     case 'history':
       return useUi.getState().openDialog('history');
     case 'prefs':

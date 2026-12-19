@@ -186,6 +186,7 @@ export type DialogId =
   | 'mudletrepo'
   | 'widget-manager'
   | 'gplus'
+  | 'a11y-rules' // announcement rules (Accessibility mode)
   | null;
 
 export interface Toast {

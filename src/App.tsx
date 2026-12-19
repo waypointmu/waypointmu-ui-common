@@ -19,6 +19,7 @@ import { Announcer } from './a11y/Announcer';
 import { A11yWatchers } from './a11y/Watchers';
 import { FirstRunDialog } from './a11y/FirstRun';
 import { A11yToolbar } from './a11y/Toolbar';
+import { RulesDialog } from './a11y/rules/RulesDialog';
 import { useA11y } from './a11y/store';
 import { openReview } from './a11y/commands';
 import { windowTitle } from './a11y/title';
@@ -128,6 +129,8 @@ function Dialogs() {
       return <MudletRepoBrowser />;
     case 'widget-manager':
       return <WidgetManager />;
+    case 'a11y-rules':
+      return a11y ? <RulesDialog /> : null;
     case 'files': {
       const Files = parts().FileManager;
       return Files ? <Files onClose={() => useUi.getState().openDialog(null)} /> : null;
