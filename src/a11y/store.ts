@@ -12,6 +12,7 @@ import { create } from 'zustand';
 import { CUES, DEFAULT_TEMPLATE, FREQS, validateTemplate, WORLD_FREQS } from './activity';
 import type { Cue, Freq, WorldFreq } from './activity';
 import { resetFilters } from './filter/settings';
+import { armHandoff } from '../lib/inputHandoff';
 
 /** Things that keep state for the mode (the worlds' filters) forget it when the stored choice is reset. */
 export const onResetA11y: Array<() => void> = [];
@@ -216,6 +217,7 @@ export const useA11y = create<A11yState>((set, get) => ({
   },
   setEnabled: (on) => {
     const was = get().enabled;
+    if (was !== on) armHandoff(); // what is half typed goes across to the other shell's input line
     get().set({ enabled: on });
     if (!on) set({ reviewOpen: false });
     if (was !== on) get().mirror?.(on);

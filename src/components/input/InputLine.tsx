@@ -27,6 +27,7 @@ import {
   withHeight,
 } from '../../lib/inputsize';
 import { loadDraft, loadEditorPrefs, saveDraft, saveEditorPrefs } from '../../lib/drafts';
+import { stashHandoff, takeHandoff } from '../../lib/inputHandoff';
 import type { EditorPrefs, InputDraft } from '../../lib/drafts';
 import { HISTORY_USE_EVENT, TOGGLE_EDITOR_EVENT } from '../../lib/inputevents';
 import type { HistoryUseDetail } from '../../lib/inputevents';
@@ -262,11 +263,12 @@ export function InputLine({
     loadedKey.current = key;
     own.current.taint(); // a kept draft may hold what a script wrote
     setEditor(d.editor);
-    setSt(initialEdit(d.text));
+    setSt(initialEdit(d.text || takeHandoff(key))); // text half typed in the other shell comes across
     if (engine) void seedHistory(engine, sessionId);
     return () => {
       const l = latest.current;
       saveDraft(key, draftOf(l.wantsEditor, l.text));
+      if (!l.wantsEditor) stashHandoff(key, l.text);
     };
   }, [sessionId, key, engine]);
 

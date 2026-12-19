@@ -80,6 +80,12 @@ export function ScreenReaderShell() {
   const mac = quickAccessModifier === 'meta';
   const world = !consoleOpen && fg && session ? session : undefined;
 
+  // the mode was just turned on: the focus lands in the input line, where the player types next
+  useEffect(() => {
+    const t = setTimeout(() => focusInput(), 0);
+    return () => clearTimeout(t);
+  }, []);
+
   // Control+K (Command+K on a Mac) opens Quick Access, as in the standard window
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent): void => {
@@ -164,9 +170,9 @@ export function ScreenReaderShell() {
           </form>
         </>
       ) : (
-        <main id="shell-output" aria-label="Home" className="shell-main">
+        <div id="shell-output" className="shell-main">
           <ConsoleView />
-        </main>
+        </div>
       )}
       <StatusBar />
       <Finder />
