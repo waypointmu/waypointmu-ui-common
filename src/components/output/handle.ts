@@ -3,6 +3,8 @@ export interface OutputHandle {
   pageUp(): void;
   pageDown(): void;
   jumpLive(): void;
+  /** The pager (`/more on`) is holding output back: Space and Tab page it. */
+  moreHeld(): boolean;
   /** Ensure `seq` is loaded (fetching older history if needed) and scroll it into view. */
   scrollToSeq(seq: number): Promise<void>;
 }

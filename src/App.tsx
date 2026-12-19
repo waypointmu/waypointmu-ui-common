@@ -248,6 +248,11 @@ export function App({ engine }: { engine: EngineAPI }) {
       .tfKeyBindings()
       .then(setTfBindings)
       .catch(() => undefined);
+    // what a startup file or a command set before this window was listening (the events are not replayed)
+    void engine
+      .tfVars()
+      .then((vars) => Object.entries(vars).forEach(([name, value]) => applyTfVar(name, value)))
+      .catch(() => undefined);
     const offModel = followModel(engine);
     const offGplus = followGplus(engine);
     const offPopouts = followPopouts(engine);

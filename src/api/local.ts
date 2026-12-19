@@ -607,6 +607,7 @@ const rest: Rest = {
   sendGmcp: no,
   sendMsdp: no,
   tfKeyBindings: empty,
+  tfVars: value({}),
   gfxSnapshot: empty,
   gfxEvent: nothing,
   luaVars: value({}),

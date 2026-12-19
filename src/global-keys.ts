@@ -10,6 +10,7 @@ import { toggleEditor } from './lib/inputevents';
 import { toggleObjectEditor } from './screens/objectEditor';
 import { uploadDialogOpen } from './lib/upload/store';
 import { panelKey, toggleDevTools } from './devtools/winnav';
+import { moreKey } from './lib/more';
 import { windowCycleKey } from './lib/windowCycle';
 
 /** UI-level shortcuts only. Everything else typed goes to engine.input untouched. */
@@ -151,7 +152,30 @@ export function useGlobalKeys(controller: Controller | null, getOutput: () => Ou
         getOutput()?.jumpLive();
       }
     };
+    // the pager's Space and Tab: in the capture phase, because the input line itself takes Tab (a tab character)
+    const onMoreKey = (e: KeyboardEvent): void => {
+      if (useUi.getState().dialog || uploadDialogOpen() || !getOutput()?.moreHeld()) return;
+      const t = e.target as HTMLElement | null;
+      const area = t as HTMLTextAreaElement | null;
+      if (
+        moreKey(e, {
+          held: true,
+          inOutput: !!t?.closest?.('.output'),
+          inInput: !!t?.closest?.('.inputline'),
+          inputEmpty: !area?.value,
+          control: !!t?.closest?.('button, a, select, input, textarea, [role="button"], [contenteditable="true"]'),
+        })
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        getOutput()?.pageDown();
+      }
+    };
+    window.addEventListener('keydown', onMoreKey, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onMoreKey, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [controller, getOutput]);
 }

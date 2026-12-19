@@ -39,7 +39,9 @@ An MXP `<IMAGE>` or a Pueblo `<img>` is shown in the output, and `<hr>` draws a 
 
 Recent output is kept in memory, up to the **scrollback lines** preference; older history is fetched on demand when you scroll up. Use PageUp and PageDown to scroll, or the mouse wheel.
 
-When you scroll up, live output **pauses** so the text you are reading does not move (if _Pause output when scrolled up_ is on). The status bar shows **--More--** with a count of lines that arrived meanwhile. Press End (when the output has focus) or the jump button to return to live output. This takes the place of TinyFugue's `--More--` prompt.
+When you scroll up, live output **pauses** so the text you are reading does not move (if _Pause output when scrolled up_ is on). The status bar shows **--More--** with a count of lines that arrived meanwhile. Press End (when the output has focus) or the jump button to return to live output. 
+
+TinyFugue's pager works too. With `/more on` the output follows the live end only until a screenful of new text has arrived since you last caught up; then it stops, shows exactly that page, and the indicator reads **--More-- (N)** with the number of lines waiting. Press **Page Down**, **Space** or **Tab** (Space and Tab only when the input line is empty), or click the indicator, to move forward one screen; reaching the end catches you up again, as do End, sending a line, or `/more off`. Pictures count by the room they take. `/more off` (the default) follows the live end freely. The pager does not need the scroll-up setting, and the two work together.
 
 ## Searching
 

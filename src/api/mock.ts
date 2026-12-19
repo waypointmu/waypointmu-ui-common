@@ -1351,6 +1351,10 @@ export class MockEngine implements EngineAPI {
   async gfxEvent(): Promise<void> {
     // the mock has no scripts: nothing to run
   }
+  async tfVars(): Promise<Record<string, string>> {
+    return {};
+  }
+
   async tfKeyBindings(): Promise<string[]> {
     return [];
   }
