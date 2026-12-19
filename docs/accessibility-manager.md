@@ -73,3 +73,9 @@ rules by the package manager is a later step; today they arrive with app updates
 `packages/wp-screenreader/tests/manager.test.tsx` (structure, jump list, axe with the form open, every rule, overrides-only storage, modes,
 sample, filters form and test status, PCRE warnings, keyboard path, import and export round trip, presets, per-category routing, sounds, reset)
 and `tests/a11y.filter.test.tsx` (pipeline order, raw and clean, new-rules notice, storage, flood, migration, mode off).
+
+## Verbosity also sets the wording
+
+The three presets (Minimal, Normal, Detailed) set the batching and the other speech values as before, and now also how much the shell
+says: Minimal has no descriptions or hints, Normal the short wording, Detailed the longer older wording. See
+[accessibility-brevity.md](accessibility-brevity.md). A custom mix of values reads as Normal.

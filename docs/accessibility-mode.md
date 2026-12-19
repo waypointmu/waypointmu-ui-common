@@ -168,6 +168,7 @@ them is a toggle, so none has `aria-pressed`. The toolbar's description says how
 | Time | `/accessibility time` | Alt+Shift+T |
 | Activity in other worlds | `/accessibility activity` | Alt+Shift+W |
 | Stop speech | `/accessibility stop` | Alt+Shift+Q |
+| Reconnect (only while disconnected) | `/accessibility reconnect` | Alt+Shift+K |
 | Accessibility manager (named "Accessibility manager, opens a dialog") | `/accessibility manager` | Alt+Shift+F |
 | History | `/accessibility history` | |
 | Quick Access | `/accessibility quick` | Ctrl+K (Cmd+K) |
@@ -217,6 +218,7 @@ live region applies mute and say per line; sounds and important says happen when
 | Alt+Shift+S | status: world, state, pause, activity in other worlds |
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
+| Alt+Shift+K | reconnect the world in front when it has disconnected |
 | Alt+Shift+U | open the announcement rules ([accessibility-tf-hooks.md](accessibility-tf-hooks.md)); U because Chrome and Edge use Alt+Shift+A, B, I, N and T |
 | Alt+Shift+F | open the Accessibility manager ([accessibility-manager.md](accessibility-manager.md)): filters, verbosity, sounds; F for filters |
 | Alt+Shift+C | review pane: clean text or raw lines |

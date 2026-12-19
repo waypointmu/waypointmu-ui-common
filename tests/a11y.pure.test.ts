@@ -147,6 +147,8 @@ describe('shortcuts', () => {
     const codes = Object.keys(A11Y_KEYS);
     expect(new Set(codes).size).toBe(codes.length); // no two actions share a key
     expect(codes).not.toContain('KeyM'); // Alt+Shift+M already mutes sound
+    // Reconnect is pinned to K, a letter the browsers (A, B, I, N, T) and Explorer (P) do not use for Alt+Shift
+    expect(A11Y_KEYS.KeyK).toMatchObject({ action: 'reconnect', label: 'Alt+Shift+K' });
   });
   it('matches the physical key, only with Alt and Shift', () => {
     const e = (o: object) => ({ key: 'x', altKey: true, shiftKey: true, ...o });

@@ -17,12 +17,12 @@ page and the assistive technology matrix. What the mode turns off, key by key, i
 | 1 | skip links | Skip to input, Skip to output, Skip to worlds (visible on focus) |
 | 2 | `banner` (`header`) | the application name as text, the **Menu** button, the one `h1` (the world's name, or "No world open"), the state of the world as text (not live), on a frameless Windows or Linux window the host's window buttons |
 | 3 | `navigation` "Commands" | the accessible toolbar (WAI-ARIA toolbar, one tab stop, arrows, Home, End, Escape to the input) |
-| 4 | `navigation` "Worlds" | `h2` "Open worlds" and a list of buttons: "Cairn, connected, current world", "Trek, connected, 12 new lines, important". Replaces the tab strip. |
+| 4 | `navigation` "Worlds" | `h2` "Worlds" and a list of buttons: "Cairn" (the current one has `aria-current`), "Trek, 12 new, important". Replaces the tab strip. When the front world has disconnected, a status notice follows (see below). |
 | 5 | `main` | the game output (and the review pane over it). With no world open: the home console. |
-| 6 | `form` "Send a command" | `h2` "Command input" and the input line. The focus lands here when the mode turns on. |
+| 6 | `form` "Input" | `h2` "Input" and the input line. The focus lands here when the mode turns on. |
 | 7 | `contentinfo` "Status" | one line of text, never a clock |
 
-Outline: `h1` world, `h2` Open worlds, `h2` Command input. Dialogs have their own `h2` and sections are `h3`.
+Outline: `h1` world, `h2` Worlds, `h2` Input. Dialogs have their own `h2` and sections are `h3`.
 
 The tab order is the table order and is short: three skip links, Menu, **one** stop for the toolbar, one stop per open world, the output,
 the input line and the few buttons next to it. There is no hover-only control, no timer, no drag, no icon-only control and no custom widget:
@@ -56,13 +56,22 @@ the shell; the Menu button is the menu, and it is keyboard reachable (Alt+Shift+
 The same words appear on the toolbar, in Quick Access and in the menu: Switch world, Review output, Read last lines, Status, Preferences,
 Accessibility manager. The only deliberate duplicate is Accessibility manager (toolbar and menu).
 
+### Disconnected worlds
+
+The standard window's strip ("You disconnected · 05:38 PM", Reconnect, Close tab, ×) is not drawn. The shell has its own notice, a
+Reconnect toolbar button, Alt+Shift+K, `/accessibility reconnect`, a Quick Access entry and a Preferences setting (Connection, Reconnect
+automatically: Off, Ask, On). It is described, with the reasons, in [accessibility-brevity.md](accessibility-brevity.md).
+
 ### Switch world and Quick Access
 
 Two finders, one component, both labelled dialogs with a search field and a list of native buttons (arrow keys move, one tab stop):
 
-* **Switch world** lists open worlds first with their state (`connected`, `N new lines`, `important`, `current world`), then saved worlds
-  that can be connected (`not connected`). Enter switches or connects and says "Switched to <world>". Escape closes and the focus goes back to
-  the toolbar button. `/accessibility worlds` opens it.
+* **Switch world** lists the open worlds first, then the saved worlds that are not open (a world is listed once). A world is its name and
+  only what is exceptional: `Trek, current`, `Moon Base, 15 new`, `Moon Base, important`, `Old Keep, disconnected`, and for a saved world
+  `Dungeon, saved`. The search field is "Find world"; its count ("5 results") is said politely after typing, never on open. Enter in the
+  field picks the first match; the digits 1 to 9 switch to the Nth open world (from the list, or from an empty field). Escape closes and
+  the focus goes back to the toolbar button. The dialog still moves the focus in (the field). `/accessibility worlds` opens it. The
+  wording rules and the three levels: [accessibility-brevity.md](accessibility-brevity.md).
 * **Quick Access** (`Control+K`, Command+K on a Mac) lists exactly the commands that exist in the mode (the toolbar's, Announcement rules, New
   connection, Worlds, Preferences, Help, About, Check for updates, Report a bug, Connection settings, Search the output, Close this world)
   and the worlds. `/accessibility quick`.
