@@ -4,8 +4,9 @@ import type { Resolved } from './options';
 import type { LineResult } from './line';
 import type { Step } from './tier0';
 import type { BlockKind } from './types';
+import { roomAccepts, roomStart } from './room';
 
-export type PendingKind = 'table' | 'art' | 'numbered';
+export type PendingKind = 'table' | 'art' | 'numbered' | 'room';
 
 export interface Item {
   seq: number;
@@ -26,15 +27,18 @@ const NUM_AT_START = /^\s*(?:\[\d{1,4}\]|\(\d{1,4}\)|\d{1,4}[.):])\s+(\S.*)$/;
 
 export function startKind(r: LineResult, cfg: Resolved): PendingKind | null {
   if (r.touched) return null;
+  if (cfg.room.on && roomStart(r, cfg.room)) return 'room';
   if (cfg.map.on && r.art) return 'art';
   if (cfg.tier1.numberedLists && r.num !== null) return 'numbered';
   if (cfg.tier1.tables && r.cells) return 'table';
   return null;
 }
 
-export function accepts(kind: PendingKind, items: readonly Item[], r: LineResult): boolean {
+export function accepts(kind: PendingKind, items: readonly Item[], r: LineResult, cfg?: Resolved): boolean {
   if (r.touched) return false;
   switch (kind) {
+    case 'room':
+      return !!cfg && roomAccepts(items, r, cfg.room);
     case 'art':
       return r.art;
     case 'numbered': {

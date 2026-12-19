@@ -16,8 +16,8 @@ import { create } from 'zustand';
 import { CATALOGUE_VERSION, BUILTIN_RULES, onByDefault, isBuiltinId } from './catalog';
 import type { BuiltinRule } from './catalog';
 import { sourcedRules } from './sources';
-import { MAX_RULES, validateRule } from '../speechfilter';
-import type { SpeechFilterOptions, UserRule } from '../speechfilter';
+import { MAX_RULES, ROOM_DEFAULTS, ROOM_DETAILS, validateRoomTemplate, validateRule } from '../speechfilter';
+import type { RoomDetail, SpeechFilterOptions, UserRule } from '../speechfilter';
 
 export const FILTERS_KEY = 'wpmu.a11y.filters.v1';
 export type FilterMode = 'follow' | 'custom';
@@ -30,9 +30,44 @@ export interface FilterPrefs {
   filtering: boolean;
   seen: number;
   migrated: boolean;
+  /** the room summary's wording and detail (T2-3) */
+  room: RoomPrefs;
 }
 
-const fresh = (): FilterPrefs => ({ mode: 'follow', customBase: CATALOGUE_VERSION, enabled: {}, userRules: [], filtering: true, seen: CATALOGUE_VERSION, migrated: false });
+/** What the player can change about the room summary; the rule itself is switched on and off like any other. */
+export interface RoomPrefs {
+  detail: RoomDetail;
+  descriptionSentences: number;
+  contentsWords: string;
+  exitsWords: string;
+  template: string;
+  startPatterns: string;
+}
+export const DEFAULT_ROOM: RoomPrefs = {
+  detail: ROOM_DEFAULTS.detail,
+  descriptionSentences: ROOM_DEFAULTS.descriptionSentences,
+  contentsWords: ROOM_DEFAULTS.contentsWords,
+  exitsWords: ROOM_DEFAULTS.exitsWords,
+  template: ROOM_DEFAULTS.template,
+  startPatterns: '',
+};
+
+function sanitizeRoom(raw: unknown): RoomPrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const str = (k: keyof RoomPrefs, max: number): string => (typeof r[k] === 'string' && (r[k] as string).trim() !== '' ? (r[k] as string).slice(0, max) : (DEFAULT_ROOM[k] as string));
+  const n = r.descriptionSentences;
+  const tpl = str('template', 200);
+  return {
+    detail: ROOM_DETAILS.includes(r.detail as RoomDetail) ? (r.detail as RoomDetail) : DEFAULT_ROOM.detail,
+    descriptionSentences: typeof n === 'number' && Number.isFinite(n) ? Math.min(20, Math.max(0, Math.round(n))) : DEFAULT_ROOM.descriptionSentences,
+    contentsWords: str('contentsWords', 400),
+    exitsWords: str('exitsWords', 400),
+    template: validateRoomTemplate(tpl) === null ? tpl.trim() : DEFAULT_ROOM.template,
+    startPatterns: typeof r.startPatterns === 'string' ? r.startPatterns.slice(0, 1000) : '',
+  };
+}
+
+const fresh = (): FilterPrefs => ({ mode: 'follow', customBase: CATALOGUE_VERSION, enabled: {}, userRules: [], filtering: true, seen: CATALOGUE_VERSION, migrated: false, room: { ...DEFAULT_ROOM } });
 export const DEFAULT_FILTERS: FilterPrefs = fresh();
 
 const MAX_ENABLED = 1000;
@@ -62,6 +97,7 @@ export function sanitizeFilters(raw: unknown): FilterPrefs {
     filtering: r.filtering !== false,
     seen: ver(r.seen, CATALOGUE_VERSION),
     migrated: r.migrated === true,
+    room: sanitizeRoom(r.room),
   };
 }
 
@@ -95,7 +131,7 @@ export function filterOptions(p: FilterPrefs, world?: string): SpeechFilterOptio
   return {
     tier0: BUILTIN_RULES.some((r) => r.tier === 0 && enabled[r.id]),
     tier1: false,
-    tier2: { colourWords: enabled['T2-1'] ? COLOUR_WORDS : null, timestamps: !!enabled['T2-4'] },
+    tier2: { colourWords: enabled['T2-1'] ? COLOUR_WORDS : null, timestamps: !!enabled['T2-4'], room: { ...p.room } },
     enabled,
     rules: sourcedRules(p.userRules, p.enabled).map((s) => s.rule),
     world,
@@ -103,7 +139,7 @@ export function filterOptions(p: FilterPrefs, world?: string): SpeechFilterOptio
 }
 
 /** A stable text for "are the choices the same?" (a world's filter is rebuilt only when this changes). */
-export const optionsKey = (p: FilterPrefs): string => JSON.stringify([p.filtering, p.mode, p.customBase, p.enabled, p.userRules]);
+export const optionsKey = (p: FilterPrefs): string => JSON.stringify([p.filtering, p.mode, p.customBase, p.enabled, p.userRules, p.room]);
 
 function read(): { prefs: FilterPrefs; stored: boolean } {
   try {
@@ -142,7 +178,7 @@ export interface FiltersState extends FilterPrefs {
 }
 
 const prefsOf = (s: FilterPrefs): FilterPrefs => ({
-  mode: s.mode, customBase: s.customBase, enabled: s.enabled, userRules: s.userRules, filtering: s.filtering, seen: s.seen, migrated: s.migrated,
+  mode: s.mode, customBase: s.customBase, enabled: s.enabled, userRules: s.userRules, filtering: s.filtering, seen: s.seen, migrated: s.migrated, room: s.room,
 });
 
 const initial = read();

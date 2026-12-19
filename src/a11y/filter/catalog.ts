@@ -17,7 +17,7 @@ import type { RuleInfo } from '../speechfilter';
 export type RuleGroup = 'default' | 'recommended' | 'advanced' | 'optin';
 
 /** Raise this when a release adds a rule (give the rule `since: CATALOGUE_VERSION`). */
-export const CATALOGUE_VERSION = 1;
+export const CATALOGUE_VERSION = 2;
 
 export const GROUP_TITLES: Record<RuleGroup, string> = {
   default: 'On by default',
@@ -38,6 +38,37 @@ const SPEC: Record<string, { group: RuleGroup; since: number; example?: { before
   'T1-8': { group: 'recommended', since: 1 },
   'T1-9': { group: 'recommended', since: 1 },
   'T1-10': { group: 'recommended', since: 1 },
+  'T1-11': {
+    group: 'recommended',
+    since: 2,
+    example: {
+      before: ['Item    Qty', 'Sword    12', 'Shield    7', '(the same table again)', 'Item    Qty', 'Sword    12', 'Shield    7'],
+      after: ['Columns: Item, Qty', 'Item Sword, Qty 12', 'Item Shield, Qty 7', '(the same table again)', 'Same as before.', null, null],
+    },
+  },
+  'T2-3': {
+    group: 'recommended',
+    since: 2,
+    example: {
+      before: [
+        '-----< (#412) >-----',
+        'The Lantern Room',
+        'A round room with a brass lamp in the middle. Maps cover the walls.',
+        '--- < Harbour Light > ---',
+        '',
+        'Room Contents:',
+        '  Alma (OOC) (Asleep)',
+        '  Ben (OOC) (Asleep)',
+        '  a brass lamp',
+        '  a chart table',
+        '  a coat rack',
+        'Possible Routes:',
+        '<ST>  The Stairs     - Lower Deck',
+        '<DK>  The Dock     - Pier Two',
+      ],
+      after: ['The Lantern Room. A round room with a brass lamp in the middle. Description continues, review to read. Here: Alma, Ben; all out of character, asleep; 3 objects. Exits, 2: S T, D K.', ...Array(13).fill(null)],
+    },
+  },
   'T2-1': { group: 'optin', since: 1, example: { before: ['You are hit. (in red)'], after: ['red: You are hit.'] } },
   'T2-2': { group: 'optin', since: 1 },
   'T2-4': { group: 'optin', since: 1, example: { before: ['Bob arrives.'], after: ['14:05, Bob arrives.'] } },

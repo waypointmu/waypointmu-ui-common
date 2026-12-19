@@ -1,3 +1,5 @@
+import { resolveRoom } from './room';
+import type { RoomConfig } from './room';
 import type { LineHook, MapOptions, SpeechFilterOptions, Tier1Flags, UserRule } from './types';
 
 export const TIER1_OFF: Tier1Flags = {
@@ -10,6 +12,7 @@ export const TIER1_OFF: Tier1Flags = {
   arrows: false,
   exits: false,
   rulers: false,
+  blockRepeats: false,
   minTableConfidence: 0.8,
   minNumberedRun: 8,
 };
@@ -25,6 +28,7 @@ export const TIER1_ALL: Tier1Flags = {
   arrows: true,
   exits: true,
   rulers: true,
+  blockRepeats: true,
 };
 
 export interface ResolvedMap extends Required<MapOptions> {
@@ -35,6 +39,7 @@ export interface Resolved {
   tier0: boolean;
   tier1: Tier1Flags;
   map: ResolvedMap;
+  room: RoomConfig;
   colourWords: ReadonlyMap<string, string> | null;
   timestamps: { on: boolean; utc: boolean; seconds: boolean };
   rules: readonly UserRule[];
@@ -65,6 +70,7 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
     ['arrows', ['T1-8']],
     ['exits', ['T1-9']],
     ['rulers', ['T1-10']],
+    ['blockRepeats', ['T1-11']],
   ];
   for (const [flag, ids] of byId) {
     if (ids.some((id) => en[id] === true)) (t1[flag] as boolean) = true;
@@ -80,6 +86,8 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
     maxWidthSpread: 0.25,
     ...(typeof m === 'object' ? m : {}),
   };
+  const rm = o.tier2?.room;
+  const room = resolveRoom(en['T2-3'] === true ? true : en['T2-3'] === false ? false : !!rm, typeof rm === 'object' ? rm : {});
   const cw = o.tier2?.colourWords;
   const ts = o.tier2?.timestamps;
   const hold = Math.max(1, Math.floor(o.maxHold ?? 40));
@@ -87,6 +95,7 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
     tier0: o.tier0 !== false,
     tier1: t1,
     map,
+    room,
     colourWords: cw ? new Map(Object.entries(cw).map(([k, v]) => [k.toLowerCase(), v])) : null,
     timestamps: { on: !!ts, utc: typeof ts === 'object' && !!ts.utc, seconds: typeof ts === 'object' && !!ts.seconds },
     rules: [...(o.rules ?? [])].filter((r) => r.enabled !== false),
@@ -97,6 +106,6 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
     world: o.world,
     clock: o.clock ?? defaultClock,
     hooks: o.hooks ?? [],
-    blocks: t1.tables || t1.numberedLists || map.on,
+    blocks: t1.tables || t1.numberedLists || map.on || room.on,
   };
 }

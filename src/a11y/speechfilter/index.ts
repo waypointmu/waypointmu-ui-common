@@ -27,3 +27,5 @@ export type {
   UserRule,
   BlockKind,
 } from './types';
+export { ROOM_DEFAULTS, ROOM_DETAILS, ROOM_TEMPLATE_FIELDS, parseRoom, roomSpeech, validateRoomTemplate } from './room';
+export type { RoomConfig, RoomDetail } from './room';

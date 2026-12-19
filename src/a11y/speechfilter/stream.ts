@@ -1,5 +1,7 @@
 /** The stateful speech filter: one output per input line, block detectors hold lines back (bounded), repeats are summarised. */
 import { accepts, resolveArt, resolveNumbered, resolveTable, startKind } from './blocks';
+import { repeatedBlock } from './blockrepeat';
+import { resolveRoomBlock, roomConfirmed } from './room';
 import type { Decision, Item, PendingKind } from './blocks';
 import { analyzeLine, confidenceOf, toChanges, toOutput } from './line';
 import type { LineResult } from './line';
@@ -87,6 +89,8 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
   let seq = 0;
   let pending: Pending | null = null;
   let run: Run | null = null;
+  /** the last block of each kind, for T1-11 ("same as before") */
+  const lastBlock = new Map<string, string>();
 
   function build(it: Item, d?: Decision): Out {
     const o = toOutput(it.r, it.seq, cfg.world);
@@ -111,7 +115,9 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     if (!p) return [];
     let ds: (Decision | undefined)[] | null = null;
     try {
-      ds = p.kind === 'table' ? resolveTable(p.items, cfg) : p.kind === 'art' ? resolveArt(p.items, cfg) : resolveNumbered(p.items, cfg);
+      ds =
+        p.kind === 'table' ? resolveTable(p.items, cfg) : p.kind === 'art' ? resolveArt(p.items, cfg) : p.kind === 'room' ? resolveRoomBlock(p.items, cfg.room) : resolveNumbered(p.items, cfg);
+      if (ds && cfg.tier1.blockRepeats) ds = repeatedBlock(p.kind, p.items, ds, lastBlock);
     } catch {
       ds = null; // a detector failure releases the lines as they are
     }
@@ -179,9 +185,9 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     const kind = cfg.blocks ? startKind(r, cfg) : null;
     const p = pending;
     if (p) {
-      if (accepts(p.kind, p.items, r)) {
+      if (accepts(p.kind, p.items, r, cfg)) {
         p.items.push(it);
-        if (p.items.length >= cfg.maxHold) ready.push(...resolvePending());
+        if (p.items.length >= (p.kind === 'room' ? cfg.room.maxLines : cfg.maxHold)) ready.push(...resolvePending());
         return ready;
       }
       ready.push(...resolvePending());
@@ -196,7 +202,11 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
 
   function releaseDue(now: number): Out[] {
     const res: Out[] = [];
-    if (pending && now - pending.startedAt >= cfg.maxHoldMs) res.push(...resolvePending());
+    if (pending) {
+      // a room look is held for as long as its lines take to arrive, once it has shown it is a room
+      const limit = pending.kind === 'room' && roomConfirmed(pending.items, cfg.room) ? cfg.room.holdMs : cfg.maxHoldMs;
+      if (now - pending.startedAt >= limit) res.push(...resolvePending());
+    }
     return res;
   }
 

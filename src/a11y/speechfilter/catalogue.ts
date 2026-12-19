@@ -203,6 +203,14 @@ export const CATALOGUE: readonly RuleInfo[] = [
     example: { before: ['Mail -=-=-=-=- Inbox'], after: ['Mail, Inbox'] },
   },
   {
+    id: 'T1-11',
+    tier: 1,
+    title: 'same block again',
+    reason: 'A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.',
+    confidence: 0.9,
+    example: { before: [], after: [] },
+  },
+  {
     id: 'T2-1',
     tier: 2,
     title: 'colour word',
@@ -220,6 +228,14 @@ export const CATALOGUE: readonly RuleInfo[] = [
       before: ['#########', '#..@....#', '#.......#', '#########', 'You see a wall.'],
       after: ['map, 4 lines, review to read', null, null, null, 'You see a wall.'],
     },
+  },
+  {
+    id: 'T2-3',
+    tier: 2,
+    title: 'room summary',
+    reason: 'A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.',
+    confidence: 0.75,
+    example: { before: [], after: [] },
   },
   {
     id: 'T2-4',

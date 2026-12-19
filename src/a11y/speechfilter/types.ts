@@ -1,4 +1,5 @@
 /** Public types of the screen reader speech filter. Pure data, no DOM. */
+import type { RoomOptions } from './room';
 
 /** One styled run of a line (the same idea as the output pane's runs; only what the filter needs). */
 export interface Span {
@@ -39,7 +40,7 @@ export interface Change {
   reason: string;
 }
 
-export type BlockKind = 'map' | 'table' | 'list' | 'repeat';
+export type BlockKind = 'map' | 'table' | 'list' | 'repeat' | 'room';
 
 export interface FilterOutput {
   /** index of the input line this output belongs to (0 based, per filter instance). Every input line gets exactly one output. */
@@ -84,6 +85,8 @@ export interface Tier1Flags {
   exits: boolean;
   /** T1-10: alternating rulers */
   rulers: boolean;
+  /** T1-11: a block identical to the one before it is "Same as before" */
+  blockRepeats: boolean;
   /** table detector threshold, 0..1 */
   minTableConfidence: number;
   /** shortest run of numbered lines that is summarised */
@@ -106,6 +109,8 @@ export interface MapOptions {
 export interface Tier2Options {
   /** ASCII map and art blocks: 'map, N lines, review to read' */
   map?: boolean | MapOptions;
+  /** T2-3: a room look as a short summary */
+  room?: boolean | RoomOptions;
   /** colour (as written in a span's fg, case ignored) to the word spoken before the line; e.g. { red: 'danger' } */
   colourWords?: Readonly<Record<string, string>> | null;
   /** speak the time before the line: 'HH:MM' */
@@ -172,3 +177,5 @@ export interface UserRule {
   continue?: boolean;
   comment?: string;
 }
+
+export type { RoomOptions } from './room';
