@@ -1,6 +1,6 @@
 /*
  * What is announced when something changes (audit P1.1, P1.6): only transitions, never a ticking value.
- * Pure: compares two snapshots and says what to announce.
+ * Activity in other worlds is in activity.ts. Pure: compares two snapshots and says what to announce.
  */
 export interface SessionSnap {
   name: string;
@@ -16,15 +16,12 @@ export interface Snap {
 export interface TransitionPrefs {
   announceConnection: boolean;
   announcePause: boolean;
-  speakOtherWorlds: boolean;
 }
 export interface Memory {
   /** when a world's activity (or the pause count) was last announced */
   at: Record<string, number>;
 }
 
-/** How long before more new text in a world already announced is announced again. */
-export const ACTIVITY_GAP_MS = 30_000;
 /** How long before the count of lines waiting while paused is announced again. */
 export const UNREAD_GAP_MS = 10_000;
 
@@ -64,18 +61,6 @@ export function transitions(prev: Snap, next: Snap, p: TransitionPrefs, mem: Mem
     else if (a && b && n > (prev.paused?.unread ?? 0) && now - (mem.at.pause ?? 0) >= UNREAD_GAP_MS) {
       mem.at.pause = now;
       out.push(`${plural(n, 'new line')} waiting.`);
-    }
-  }
-  if (p.speakOtherWorlds) {
-    for (const [id, s] of Object.entries(next.sessions)) {
-      if (id === next.fg) continue;
-      const before = prev.sessions[id]?.unread ?? 0;
-      if (s.unread <= before) continue;
-      const last = mem.at[`act:${id}`];
-      if (before === 0 || last === undefined || now - last >= ACTIVITY_GAP_MS) {
-        mem.at[`act:${id}`] = now;
-        out.push(`New text in ${s.name}.`);
-      }
     }
   }
   return out;

@@ -9,6 +9,8 @@
  * See docs/accessibility-mode.md.
  */
 import { create } from 'zustand';
+import { CUES, DEFAULT_TEMPLATE, FREQS, validateTemplate, WORLD_FREQS } from './activity';
+import type { Cue, Freq, WorldFreq } from './activity';
 
 /** What to do when the operating system says a screen reader is running. */
 export type DetectMode = 'off' | 'ask' | 'auto';
@@ -41,6 +43,20 @@ export interface A11yPrefs {
   nativeNotify: boolean;
   /** Lines to keep quiet: one per row, text or /regular expression/. */
   mutePatterns: string;
+  /** How often new text in another world is announced (a world can override it: worldFreq). */
+  activityFreq: Freq;
+  /** Seconds, for "At most once every N seconds". */
+  activityEvery: number;
+  /** Per-world choice, by world name; absent means inherit the global one. */
+  worldFreq: Record<string, WorldFreq>;
+  /** The sentence for activity elsewhere; {world} is replaced by the world's name. */
+  activityTemplate: string;
+  /** Words that make a line from another world important, one per row or comma separated. */
+  importantWords: string;
+  /** Speak the sentence, play a short sound, or both. */
+  activityCue: Cue;
+  /** Volume of the sound cue, 0 to 100. */
+  cueVolume: number;
 }
 
 export const DEFAULT_A11Y: A11yPrefs = {
@@ -60,6 +76,13 @@ export const DEFAULT_A11Y: A11yPrefs = {
   readLast: 10,
   nativeNotify: true,
   mutePatterns: '',
+  activityFreq: 'once',
+  activityEvery: 30,
+  worldFreq: {},
+  activityTemplate: DEFAULT_TEMPLATE,
+  importantWords: '',
+  activityCue: 'speak',
+  cueVolume: 40,
 };
 
 export const LIMITS = {
@@ -67,12 +90,22 @@ export const LIMITS = {
   maxLines: [1, 200],
   reviewLines: [100, 20000],
   readLast: [1, 100],
+  activityEvery: [5, 600],
+  cueVolume: [0, 100],
 } as const;
 
 export const STORAGE_KEY = 'wpmu.a11y.v1';
 
 const clamp = (v: unknown, [lo, hi]: readonly [number, number], d: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d;
+
+function cleanWorldFreq(raw: unknown): Record<string, WorldFreq> {
+  const out: Record<string, WorldFreq> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 500))
+    if (v !== 'inherit' && WORLD_FREQS.includes(v as WorldFreq)) out[k] = v as WorldFreq;
+  return out;
+}
 
 /** What was stored, made safe: unknown keys dropped, wrong types back to the default. */
 export function sanitize(raw: unknown): A11yPrefs {
@@ -98,6 +131,14 @@ export function sanitize(raw: unknown): A11yPrefs {
     readLast: clamp(r.readLast, LIMITS.readLast, d.readLast),
     nativeNotify: b('nativeNotify'),
     mutePatterns: typeof r.mutePatterns === 'string' ? r.mutePatterns.slice(0, 4000) : d.mutePatterns,
+    activityFreq: pick('activityFreq', FREQS),
+    activityEvery: clamp(r.activityEvery, LIMITS.activityEvery, d.activityEvery),
+    worldFreq: cleanWorldFreq(r.worldFreq),
+    activityTemplate:
+      typeof r.activityTemplate === 'string' && validateTemplate(r.activityTemplate) === null ? r.activityTemplate.trim() : d.activityTemplate,
+    importantWords: typeof r.importantWords === 'string' ? r.importantWords.slice(0, 2000) : d.importantWords,
+    activityCue: pick('activityCue', CUES),
+    cueVolume: clamp(r.cueVolume, LIMITS.cueVolume, d.cueVolume),
   };
 }
 
@@ -183,6 +224,13 @@ export function prefsOf(s: A11yState | A11yPrefs): A11yPrefs {
     readLast: s.readLast,
     nativeNotify: s.nativeNotify,
     mutePatterns: s.mutePatterns,
+    activityFreq: s.activityFreq,
+    activityEvery: s.activityEvery,
+    worldFreq: s.worldFreq,
+    activityTemplate: s.activityTemplate,
+    importantWords: s.importantWords,
+    activityCue: s.activityCue,
+    cueVolume: s.cueVolume,
   };
 }
 

@@ -3,7 +3,7 @@ import { chunkLines, planBatch, skippedNote, SpeechBatcher } from '../src/a11y/b
 import { compileMute, isDecoration, spokenDuration, speakable } from '../src/a11y/speech-text';
 import { findNext, indexOfSeq, moveIndex, reviewWindow } from '../src/a11y/review';
 import { A11Y_KEYS, a11yKeyAction } from '../src/a11y/keys';
-import { ACTIVITY_GAP_MS, transitions } from '../src/a11y/transitions';
+import { transitions } from '../src/a11y/transitions';
 import type { Snap } from '../src/a11y/transitions';
 import { DEFAULT_A11Y, resetA11y, sanitize, STORAGE_KEY, useA11y } from '../src/a11y/store';
 import { parseAccessibilityCommand } from '../src/a11y/commands';
@@ -193,19 +193,6 @@ describe('transitions', () => {
     const m = base();
     m.paused = { paused: true, more: true, unread: 12 };
     expect(transitions(base(), m, all, { at: {} }, 0)).toEqual(['Output held, 12 lines waiting.']);
-  });
-  it('names the world with new text, not every line of it', () => {
-    const n1 = base();
-    n1.sessions.b.unread = 1;
-    const mem = { at: {} };
-    expect(transitions(base(), n1, all, mem, 0)).toEqual(['New text in Nexus.']);
-    const n2 = base();
-    n2.sessions.b.unread = 2;
-    expect(transitions(n1, n2, all, mem, 1000)).toEqual([]);
-    const n3 = base();
-    n3.sessions.b.unread = 3;
-    expect(transitions(n2, n3, all, mem, ACTIVITY_GAP_MS + 5000)).toEqual(['New text in Nexus.']);
-    expect(transitions(base(), n1, { ...all, speakOtherWorlds: false }, { at: {} }, 0)).toEqual([]);
   });
   it('names the world switched to', () => {
     const n = base();

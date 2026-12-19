@@ -12,7 +12,7 @@ It is built on two reports in this folder, which it follows and cites by section
 - [accessibility-audit.md](accessibility-audit.md): the audit of our code with file and line evidence and a phased plan. Cited below as
   "audit", with its ids (P1.1 .. P2.x, B1 .. B5, N1 .., I1 ..).
 
-Owner decisions this implements: blind players are not expected to be programmers, so CodeMirror, the File Manager, the Workbench and
+Owner decisions this implements (also: the review pane is never opened by itself on a flood, only the "N more lines" note is said; File Manager and Workbench stay off in the mode, with no "show tools" switch): blind players are not expected to be programmers, so CodeMirror, the File Manager, the Workbench and
 similar tools get no accessibility work; the mode switches them off instead.
 
 ## Turning it on and off
@@ -82,8 +82,78 @@ used instead (feature-detected; the region is then not written, it would be spok
   client sees them.
 - Status messages, polite and only on transitions (`a11y/transitions.ts`, mounted by `Watchers.tsx`): connected, disconnected, link lost
   or restored, switching worlds ("Nexus."), output paused or held with the number of lines waiting (repeated at most every 10 s), resumed,
-  "New text in <world>." (at most every 30 s per world).
+  "Activity detected in <world>" (see "Activity in other worlds" below).
 - On request only: time and how long the world has been connected (Alt+Shift+T), status (Alt+Shift+S).
+
+## Activity in other worlds
+
+Only worlds other than the one in front are ever announced; nothing is said for the world you are in, and nothing at all with the mode off.
+Code: `a11y/activity.ts` (pure, tested with fake timers), wired in `a11y/Watchers.tsx`; settings in Preferences > Accessibility > "Other worlds".
+
+**The sentence** is a template with one placeholder, `{world}`; the default is "Activity detected in {world}". It must contain `{world}`, may
+not use another placeholder, is at most 200 characters and cannot be empty; the field shows the reason and keeps the last valid
+sentence while the text is invalid. "Reset" restores the default.
+
+**How often** (a plain select; each world can override it, same choices plus "Important lines only"):
+
+| Choice | Meaning |
+|---|---|
+| Every time | each batch of new text (can be noisy) |
+| Once, until I visit that world (default) | one announcement, then silence until you bring that world to the front |
+| At most once every N seconds | N from 5 to 600, default 30 |
+| Never | nothing about plain activity |
+| Important lines only (per world) | plain activity is silent, important lines still announce |
+
+The per-world list is in Preferences > Accessibility, "Each world": every saved world with its choice, default "Inherit the global choice"
+(keyed by world name). "Say when other worlds have new text" is the master switch: off means nothing about other worlds at all,
+important lines included.
+
+**Important lines** always announce at once, as "<world>: <the line>", even for a world set to Never or Once and right after another
+announcement. A line is important when it is, in a world other than the one in front:
+
+- a page or whisper: `Bob pages: ...`, `From afar, Bob pages: ...`, `Bob pages (to you and Al): ...`, `Bob whispers: ...` or `Bob whispers, "..."`
+  (the usual MUSH-family wording; a game with other wording is not recognised, add its words under Important words);
+- your character name (the character the world's saved login uses) as a whole word, any case;
+- one of your Important words (one per row or comma separated), whole words, any case.
+
+Not detected: lines flagged by a trigger. Triggers, hilites and gags run in the engine and the client receives only the resulting text,
+with no marker for "a trigger matched", so there is nothing here to reuse; a trigger can be covered by adding its words to Important
+words. (A client-side marker would be the way to add this; none exists today.) The client has no other mention machinery to reuse.
+Important announcements are rate limited to one per 2 seconds per world; lines in between are counted and said as
+"<world>: N more important lines" when the 2 seconds are over. Visiting the world drops what was held (the lines are in the review pane).
+
+**Activity cue**: Speak (the sentence), Sound (a short generated two-note beep) or Both. The client's own sound engine plays what games
+ask for and has no channel for interface sounds, so the beep is generated with WebAudio (`a11y/cue.ts`): only in the mode, at the "Cue
+volume" slider (a number field, 0 to 100), silent while the client's sound is muted, and "Try the sound" plays it. If the sound cannot
+play, Sound mode speaks the sentence instead. Important lines are always spoken, whatever the cue.
+
+**Reading the counts**: Alt+Shift+W or `/accessibility activity` says, for every world in tab order, "Trek 12 new lines; Home none".
+
+## The accessible toolbar
+
+While the mode is on, a toolbar sits first on the page after the skip links (WAI-ARIA toolbar pattern, `a11y/Toolbar.tsx`): role
+`toolbar`, named "Accessibility commands", horizontal; one tab stop (roving tabindex), Left/Right (wrapping), Home and End move
+between the buttons, Enter and Space activate, Escape goes to the input line and Tab leaves it. It never takes the focus by itself and says
+nothing when it appears. Every button has a text label, `aria-keyshortcuts` where there is a key, and a tooltip; targets are at least 44 px,
+high contrast (system colours) with a visible focus ring. The commands announce their results through the announcer. None of
+them is a toggle, so none has `aria-pressed`.
+
+| Button | Slash command | Key |
+|---|---|---|
+| Switch world | `/accessibility worlds` | opens Quick Access (the worlds dialog if there is none) |
+| Review output | `/accessibility review` | Alt+Shift+R |
+| Read last lines | `/accessibility last` | Alt+Shift+B |
+| Read newest line | `/accessibility newest` | Alt+Shift+L |
+| Status | `/accessibility status` | Alt+Shift+S |
+| Time | `/accessibility time` | Alt+Shift+T |
+| Activity in other worlds | `/accessibility activity` | Alt+Shift+W |
+| Stop speech | `/accessibility stop` | Alt+Shift+Q |
+| History | `/accessibility history` | |
+| Quick Access | `/accessibility quick` | Ctrl+K (Cmd+K) |
+| Preferences | `/accessibility prefs` (opens Accessibility) | |
+| Turn off Accessibility mode | `/accessibility off` | Alt+Shift+A |
+
+Each one except Switch world and Quick Access (which are Quick Access itself) is also a Quick Access entry "Accessibility: <label>".
 
 ## The review pane (audit P1.3, O1; research 2.2 points 5 and 8)
 
@@ -118,6 +188,7 @@ out of reach (`inert`) while the pane is open.
 | Alt+Shift+B | read the last N lines again (preference, default 10) |
 | Alt+Shift+T | the time, and how long this world has been connected |
 | Alt+Shift+S | status: world, state, pause, activity in other worlds |
+| Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
 | Alt+Shift+Backspace (in the input line) | clear the line (Escape no longer does) |
 | Tab / Shift+Tab (in the input line) | leave / return (no tab character) |
@@ -143,7 +214,14 @@ With the mode off all of this is as it was.
 | Tell games I use a screen reader (MTTS) | Automatic |
 | Speak new game text | on |
 | Speak my own commands | off |
-| Say when other worlds have new text | on |
+| Say when other worlds have new text (master switch) | on |
+| How often to announce activity in another world | Once, until I visit that world |
+| Seconds between announcements (for "At most once every N seconds") | 30 (5 to 600) |
+| The sentence | "Activity detected in {world}" |
+| Activity cue | Speak |
+| Cue volume | 40 (0 to 100) |
+| Important words | empty |
+| Each world | Inherit the global choice |
 | Announce connection changes | on |
 | Announce when output pauses and resumes | on |
 | Skip decoration | on |
@@ -232,7 +310,7 @@ the speech viewer.
 6. Input line. Type text, Escape: the text stays. Tab leaves the line, Shift+Tab returns. Alt+Shift+Backspace clears and says so. Up/Down
    history recall is read (note whether it is, audit I3). Esc in focus mode leaves NVDA's focus mode without losing text.
 7. Status. Stay on the game 60 seconds: no time is read. Alt+Shift+T says the time; Alt+Shift+S says the state. Disconnect the game:
-   "disconnected" once. Reconnect: "connected". Open a second world and make the first print: "New text in <name>." once, not per line.
+   "disconnected" once. Reconnect: "connected". Open a second world and make the first print: "Activity detected in <name>" once, not per line (with the default "Once, until I visit that world"; then visit the world and make it print again). Send yourself a page from another character: it is read at once with the world name.
    PageUp in the visual output (Alt+Shift+O first): "Output paused, N new lines"; End: "Output resumed."
 8. Tabs. Alt+Shift+O, Shift+Tab to the tab strip: the reader says "tab, Cairn, connected, selected, 1 of 3". Left/Right move the focus
    and read the names; Enter opens one; Shift+F10 opens its menu (Close).

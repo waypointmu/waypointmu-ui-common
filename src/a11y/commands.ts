@@ -5,10 +5,15 @@ import { announce, silence } from './announce';
 import { A11Y_KEYS, keyListText, REVIEW_KEY } from './keys';
 import type { A11yAction } from './keys';
 import { useA11y } from './store';
+import { countsText } from './activity';
 import { clockText, compileMute, speakable, spokenDuration } from './speech-text';
 import { focusInput, focusOutput } from './forward';
 
-export type AccessibilityCommand = 'on' | 'off' | 'toggle' | 'status' | 'keys' | 'review' | 'bad';
+export const SUBCOMMANDS = [
+  'on', 'off', 'toggle', 'status', 'keys', 'review',
+  'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick',
+] as const;
+export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad';
 
 /** `/accessibility [on|off|toggle|status|keys|review]` (also /a11y); null when the text is not that command. */
 export function parseAccessibilityCommand(text: string): AccessibilityCommand | '' | null {
@@ -16,7 +21,7 @@ export function parseAccessibilityCommand(text: string): AccessibilityCommand | 
   if (!m) return null;
   const arg = (m[1] ?? '').toLowerCase();
   if (arg === '') return '';
-  return (['on', 'off', 'toggle', 'status', 'keys', 'review'] as const).find((x) => x === arg) ?? 'bad';
+  return SUBCOMMANDS.find((x) => x === arg) ?? 'bad';
 }
 
 /** Turn the mode on or off and say so. */
@@ -45,6 +50,21 @@ export function statusText(): string {
   const paused = s.paused[cur.id];
   const pause = paused?.paused ? ` Output is paused, ${paused.unread} new ${paused.unread === 1 ? 'line' : 'lines'}.` : '';
   return `${mode}. ${cur.name}, ${state}.${pause}${act}`;
+}
+
+/** "Trek 12 new lines; Home none": the lines waiting in every open world, in tab order. */
+export function activityText(): string {
+  const s = useSessions.getState();
+  return countsText(s.order.filter((id) => s.sessions[id]).map((id) => ({ name: s.sessions[id].name, unread: s.sessions[id].unread })));
+}
+
+/** Ask the host for Quick Access (the desktop header listens); without one, the worlds dialog or a note. */
+export function openQuickAccess(worlds: boolean): void {
+  const detail = { handled: false };
+  window.dispatchEvent(new CustomEvent('wpmu:quick-access', { detail }));
+  if (detail.handled) return;
+  if (worlds) useUi.getState().openDialog('worlds');
+  else announce('Quick Access is not available here.');
 }
 
 /** The time of day, and how long the front world has been connected: only when asked, never on a timer. */
@@ -119,6 +139,8 @@ export function runAction(a: A11yAction): void {
     case 'quiet':
       silence();
       return announce('Quiet.');
+    case 'activity':
+      return announce(activityText());
   }
 }
 
@@ -145,14 +167,32 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return toggleMode();
     case '':
     case 'status':
-      return say(`${statusText()} Usage: /accessibility [on | off | status | keys | review].`);
+      return say(`${statusText()} Usage: /accessibility [${SUBCOMMANDS.join(' | ')}].`);
     case 'keys':
       return say(keyListText());
     case 'review':
       if (!useA11y.getState().enabled) return say('Accessibility mode is off. Use /accessibility on first.');
       return openReview();
+    case 'activity':
+      return runAction('activity');
+    case 'last':
+      return readLines('read-last');
+    case 'newest':
+      return readLines('read-newest');
+    case 'time':
+      return runAction('time');
+    case 'stop':
+      return runAction('quiet');
+    case 'worlds':
+      return openQuickAccess(true);
+    case 'quick':
+      return openQuickAccess(false);
+    case 'history':
+      return useUi.getState().openDialog('history');
+    case 'prefs':
+      return useUi.getState().openPrefs('accessibility');
     case 'bad':
-      return say('Usage: /accessibility [on | off | toggle | status | keys | review]');
+      return say(`Usage: /accessibility [${SUBCOMMANDS.join(' | ')}]`);
   }
 }
 

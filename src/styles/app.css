@@ -2421,3 +2421,36 @@ html[data-a11y='on'] .output .blink {
     outline: 2px solid Highlight;
   }
 }
+
+/* the accessible toolbar (a11y/Toolbar.tsx): plain, high contrast, large targets, visible focus */
+.a11y-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: Canvas;
+  color: CanvasText;
+  border-bottom: 2px solid CanvasText;
+}
+.a11y-toolbar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: CanvasText;
+  background: Canvas;
+  border: 2px solid CanvasText;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.a11y-toolbar button:hover {
+  background: Highlight;
+  color: HighlightText;
+}
+.a11y-toolbar button:focus-visible {
+  outline: 3px solid Highlight;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px Canvas;
+}

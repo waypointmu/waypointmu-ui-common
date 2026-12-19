@@ -18,6 +18,7 @@ import { BusyAnnouncer } from './components/busy/BusyIndicator';
 import { Announcer } from './a11y/Announcer';
 import { A11yWatchers } from './a11y/Watchers';
 import { FirstRunDialog } from './a11y/FirstRun';
+import { A11yToolbar } from './a11y/Toolbar';
 import { useA11y } from './a11y/store';
 import { openReview } from './a11y/commands';
 import { windowTitle } from './a11y/title';
@@ -386,6 +387,7 @@ export function App({ engine }: { engine: EngineAPI }) {
               Open the output review
             </a>
           )}
+          <A11yToolbar />
           {/* macOS: the room under the traffic lights when no tab bar takes it (the editor) */}
           {view !== 'terminal' && !desktopHeader && <div className="titlestrip" aria-hidden="true" />}
           {desktopHeader && DesktopHeader ? (

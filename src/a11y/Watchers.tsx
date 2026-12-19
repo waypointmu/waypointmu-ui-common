@@ -1,5 +1,9 @@
 import { useEffect } from 'react';
-import { useSessions, useSettings, useUi } from '../state/stores';
+import { getBuffer, useSessions, useSettings, useUi } from '../state/stores';
+import { lineText } from '../lib/runs';
+import { newerThan } from '../components/output/LiveRegion';
+import { ActivityTracker, importantReason, wordList } from './activity';
+import { playCue } from './cue';
 import { announce } from './announce';
 import { useA11y } from './store';
 import { transitions } from './transitions';
@@ -61,7 +65,7 @@ export function A11yWatchers() {
     if (loaded) useA11y.getState().adoptLegacy(legacy);
   }, [loaded, legacy]);
 
-  // transitions: connection, link, switching worlds, pause, activity elsewhere
+  // transitions: connection, link, switching worlds, pause
   useEffect(() => {
     if (!enabled) return;
     let prev = snap();
@@ -73,6 +77,73 @@ export function A11yWatchers() {
       prev = next;
       for (const t of said) announce(t);
     });
+  }, [enabled]);
+
+  // activity in the worlds that are not in front: frequency, per-world choice, important lines (a11y/activity.ts)
+  useEffect(() => {
+    if (!enabled) return;
+    const tracker = new ActivityTracker(
+      {
+        say: announce,
+        cue: (sentence) => {
+          if (!playCue() && useA11y.getState().activityCue === 'sound') announce(sentence);
+        },
+      },
+      () => useA11y.getState(),
+    );
+    const chars = new Map<string, string>();
+    const loadChars = (): void => {
+      const eng = useUi.getState().engine;
+      void eng
+        ?.listWorlds()
+        .then((ws) => {
+          chars.clear();
+          for (const w of ws) if (w.login?.charName) chars.set(w.name, w.login.charName);
+        })
+        .catch(() => undefined);
+    };
+    loadChars();
+    const seen = new Map<string, { unread: number; seq: number }>();
+    const first = useSessions.getState();
+    for (const [id, x] of Object.entries(first.sessions)) seen.set(id, { unread: x.unread, seq: getBuffer(id).last });
+    let fg = first.fg;
+    if (fg) tracker.visit(fg);
+    let count = Object.keys(first.sessions).length;
+    const off = useSessions.subscribe((s) => {
+      const p = useA11y.getState();
+      if (s.fg !== fg) {
+        fg = s.fg;
+        if (fg) tracker.visit(fg);
+      }
+      const n = Object.keys(s.sessions).length;
+      if (n !== count) {
+        count = n;
+        loadChars();
+      }
+      for (const [id, x] of Object.entries(s.sessions)) {
+        const was = seen.get(id);
+        const buf = getBuffer(id);
+        seen.set(id, { unread: x.unread, seq: buf.last });
+        if (!was || id === s.fg || !p.speakOtherWorlds) continue;
+        let important = false;
+        if (buf.last > was.seq) {
+          const ctx = { charName: chars.get(x.name), words: wordList(p.importantWords) };
+          for (const l of newerThan(buf.lines, was.seq).slice(-50)) {
+            if (l.kind !== 'game') continue;
+            const text = lineText(l.spans).trim();
+            if (text && importantReason(text, ctx)) {
+              important = true;
+              tracker.important(id, x.name, text);
+            }
+          }
+        }
+        if (!important && x.unread > was.unread) tracker.text(id, x.name);
+      }
+    });
+    return () => {
+      off();
+      tracker.dispose();
+    };
   }, [enabled]);
 
   // a screen reader running at start: ask once, or turn the mode on by itself (Preferences > Accessibility)
