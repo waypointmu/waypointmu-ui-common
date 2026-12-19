@@ -11,6 +11,8 @@ import { focusInput, focusOutput } from './forward';
 import { speechOf, worldFilter } from './filter/pipeline';
 import { useReviewView } from './filter/view';
 import { explain, ruleIds } from './speechfilter';
+import { lines, say as sayIt } from './words';
+import { levelOf } from './verbosity';
 
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
@@ -31,11 +33,7 @@ export function parseAccessibilityCommand(text: string): AccessibilityCommand | 
 /** Turn the mode on or off and say so. */
 export function setMode(on: boolean): void {
   useA11y.getState().setEnabled(on);
-  announce(
-    on
-      ? `Accessibility mode is on. ${REVIEW_KEY} opens the review pane. Alt+Shift+A turns the mode off.`
-      : 'Accessibility mode is off.',
-  );
+  announce(on ? sayIt('mode.on', { key: REVIEW_KEY }) : sayIt('mode.off'));
 }
 
 export const toggleMode = (): void => setMode(!useA11y.getState().enabled);
@@ -44,22 +42,24 @@ export function statusText(): string {
   const a = useA11y.getState();
   const s = useSessions.getState();
   const cur = s.fg ? s.sessions[s.fg] : undefined;
-  const mode = a.enabled ? 'Accessibility mode is on' : 'Accessibility mode is off';
-  if (!cur) return `${mode}. No world is open.`;
+  const level = levelOf(a);
+  // Detailed says the mode every time; the other levels only when it is off (the exception)
+  const mode = level === 'detailed' ? sayIt('st.mode', { mode: a.enabled ? 'Accessibility mode is on' : 'Accessibility mode is off' }) : a.enabled ? '' : 'Accessibility mode off. ';
+  if (!cur) return `${mode}${sayIt('st.none')}`;
   const state = cur.state === 'connected' ? 'connected' : cur.state === 'connecting' ? 'connecting' : 'disconnected';
   const elsewhere = Object.values(s.sessions).filter((x) => x.id !== cur.id && x.unread > 0);
-  const act = elsewhere.length
-    ? ` New text in ${elsewhere.map((x) => `${x.name}, ${x.unread}`).join('; ')}.`
-    : ' No new text in other worlds.';
+  const list = elsewhere.map((x) => `${x.name}, ${x.unread}`).join('; ');
+  const act = elsewhere.length ? sayIt('st.elsewhere', { list }) : sayIt('st.quiet');
   const paused = s.paused[cur.id];
-  const pause = paused?.paused ? ` Output is paused, ${paused.unread} new ${paused.unread === 1 ? 'line' : 'lines'}.` : '';
-  return `${mode}. ${cur.name}, ${state}.${pause}${act}`;
+  const pause = paused?.paused ? sayIt('st.paused', { n: paused.unread, lines: lines(paused.unread) }) : '';
+  // the name leads; "connected" is the normal state and is said only at Detailed
+  return `${mode}${cur.name}${level === 'detailed' || state !== 'connected' ? `, ${state}` : ''}.${pause}${act}`;
 }
 
 /** "Trek 12 new lines; Home none": the lines waiting in every open world, in tab order. */
 export function activityText(): string {
   const s = useSessions.getState();
-  return countsText(s.order.filter((id) => s.sessions[id]).map((id) => ({ name: s.sessions[id].name, unread: s.sessions[id].unread })));
+  return countsText(s.order.filter((id) => s.sessions[id]).map((id) => ({ name: s.sessions[id].name, unread: s.sessions[id].unread })), levelOf(useA11y.getState()));
 }
 
 /** Ask the host for Quick Access (the desktop header listens); without one, the worlds dialog or a note. */
@@ -77,10 +77,10 @@ export function openQuickAccess(worlds: boolean): void {
 export function timeText(now = Date.now()): string {
   const s = useSessions.getState();
   const cur = s.fg ? s.sessions[s.fg] : undefined;
-  const t = `It is ${clockText(now)}.`;
+  const t = sayIt('time.line', { clock: clockText(now) });
   if (!cur || cur.startedAt <= 0) return t;
   const end = cur.state === 'ended' && cur.endedAt ? cur.endedAt : now;
-  return `${t} ${cur.name} ${cur.state === 'ended' ? 'was connected for' : 'has been connected for'} ${spokenDuration(end - cur.startedAt)}.`;
+  return `${t}${sayIt(cur.state === 'ended' ? 'time.was' : 'time.for', { name: cur.name, dur: spokenDuration(end - cur.startedAt) })}`;
 }
 
 // where the line-by-line reading is: how many lines back from the newest (0: the newest)
@@ -110,7 +110,7 @@ function readable(): string[] {
 
 export function readLines(action: 'read-newest' | 'read-previous' | 'read-next' | 'read-last'): void {
   const lines = readable();
-  if (lines.length === 0) return announce('There is no text to read.');
+  if (lines.length === 0) return announce(sayIt('read.none'));
   if (action === 'read-last') {
     const n = useA11y.getState().readLast;
     back = 0;
@@ -121,9 +121,9 @@ export function readLines(action: 'read-newest' | 'read-previous' | 'read-next' 
   else back = Math.max(0, back - 1);
   const edge =
     action === 'read-previous' && back === lines.length - 1
-      ? ' (the oldest line kept)'
+      ? sayIt('read.oldest')
       : action === 'read-next' && back === 0
-        ? ' (the newest line)'
+        ? sayIt('read.newest')
         : '';
   announce(`${lines[lines.length - 1 - back]}${edge}`);
 }
@@ -135,9 +135,9 @@ export function runAction(a: A11yAction): void {
     case 'review':
       return openReview();
     case 'focus-input':
-      return void (focusInput() ? announce('Input') : announce('The input line is not available.'));
+      return void (focusInput() ? announce(sayIt('focus.input')) : announce(sayIt('focus.noinput')));
     case 'focus-output':
-      return void (focusOutput() ? announce('Game output') : announce('The game output is not available.'));
+      return void (focusOutput() ? announce(sayIt('focus.output')) : announce(sayIt('focus.nooutput')));
     case 'read-newest':
     case 'read-previous':
     case 'read-next':
@@ -149,7 +149,7 @@ export function runAction(a: A11yAction): void {
       return announce(statusText());
     case 'quiet':
       silence();
-      return announce('Quiet.');
+      return announce(sayIt('quiet'));
     case 'activity':
       return announce(activityText());
     case 'rules':
@@ -182,49 +182,49 @@ function currentLine(): { session: string; line: import('../api/types').Line } |
 /** Read the current line exactly as the game sent it. */
 export function readRawLine(): void {
   const c = currentLine();
-  if (!c) return announce('There is no line to read.');
+  if (!c) return announce(sayIt('raw.none'));
   const raw = worldFilter(c.session, useSessions.getState().sessions[c.session]?.name ?? '').index.get(c.line.seq)?.raw ?? lineText(c.line.spans);
-  announce(raw.trim() === '' ? 'The raw line is empty.' : `Raw: ${raw}`);
+  announce(raw.trim() === '' ? sayIt('raw.empty') : `Raw: ${raw}`);
 }
 
 /** Say what the filter did to the current line, and which rules. */
 export function whyLine(): void {
   const c = currentLine();
-  if (!c) return announce('There is no line to explain.');
+  if (!c) return announce(sayIt('why.none'));
   const wf = worldFilter(c.session, useSessions.getState().sessions[c.session]?.name ?? '');
   wf.fill([c.line]);
   const o = wf.index.get(c.line.seq);
-  if (!o) return announce('This line is your own command: it is shown and spoken as you typed it.');
+  if (!o) return announce(sayIt('why.echo'));
   const ids = ruleIds(o);
-  announce(`${explain(o)}${ids.length ? ` Rules: ${ids.join(', ')}.` : ''}`);
+  announce(`${explain(o)}${ids.length ? sayIt('why.rules', { ids: ids.join(', ') }) : ''}`);
 }
 
 /** Switch the review pane between the clean text and the raw lines (per world). */
 export function toggleRawView(): void {
   const s = useSessions.getState();
-  if (!s.fg) return announce('There is no world to review.');
+  if (!s.fg) return announce(sayIt('review.noworld'));
   const v = useReviewView.getState();
   const raw = !v.raw[s.fg];
   v.setRaw(s.fg, raw);
-  announce(raw ? 'Review shows the raw lines.' : 'Review shows the clean text.');
+  announce(sayIt(raw ? 'review.raw' : 'review.clean'));
 }
 
 /** Open the Accessibility manager (Accessibility mode only). */
 export function openManager(): void {
-  if (!useA11y.getState().enabled) return void announce('Accessibility mode is off. Use /accessibility on first.');
+  if (!useA11y.getState().enabled) return void announce(sayIt('mode.needed'));
   useUi.getState().openDialog('a11y-manager');
 }
 
 /** Open the announcement rules dialog (Accessibility mode only). */
 export function openRules(): void {
-  if (!useA11y.getState().enabled) return void announce('Accessibility mode is off. Use /accessibility on first.');
+  if (!useA11y.getState().enabled) return void announce(sayIt('mode.needed'));
   useUi.getState().openDialog('a11y-rules');
 }
 
 /** Open the review pane (or go to it when it is open). */
 export function openReview(): void {
   const st = useA11y.getState();
-  if (!useSessions.getState().fg || useUi.getState().consoleOpen) return announce('There is no world to review.');
+  if (!useSessions.getState().fg || useUi.getState().consoleOpen) return announce(sayIt('review.noworld'));
   if (!st.reviewOpen) st.setReview(true);
   else document.querySelector<HTMLElement>('[data-review-current]')?.focus();
 }
@@ -248,7 +248,7 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
     case 'keys':
       return say(keyListText());
     case 'review':
-      if (!useA11y.getState().enabled) return say('Accessibility mode is off. Use /accessibility on first.');
+      if (!useA11y.getState().enabled) return say(sayIt('mode.needed'));
       return openReview();
     case 'activity':
       return runAction('activity');

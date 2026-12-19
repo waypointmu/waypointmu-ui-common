@@ -44,11 +44,11 @@ describe('structure', () => {
     const dlg = screen.getByRole('dialog', { name: 'Accessibility manager' });
     expect(within(dlg).queryByRole('tablist')).toBeNull();
     expect(within(dlg).queryByRole('tab')).toBeNull();
-    const nav = within(dlg).getByRole('navigation', { name: 'Jump to a section' });
+    const nav = within(dlg).getByRole('navigation', { name: 'Sections' });
     const links = within(nav).getAllByRole('link').map((l) => l.textContent);
     expect(links).toEqual(['What is spoken', 'My filters', 'Announcement rules', 'Other worlds', 'Verbosity and speech', 'Sounds', 'Reset']);
     const headings = within(dlg).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Jump to a section', ...links]);
+    expect(headings).toEqual(['Sections', ...links]);
     // the link moves the focus to the heading
     await userEvent.click(within(nav).getByRole('link', { name: 'Sounds' }));
     expect(document.activeElement).toHaveTextContent('Sounds');
@@ -82,7 +82,7 @@ describe('what is spoken', () => {
       const box = document.getElementById(`am-r-${r.id}`) as HTMLInputElement;
       expect(box, r.id).toBeTruthy();
       expect(box.getAttribute('aria-describedby')).toBe(`am-r-${r.id}-h`);
-      expect(document.getElementById(`am-r-${r.id}-h`)?.textContent).toContain('Before:');
+      expect(document.getElementById(`am-r-${r.id}-h`)?.textContent).not.toBe('');
     }
     expect(screen.getAllByText('(built-in)').length).toBe(BUILTIN_RULES.length);
     expect((document.getElementById('am-r-T0-1') as HTMLInputElement).checked).toBe(true);
@@ -93,7 +93,7 @@ describe('what is spoken', () => {
   it('a checkbox stores only a difference from the default, and says what it did', async () => {
     render(<ManagerDialog />);
     await userEvent.click(document.getElementById('am-r-T1-3') as HTMLElement);
-    expect(heard().pop()).toBe('bar as percent turned off.');
+    expect(heard().pop()).toBe('bar as percent off.');
     expect(JSON.parse(window.localStorage.getItem(FILTERS_KEY) as string).enabled).toEqual({ 'T1-3': false });
     await userEvent.click(document.getElementById('am-r-T1-3') as HTMLElement); // back to the default: nothing stored
     expect(JSON.parse(window.localStorage.getItem(FILTERS_KEY) as string).enabled).toEqual({});
@@ -112,7 +112,7 @@ describe('what is spoken', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /Turn off all filtering/ }));
     expect(useFilters.getState().filtering).toBe(false);
     expect((document.getElementById('am-r-T0-1') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByTestId('manager-status').textContent).toMatch(/All built-in filtering is off/);
+    expect(screen.getByTestId('manager-status').textContent).toMatch(/Filtering off/);
   });
 });
 
@@ -206,9 +206,9 @@ describe('my filters', () => {
 describe('announcement rules, other worlds, verbosity, sounds', () => {
   it('links to the rule builder dialog and to the activity settings', async () => {
     render(<ManagerDialog />);
-    await userEvent.click(screen.getByRole('button', { name: 'Open the announcement rules' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open announcement rules' }));
     expect(useUi.getState().dialog).toBe('a11y-rules');
-    await userEvent.click(screen.getByRole('button', { name: 'Open the activity settings in Preferences' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open activity settings' }));
     expect(useUi.getState().dialog).toBe('settings');
   });
   it('presets map to the existing preferences and are worked out from them', async () => {
@@ -216,7 +216,7 @@ describe('announcement rules, other worlds, verbosity, sounds', () => {
     expect(presetOf(useA11y.getState())).toBe('normal');
     await userEvent.click(screen.getByRole('radio', { name: /Minimal/ }));
     expect(useA11y.getState()).toMatchObject(PRESET_VALUES.minimal);
-    expect(heard().pop()).toMatch(/^Minimal verbosity/);
+    expect(heard().pop()).toMatch(/^Minimal\./);
     fireEvent.change(screen.getByLabelText('Batching interval'), { target: { value: '200' } });
     expect(presetOf(useA11y.getState())).toBeNull();
     fireEvent.blur(screen.getByLabelText('Batching interval'));
@@ -251,7 +251,7 @@ describe('announcement rules, other worlds, verbosity, sounds', () => {
     fireEvent.change(screen.getByLabelText('Beep volume'), { target: { value: '0' } });
     expect(useA11y.getState().cueVolume).toBe(0);
     await userEvent.click(screen.getByRole('button', { name: 'Play the beep' }));
-    expect(heard().pop()).toMatch(/did not play/);
+    expect(heard().pop()).toMatch(/No beep/);
   });
 });
 
@@ -263,7 +263,7 @@ describe('reset', () => {
     render(<ManagerDialog />);
     await userEvent.click(screen.getByRole('button', { name: 'Reset what is spoken' }));
     expect(useFilters.getState().enabled).toEqual({ 'T1-3': false }); // not yet
-    await userEvent.click(screen.getByRole('button', { name: 'No, keep things as they are' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Reset what is spoken' }));
     await userEvent.click(screen.getByRole('button', { name: 'Yes, reset what is spoken' }));
     expect(useFilters.getState().enabled).toEqual({});

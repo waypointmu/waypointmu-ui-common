@@ -67,11 +67,11 @@ describe('the shell', () => {
     expect(screen.getByRole('navigation', { name: 'Commands' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Worlds' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveAccessibleName('Cairn output');
-    expect(screen.getByRole('form', { name: 'Send a command' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Input' })).toBeInTheDocument();
     expect(screen.getByRole('contentinfo', { name: 'Status' })).toBeInTheDocument();
-    expect(screen.getByRole('toolbar', { name: 'Accessibility commands' })).toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'Tools' })).toBeInTheDocument();
     const h = screen.getAllByRole('heading').map((x) => `${x.tagName.toLowerCase()}: ${x.textContent}`);
-    expect(h).toEqual(['h1: Cairn', 'h2: Open worlds', 'h2: Command input']);
+    expect(h).toEqual(['h1: Cairn', 'h2: Worlds', 'h2: Input']);
   });
   it('reads, to a screen reader, in this order (structure snapshot)', () => {
     const { container } = renderShell();
@@ -84,7 +84,7 @@ describe('the shell', () => {
       'button "Menu"',
       'h1: Cairn',
       'landmark nav "Commands"',
-      'button "Switch world, opens a dialog"',
+      'button "Switch world"',
       'button "Review output"',
       'button "Read last lines"',
       'button "Read newest line"',
@@ -92,22 +92,22 @@ describe('the shell', () => {
       'button "Time"',
       'button "Activity in other worlds"',
       'button "Stop speech"',
-      'button "Accessibility manager, opens a dialog"',
-      'button "History, opens a dialog"',
-      'button "Quick Access, opens a dialog"',
+      'button "Accessibility manager"',
+      'button "History"',
+      'button "Quick Access"',
       'button "Turn off Accessibility mode"',
       'landmark nav "Worlds"',
-      'h2: Open worlds',
-      'button "Cairn, connected, current world"',
+      'h2: Worlds',
+      'button "Cairn"',
     ]);
-    expect(o).toContain('button "Trek, connected, 12 new lines"');
-    expect(o.indexOf('landmark form "Send a command"')).toBeGreaterThan(o.indexOf('landmark nav "Worlds"'));
+    expect(o).toContain('button "Trek, 12 new"');
+    expect(o.indexOf('landmark form "Input"')).toBeGreaterThan(o.indexOf('landmark nav "Worlds"'));
   });
   it('has a short, predictable tab order: skip links, menu, one stop for the toolbar, worlds, output, input', () => {
     const { container } = renderShell();
     const tabbable = [...container.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]')].filter((e) => e.getAttribute('tabindex') !== '-1' && !e.hasAttribute('disabled'));
     const names = tabbable.map((e) => computeAccessibleName(e).replace(/\s+/g, ' ').trim() || e.className);
-    expect(names.slice(0, 8)).toEqual(['Skip to input', 'Skip to output', 'Skip to worlds', 'Menu', 'Switch world, opens a dialog', 'Cairn, connected, current world', 'Trek, connected, 12 new lines', expect.any(String)]);
+    expect(names.slice(0, 8)).toEqual(['Skip to input', 'Skip to output', 'Skip to worlds', 'Menu', 'Switch world', 'Cairn', 'Trek, 12 new', expect.any(String)]);
     expect(container.querySelectorAll('[role=toolbar] button[tabindex="0"]').length).toBe(1);
     expect(tabbable.length).toBeLessThan(20);
   });
@@ -146,7 +146,7 @@ describe('the menu', () => {
     for (const gone of ['Developer Mode', 'Widget Manager', 'File Manager', 'Object Editor', 'Layouts', 'Package Manager'])
       expect(screen.queryByText(new RegExp(gone, 'i')), gone).toBeNull();
     expect(container.textContent).not.toMatch(/not available/i);
-    checkVoiceNames(container);
+    checkVoiceNames(container, ['Accessibility manager']); // the same command as the toolbar's; the menu is a transient popup
     // Escape closes and the focus goes back to the button
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
@@ -204,19 +204,39 @@ describe('Switch world: worlds only', () => {
     await user.click(btn);
     const dlg = await screen.findByRole('dialog', { name: 'Switch world' });
     expect(within(dlg).queryByRole('button', { name: /Review output|Status/ })).toBeNull(); // worlds only
-    const names = (await within(dlg).findAllByRole('button', { name: /connected/ })).map((n) => n.textContent);
-    expect(names.slice(0, 2)).toEqual(['Cairn, connected, current world', 'Trek, connected, 12 new lines, important']);
-    expect(names).toContain('Dungeon, not connected');
-    expect(names.slice(2).every((n) => n?.endsWith('not connected'))).toBe(true);
-    expect(within(dlg).getByRole('heading', { name: 'Open worlds' })).toBeInTheDocument();
-    expect(within(dlg).getByRole('heading', { name: 'Saved worlds' })).toBeInTheDocument();
+    const names = [...dlg.querySelectorAll('.finder-list button')].map((n) => n.textContent);
+    expect(names.slice(0, 2)).toEqual(['Cairn, current', 'Trek, 12 new, important']);
+    expect(names).toContain('Dungeon, saved');
+    expect(names.slice(2).every((n) => n?.endsWith(', saved'))).toBe(true);
+    expect(within(dlg).getByRole('heading', { name: 'Open' })).toBeInTheDocument();
+    expect(within(dlg).getByRole('heading', { name: 'Saved' })).toBeInTheDocument();
+    // an open world is never listed again among the saved ones
+    expect(names.filter((n) => /^(Cairn|Trek)/.test(n ?? ''))).toHaveLength(2);
     checkVoiceNames(dlg);
-    await user.type(within(dlg).getByLabelText('Search worlds'), 'tre');
-    expect(within(dlg).getAllByRole('button', { name: /connected/ })).toHaveLength(1);
+    await user.type(within(dlg).getByLabelText('Find world'), 'tre');
+    expect(dlg.querySelectorAll('.finder-list button')).toHaveLength(1);
     await user.keyboard('{Enter}');
     await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
-    expect(heard().at(-1)).toBe('Switched to Trek.');
+    expect(useSessions.getState().fg).toBe('b');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('the count is said politely after typing, not when it opens; a digit switches to the Nth open world', async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole('button', { name: /^Switch world/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Switch world' });
+    const status = within(dlg).getByRole('status');
+    expect(status).toHaveTextContent('');
+    expect(dlg).toHaveAccessibleDescription('Type to filter. Arrows move. Enter switches.');
+    await user.type(within(dlg).getByLabelText('Find world'), 'o');
+    expect(status).toHaveTextContent('');
+    await act(async () => void (await new Promise((r) => setTimeout(r, 500))));
+    expect(status.textContent).toMatch(/^\d+ results$/);
+    // the field is not empty: a digit is a search; from the list it switches
+    await user.clear(within(dlg).getByLabelText('Find world'));
+    await user.keyboard('2');
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    expect(useSessions.getState().fg).toBe('b');
   });
   it('Escape closes it and the focus returns to the toolbar button', async () => {
     const user = userEvent.setup();
@@ -249,12 +269,12 @@ describe('the dialogs the shell owns', () => {
     checkVoiceNames(container);
     expect(await axe(document.body, AXE)).toHaveNoViolations();
     await user.click(within(dlg).getByRole('button', { name: 'Add world' }));
-    for (const l of ['Name', 'Host name or address', 'Port', 'Character name', 'Password']) expect(within(dlg).getByLabelText(l)).toBeInTheDocument();
-    expect(within(dlg).getByRole('checkbox', { name: /encrypted connection/ })).toBeInTheDocument();
+    for (const l of ['Name', 'Host', 'Port', 'Character name', 'Password']) expect(within(dlg).getByLabelText(l)).toBeInTheDocument();
+    expect(within(dlg).getByRole('checkbox', { name: /Encrypted/ })).toBeInTheDocument();
     await user.click(within(dlg).getByRole('button', { name: 'Save world' }));
     expect(within(dlg).getByRole('alert')).toHaveTextContent('Give the world a name.');
     await user.type(within(dlg).getByLabelText('Name'), 'Moon');
-    await user.type(within(dlg).getByLabelText('Host name or address'), 'moon.example');
+    await user.type(within(dlg).getByLabelText('Host'), 'moon.example');
     await user.click(within(dlg).getByRole('button', { name: 'Save world' }));
     await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     expect((await engine.listWorlds()).map((w) => w.name)).toContain('Moon');

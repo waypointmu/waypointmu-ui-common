@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { AccessibilityCommand } from '@common/a11y/commands';
 import { announce, focusInput, runAccessibilityCommand, useA11y } from './deps';
+import { say, useLevel } from './strings';
 
 /** One command on the toolbar. Each is also a `/accessibility <slash>` command and an entry in Quick Access (see toolbarItems). */
 export interface ToolbarItem {
@@ -41,6 +42,7 @@ export function A11yToolbar() {
   const [cur, setCur] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const descId = useId();
+  const level = useLevel();
   if (!on) return null;
   const buttons = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
   const go = (i: number): void => {
@@ -66,24 +68,29 @@ export function A11yToolbar() {
         return go(TOOLBAR_ITEMS.length - 1);
       case 'Escape':
         e.preventDefault();
-        if (!focusInput()) announce('The input line is not available.');
+        if (!focusInput()) announce(say('sh.noinput'));
     }
   };
+  const desc = say('tb.desc', { n: TOOLBAR_ITEMS.length });
+  /** A title is read as a description when it differs from the name: Minimal has none, Normal only the keys, Detailed the whole sentence. */
+  const titleOf = (it: ToolbarItem): string | undefined => (level === 'minimal' ? undefined : level === 'normal' ? it.keys?.replace(' Meta+K', '') : it.keys ? `${it.what} (${it.keys.replace(' Meta+K', '')})` : it.what);
   return (
-    <div ref={root} className="a11y-toolbar" role="toolbar" aria-label="Accessibility commands" aria-orientation="horizontal" aria-describedby={descId} onKeyDown={onKey}>
-      <span id={descId} className="sr-only">
-        {TOOLBAR_ITEMS.length} commands. Left and Right arrows move, Home and End jump.
-      </span>
+    <div ref={root} className="a11y-toolbar" role="toolbar" aria-label={say('tb.label')} aria-orientation="horizontal" aria-describedby={desc ? descId : undefined} onKeyDown={onKey}>
+      {desc && (
+        <span id={descId} className="sr-only">
+          {desc}
+        </span>
+      )}
       {TOOLBAR_ITEMS.map((it, i) => (
         <button
           key={it.id}
           type="button"
           data-tool={it.id}
           tabIndex={i === cur ? 0 : -1}
-          aria-label={it.dialog ? `${it.label}, opens a dialog` : undefined}
+          aria-label={it.dialog && say('tb.dialog') ? `${it.label}${say('tb.dialog')}` : undefined}
           aria-haspopup={it.dialog ? 'dialog' : undefined}
           aria-keyshortcuts={it.keys}
-          title={it.keys ? `${it.what} (${it.keys.replace(' Meta+K', '')})` : it.what}
+          title={titleOf(it)}
           onFocus={() => setCur(i)}
           onClick={() => runAccessibilityCommand(it.slash)}
         >

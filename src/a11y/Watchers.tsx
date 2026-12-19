@@ -6,6 +6,8 @@ import { ActivityTracker, importantReason, wordList } from './activity';
 import { playCue } from './cue';
 import { announce } from './announce';
 import { useA11y } from './store';
+import { say } from './words';
+import { levelOf } from './verbosity';
 import { transitions } from './transitions';
 import type { Memory, Snap } from './transitions';
 import { resetReadCursor } from './commands';
@@ -102,7 +104,7 @@ export function A11yWatchers() {
     return useSessions.subscribe(() => {
       const next = snap();
       const p = useA11y.getState();
-      const said = transitions(prev, next, p, mem, Date.now());
+      const said = transitions(prev, next, { announceConnection: p.announceConnection, announcePause: p.announcePause, level: levelOf(p) }, mem, Date.now());
       prev = next;
       for (const t of said) announce(t);
     });
@@ -119,6 +121,8 @@ export function A11yWatchers() {
         },
       },
       () => useA11y.getState(),
+      Date.now,
+      () => levelOf(useA11y.getState()),
     );
     const chars = new Map<string, string>();
     const loadChars = (): void => {
@@ -187,9 +191,7 @@ export function A11yWatchers() {
         if (!live || !on || a.detect === 'off') return;
         if (a.detect === 'auto') {
           if (!a.enabled) a.setEnabled(true);
-          announce(
-            `Accessibility mode is on because a screen reader was detected. ${REVIEW_KEY} opens the review pane. Alt+Shift+A turns the mode off. Preferences, Accessibility, can stop this.`,
-          );
+          announce(say('mode.detected', { key: REVIEW_KEY }));
         } else if (!a.asked && !a.enabled) a.setAskOpen(true);
       })
       .catch(() => undefined);

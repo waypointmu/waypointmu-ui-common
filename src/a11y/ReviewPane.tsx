@@ -12,6 +12,7 @@ import { useReviewView } from './filter/view';
 import { suggestDraft } from './filter/draft';
 import { readRawLine, whyLine } from './commands';
 import { keyListText } from './keys';
+import { say, useLevel } from './words';
 import { findNext, indexOfSeq, moveIndex, reviewWindow } from './review';
 import type { Move } from './review';
 import { focusInput, forwardKeyToInput } from './forward';
@@ -64,6 +65,9 @@ const KEYS: Record<string, Move> = {
  * focus; Escape leaves for the input. Typing a character goes to the input line.
  */
 export function ReviewPane({ sessionId }: { sessionId: string }) {
+  const level = useLevel();
+  /** a tooltip: the keys (Normal), the older sentence with them (Detailed), none (Minimal); a title is also read as a description */
+  const tip = (id: 'rev.tip.raw' | 'rev.tip.readraw' | 'rev.tip.why', key: string): string | undefined => say(id, { key }) || undefined;
   const version = useSessions((s) => s.versions[sessionId] ?? 0);
   const cap = useA11y((s) => s.reviewLines);
   const rev = useFilters((s) => s.rev);
@@ -104,7 +108,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
 
   const makeFilter = (action: 'ignore' | 'speak'): void => {
     const t = texts[cur];
-    if (!t || t.trim() === '') return announce('This line has no text to make a filter from.');
+    if (!t || t.trim() === '') return announce(say('rev.nofilter'));
     useReviewView.getState().setDraft(suggestDraft(t, action));
     useUi.getState().openDialog('a11y-manager');
   };
@@ -138,7 +142,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
 
   const find = (dir: 1 | -1, q = search ?? ''): void => {
     const at = findNext(texts, cur, q, dir);
-    if (at < 0) return announce(`No match for ${q}.`);
+    if (at < 0) return announce(say('rev.nomatch', { q }));
     go(at);
   };
 
@@ -180,7 +184,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
     if (e.altKey && e.shiftKey && e.code === 'KeyT' && lines[cur]) {
       e.preventDefault();
       e.stopPropagation();
-      announce(`This line arrived at ${clockText(lines[cur].ts)}.`);
+      announce(say('rev.arrived', { clock: clockText(lines[cur].ts) }));
       return;
     }
     forwardKeyToInput(e);
@@ -191,7 +195,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
     if (sel !== '' || !texts[cur]) return;
     e.preventDefault(); // nothing selected: the line the cursor is on
     e.clipboardData.setData('text/plain', texts[cur]);
-    announce('Copied the line.');
+    announce(say('rev.copied'));
   };
 
   return (
@@ -199,38 +203,35 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
     <section className="review" aria-label="Output review" data-testid="review-pane" onKeyDown={onKeyDown} onCopy={onCopy}>
       <div className="review-bar">
         <p id="review-help" className="review-help">
-          Review, {lines.length} lines. Up and Down move, Escape leaves.
+          {say('rev.help', { n: lines.length })}
         </p>
         <button
           type="button"
           aria-pressed={raw}
           aria-keyshortcuts="Alt+Shift+C"
-          title="Show the raw lines as the game sent them (Alt+Shift+C)"
+          title={tip('rev.tip.raw', 'Alt+Shift+C')}
           onClick={() => {
             useReviewView.getState().setRaw(sessionId, !raw);
-            announce(!raw ? 'Review shows the raw lines.' : 'Review shows the clean text.');
+            announce(say(!raw ? 'review.raw' : 'review.clean'));
           }}
         >
-          Raw lines
+          {say('rev.raw')}
         </button>
-        <button type="button" aria-keyshortcuts="Alt+Shift+E" title="Read this line exactly as the game sent it (Alt+Shift+E)" onClick={() => readRawLine()}>
-          Read raw line
+        <button type="button" aria-keyshortcuts="Alt+Shift+E" title={tip('rev.tip.readraw', 'Alt+Shift+E')} onClick={() => readRawLine()}>
+          {say('rev.readraw')}
         </button>
-        <button type="button" aria-keyshortcuts="Alt+Shift+Y" title="Say why this line was changed (Alt+Shift+Y)" onClick={() => whyLine()}>
-          Why was this changed
+        <button type="button" aria-keyshortcuts="Alt+Shift+Y" title={tip('rev.tip.why', 'Alt+Shift+Y')} onClick={() => whyLine()}>
+          {say('rev.why')}
         </button>
         <button type="button" onClick={() => makeFilter('ignore')}>
-          Stop speaking lines like this
+          {say('rev.mute')}
         </button>
         <button type="button" onClick={() => makeFilter('speak')}>
-          Always speak lines like this
+          {say('rev.speak')}
         </button>
         <details className="review-keys">
-          <summary>All review keys</summary>
-          <p>
-            Up and Down move by a line, Home and End go to the first and last, Page Up and Page Down by ten, Control+F searches, Control+C copies the line,
-            typing goes back to the input line, Escape closes the review. {keyListText()}
-          </p>
+          <summary>{say('rev.keys')}</summary>
+          <p>{say('rev.keylist', { keys: keyListText() })}</p>
         </details>
       </div>
       {search !== null && (
@@ -257,7 +258,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
           />
         </div>
       )}
-      <ol ref={list} className="review-list" aria-label="Lines" aria-describedby="review-help" data-testid="review-list">
+      <ol ref={list} className="review-list" aria-label="Lines" aria-describedby={level === 'minimal' ? undefined : 'review-help'} data-testid="review-list">
         {lines.map((l, i) => (
           <Row
             key={l.seq}

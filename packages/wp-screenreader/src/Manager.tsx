@@ -10,7 +10,7 @@ import type { CategoryRoute } from '@common/a11y/store';
 import type { BuiltinRule } from '@common/a11y/filter/catalog';
 import type { Preset } from '@common/a11y/verbosity';
 import { FiltersSection } from './FiltersSection';
-import { plural } from './util';
+import { say as words, useLevel } from './strings';
 import './manager.css';
 import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds } from './deps';
 
@@ -57,6 +57,10 @@ function Section({ id, title, children }: { id: SectionId; title: string; childr
 }
 
 export function ManagerDialog() {
+  const level = useLevel();
+  /** the hint under a control: Minimal has none; it is described to the control by id, never part of its name */
+  const hint = (id: string, text: string): ReactNode => (level === 'minimal' || text === '' ? null : <span id={id} className="hint">{text}</span>);
+  const descBy = (id: string, text: string): string | undefined => (level === 'minimal' || text === '' ? undefined : id);
   const descId = useId();
   const [status, setStatus] = useState('');
   const [confirm, setConfirm] = useState<'spoken' | 'filters' | 'verbosity' | 'sounds' | 'all' | null>(null);
@@ -89,7 +93,7 @@ export function ManagerDialog() {
     const st = useFilters.getState();
     const dflt = st.mode === 'custom' && r.since > st.customBase ? null : onByDefault(r);
     st.setRule(r.id, dflt === on ? null : on);
-    say(`${r.title} turned ${on ? 'on' : 'off'}.`);
+    say(`${r.title} ${on ? 'on' : 'off'}.`);
   };
 
   const doReset = (what: NonNullable<typeof confirm>): void => {
@@ -107,7 +111,8 @@ export function ManagerDialog() {
   };
 
   const current = presetOf(a);
-  const num = (key: 'batchMs' | 'maxLines' | 'reviewLines' | 'readLast' | 'cueVolume', label: string, hint: string, unit: string) => {
+  const num = (key: 'batchMs' | 'maxLines' | 'reviewLines' | 'readLast' | 'cueVolume', label: string, hintId: 'am.hint.batch' | 'am.hint.max' | 'am.hint.review' | 'am.hint.last' | 'am.hint.cue', unit: string) => {
+    const text = words(hintId);
     const [lo, hi] = LIMITS[key];
     const id = `am-n-${key}`;
     return (
@@ -119,25 +124,32 @@ export function ManagerDialog() {
           min={lo}
           max={hi}
           value={a[key]}
-          aria-describedby={`${id}-h`}
+          aria-describedby={text ? `${id}-h` : undefined}
           onChange={(e) => useA11y.getState().set({ [key]: Number(e.target.value) })}
           onBlur={() => announce(`${label} set to ${useA11y.getState()[key]} ${unit}.`)}
         />
-        <span id={`${id}-h`} className="hint">
-          {hint} From {lo} to {hi}.
-        </span>
+        {text && (
+          <span id={`${id}-h`} className="hint">
+            {text}
+            {level === 'detailed' ? ` From ${lo} to ${hi}.` : ''}
+          </span>
+        )}
       </div>
     );
   };
 
   return (
-    <Dialog title="Accessibility manager" onClose={close} size="large" className="a11y-manager" describedBy={descId}>
-      <p id={descId}>What the screen reader is told, in one page. Use the list below to jump to a section. Every change applies at once.</p>
+    <Dialog title="Accessibility manager" onClose={close} size="large" className="a11y-manager" describedBy={words('am.desc') ? descId : undefined}>
+      {words('am.desc') && (
+        <p id={descId} className="sr-only">
+          {words('am.desc')}
+        </p>
+      )}
       <p className="am-status" data-testid="manager-status">
-        {status || 'No changes yet.'}
+        {status || words('am.status')}
       </p>
-      <nav aria-label="Jump to a section">
-        <h3>Jump to a section</h3>
+      <nav aria-labelledby="am-jump-h">
+        <h3 id="am-jump-h">{level === 'detailed' ? 'Jump to a section' : 'Sections'}</h3>
         <ul className="am-jump">
           {SECTIONS.map(([id, label]) => (
             <li key={id}>
@@ -162,47 +174,50 @@ export function ManagerDialog() {
             <input
               type="radio"
               name="am-mode"
+              aria-describedby={descBy('am-h-follow', words('am.follow'))}
               checked={f.mode === 'follow'}
               onChange={() => {
                 useFilters.getState().setMode('follow');
-                say('Follow recommended rules. New recommended rules arrive with app updates; the rules you turned off stay off.');
+                say(words('am.follow.said'));
               }}
             />{' '}
             Follow recommended rules
-            <span className="hint">The recommended rules of this version of the app apply. Rules you turn off stay off. New recommended rules arrive with updates.</span>
           </label>
+          {hint('am-h-follow', words('am.follow'))}
           <label className="am-opt">
             <input
               type="radio"
               name="am-mode"
+              aria-describedby={descBy('am-h-custom', words('am.custom'))}
               checked={f.mode === 'custom'}
               onChange={() => {
                 useFilters.getState().setMode('custom');
-                say('Custom: only your choices. New rules from updates wait, marked new, until you turn them on.');
+                say(words('am.custom.said'));
               }}
             />{' '}
             Custom: use only my choices
-            <span className="hint">New rules from updates are shown as new and stay off until you turn them on.</span>
           </label>
+          {hint('am-h-custom', words('am.custom'))}
         </fieldset>
-        {waiting.size > 0 && <p className="am-new">{plural(waiting.size, 'new rule')} waiting for your decision.</p>}
+        {waiting.size > 0 && <p className="am-new">{words('am.newrules', { n: waiting.size, rules: waiting.size === 1 ? 'rule' : 'rules' })}</p>}
         <label className="am-opt">
           <input
             type="checkbox"
+            aria-describedby={descBy('am-h-nofilter', words('am.nofilter'))}
             checked={!f.filtering}
             onChange={(e) => {
               useFilters.getState().setFiltering(!e.target.checked);
-              say(e.target.checked ? 'All built-in filtering is off. Lines are spoken as they come. Your own filters still apply.' : 'Built-in filtering is on again.');
+              say(words(e.target.checked ? 'am.nofilter.on' : 'am.nofilter.off'));
             }}
           />{' '}
           Turn off all filtering
-          <span className="hint">Lines are spoken as the game sends them. Your own filters (My filters) still apply.</span>
         </label>
+        {hint('am-h-nofilter', words('am.nofilter'))}
         <button
           type="button"
           onClick={() => {
             const lines = sampleSpeech();
-            const text = lines.length ? lines.slice(0, 12).join('. ') : 'The sample has nothing to speak with the rules as they are.';
+            const text = lines.length ? lines.slice(0, 12).join('. ') : words('am.sample.none');
             say(`Sample: ${text}`);
           }}
         >
@@ -220,13 +235,16 @@ export function ManagerDialog() {
                 return (
                   <div key={r.id} className="am-rule">
                     <label htmlFor={idr}>
-                      <input id={idr} type="checkbox" checked={ruleOn(f, r)} disabled={!f.filtering} aria-describedby={`${idr}-h`} onChange={(e) => toggle(r, e.target.checked)} /> {r.title}
+                      <input id={idr} type="checkbox" checked={ruleOn(f, r)} disabled={!f.filtering} aria-describedby={level === 'minimal' ? undefined : `${idr}-h`} onChange={(e) => toggle(r, e.target.checked)} /> {r.title}
                     </label>
                     {isNew && <span className="am-badge"> new</span>}
                     <span className="am-src"> (built-in)</span>
-                    <p id={`${idr}-h`} className="hint">
-                      {r.explain} {sample(r)}
-                    </p>
+                    {level !== 'minimal' && (
+                      <p id={`${idr}-h`} className="hint">
+                        {r.explain}
+                        {level === 'detailed' ? ` ${sample(r)}` : ''}
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -240,9 +258,9 @@ export function ManagerDialog() {
       </Section>
 
       <Section id="rules" title="Announcement rules">
-        <p>Announcement rules say or mute lines, pages and events with a few guided steps. They are kept in the world and also work with TinyFugue.</p>
+        {words('am.rulesintro') && <p>{words('am.rulesintro')}</p>}
         <button type="button" onClick={() => useUi.getState().openDialog('a11y-rules')}>
-          Open the announcement rules
+          {words('am.rulesopen')}
         </button>
       </Section>
 
@@ -250,17 +268,18 @@ export function ManagerDialog() {
         <label className="am-opt">
           <input
             type="checkbox"
+            aria-describedby={descBy('am-h-others', words('am.others'))}
             checked={a.speakOtherWorlds}
             onChange={(e) => {
               useA11y.getState().set({ speakOtherWorlds: e.target.checked });
-              say(`Activity in other worlds turned ${e.target.checked ? 'on' : 'off'}.`);
+              say(`Other worlds ${e.target.checked ? 'on' : 'off'}.`);
             }}
           />{' '}
-          Tell me about new text in other worlds
-          <span className="hint">One short sentence when a world you are not looking at has new text. How often, and for important lines, is in Preferences.</span>
+          {words('am.otherslabel')}
         </label>
+        {hint('am-h-others', words('am.others'))}
         <button type="button" onClick={() => useUi.getState().openPrefs('accessibility')}>
-          Open the activity settings in Preferences
+          {words('am.othersopen')}
         </button>
       </Section>
 
@@ -272,29 +291,35 @@ export function ManagerDialog() {
               <input
                 type="radio"
                 name="am-preset"
+                aria-describedby={level === 'detailed' ? `am-h-preset-${p}` : undefined}
                 checked={current === p}
                 onChange={() => {
                   useA11y.getState().set(PRESET_VALUES[p]);
-                  say(`${PRESET_TEXT[p].label} verbosity. ${PRESET_TEXT[p].help}`);
+                  say(level === 'detailed' ? `${PRESET_TEXT[p].label} verbosity. ${PRESET_TEXT[p].help}` : `${PRESET_TEXT[p].label}.`);
                 }}
               />{' '}
               {PRESET_TEXT[p].label}
-              <span className="hint">{PRESET_TEXT[p].help}</span>
             </label>
           ))}
-          {current === null && <p className="hint">The values below were set one by one: none of the three presets.</p>}
+          {level === 'detailed' &&
+            PRESETS.map((p: Preset) => (
+              <span key={`h-${p}`} id={`am-h-preset-${p}`} className="hint">
+                {PRESET_TEXT[p].help}
+              </span>
+            ))}
+          {current === null && words('am.custompreset') && <p className="hint">{words('am.custompreset')}</p>}
         </fieldset>
-        {num('batchMs', 'Batching interval', 'How long lines are gathered into one announcement.', 'milliseconds')}
-        {num('maxLines', 'Most lines in one announcement', 'The rest are counted, and are in the review pane.', 'lines')}
-        {num('reviewLines', 'Review buffer size', 'How many lines the review pane keeps.', 'lines')}
-        {num('readLast', 'Lines read by Read last lines', 'How many lines Alt+Shift+B reads again.', 'lines')}
+        {num('batchMs', 'Batching interval', 'am.hint.batch', 'milliseconds')}
+        {num('maxLines', level === 'detailed' ? 'Most lines in one announcement' : 'Most lines per announcement', 'am.hint.max', 'lines')}
+        {num('reviewLines', 'Review buffer size', 'am.hint.review', 'lines')}
+        {num('readLast', level === 'detailed' ? 'Lines read by Read last lines' : 'Lines for Read last', 'am.hint.last', 'lines')}
         <label className="am-opt">
           <input
             type="checkbox"
             checked={a.speakEcho}
             onChange={(e) => {
               useA11y.getState().set({ speakEcho: e.target.checked });
-              say(`Your own commands will ${e.target.checked ? '' : 'not '}be repeated.`);
+              say(e.target.checked ? 'Commands repeated.' : 'Commands not repeated.');
             }}
           />{' '}
           Repeat my own commands
@@ -316,7 +341,7 @@ export function ManagerDialog() {
         </div>
         <fieldset>
           <legend>Speech by category of line</legend>
-          <p className="hint">A category comes from a TinyFugue annotation or from one of your filters. Muted lines are still in the review pane.</p>
+          {level !== 'minimal' && <p className="hint">{words('am.category')}</p>}
           {CATEGORIES.map((c) => (
             <div className="am-field" key={c}>
               <label htmlFor={`am-c-${c}`}>{CATEGORY_LABEL[c]}</label>
@@ -343,12 +368,12 @@ export function ManagerDialog() {
       </Section>
 
       <Section id="sounds" title="Sounds">
-        {num('cueVolume', 'Beep volume', 'The loudness of the short beep used for activity and sound rules. 0 is silent.', 'percent')}
+        {num('cueVolume', 'Beep volume', 'am.hint.cue', 'percent')}
         <button
           type="button"
           onClick={() => {
             const ok = playCue();
-            say(ok ? 'Played the beep.' : 'The beep did not play: the volume is 0, sound is muted or this window has no audio.');
+            say(words(ok ? 'am.beep.ok' : 'am.beep.no'));
           }}
         >
           Play the beep
@@ -356,7 +381,7 @@ export function ManagerDialog() {
       </Section>
 
       <Section id="reset" title="Reset">
-        <p>Each button asks you to confirm first.</p>
+        {words('am.resetintro') && <p>{words('am.resetintro')}</p>}
         {(
           [
             ['spoken', 'Reset what is spoken'],
@@ -369,12 +394,12 @@ export function ManagerDialog() {
           <div key={k}>
             {confirm === k ? (
               <p role="group" aria-label={`Confirm: ${label}`}>
-                {k === 'all' ? 'Put everything in this manager back to its defaults? Your own filters are deleted.' : `${label}? This cannot be undone.`}{' '}
+                {k === 'all' ? words('am.resetall') : words('am.resetone', { label })}{' '}
                 <button ref={confirmRef} type="button" onClick={() => doReset(k)}>
                   Yes, {label.toLowerCase()}
                 </button>{' '}
                 <button type="button" onClick={() => setConfirm(null)}>
-                  No, keep things as they are
+                  {words('am.no')}
                 </button>
               </p>
             ) : (

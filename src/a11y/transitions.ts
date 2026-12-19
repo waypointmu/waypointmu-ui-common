@@ -2,6 +2,9 @@
  * What is announced when something changes (audit P1.1, P1.6): only transitions, never a ticking value.
  * Activity in other worlds is in activity.ts. Pure: compares two snapshots and says what to announce.
  */
+import { lines, sayAt } from './strings';
+import type { Level } from './verbosity';
+
 export interface SessionSnap {
   name: string;
   state: 'connecting' | 'connected' | 'ended';
@@ -16,6 +19,8 @@ export interface Snap {
 export interface TransitionPrefs {
   announceConnection: boolean;
   announcePause: boolean;
+  /** the wording level (the Verbosity setting); Normal when not given */
+  level?: Level;
 }
 export interface Memory {
   /** when a world's activity (or the pause count) was last announced */
@@ -25,10 +30,10 @@ export interface Memory {
 /** How long before the count of lines waiting while paused is announced again. */
 export const UNREAD_GAP_MS = 10_000;
 
-const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function transitions(prev: Snap, next: Snap, p: TransitionPrefs, mem: Memory, now: number): string[] {
   const out: string[] = [];
+  const lv = p.level ?? 'normal';
   if (p.announceConnection) {
     for (const [id, s] of Object.entries(next.sessions)) {
       const was = prev.sessions[id];
@@ -56,11 +61,11 @@ export function transitions(prev: Snap, next: Snap, p: TransitionPrefs, mem: Mem
     const n = next.paused?.unread ?? 0;
     if (!a && b) {
       mem.at.pause = now;
-      out.push(next.paused?.more ? `Output held, ${plural(n, 'line')} waiting.` : `Output paused, ${plural(n, 'new line')}.`);
-    } else if (a && !b) out.push('Output resumed.');
+      out.push(sayAt(lv, next.paused?.more ? 'tr.held' : 'tr.paused', { n, lines: lines(n) }) ?? '');
+    } else if (a && !b) out.push(sayAt(lv, 'tr.resumed') ?? '');
     else if (a && b && n > (prev.paused?.unread ?? 0) && now - (mem.at.pause ?? 0) >= UNREAD_GAP_MS) {
       mem.at.pause = now;
-      out.push(`${plural(n, 'new line')} waiting.`);
+      out.push(sayAt(lv, 'tr.waiting', { n, lines: lines(n) }) ?? '');
     }
   }
   return out;

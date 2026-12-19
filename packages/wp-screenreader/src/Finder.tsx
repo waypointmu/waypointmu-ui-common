@@ -1,10 +1,12 @@
 /*
  * The two finders of the accessible shell, one component:
- *   "Switch world"  worlds only: the open worlds first (with their state, new lines and "important"), then the saved worlds
- *                   that can be connected. Enter switches or connects and says "Switched to <world>".
+ *   "Switch world"  worlds only: the open worlds first, then the saved worlds that are not open. A world is named by its name
+ *                   and only what is exceptional follows (current, N new, important, disconnected, saved). Enter in the search
+ *                   field picks the first match; the digits 1 to 9 pick the Nth open world (in the list, or when the field is empty).
  *   "Quick Access"  every command that exists in Accessibility mode, and the worlds.
- * A labelled dialog with a search field and a plain list of native buttons (one tab stop: arrow keys move). Escape closes it and
- * the focus goes back to the toolbar button that opened it. No hover, no timers.
+ * A labelled dialog with a search field and a plain list of native buttons (one tab stop: arrow keys move). The count of matches is
+ * said politely once the typing has stopped, never when the dialog opens. Escape closes it and the focus goes back to the toolbar
+ * button that opened it. No hover, no timers. The wording: strings.ts, docs/accessibility-brevity.md.
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -13,6 +15,8 @@ import { TOOLBAR_ITEMS } from './Toolbar';
 import { useShell } from './shellStore';
 import type { FinderKind } from './shellStore';
 import { Dialog, announce, capabilities, handleMenuAction, runAccessibilityCommand, showConnected, useControllerRef, useSessions, useUi } from './deps';
+import { lines, say, useLevel } from './strings';
+import { useDebounced } from './util';
 
 interface Entry {
   id: string;
@@ -22,8 +26,6 @@ interface Entry {
   words: string;
   run: () => void;
 }
-
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 /** The commands that exist in Accessibility mode (and nothing else): the toolbar's, and what the application menu offers. */
 export function useCommandEntries(): Entry[] {
@@ -59,6 +61,17 @@ export function useCommandEntries(): Entry[] {
   }, [controller, engine, hasSession]);
 }
 
+/** The name of a world in a list: the name first, then only what is exceptional. `current` is the wording of the word itself; `here` marks the current world where the list says it by aria-current instead. */
+export function worldName(name: string, o: { state: 'connecting' | 'connected' | 'ended' | 'saved'; current?: boolean; here?: boolean; unread?: number; important?: boolean; dup?: number }): string {
+  const bits = [
+    o.state === 'saved' ? say('w.saved') : o.state === 'connected' ? say('w.connected') : o.state === 'connecting' ? say('w.connecting') : say('w.disconnected'),
+    o.current ? say('w.current') : '',
+    !o.current && !o.here && o.unread && o.unread > 0 ? say('w.unread', { n: o.unread, lines: lines(o.unread) }) : '',
+    o.important ? say('w.important') : '',
+  ].filter(Boolean);
+  return `${name}${o.dup && o.dup > 1 ? ` ${o.dup}` : ''}${bits.length ? `, ${bits.join(', ')}` : ''}`;
+}
+
 export function useWorldEntries(): Entry[] {
   const controller = useControllerRef();
   const engine = useUi((s) => s.engine);
@@ -66,6 +79,7 @@ export function useWorldEntries(): Entry[] {
   const sessions = useSessions((s) => s.sessions);
   const fg = useSessions((s) => s.fg);
   const important = useShell((s) => s.important);
+  const level = useLevel();
   const [saved, setSaved] = useState<WorldConfig[]>([]);
   useEffect(() => {
     let live = true;
@@ -79,46 +93,53 @@ export function useWorldEntries(): Entry[] {
   }, [engine]);
   return useMemo(() => {
     const out: Entry[] = [];
+    // a saved world that is open is listed once, under Open (by its id, and by its name when the session came from an unsaved connection)
     const openWorldIds = new Set<string>();
+    const openNames = new Set<string>();
     for (const id of order) {
       const s = sessions[id];
       if (!s) continue;
-      if (s.worldId && s.state !== 'ended') openWorldIds.add(s.worldId);
-      const state = s.state === 'connected' ? 'connected' : s.state === 'connecting' ? 'connecting' : 'disconnected';
-      const bits = [state, id === fg ? 'current world' : '', s.unread > 0 && id !== fg ? plural(s.unread, 'new line') : '', important[id] ? 'important' : ''].filter(Boolean);
+      if (s.state !== 'ended') {
+        if (s.worldId) openWorldIds.add(s.worldId);
+        openNames.add(s.name.toLowerCase());
+      }
       out.push({
         id: `open:${id}`,
-        label: `${s.name}, ${bits.join(', ')}`,
-        group: 'Open worlds',
+        label: worldName(s.name, { state: s.state, current: id === fg, unread: s.unread, important: !!important[id] }),
+        group: say('grp.open'),
         words: s.name,
         run: () => {
           controller?.switchTo(id);
-          announce(`Switched to ${s.name}.`);
+          const said = say('sh.switched', { name: s.name });
+          if (said) announce(said);
         },
       });
     }
     for (const w of saved) {
-      if (openWorldIds.has(w.id)) continue;
+      if (openWorldIds.has(w.id) || openNames.has(w.name.toLowerCase())) continue;
       out.push({
         id: `saved:${w.id}`,
-        label: `${w.name}, not connected`,
-        group: 'Saved worlds',
+        label: worldName(w.name, { state: 'saved' }),
+        group: say('grp.saved'),
         words: `${w.name} ${w.host} connect`,
         run: () => {
           if (!engine) return;
-          announce(`Connecting to ${w.name}.`);
+          const said = say('sh.connecting', { name: w.name });
+          if (said) announce(said);
           void engine
             .connect({ worldId: w.id })
             .then((info) => {
               showConnected(engine, info);
-              announce(`Switched to ${w.name}.`);
+              const done = say('sh.switched', { name: w.name });
+              if (done) announce(done);
             })
             .catch((e: unknown) => useUi.getState().toast('error', String(e instanceof Error ? e.message : e)));
         },
       });
     }
     return out;
-  }, [controller, engine, order, sessions, fg, important, saved]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the level is read through say()
+  }, [controller, engine, order, sessions, fg, important, saved, level]);
 }
 
 function FinderDialog({ kind }: { kind: FinderKind }) {
@@ -127,6 +148,7 @@ function FinderDialog({ kind }: { kind: FinderKind }) {
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
+  useLevel(); // the words follow the Verbosity setting
   const worlds = useWorldEntries();
   const commands = useCommandEntries();
   const title = kind === 'worlds' ? 'Switch world' : 'Quick Access';
@@ -146,6 +168,14 @@ function FinderDialog({ kind }: { kind: FinderKind }) {
     });
     return g;
   }, [shown]);
+  // The count is said politely once the typing has stopped, and never when the dialog opens (the live region starts empty).
+  const settled = useDebounced(q, 400);
+  const [count, setCount] = useState('');
+  useEffect(() => {
+    if (settled.trim() === '') return void setCount('');
+    setCount(shown.length === 0 ? say('fnd.none') : shown.length === 1 ? say('fnd.one') : say('fnd.count', { n: shown.length }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the typing settles, not when the list re-renders
+  }, [settled]);
 
   const buttons = (): HTMLButtonElement[] => Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
   const focusAt = (i: number): void => {
@@ -162,42 +192,54 @@ function FinderDialog({ kind }: { kind: FinderKind }) {
     // the focus goes back first, then the command runs (it may open a dialog of its own)
     setTimeout(() => e.run(), 0);
   };
+  const openWorlds = shown.filter((e) => e.id.startsWith('open:'));
   const onKey = (e: KeyboardEvent): void => {
+    const inField = e.target === input.current;
     if (e.key === 'ArrowDown' && document.activeElement === input.current) {
       e.preventDefault();
       focusAt(0);
-    } else if (e.target !== input.current && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    } else if (!inField && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       focusAt(cur + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (e.target !== input.current && e.key === 'Home') {
+    } else if (!inField && e.key === 'Home') {
       e.preventDefault();
       focusAt(0);
-    } else if (e.target !== input.current && e.key === 'End') {
+    } else if (!inField && e.key === 'End') {
       e.preventDefault();
       focusAt(buttons().length - 1);
-    } else if (e.target !== input.current && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (kind === 'worlds' && /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && (!inField || q === '')) {
+      // 1 to 9: the Nth open world, from the list or from an empty field (a digit typed into a search is a search)
+      const w = openWorlds[Number(e.key) - 1];
+      if (w) {
+        e.preventDefault();
+        run(w);
+      }
+    } else if (!inField && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       input.current?.focus(); // typing from the list goes to the search field
-    } else if (e.target === input.current && e.key === 'Enter' && shown[0]) {
+    } else if (inField && e.key === 'Enter' && shown[0]) {
       e.preventDefault();
       run(shown[0]);
     }
   };
+  const desc = say(kind === 'worlds' ? 'sw.desc' : 'qa.desc');
 
   return (
-    <Dialog title={title} onClose={() => useShell.getState().closeFinder()} size="medium" className="a11y-finder" describedBy={`${id}-d`}>
+    <Dialog title={title} onClose={() => useShell.getState().closeFinder()} size="medium" className="a11y-finder" describedBy={desc ? `${id}-d` : undefined}>
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow keys move between the buttons of the list; every button is also reachable with Tab */}
       <div onKeyDown={onKey}>
-        <p id={`${id}-d`}>
-          {kind === 'worlds' ? 'Choose a world. Open worlds come first, then saved worlds that can be connected.' : 'Every command, and every world. Type to narrow the list.'} Down arrow moves into the list, Escape closes.
-        </p>
-        <label htmlFor={`${id}-q`}>{kind === 'worlds' ? 'Search worlds' : 'Search commands'}</label>
-        <input id={`${id}-q`} ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-describedby={`${id}-n`} />
-        <p id={`${id}-n`} className="hint" role="status">
-          {shown.length === 0 ? 'Nothing matches.' : `${plural(shown.length, 'result')}.`}
+        {desc && (
+          <p id={`${id}-d`} className="sr-only">
+            {desc}
+          </p>
+        )}
+        <label htmlFor={`${id}-q`}>{say(kind === 'worlds' ? 'sw.label' : 'qa.label')}</label>
+        <input id={`${id}-q`} ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+        <p className="hint" role="status" aria-live="polite">
+          {count}
         </p>
         <div ref={list}>
           {groups.map((g) => (
-            <section key={g.name} aria-label={g.name}>
+            <section key={g.name}>
               <h3>{g.name}</h3>
               <ul className="finder-list">
                 {g.items.map(({ e, index }) => (

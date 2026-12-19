@@ -26,3 +26,17 @@ export function presetOf(p: A11yPrefs): Preset | null {
   }
   return null;
 }
+
+/** What the Verbosity setting means for TEXT (not only for batching): the wording level. A custom mix of values reads as Normal. */
+export type Level = Preset;
+export const levelOf = (p: A11yPrefs): Level => presetOf(p) ?? 'normal';
+
+/**
+ * Wording that exists at three levels. A variant is a string, or null to say nothing at that level:
+ *   [minimal, normal, detailed]   Minimal drops optional hints and extra context, Normal is the short default, Detailed is the
+ *                                 older, longer wording. Text may hold {name} placeholders, filled by `fill`.
+ * docs/accessibility-brevity.md.
+ */
+export type Variants = readonly [minimal: string | null, normal: string | null, detailed: string | null];
+export const pick = (v: Variants, level: Level): string | null => v[PRESETS.indexOf(level)];
+export const fill = (text: string, vars?: Record<string, string | number>): string => (vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? '')) : text);

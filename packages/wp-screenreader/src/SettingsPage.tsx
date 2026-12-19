@@ -8,12 +8,22 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SECTION_ORDER, SECTION_TITLES, buildRows } from './settingsModel';
 import type { Row, SectionKey } from './settingsModel';
 import { Dialog, announce, openManager, useA11y, useSettings, useUi } from './deps';
+import { say as words, useLevel } from './strings';
+import type { Level } from '@common/a11y/verbosity';
+import { useDebounced } from './util';
 
-const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** The label of a row at this level, and its help: Minimal has none, Normal the short tip, Detailed the longer sentence (a note is content: it always has some). */
+const labelOf = (row: Row, level: Level): string => (level === 'detailed' ? row.long ?? row.label : row.label);
+const helpOf = (row: Row, level: Level): string => (level === 'detailed' ? row.help : row.kind === 'note' || level === 'normal' ? row.tip ?? row.help : '');
 
 function Control({ row, say }: { row: Exclude<Row, { kind: 'note' } | { kind: 'action' }>; say(t: string): void }) {
   const id = `set-${row.id}`;
   const hid = `${id}-h`;
+  const level = useLevel();
+  const label = labelOf(row, level);
+  const help = helpOf(row, level);
+  const hint = help !== '' && <p id={hid} className="hint">{help}</p>;
+  const described = help !== '' ? hid : undefined;
   // re-render when either store changes (the standard Preferences, the manager and this page share them)
   useSettings((s) => s.settings);
   useA11y();
@@ -21,49 +31,49 @@ function Control({ row, say }: { row: Exclude<Row, { kind: 'note' } | { kind: 'a
     return (
       <div className="set-row">
         <label htmlFor={id}>
-          <input id={id} type="checkbox" checked={row.get()} aria-describedby={hid} onChange={(e) => { row.set(e.target.checked); say(row.said(e.target.checked)); }} /> {row.label}
+          <input id={id} type="checkbox" checked={row.get()} aria-describedby={described} onChange={(e) => { row.set(e.target.checked); say(row.said(e.target.checked)); }} /> {label}
         </label>
-        <p id={hid} className="hint">{row.help}</p>
+        {hint}
       </div>
     );
   if (row.kind === 'number')
     return (
       <div className="set-row">
-        <label htmlFor={id}>{row.label}</label>
+        <label htmlFor={id}>{label}</label>
         <input
           id={id}
           type="number"
           min={row.min}
           max={row.max}
           value={row.get()}
-          aria-describedby={hid}
+          aria-describedby={described}
           onChange={(e) => {
             const n = Number(e.target.value);
             if (e.target.value.trim() !== '' && Number.isFinite(n)) row.set(n);
           }}
-          onBlur={() => say(`${row.label} set to ${row.get()} ${row.unit}.`)}
+          onBlur={() => say(words('pf.setnum', { label, value: row.get(), unit: row.unit }))}
         />
-        <p id={hid} className="hint">{row.help} From {row.min} to {row.max}.</p>
+        {help !== '' && <p id={hid} className="hint">{help} {words('pf.range', { min: row.min, max: row.max })}</p>}
       </div>
     );
   if (row.kind === 'text')
     return (
       <div className="set-row">
-        <label htmlFor={id}>{row.label}</label>
-        <input id={id} type="text" value={row.get()} aria-describedby={hid} onChange={(e) => row.set(e.target.value)} onBlur={() => say(`${row.label} saved.`)} />
-        <p id={hid} className="hint">{row.help}</p>
+        <label htmlFor={id}>{label}</label>
+        <input id={id} type="text" value={row.get()} aria-describedby={described} onChange={(e) => row.set(e.target.value)} onBlur={() => { const t = words('pf.saved', { label }); if (t) say(t); }} />
+        {hint}
       </div>
     );
   const opts = row.options();
   return (
     <div className="set-row">
-      <label htmlFor={id}>{row.label}</label>
-      <select id={id} value={row.get()} aria-describedby={hid} onChange={(e) => { row.set(e.target.value); say(`${row.label} set to ${e.target.selectedOptions[0]?.text}.`); }}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={row.get()} aria-describedby={described} onChange={(e) => { row.set(e.target.value); say(words('pf.setsel', { label, value: e.target.selectedOptions[0]?.text ?? '' })); }}>
         {opts.map(([v, l]) => (
           <option key={v} value={v}>{l}</option>
         ))}
       </select>
-      <p id={hid} className="hint">{row.help}</p>
+      {hint}
     </div>
   );
 }
@@ -74,6 +84,7 @@ export function SettingsPage() {
   const [status, setStatus] = useState('');
   const [confirm, setConfirm] = useState<SectionKey | null>(null);
   const descId = useId();
+  const level = useLevel();
   const confirmRef = useRef<HTMLButtonElement>(null);
   const say = (t: string): void => {
     setStatus(t);
@@ -81,19 +92,23 @@ export function SettingsPage() {
   };
   const rows = buildRows({
     checkForUpdates: () => {
-      say('Checking for updates.');
+      say(words('sh.updating'));
       void engine
         ?.checkForUpdate?.()
-        .then((i) => say(i && (i as { available?: boolean }).available ? 'An update is available. It is in Preferences, Updates, in the standard window.' : 'You have the newest version.'))
-        .catch((e: unknown) => say(`The update check failed: ${String(e instanceof Error ? e.message : e)}`));
+        .then((i) => say(i && (i as { available?: boolean }).available ? (level === 'detailed' ? 'An update is available. It is in Preferences, Updates, in the standard window.' : 'Update available.') : level === 'detailed' ? 'You have the newest version.' : 'Up to date.'))
+        .catch((e: unknown) => say(words('sh.updatefail', { why: String(e instanceof Error ? e.message : e) })));
     },
     openAbout: () => useUi.getState().openDialog('about'),
     openManager: () => openManager(),
   });
   const term = q.trim().toLowerCase();
-  const match = (r: Row): boolean => !term || term.split(/\s+/).every((p) => `${r.label} ${r.help} ${r.words ?? ''} ${SECTION_TITLES[r.section]}`.toLowerCase().includes(p));
+  const match = (r: Row): boolean => !term || term.split(/\s+/).every((p) => `${r.label} ${r.long ?? ''} ${r.help} ${r.words ?? ''} ${SECTION_TITLES[r.section]}`.toLowerCase().includes(p));
   const shown = rows.filter(match);
   const sections = SECTION_ORDER.filter((s) => shown.some((r) => r.section === s));
+  // the count of matches is said once the typing has stopped, never before
+  const settled = useDebounced(q, 400);
+  const settledTerm = settled.trim().toLowerCase();
+  const count = settledTerm === '' || settledTerm !== term ? '' : shown.length === 0 ? words('pf.none') : words('pf.count', { n: shown.length, settings: shown.length === 1 ? 'setting' : 'settings' });
   const jump = (s: SectionKey): void => document.getElementById(`set-h-${s}`)?.focus();
   useEffect(() => {
     if (confirm) confirmRef.current?.focus();
@@ -101,16 +116,22 @@ export function SettingsPage() {
   const resettable = useMemo(() => new Set(rows.filter((r) => r.kind !== 'note' && r.kind !== 'action').map((r) => r.section)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Dialog title="Preferences" onClose={() => useUi.getState().openDialog(null)} size="large" className="a11y-settings" describedBy={descId}>
-      <p id={descId}>Every setting on one page. Find a setting by typing, or use the list to jump to a section. Changes apply at once.</p>
-      <p className="am-status" data-testid="settings-status">{status || 'No changes yet.'}</p>
-      <label htmlFor="set-find">Find a setting</label>
-      <input id="set-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-describedby="set-count" />
-      <p id="set-count" className="hint" role="status">
-        {term ? (shown.length === 0 ? 'No setting matches.' : `${plural(shown.length, 'setting')} match.`) : `${plural(rows.length, 'setting')}.`}
+    <Dialog title="Preferences" onClose={() => useUi.getState().openDialog(null)} size="large" className="a11y-settings" describedBy={words('pf.desc') !== '' ? descId : undefined}>
+      {words('pf.desc') !== '' && (
+        <p id={descId} className="sr-only">
+          {words('pf.desc')}
+        </p>
+      )}
+      <p className="am-status" data-testid="settings-status">
+        {status || words('pf.status')}
       </p>
-      <nav aria-label="Jump to a section">
-        <h3>Jump to a section</h3>
+      <label htmlFor="set-find">{words('pf.find')}</label>
+      <input id="set-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <p className="hint" role="status">
+        {count}
+      </p>
+      <nav aria-labelledby="set-jump">
+        <h3 id="set-jump">{words('pf.jump')}</h3>
         <ul className="am-jump">
           {sections.map((s) => (
             <li key={s}>
@@ -127,12 +148,12 @@ export function SettingsPage() {
             .map((r) =>
               r.kind === 'note' ? (
                 <div key={r.id} className="set-row">
-                  <p><strong>{r.label}.</strong> {r.help}</p>
+                  <p><strong>{labelOf(r, level)}.</strong> {helpOf(r, level)}</p>
                 </div>
               ) : r.kind === 'action' ? (
                 <div key={r.id} className="set-row">
-                  <p id={`set-${r.id}-h`} className="hint">{r.help}</p>
-                  <button type="button" aria-describedby={`set-${r.id}-h`} onClick={r.run}>{r.button}</button>
+                  {helpOf(r, level) !== '' && <p id={`set-${r.id}-h`} className="hint">{helpOf(r, level)}</p>}
+                  <button type="button" aria-describedby={helpOf(r, level) !== '' ? `set-${r.id}-h` : undefined} onClick={r.run}>{level === 'detailed' ? r.longButton ?? r.button : r.button}</button>
                 </div>
               ) : (
                 <Control key={r.id} row={r} say={say} />
@@ -140,23 +161,23 @@ export function SettingsPage() {
             )}
           {resettable.has(s) && !term &&
             (confirm === s ? (
-              <p role="group" aria-label={`Confirm: reset ${SECTION_TITLES[s]}`}>
-                Put every setting in {SECTION_TITLES[s]} back to its default?{' '}
+              <p role="group" aria-label={words('pf.reset', { name: SECTION_TITLES[s] })}>
+                {words('pf.confirm', { name: SECTION_TITLES[s] })}{' '}
                 <button
                   ref={confirmRef}
                   type="button"
                   onClick={() => {
                     for (const r of rows) if (r.section === s && r.kind !== 'note' && r.kind !== 'action') r.reset();
                     setConfirm(null);
-                    say(`${SECTION_TITLES[s]} is back to its defaults.`);
+                    say(words('pf.done', { name: SECTION_TITLES[s] }));
                   }}
                 >
-                  Yes, reset {SECTION_TITLES[s]}
+                  {words('pf.yes', { name: SECTION_TITLES[s] })}
                 </button>{' '}
-                <button type="button" onClick={() => setConfirm(null)}>No, keep these settings</button>
+                <button type="button" onClick={() => setConfirm(null)}>{words('pf.no')}</button>
               </p>
             ) : (
-              <button type="button" onClick={() => setConfirm(s)}>Reset section: {SECTION_TITLES[s]}</button>
+              <button type="button" onClick={() => setConfirm(s)}>{words('pf.reset', { name: SECTION_TITLES[s] })}</button>
             ))}
         </section>
       ))}

@@ -3,6 +3,8 @@
  * always be announced, and the sentence used. Pure apart from ActivityTracker's timers.
  * See docs/accessibility-mode.md ("Activity in other worlds").
  */
+import { lines, sayAt } from './strings';
+import type { Level } from './verbosity';
 
 /** How often new text in a world other than the front one is announced. */
 export type Freq = 'every' | 'once' | 'interval' | 'never';
@@ -119,6 +121,8 @@ export class ActivityTracker {
     private readonly out: TrackerOut,
     private readonly prefs: () => ActivityPrefs & { activityCue: Cue },
     private readonly now: () => number = Date.now,
+    /** the wording level (the Verbosity setting); Normal when not given */
+    private readonly level: () => Level = () => 'normal',
   ) {}
 
   private m(id: string): WorldMem {
@@ -173,7 +177,7 @@ export class ActivityTracker {
     const n = x.held;
     x.held = 0;
     x.lastImportant = this.now();
-    this.out.say(`${name}: ${n} more important ${n === 1 ? 'line' : 'lines'}`);
+    this.out.say(sayAt(this.level(), 'act.more', { name, n, lines: lines(n) }) ?? '');
   }
 
   private notice(sentence: string): void {
@@ -189,7 +193,7 @@ export class ActivityTracker {
 }
 
 /** "Trek 12 new lines; Home none" for the worlds, in tab order. */
-export function countsText(rows: readonly { name: string; unread: number }[]): string {
-  if (rows.length === 0) return 'No worlds are open.';
-  return rows.map((r) => `${r.name} ${r.unread > 0 ? `${r.unread} new ${r.unread === 1 ? 'line' : 'lines'}` : 'none'}`).join('; ');
+export function countsText(rows: readonly { name: string; unread: number }[], level: Level = 'normal'): string {
+  if (rows.length === 0) return sayAt(level, 'count.none') ?? '';
+  return rows.map((r) => (r.unread > 0 ? sayAt(level, 'count.row', { name: r.name, n: r.unread, lines: lines(r.unread) }) : `${r.name} none`)).join('; ');
 }

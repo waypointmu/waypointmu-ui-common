@@ -28,8 +28,14 @@ export const SECTION_ORDER = Object.keys(SECTION_TITLES) as SectionKey[];
 interface Base {
   id: string;
   section: SectionKey;
+  /** the name (Normal and Minimal); Detailed uses `long` where there is one */
   label: string;
+  /** the older, longer label (Detailed) */
+  long?: string;
+  /** the longer help (Detailed) */
   help: string;
+  /** the short help (Normal); Minimal has none */
+  tip?: string;
   /** extra words the search matches */
   words?: string;
 }
@@ -66,6 +72,8 @@ export interface TextRow extends Base {
 export interface ActionRow extends Base {
   kind: 'action';
   button: string;
+  /** the older, longer button text (Detailed) */
+  longButton?: string;
   run(): void;
 }
 export interface NoteRow extends Base {
@@ -119,6 +127,42 @@ export function readableThemes(): { id: string; name: string }[] {
     .filter((t) => t.id === cur || contrastRatio(t.fg, t.bg) >= 7)
     .map((t) => ({ id: t.id, name: t.name ?? t.id }));
 }
+
+/**
+ * The short wording (Normal): [label, tip, button]. Where the label changes, the old one stays as `long` for Detailed. A tip is the one
+ * short sentence tied to the control; Minimal has none. Names are four to six words at most (docs/accessibility-brevity.md).
+ */
+const SHORT: Record<string, [label: string | null, tip: string, button?: string]> = {
+  detect: [null, 'When a screen reader is running.'],
+  tell: ['Screen reader flag to games', 'The MTTS bit only. New connections.'],
+  verbosity: [null, 'Minimal, Normal or Detailed.'],
+  batching: [null, 'Wait before speaking.'],
+  review: [null, 'Lines the review pane keeps.'],
+  echo: ['Repeat my commands', 'Speak what you type.'],
+  others: [null, 'A short notice for new text.'],
+  times: [null, 'Say the time before lines.'],
+  cue: [null, '0 is silent.'],
+  manager: ['More speech settings', 'Filters, rules and speech.', 'Accessibility manager'],
+  freq: ['Other worlds, how often', 'A world can override it.'],
+  every: [null, 'For the "every N seconds" choice.'],
+  activitycue: ['Activity alert', 'Speech, a beep or both.'],
+  important: [null, 'Told at once. Separate with commas.'],
+  history: [null, 'Per world.'],
+  localecho: ['Show my commands in output', 'Print each command you send.'],
+  scrollback: [null, 'Per world.'],
+  wrap: [null, '0 uses the window width.'],
+  timestamps: [null, 'Time before each line.'],
+  fontsize: [null, 'Points. Follows the system text size.'],
+  theme: [null, 'Only themes with 7 to 1 contrast.'],
+  mincontrast: ['Game colour contrast', 'Game colours are adjusted to it.'],
+  encoding: [null, 'For worlds that do not say.'],
+  reconnect: ['Reconnect relays automatically', 'After sleep or network loss.'],
+  mute: [null, 'The beep has its own volume.'],
+  volume: [null, 'Percent.'],
+  update: [null, 'From the releases page.'],
+  privacy: [null, 'A game learns one bit: a screen reader is in use (MTTS), only if allowed. Nothing else leaves this computer.'],
+  about: [null, 'Version and origin.'],
+};
 
 export function buildRows(extra: { checkForUpdates(): void; openAbout(): void; openManager(): void }): Row[] {
   const rows: Row[] = [
@@ -177,5 +221,5 @@ export function buildRows(extra: { checkForUpdates(): void; openAbout(): void; o
     { id: 'about', section: 'about', label: 'About WaypointMU', help: 'The version and where it came from.', kind: 'action', button: 'About WaypointMU', run: extra.openAbout },
   ];
   // a setting for something this host cannot do is not drawn
-  return rows.filter((r) => r.id !== 'update' || capabilities.checkForUpdates);
+  return rows.filter((r) => r.id !== 'update' || capabilities.checkForUpdates).map((r): Row => (SHORT[r.id] ? { ...r, long: r.label, label: SHORT[r.id][0] ?? r.label, tip: SHORT[r.id][1], ...(r.kind === 'action' && SHORT[r.id][2] ? { button: SHORT[r.id][2], longButton: r.button } : {}) } : r));
 }

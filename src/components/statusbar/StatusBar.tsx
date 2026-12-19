@@ -4,6 +4,8 @@ import { formatClock, formatElapsed } from '../../lib/humanize';
 import { charsetStatus } from '../../lib/charsets';
 import { BeaconLoader, StatusGlyph } from '../brand/Brand';
 import { useA11yOn } from '../../a11y/store';
+import { sayAt } from '../../a11y/strings';
+import { useLevel } from '../../a11y/words';
 
 const STATE_LABEL = { connecting: 'Connecting', connected: 'Connected', ended: 'Ended' } as const;
 const LINK_LABEL = {
@@ -23,12 +25,14 @@ function SummaryStatus() {
   const paused = useSessions((s) => (fg ? s.paused[fg] : undefined));
   const cur = fg && !consoleOpen ? sessions[fg] : undefined;
   const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
+  const level = useLevel();
+  // the name leads; the normal state (connected) is said only at Detailed, as is the long form of the rest
   const parts = [
     cur ? cur.name : 'Home',
-    cur ? STATE_LABEL[cur.state] : '',
+    cur && (level === 'detailed' || cur.state !== 'connected') ? STATE_LABEL[cur.state] : '',
     cur?.link && cur.link !== 'attached' ? `link ${LINK_LABEL[cur.link].toLowerCase()}` : '',
-    paused?.paused ? `output paused, ${paused.unread} new` : '',
-    activity > 0 ? `${activity} other ${activity === 1 ? 'world has' : 'worlds have'} new text` : '',
+    paused?.paused ? sayAt(level, 'foot.paused', { n: paused.unread }) ?? '' : '',
+    activity > 0 ? sayAt(level, 'foot.active', { n: activity, worlds: activity === 1 ? 'world' : 'worlds', have: activity === 1 ? 'has' : 'have' }) ?? '' : '',
   ].filter(Boolean);
   return (
     <footer className="statusbar summary" role="contentinfo" aria-label="Status">

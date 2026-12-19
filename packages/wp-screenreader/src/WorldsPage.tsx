@@ -7,8 +7,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { WorldConfig } from '@common/api/types';
 import { DEFAULT_TEMPLATE, Dialog, announce, blank, showConnected, useControllerRef, useSessions, useUi, validateWorld } from './deps';
+import { say as words, useLevel } from './strings';
 
 export function WorldsPage() {
+  useLevel(); // the words follow the Verbosity setting
   const engine = useUi((s) => s.engine);
   const worlds = useUi((s) => s.worlds);
   const sessions = useSessions((s) => s.sessions);
@@ -52,18 +54,18 @@ export function WorldsPage() {
     const open = openSession(w);
     if (open) {
       controller?.switchTo(open);
-      announce(`Switched to ${w.name}.`);
+      if (words('sh.switched')) announce(words('sh.switched', { name: w.name }));
       useUi.getState().openDialog(null);
       return;
     }
     if (!engine) return;
-    announce(`Connecting to ${w.name}.`);
+    if (words('sh.connecting', { name: w.name })) announce(words('sh.connecting', { name: w.name }));
     useUi.getState().openDialog(null);
     void engine
       .connect({ worldId: w.id })
       .then((info) => {
         showConnected(engine, info);
-        announce(`Switched to ${w.name}.`);
+        if (words('sh.switched')) announce(words('sh.switched', { name: w.name }));
       })
       .catch((e: unknown) => useUi.getState().toast('error', String(e instanceof Error ? e.message : e)));
   };
@@ -75,7 +77,7 @@ export function WorldsPage() {
     const bad = validateWorld(w, worlds);
     if (bad) {
       setErr(bad);
-      announce(`The world was not saved. ${bad}`);
+      announce(words('wp.notsaved', { why: bad }));
       return;
     }
     try {
@@ -88,21 +90,21 @@ export function WorldsPage() {
     } catch (x) {
       const m = x instanceof Error ? x.message : String(x);
       setErr(m);
-      announce(`The world was not saved. ${m}`);
+      announce(words('wp.notsaved', { why: m }));
     }
   };
   const set = (p: Partial<WorldConfig>): void => setForm((f) => (f ? { ...f, draft: { ...f.draft, ...p } } : f));
 
   return (
-    <Dialog title="Worlds" onClose={() => useUi.getState().openDialog(null)} size="large" className="a11y-worlds" describedBy={`${id}-d`}>
-      <p id={`${id}-d`}>Your saved worlds. Connect to one, change it, delete it, or add a new one.</p>
-      <p className="am-status" data-testid="worlds-status">{status || 'No changes yet.'}</p>
+    <Dialog title="Worlds" onClose={() => useUi.getState().openDialog(null)} size="large" className="a11y-worlds" describedBy={words('wp.desc') ? `${id}-d` : undefined}>
+      {words('wp.desc') && <p id={`${id}-d`} className="sr-only">{words('wp.desc')}</p>}
+      <p className="am-status" data-testid="worlds-status">{status || words('wp.status')}</p>
       {!form && (
         <>
-          <label htmlFor={`${id}-q`}>Find a world</label>
+          <label htmlFor={`${id}-q`}>{words('wp.find')}</label>
           <input id={`${id}-q`} type="search" value={q} onChange={(e) => setQ(e.target.value)} />
           {list.length === 0 ? (
-            <p>{worlds.length === 0 ? 'You have no saved worlds yet.' : 'No world matches.'}</p>
+            <p>{worlds.length === 0 ? words('wp.empty') : words('wp.nomatch')}</p>
           ) : (
             <ul className="am-list" aria-label="Saved worlds">
               {list.map((w) => {
@@ -110,7 +112,7 @@ export function WorldsPage() {
                 return (
                   <li key={w.id}>
                     <p>
-                      {w.name}, {w.host} port {w.port}{w.tls ? ', encrypted' : ''}{open ? ', open now' : ''}
+                      {words('wp.row', { name: w.name, host: w.host, port: w.port, tls: w.tls ? words('wp.tls') : '', open: open ? words('wp.open') : '' })}
                     </p>
                     <button type="button" onClick={() => connect(w)}>
                       {open ? `Switch to: ${w.name}` : `Connect: ${w.name}`}
@@ -139,19 +141,19 @@ export function WorldsPage() {
             </ul>
           )}
           <button ref={addBtn} type="button" onClick={() => { setErr(''); setForm({ draft: blank(), isNew: true, password: '' }); }}>
-            Add world
+            {words('wp.add')}
           </button>
         </>
       )}
       {form && (
-        <form aria-label={form.isNew ? 'Add a world' : `Edit ${form.draft.name}`} onSubmit={(e) => void save(e, false)} noValidate>
-          <h3>{form.isNew ? 'Add a world' : `Edit ${form.draft.name}`}</h3>
+        <form aria-labelledby={`${id}-fh`} onSubmit={(e) => void save(e, false)} noValidate>
+          <h3 id={`${id}-fh`}>{form.isNew ? words('wp.add') : `Edit ${form.draft.name}`}</h3>
           <div className="am-field">
             <label htmlFor={`${id}-name`}>Name</label>
             <input ref={nameBox} id={`${id}-name`} type="text" value={form.draft.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-err` : undefined} />
           </div>
           <div className="am-field">
-            <label htmlFor={`${id}-host`}>Host name or address</label>
+            <label htmlFor={`${id}-host`}>{words('wp.host')}</label>
             <input id={`${id}-host`} type="text" value={form.draft.host} onChange={(e) => set({ host: e.target.value })} />
           </div>
           <div className="am-field">
@@ -159,17 +161,17 @@ export function WorldsPage() {
             <input id={`${id}-port`} type="number" min={1} max={65535} value={form.draft.port} onChange={(e) => set({ port: Number(e.target.value) })} />
           </div>
           <label className="am-check">
-            <input type="checkbox" checked={form.draft.tls} onChange={(e) => set({ tls: e.target.checked })} /> Use an encrypted connection (TLS)
+            <input type="checkbox" checked={form.draft.tls} onChange={(e) => set({ tls: e.target.checked })} /> {words('wp.tlsbox')}
           </label>
           <div className="am-field">
             <label htmlFor={`${id}-char`}>Character name</label>
-            <input id={`${id}-char`} type="text" value={form.draft.login?.charName ?? ''} onChange={(e) => set({ login: { template: form.draft.login?.template || DEFAULT_TEMPLATE, hasPassword: form.draft.login?.hasPassword ?? false, charName: e.target.value } })} aria-describedby={`${id}-char-h`} />
-            <span id={`${id}-char-h`} className="hint">Used to log in when the connection opens. Leave it empty to log in by hand.</span>
+            <input id={`${id}-char`} type="text" value={form.draft.login?.charName ?? ''} onChange={(e) => set({ login: { template: form.draft.login?.template || DEFAULT_TEMPLATE, hasPassword: form.draft.login?.hasPassword ?? false, charName: e.target.value } })} aria-describedby={words('wp.charhint') ? `${id}-char-h` : undefined} />
+            {words('wp.charhint') && <span id={`${id}-char-h`} className="hint">{words('wp.charhint')}</span>}
           </div>
           <div className="am-field">
             <label htmlFor={`${id}-pw`}>Password</label>
-            <input id={`${id}-pw`} type="password" autoComplete="off" value={form.password} onChange={(e) => setForm((f) => (f ? { ...f, password: e.target.value } : f))} aria-describedby={`${id}-pw-h`} />
-            <span id={`${id}-pw-h`} className="hint">{form.draft.login?.hasPassword ? 'A password is stored. Type to replace it.' : 'Stored safely on this computer, never in the world list.'}</span>
+            <input id={`${id}-pw`} type="password" autoComplete="off" value={form.password} onChange={(e) => setForm((f) => (f ? { ...f, password: e.target.value } : f))} aria-describedby={words(form.draft.login?.hasPassword ? 'wp.pwhas' : 'wp.pwnew') ? `${id}-pw-h` : undefined} />
+            {words(form.draft.login?.hasPassword ? 'wp.pwhas' : 'wp.pwnew') && <span id={`${id}-pw-h`} className="hint">{words(form.draft.login?.hasPassword ? 'wp.pwhas' : 'wp.pwnew')}</span>}
           </div>
           {err && <p id={`${id}-err`} role="alert" className="am-error">{err}</p>}
           <button type="submit">Save world</button>{' '}

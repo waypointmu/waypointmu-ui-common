@@ -19,17 +19,24 @@ import { Finder } from './Finder';
 import { ShellMenu } from './ShellMenu';
 import { useShell } from './shellStore';
 import './shell.css';
+import { say, useLevel } from './strings';
+import { worldName } from './Finder';
 import { ConsoleView, InputLine, SessionOutput, StatusBar, announce, canType, WindowChrome, focusInput, focusOutput, quickAccessModifier, useControllerRef, useSessions, useUi } from './deps';
 
 const STATE_TEXT = { connecting: 'connecting', connected: 'connected', ended: 'disconnected' } as const;
 
-/** "Cairn, connected, 3 new lines" (the world list; the name comes first so that it can be said to a voice control). */
+/**
+ * "Cairn" · "Trek, 12 new" · "Moon Base, important" · "Old Keep, disconnected": the name first (so that it can be said to a voice
+ * control) and only what is exceptional after it. The current world is marked by aria-current, which a screen reader says itself, so
+ * the name does not repeat it (Detailed keeps the older "Cairn, connected, current world"). `dup` tells two worlds of one name apart.
+ */
 export function worldLabel(s: SessionInfo, current: boolean, important: boolean, dup: number): string {
-  const bits = [STATE_TEXT[s.state], current ? 'current world' : '', !current && s.unread > 0 ? `${s.unread} new ${s.unread === 1 ? 'line' : 'lines'}` : '', important ? 'important' : ''].filter(Boolean);
-  return `${s.name}${dup > 1 ? ` ${dup}` : ''}, ${bits.join(', ')}`;
+  const detailed = say('w.connected') !== '';
+  return worldName(s.name, { state: s.state, current: detailed && current, here: current, unread: s.unread, important, dup });
 }
 
 function Worlds() {
+  useLevel(); // the words follow the Verbosity setting
   const order = useSessions((s) => s.order);
   const sessions = useSessions((s) => s.sessions);
   const fg = useSessions((s) => s.fg);
@@ -40,9 +47,9 @@ function Worlds() {
   const names = order.filter((id) => sessions[id]).map((id) => sessions[id].name);
   return (
     <nav aria-label="Worlds" id="shell-worlds" tabIndex={-1}>
-      <h2>Open worlds</h2>
+      <h2>{say('sh.worlds')}</h2>
       {order.filter((id) => sessions[id]).length === 0 ? (
-        <p>No world is open.</p>
+        <p>{say('sh.noworlds')}</p>
       ) : (
         <ul>
           {order
@@ -59,7 +66,10 @@ function Worlds() {
                     aria-current={cur ? 'true' : undefined}
                     onClick={() => {
                       controller?.switchTo(id);
-                      announce(`Switched to ${s.name}.`);
+                      {
+                        const said = say('sh.switched', { name: s.name });
+                        if (said) announce(said);
+                      }
                     }}
                   >
                     {worldLabel(s, cur, !!important[id], dup)}
@@ -74,6 +84,7 @@ function Worlds() {
 }
 
 export function ScreenReaderShell() {
+  useLevel(); // the words follow the Verbosity setting
   const fg = useSessions((s) => s.fg);
   const session = useSessions((s) => (s.fg ? s.sessions[s.fg] : undefined));
   const consoleOpen = useUi((s) => s.consoleOpen);
@@ -123,9 +134,9 @@ export function ScreenReaderShell() {
   const skip = (what: 'input' | 'output' | 'worlds') => (e: React.MouseEvent): void => {
     e.preventDefault();
     if (what === 'input') {
-      if (!focusInput()) announce('The input line is not available.');
+      if (!focusInput()) announce(say('sh.noinput'));
     } else if (what === 'output') {
-      if (!focusOutput()) announce('The game output is not available.');
+      if (!focusOutput()) announce(say('sh.nooutput'));
     }
     else document.getElementById('shell-worlds')?.querySelector<HTMLElement>('button')?.focus();
   };
@@ -146,8 +157,11 @@ export function ScreenReaderShell() {
       <header className="shell-banner">
         <p className="shell-brand">WaypointMU</p>
         <ShellMenu />
-        <h1>{world ? world.name : 'No world open'}</h1>
-        <p className="shell-state">{world ? STATE_TEXT[world.state] : 'Use Switch world to open one'}</p>
+        <h1>{world ? world.name : say('sh.none')}</h1>
+        {/* the state is said when it is not the normal one (connected); Detailed always says it */}
+        {(world ? (world.state !== 'connected' || say('w.connected') !== '' ? STATE_TEXT[world.state] : '') : say('sh.state.none')) !== '' && (
+          <p className="shell-state">{world ? STATE_TEXT[world.state] : say('sh.state.none')}</p>
+        )}
         {WindowChrome && <WindowChrome />}
       </header>
       <nav aria-label="Commands" className="shell-commands">
@@ -161,16 +175,16 @@ export function ScreenReaderShell() {
           </main>
           <form
             id="shell-input"
-            aria-label="Send a command"
+            aria-label={say('sh.form')}
             className="shell-input"
             onSubmit={(e) => e.preventDefault()}
           >
-            <h2>Command input</h2>
+            <h2>{say('sh.input')}</h2>
             <InputLine
               sessionId={world.id}
               remoteEcho={world.remoteEcho}
               disabled={!canType(world)}
-              disabledReason={canType(world) ? undefined : 'TinyFugue has the keyboard. Use the control in the status bar to type from here.'}
+              disabledReason={canType(world) ? undefined : say('sh.tf')}
             />
           </form>
         </>

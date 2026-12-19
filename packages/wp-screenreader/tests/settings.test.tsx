@@ -47,12 +47,12 @@ describe('Preferences page', () => {
     render(<SettingsPage />);
     const dlg = screen.getByRole('dialog', { name: 'Preferences' });
     expect(within(dlg).queryByRole('tablist')).toBeNull();
-    const links = within(within(dlg).getByRole('navigation', { name: 'Jump to a section' })).getAllByRole('link').map((l) => l.textContent);
+    const links = within(within(dlg).getByRole('navigation', { name: 'Sections' })).getAllByRole('link').map((l) => l.textContent);
     expect(links).toEqual(SECTION_ORDER.map((s) => SECTION_TITLES[s]));
-    expect(within(dlg).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Jump to a section', ...links]);
+    expect(within(dlg).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Sections', ...links]);
     await userEvent.click(within(dlg).getByRole('link', { name: 'Sound' }));
     expect(document.activeElement).toHaveTextContent('Sound');
-    expect(within(dlg).getByLabelText('Find a setting')).toBeInTheDocument();
+    expect(within(dlg).getByLabelText('Find setting')).toBeInTheDocument();
   });
   it('leaves out what the standard Preferences have for graphics, layouts, widgets, scripting and editors', () => {
     const { container } = render(<SettingsPage />);
@@ -72,12 +72,12 @@ describe('Preferences page', () => {
     fireEvent.change(screen.getByLabelText('Batching interval'), { target: { value: '200' } });
     expect(useA11y.getState().batchMs).toBe(200);
     fireEvent.blur(screen.getByLabelText('Batching interval'));
-    expect(heard().at(-1)).toBe('Batching interval set to 200 milliseconds.');
+    expect(heard().at(-1)).toBe('Batching interval 200.');
     await userEvent.click(screen.getByLabelText('Mute all game sound'));
     expect(useSettings.getState().settings.soundMuted).toBe(true);
     expect(heard().at(-1)).toBe('Game sound is muted.');
     expect(screen.getByTestId('settings-status')).toHaveTextContent('Game sound is muted.');
-    await userEvent.selectOptions(screen.getByLabelText('Tell games I use a screen reader'), 'never');
+    await userEvent.selectOptions(screen.getByLabelText('Screen reader flag to games'), 'never');
     expect(useSettings.getState().settings.tellScreenReader).toBe('never');
     fireEvent.change(screen.getByLabelText('Text size'), { target: { value: '20' } });
     expect(useSettings.getState().settings.fontSize).toBe(20);
@@ -94,34 +94,35 @@ describe('Preferences page', () => {
     render(<SettingsPage />);
     await userEvent.selectOptions(screen.getByLabelText('Verbosity'), 'minimal');
     expect(useA11y.getState().maxLines).toBe(5);
-    expect(heard().at(-1)).toBe('Verbosity set to Minimal.');
+    expect(heard().at(-1)).toBe('Minimal.');
   });
   it('the search filters by label and help, says how many match, and hides empty sections', async () => {
     render(<SettingsPage />);
-    await userEvent.type(screen.getByLabelText('Find a setting'), 'volume');
-    expect(screen.getByRole('status', { name: '' })).toHaveTextContent(/^\d+ settings? match\.$/);
+    await userEvent.type(screen.getByLabelText('Find setting'), 'volume');
+    await act(async () => void (await new Promise((r) => setTimeout(r, 500))));
+    expect(screen.getAllByRole('status').map((s) => s.textContent)).toContainEqual(expect.stringMatching(/^\d+ settings?$/));
     expect(screen.getByLabelText('Beep volume')).toBeInTheDocument();
     expect(screen.queryByLabelText('Text size')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Output' })).toBeNull();
-    await userEvent.clear(screen.getByLabelText('Find a setting'));
-    await userEvent.type(screen.getByLabelText('Find a setting'), 'zzzz');
-    expect(screen.getByText('No setting matches.')).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText('Find setting'));
+    await userEvent.type(screen.getByLabelText('Find setting'), 'zzzz');
+    expect(await screen.findByText('No match.', {}, { timeout: 1500 })).toBeInTheDocument();
   });
   it('resets one section after a confirmation, and only that section', async () => {
     useSettings.getState().set({ ...DEFAULT_SETTINGS, scrollbackLines: 999, soundVolume: 5 });
     render(<SettingsPage />);
-    await userEvent.click(screen.getByRole('button', { name: 'Reset section: Output' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Output' }));
     expect(useSettings.getState().settings.scrollbackLines).toBe(999);
-    await userEvent.click(screen.getByRole('button', { name: 'No, keep these settings' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Reset section: Output' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Output' }));
     await userEvent.click(screen.getByRole('button', { name: 'Yes, reset Output' }));
     expect(useSettings.getState().settings.scrollbackLines).toBe(DEFAULT_SETTINGS.scrollbackLines);
     expect(useSettings.getState().settings.soundVolume).toBe(5);
-    expect(heard().at(-1)).toBe('Output is back to its defaults.');
+    expect(heard().at(-1)).toBe('Output reset.');
   });
   it('states the privacy rule in plain words, and offers updates only where the host can update', () => {
     const { rerender } = render(<SettingsPage />);
-    expect(screen.getByText(/screen reader bit of the MTTS terminal type/)).toBeInTheDocument();
+    expect(screen.getByText(/one bit: a screen reader is in use/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check for updates' })).toBeInTheDocument();
     capabilities.checkForUpdates = false;
     expect(buildRows({ checkForUpdates() {}, openAbout() {}, openManager() {} }).some((r) => r.id === 'update')).toBe(false);

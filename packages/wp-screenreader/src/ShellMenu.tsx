@@ -9,6 +9,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { announce, capabilities, handleMenuAction, openManager, useControllerRef, useUi } from './deps';
+import { say, useLevel } from './strings';
 
 const ALL_ITEMS = ['Worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit'] as const;
 type Item = (typeof ALL_ITEMS)[number];
@@ -23,6 +24,7 @@ export function ShellMenu() {
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
+  useLevel(); // the words follow the Verbosity setting
 
   const items = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
   useEffect(() => {
@@ -56,11 +58,11 @@ export function ShellMenu() {
     'About WaypointMU': () => act('about'),
     'Check for updates': () => {
       close(false);
-      announce('Checking for updates.');
+      announce(say('sh.updating'));
       void engine
         ?.checkForUpdate?.()
         .then(() => useUi.getState().openPrefs('general'))
-        .catch((e: unknown) => announce(`The update check failed: ${String(e instanceof Error ? e.message : e)}`));
+        .catch((e: unknown) => announce(say('sh.updatefail', { why: String(e instanceof Error ? e.message : e) })));
     },
     Quit: () => {
       close(false);
@@ -103,7 +105,7 @@ export function ShellMenu() {
       </button>
       {open && (
         // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus is managed by the owner (the menu items take it); the container only implements the pattern keys
-        <div id={id} ref={root} role="menu" aria-label="Application menu" onKeyDown={onKey}>
+        <div id={id} ref={root} role="menu" aria-label={say('sh.menu')} onKeyDown={onKey}>
           {menuItems().map((m) => (
             <button key={m} type="button" role="menuitem" onClick={run[m]}>
               {m}

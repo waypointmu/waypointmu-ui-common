@@ -17,7 +17,11 @@ export function outline(root: HTMLElement): string[] {
 }
 
 /** Every interactive element of a screen has a native role, a name, the visible text inside the name, and a name nobody else on the screen has. */
-export function checkVoiceNames(root: HTMLElement): void {
+/**
+ * `sameCommand`: names that may appear twice because the two controls are the same command in two places (the transient application menu
+ * and the toolbar both offer 'Accessibility manager'); each needs a reason in the test that passes it.
+ */
+export function checkVoiceNames(root: HTMLElement, sameCommand: string[] = []): void {
   const els = [...root.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,[role=menuitem]')].filter((e) => !e.closest('[inert],[hidden]') && e.getAttribute('type') !== 'hidden');
   const names = new Map<string, number>();
   for (const e of els) {
@@ -30,7 +34,7 @@ export function checkVoiceNames(root: HTMLElement): void {
     // radio buttons and options of one group share a legend, not a name: they are told apart by their own label text
     names.set(name, (names.get(name) ?? 0) + 1);
   }
-  const dup = [...names].filter(([, n]) => n > 1).map(([k]) => k);
+  const dup = [...names].filter(([k, n]) => n > 1 && !sameCommand.includes(k)).map(([k]) => k);
   expect(dup, 'names used twice on one screen').toEqual([]);
 }
 
