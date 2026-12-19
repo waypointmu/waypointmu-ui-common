@@ -14,6 +14,9 @@ lowest tier that still lets people find it.
 - one slim status bar: Files toggle, `Ln, Col`, language, encoding, line ends, and for a project the error / warning
   counts, `N defines on` and the **Workbench** toggle
 
+- when a game is bound, one quiet **sync chip** next to the Game chip: Not checked / In sync / N need attention / N changed on
+  the game / N of yours to upload / Uploaded, not verified. It opens the Game tab. It shows nothing while no game is bound.
+
 No pane, drawer or toolbar of a project is open until it is asked for. A first-use tip (dismissible, remembered) says where to look.
 
 ## Tier 2: sometimes (pulled into view, dismissed with Esc)
@@ -63,3 +66,17 @@ the open tabs with their unsaved edits and their dirty marks, the active tab, ea
 the Workbench drawer (open or closed, its height and tab). Closing never asks about unsaved edits. If a file changed on
 disk meanwhile, the tab says so with Reload from disk / Keep my edits (an unedited tab is loaded again). This is kept in
 memory for the run of the app, by the shell's key for the folder (`stateKey`); nothing is kept across a restart.
+
+## The Game tab is a path, not a wall of buttons
+
+Game stays under the Workbench's "More" (it is not used every session). Inside it, one calm **Next:** line says what to do
+from what is known (pick a game, make a baseline, suggest defines, check, review, upload, verify), with five step buttons
+(1 Game, 2 Baseline, 3 Defines, 4 Check, 5 Upload; a later step done counts the earlier ones as done or skipped). The
+sections are the same ones as before, in that order; Tracked objects is folded under Check (open while nothing is tracked).
+The result of Check is kept per project for the run of the app, so it is still there after another tab was shown, and the
+status bar chip and the Upload dialog read it.
+
+The report is grouped by what to DO: Needs your attention, Safe to take from the game, Nothing to decide. Kinds are in plain
+words (the technical class is the tooltip). The Upload dialog says, at the plan, what the last check found that the upload
+would replace (or that no check was made). After an upload it asks for the verify, and failure text says nothing is undone
+automatically (gmpp has no rollback).
