@@ -1,5 +1,7 @@
 /** Moving between the output, the review pane and the input line, and typing across them. */
 
+import { holdSpeech } from './announce';
+
 export const INPUT_SELECTOR = '.inputline textarea, .inputline input';
 
 export function inputElement(): HTMLTextAreaElement | HTMLInputElement | null {
@@ -9,6 +11,8 @@ export function inputElement(): HTMLTextAreaElement | HTMLInputElement | null {
 export function focusInput(): boolean {
   const el = inputElement();
   if (!el || el.disabled) return false;
+  if (document.activeElement === el) return true; // already there: no focus event, nothing to hold back
+  holdSpeech(); // VoiceOver announces the focus and drops queued live region speech: what is said meanwhile waits a moment
   el.focus();
   return true;
 }

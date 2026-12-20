@@ -391,3 +391,11 @@ own queue (`src/a11y/pacer.ts`) and hands the reader only what it can speak in a
    VoiceOver is saying, and the estimate starts again. The live region path cannot interrupt: be honest about it, it only avoids piling up.
 
 Alt+Shift+Q (quiet) empties the client's queue too, important lines included. Details and the research: accessibility-voiceover-notes.md.
+
+### A new world, a reconnect, a world switch
+
+The front world's text is always spoken, from the first line, when the world is new to you: opened, reconnected (a new session), or
+connected in the background and then brought to the front. Text that arrived while it was in the background is spoken at that moment,
+under the pacer (the first lines, then "N more lines"). A world you have already been in is not replayed when you switch back to it: the
+switch says its name and the new lines follow. The input line is focused with a short hold on speech (450 ms) so that VoiceOver's focus
+announcement does not cancel what is said next. See accessibility-voiceover-notes.md.

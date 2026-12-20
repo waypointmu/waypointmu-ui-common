@@ -43,6 +43,28 @@ statement here has been re-tested on a Mac after the fixes: see "Unverified" at 
 - Not fixable from the page: interrupting a live region that VoiceOver is already speaking. With the live region the best the client can do
   is not to pile up. Only the native announcements can interrupt.
 
+## A world that is new to you was silent (and the focus move)
+
+Report: a world reconnected, VoiceOver said "Reconnected to MUSH" and then "You are currently on a text area", and none of the game's text
+(login lines, an art banner, instructions).
+
+- Cause 1, in the client: the front-world speech treated EVERY world that came to the front as "backlog" (read nothing, only let the
+  filter see it) and returned. A reconnect creates a new session, and a new world's login text often arrives in the same moment it becomes
+  the front one, so all of it was classed as backlog and never spoken. Fixed in `components/output/LiveRegion.tsx`: the client remembers the
+  worlds you have been in since the mode was turned on. A world you have been in keeps the old rule (no replay of what it said, or what
+  arrived while you were away: the switch says the world's name once). A world that is new to you (opened, reconnected, or connected in the
+  background and now in front) is spoken from its first line, under the same pacing: a long start is cut at the line cap with
+  "N more lines. Alt+Shift+B reads the last lines."; the review pane has everything. Connecting is not an epoch (only Enter in the input line
+  is), so startup text is never dropped as the previous epoch. Tests: `tests/a11y.newworld.test.tsx`. The suppression of the engine's
+  connecting and connected notices (`reconnecting` in `a11y/reconnect.ts`) was checked: it only affects the transition notices, not text.
+- Cause 2, VoiceOver: "You are currently on a text area" is VoiceOver's own report of where the focus is. A focus change makes VoiceOver
+  speak the focused element and interrupt what it has queued from live regions, so text announced in the same moment as a programmatic focus
+  move is lost. `focusInput()` (a11y/forward.ts) now does nothing when the input already has the focus (no focus event is made), and
+  otherwise calls `holdSpeech()` (a11y/announce.ts): everything announced during the next 450 ms (all channels, in order, the pacer's
+  too) is held and said after the focus announcement. Anything else that moves the focus on its own should call `holdSpeech()` first.
+- The input line has the accessible name "Command input" (`aria-label`, a native textarea: role textbox, multi-line). The name was already
+  there; VoiceOver's "a text area" is its description of the element type when the focus lands, not a missing name. Not changed.
+
 ## The macOS announcement API (verified against Apple's documentation)
 
 - `NSAccessibilityPostNotificationWithUserInfo(element, NSAccessibilityAnnouncementRequestedNotification, userInfo)` (Swift:

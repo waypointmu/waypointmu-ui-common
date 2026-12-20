@@ -55,9 +55,33 @@ function toRegion(channel: Channel, fresh: string[]): void {
   });
 }
 
+/**
+ * A focus change makes VoiceOver say what it focused and drops the live region speech it had queued. So speech that is made while
+ * the focus is moving (a world connects, the input line is focused) is held back for a moment, in order, and said after the focus
+ * announcement. `holdSpeech` is called by whatever moves the focus.
+ */
+export const FOCUS_HOLD_MS = 450;
+let heldUntil = 0;
+let heldTimer: ReturnType<typeof setTimeout> | undefined;
+let held: Array<() => void> = [];
+export function holdSpeech(ms = FOCUS_HOLD_MS): void {
+  heldUntil = Math.max(heldUntil, Date.now() + ms);
+}
+function releaseHeld(): void {
+  heldTimer = undefined;
+  const rest = held;
+  held = [];
+  for (const f of rest) f();
+}
+
 function push(channel: Channel, texts: string[], priority?: Priority): void {
   const fresh = texts.filter((t) => t.trim() !== '');
   if (fresh.length === 0) return;
+  if (Date.now() < heldUntil || held.length > 0) {
+    held.push(() => push(channel, texts, priority));
+    if (!heldTimer) heldTimer = setTimeout(releaseHeld, Math.max(0, heldUntil - Date.now()));
+    return;
+  }
   // the system's own announcement call, when the player asked for it: it takes the text INSTEAD of the live region (never both)
   if (nativeActive()) {
     const high = priority ? priority === 'high' : channel === 'assertive';
@@ -91,4 +115,10 @@ export const silence = (): void => {
   for (const h of silenceHooks) h();
   useAnnouncements.setState({ polite: [], assertive: [], game: [] });
 };
-export const resetAnnouncements = (): void => useAnnouncements.setState({ polite: [], assertive: [], game: [], last: '' });
+export const resetAnnouncements = (): void => {
+  heldUntil = 0;
+  held = [];
+  if (heldTimer) clearTimeout(heldTimer);
+  heldTimer = undefined;
+  useAnnouncements.setState({ polite: [], assertive: [], game: [], last: '' });
+};

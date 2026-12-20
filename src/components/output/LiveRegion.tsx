@@ -52,6 +52,7 @@ export function LiveRegion() {
   const version = useSessions((s) => (fg ? s.versions[fg] : 0));
   const nodes = useAnnouncements((s) => s.game);
   const sessionRef = useRef<string | null>(null);
+  const visited = useRef<Set<string> | null>(null);
   const batcher = useRef<SpeechPacer>();
   const timer = useRef<ReturnType<typeof setInterval>>();
   if (!batcher.current)
@@ -84,6 +85,7 @@ export function LiveRegion() {
   useEffect(() => {
     if (!enabled || !fg) {
       sessionRef.current = null;
+      if (!enabled) visited.current = null;
       stopTimer();
       batcher.current?.clear();
       return;
@@ -91,13 +93,20 @@ export function LiveRegion() {
     const buf = getBuffer(fg);
     const name = useSessions.getState().sessions[fg]?.name ?? '';
     const wf = worldFilter(fg, name);
+    // the worlds the player has been in since the mode was turned on (the world in front at that moment counts: its scrollback is old)
+    if (!visited.current) visited.current = new Set([fg]);
     if (sessionRef.current !== fg) {
       sessionRef.current = fg;
-      // the backlog is not read aloud, but the filter sees it so that its blocks and repeats are in step
-      wf.feed(newerThan(buf.lines, wf.lastSeq));
-      wf.flush();
-      batcher.current?.clear();
-      return;
+      batcher.current?.clear(); // what the world left was for the world left
+      if (visited.current.has(fg)) {
+        // a world the player has been in: its backlog is not read aloud, but the filter sees it so that its blocks and repeats are in step
+        wf.feed(newerThan(buf.lines, wf.lastSeq));
+        wf.flush();
+        return;
+      }
+      // a world that is new to the player (just opened, reconnected, or connected in the background): what it has said so far is news,
+      // spoken under the same pacing as anything else (a long start is cut with a count; the review pane has it all)
+      visited.current.add(fg);
     }
     say(wf.feed(newerThan(buf.lines, wf.lastSeq)));
     if (wf.held > 0 && !timer.current)
