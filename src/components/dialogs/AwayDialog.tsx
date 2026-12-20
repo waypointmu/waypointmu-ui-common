@@ -50,6 +50,7 @@ export function AwayDialog() {
               <div className="actions">
                 <button
                   type="button"
+                  aria-label={`Go to ${s.name}`}
                   onClick={() => {
                     controller?.switchTo(s.id);
                     close();
@@ -58,7 +59,7 @@ export function AwayDialog() {
                   Go to
                 </button>
                 {s.state === 'ended' && (
-                  <button type="button" onClick={() => void controller?.dismiss(s.id)}>
+                  <button type="button" aria-label={`Dismiss ${s.name}`} onClick={() => void controller?.dismiss(s.id)}>
                     Dismiss
                   </button>
                 )}

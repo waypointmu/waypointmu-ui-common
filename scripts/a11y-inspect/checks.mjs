@@ -105,6 +105,8 @@ export function pageChecks(opts) {
     if ((tag === 'button' || tag === 'a') && name && (e.textContent ?? '').trim() === '' && !e.querySelector('img,svg')) add('no-icon-only', `"${name}" has no visible text`);
     if (name && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !(e.textContent ?? '').trim() && !(e.labels && e.labels.length) && e.getAttribute('title') === name) add('no-title-only', `"${name}" is named by title only`);
     const radioish = e.matches('input[type=radio]');
+    // links in the game text are a log, not controls: they are out of the tab order in the mode, opened by /accessibility link, and voice control numbers them
+    if (tag === 'a' && e.matches('[tabindex="-1"]') && e.closest('.output')) continue;
     const key = (radioish ? (e.closest('fieldset')?.querySelector('legend')?.textContent ?? '') + '|' : '') + name;
     if (name) seen.set(key, (seen.get(key) ?? 0) + 1);
   }

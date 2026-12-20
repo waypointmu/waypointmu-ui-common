@@ -16,6 +16,34 @@ export interface TopicPageProps {
   onNavigate(id: string, anchor?: string): void;
 }
 
+/**
+ * The same topic is often linked twice on a page (Where to start, All topics). Two controls with one name cannot be told apart by voice
+ * or in a list of links: the later ones say where they are ("Getting started, in All topics"). The visible text is part of the name.
+ */
+export function nameDuplicateLinks(root: HTMLElement): void {
+  const links = [...root.querySelectorAll<HTMLAnchorElement>('a[href]')];
+  const count = new Map<string, number>();
+  for (const a of links) count.set(a.textContent?.trim() ?? '', (count.get(a.textContent?.trim() ?? '') ?? 0) + 1);
+  const seen = new Map<string, number>();
+  for (const a of links) {
+    const text = a.textContent?.trim() ?? '';
+    if (text === '' || (count.get(text) ?? 0) < 2) continue;
+    let h: Element | null = a;
+    let where = '';
+    while (h && !where) {
+      // the nearest heading before the link, in document order
+      let prev: Element | null = h.previousElementSibling;
+      while (prev && !/^H[1-6]$/.test(prev.tagName)) prev = prev.previousElementSibling ?? null;
+      if (prev) where = prev.textContent?.trim() ?? '';
+      else h = h.parentElement && h.parentElement !== root ? h.parentElement : null;
+    }
+    const key = `${text}|${where}`;
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    a.setAttribute('aria-label', `${text}, ${where ? `in ${where}` : 'in this page'}${n > 1 ? `, ${n}` : ''}`);
+  }
+}
+
 /** One rendered help page: breadcrumbs, title, table of contents, sanitised Markdown, child links. */
 export function TopicPage({ id, anchor, term, onNavigate }: TopicPageProps) {
   const topic = getTopic(id);
@@ -26,6 +54,7 @@ export function TopicPage({ id, anchor, term, onNavigate }: TopicPageProps) {
     const el = bodyRef.current;
     if (!el || !topic) return;
     el.innerHTML = renderTopic(topic);
+    nameDuplicateLinks(el);
     const marks = term ? highlightTerms(el, tokenize(term)) : [];
     const target = anchor ? el.querySelector<HTMLElement>(`[id="${anchorDomId(anchor)}"]`) : null;
     const scroller = pageRef.current;

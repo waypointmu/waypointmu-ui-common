@@ -27,6 +27,8 @@ export interface DialogProps {
   className?: string;
   /** The id of ONE short sentence that says what the dialog is for (screen readers read it when the dialog opens). */
   describedBy?: string;
+  /** The close control is the word "Close", not a glyph, even when Accessibility mode is off (the question that turns the mode on). */
+  textualClose?: boolean;
 }
 
 export type DialogSizeName = 'prefs' | 'large' | 'medium' | 'small';
@@ -139,8 +141,8 @@ function isolateBackground(dialog: HTMLElement | null): () => void {
  * Drag it by its title bar (double-click the title bar to put it back); Alt+Shift+Arrow keys move
  * it too. Large dialogs can be resized from the bottom-right corner.
  */
-export function Dialog({ title, onClose, children, wide, footer, resizable = wide, size, className, describedBy }: DialogProps) {
-  const a11y = useA11y((s) => s.enabled); // Accessibility mode: the close control is a word, not a glyph
+export function Dialog({ title, onClose, children, wide, footer, resizable = wide, size, className, describedBy, textualClose }: DialogProps) {
+  const a11y = useA11y((s) => s.enabled) || !!textualClose; // Accessibility mode: the close control is a word, not a glyph
   const fixed: DialogSizeName | undefined = size ?? (wide ? 'large' : undefined);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();

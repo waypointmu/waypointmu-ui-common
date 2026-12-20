@@ -116,11 +116,11 @@ Sections, with reasons:
 
 | Section | Rows | Why |
 |---|---|---|
-| Accessibility | mode at start (off, ask, automatic), tell games I use a screen reader (the MTTS bit), verbosity preset, batching interval, review buffer, repeat my commands, other worlds, times, beep volume, link to the Accessibility manager | the settings of the mode |
-| Other worlds | how often, seconds, told by speaking or a beep, important words | where the activity settings of the old Preferences went |
+| Accessibility | mode at start (off, ask, automatic), tell games I use a screen reader (the MTTS bit), verbosity preset, batching interval, review buffer, repeat my commands, other worlds, **suggest filters**, times, beep volume, link to the Accessibility manager | the settings of the mode |
+| Other worlds | how often, seconds, told by speaking or a beep, important words, **the sentence** (a text field with the `{world}` check, a preview, and Reset), **each world** (a list of the saved worlds, each a select: inherit the global choice, every time, once until I visit, at most once every N seconds, never, important lines only) | where the activity settings of the old Preferences went; the same `useA11y` fields (`activityTemplate`, `worldFreq`), so the standard dialog and this page always agree (test `settings.test.tsx`, "Other worlds") |
 | Input | commands kept in history, show what I type | the two input settings a blind player uses; the editor and multi-line settings are for the editor, which the mode has not |
 | Output | lines kept, wrap column, times on lines | memory and wrapping |
-| Text and contrast | text size, colour theme (only themes with 7:1 text), minimum contrast of game colours | low vision. Windows High Contrast and the contrast preference always take over |
+| Text and contrast | text size, colour theme (only themes with 7:1 text), **make game colours readable** (default on in the mode: lightness only, hue kept, [accessibility-readable-colours.md](accessibility-readable-colours.md)), the same for the standard window (default off), minimum contrast of game colours | low vision. Windows High Contrast and the contrast preference always take over |
 | Connection | default text encoding, reconnect to a relay | the two that change whether play works. Per world settings are in the Worlds page |
 | Sound | mute game sound, game sound volume | |
 | Updates | Check for updates (only where the host can) | |

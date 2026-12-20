@@ -260,6 +260,20 @@ export function accessibilitySections(update: (patch: Partial<Settings>) => void
           ),
         }),
         row({
+          id: 'readable-colours',
+          label: 'Make game colours readable',
+          hint: 'In Accessibility mode, a game colour under 4.5 to 1 on the background is made lighter or darker, keeping its hue. Text and logs are not touched.',
+          keys: ['readableColours', 'contrast', 'colours'],
+          control: (c) => <Check id={c} k="readableColours" />,
+        }),
+        row({
+          id: 'readable-colours-standard',
+          label: 'Also make game colours readable when the mode is off',
+          hint: 'The same in the standard window. Off by default.',
+          keys: ['readableColoursStandard', 'contrast'],
+          control: (c) => <Check id={c} k="readableColoursStandard" />,
+        }),
+        row({
           id: 'keys',
           label: 'Shortcuts',
           hint: 'None of them uses an Insert, CapsLock or VoiceOver (Control+Option) key.',

@@ -279,7 +279,7 @@ End table.
 | No end line | A table still ends at the first blank line, at a prompt (GA or EOR), or when more than three seconds pass without a line. Do not rely on it; always send `End table.`. A blank line inside a table ends it, so never send blank rows. |
 | New `Table:` inside a table | Closes the first one, and starts another. |
 | Rows that do not fit | Too few cells: padded with empty cells. Too many: the extra cells are joined into the last column. The client counts these rows and says so in the Table dialog. |
-| Size | The client keeps at most 500 rows; more are counted, not kept. Keep tables shorter than that. It reads the first 25 aloud, and the rest in the Table dialog. |
+| Size | The client keeps at most 500 rows; more are counted, not kept. Keep tables shorter than that. With the default (Auto) it reads a table of up to 12 rows in full; a longer one it reads the first 5 rows of, then says how many more there are, and the rest is in the Table dialog (Alt+Shift+D). The player can choose all rows, the first N, or none. |
 
 Optional lines, any order, after `Table:` and before the first row (a later line is a row):
 

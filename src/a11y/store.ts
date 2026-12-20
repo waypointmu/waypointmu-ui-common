@@ -65,6 +65,10 @@ export interface A11yPrefs {
   nativeAnnounce: boolean;
   /** Use the browser's ariaNotify() where it exists (live regions otherwise). */
   nativeNotify: boolean;
+  /** Game colours under 4.5:1 on the output ground are made readable (lightness only) while the mode is on. */
+  readableColours: boolean;
+  /** The same in the standard window, while the mode is off. */
+  readableColoursStandard: boolean;
   /** Lines to keep quiet: one per row, text or /regular expression/. */
   mutePatterns: string;
   /** How often new text in another world is announced (a world can override it: worldFreq). */
@@ -108,6 +112,8 @@ export const DEFAULT_A11Y: A11yPrefs = {
   interruptOnSend: true,
   nativeAnnounce: false,
   nativeNotify: true,
+  readableColours: true,
+  readableColoursStandard: false,
   categories: {},
   mutePatterns: '',
   activityFreq: 'once',
@@ -185,6 +191,8 @@ export function sanitize(raw: unknown): A11yPrefs {
     interruptOnSend: b('interruptOnSend'),
     nativeAnnounce: b('nativeAnnounce'),
     nativeNotify: b('nativeNotify'),
+    readableColours: b('readableColours'),
+    readableColoursStandard: b('readableColoursStandard'),
     categories: cleanCategories(r.categories),
     mutePatterns: typeof r.mutePatterns === 'string' ? r.mutePatterns.slice(0, 4000) : d.mutePatterns,
     activityFreq: pick('activityFreq', FREQS),
@@ -290,6 +298,8 @@ export function prefsOf(s: A11yState | A11yPrefs): A11yPrefs {
     interruptOnSend: s.interruptOnSend,
     nativeAnnounce: s.nativeAnnounce,
     nativeNotify: s.nativeNotify,
+    readableColours: s.readableColours,
+    readableColoursStandard: s.readableColoursStandard,
     categories: s.categories,
     mutePatterns: s.mutePatterns,
     activityFreq: s.activityFreq,

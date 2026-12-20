@@ -22,5 +22,7 @@ Rules for everything accessibility-related in the client. Owner decision, 2026-1
    memory only, never sent, never part of a bug report or diagnostics, empty again on quit, and saved to a file only when the player chooses. It
    never records which screen reader is in use. (A bug report option for it was left out on purpose.)
 5. **Local storage.** Accessibility settings live in the app's local settings on that computer.
+6. **Suggested filters** ([accessibility-manager.md](accessibility-manager.md)) read the lines of the review buffer in memory, on this computer, and send them nowhere. Nothing
+   about them is stored except the hash of a shape the player dismissed (never the text), and nothing is applied until the player accepts it.
 
 Anyone adding a screen-reader profile, detection of a specific reader, or any telemetry must follow these rules.

@@ -102,7 +102,8 @@ export function A11yToolbar() {
   return (
     <div ref={root} className="a11y-toolbar" role="toolbar" aria-label={say('tb.label')} aria-orientation="horizontal" aria-describedby={desc ? descId : undefined} onKeyDown={onKey}>
       {desc && (
-        <span id={descId} className="sr-only">
+        // hidden: a description is read from the element it points at even when that is not displayed, so browse mode does not read it a second time
+        <span id={descId} hidden>
           {desc}
         </span>
       )}

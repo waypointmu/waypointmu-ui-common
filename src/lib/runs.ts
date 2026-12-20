@@ -1,6 +1,7 @@
 import type { Color, Span } from '../api/types';
 import { colorToHex, ensureContrast } from './palette';
 import { linkSegments, safeUrl } from './linkify';
+import { readableOn } from '../themes/readable';
 
 export interface RenderTheme {
   fg: string;
@@ -12,6 +13,8 @@ export interface RenderOptions {
   boldAsBright: boolean;
   minContrast: number;
   linkify: boolean;
+  /** Accessibility: a game colour under 4.5:1 on its ground has its lightness (only) moved until it passes (themes/readable.ts) */
+  readable?: boolean;
 }
 
 export interface Run {
@@ -39,7 +42,7 @@ export interface Run {
 export function resolveStyle(
   span: Span,
   theme: RenderTheme,
-  opts: Pick<RenderOptions, 'boldAsBright' | 'minContrast'>,
+  opts: Pick<RenderOptions, 'boldAsBright' | 'minContrast' | 'readable'>,
 ): Omit<Run, 'text' | 'link'> {
   let fgC: Color | undefined = span.fg;
   let bold = !!span.b;
@@ -55,6 +58,7 @@ export function resolveStyle(
     fg = b;
     bg = f;
   }
+  if (opts.readable && fg) fg = readableOn(fg, bg ?? theme.bg);
   if (opts.minContrast > 0) {
     const against = bg ?? theme.bg;
     const base = fg ?? theme.fg;

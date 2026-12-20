@@ -73,6 +73,28 @@ them. Preferences rows have a short `tip` (Normal) next to the long `help` (Deta
 | Announcements | "Accessibility mode is on. Alt+Shift+R opens the review pane. Alt+Shift+A turns the mode off." and similar | "Accessibility mode on. Alt+Shift+R reviews." "Paused, 3 new." "Resumed." "Link to Trek lost." "No text." |
 | Errors | "The world was not saved. X", "The update check failed: X" | "Not saved. X", "Update check failed: X" |
 
+### Strings added with the activity settings, suggested filters, rows spoken and readable colours
+
+Each is `[Minimal, Normal, Detailed]` in `packages/wp-screenreader/src/strings.ts` (`null`: nothing is said at that level).
+
+| Id | Minimal | Normal | Detailed |
+|---|---|---|---|
+| `ow.preview` | none | It will say: {text} | It will say: {text} |
+| `ow.reset` | Reset | Reset to "{text}" | Reset the sentence to "{text}" |
+| `ow.reset.said` | Reset. | Sentence reset. | The sentence is back to "{text}". |
+| `ow.bad` | {why} | Not kept: {why} | This sentence is not kept: {why} |
+| `ow.noworlds` | No saved worlds. | No saved worlds. Worlds you save appear here. | There are no saved worlds yet. Worlds you save appear here, each with its own choice. |
+| `ow.worldset` | {name}: {value}. | {name}: {value}. | Activity in {name}: {value}. |
+| `sg.switch` | Suggest filters | Suggest filters | Suggest filters from recent output |
+| `sg.switch.h` | none | Looks at recent lines, here only. | Looks at the last lines of each world, on this computer only. Nothing is sent and nothing is applied by itself. |
+| `sg.intro` | none | Noise found in recent output. Nothing changes until you accept. | (the long form: worked out on this computer only, nothing sent, nothing applied until you accept) |
+| `sg.sample`, `sg.often`, `sg.does`, `sg.test` | the bare value, "9 of 39." | "Sample: ...", "Seen: ...", "It would: ...", "Fits 9 of the last 39 lines." | "A sample line: ...", "How often: ...", "If you accept, the filter would do this: ...", "Tested on the last 39 lines: it fits 9 of them." |
+| `sg.accept`, `sg.dismiss` | Accept {name}, Dismiss {name} | the same | Accept the filter {name}, Dismiss {name} and do not offer it again |
+| `sg.accepted`, `sg.dismissed` | Added. Dismissed. | Added the filter {name}. Dismissed. Not offered again. | the same, with "It is now in My filters." and "It will not be offered again." |
+| `sg.told` (src/a11y/strings.ts) | {n} suggested filters. | {n} suggested filters. Alt+Shift+F opens the manager. | ... opens the Accessibility manager. |
+| `tbl.rows`, `tbl.rows.h`, `tbl.n`, `tbl.n.h` | Rows spoken, First N rows | Rows spoken ("Auto reads up to 12 rows, else the first 5. The rest is in the table dialog."), N for "First N rows" | the long help for both |
+| Preferences rows `template`, `perworld`, `suggest`, `readable`, `readablestd` | label only | label and one short tip ("What is said. {world} is the name.", "Inherit, or choose for one world.", "Offers filters for repeated noise.", "Lightness only. Hue stays.", "When the mode is off.") | label and the full help |
+
 Kept long on purpose, with the reason:
 
 * **The privacy note** in Preferences ("A game learns one bit: a screen reader is in use (MTTS), only if allowed. Nothing else leaves

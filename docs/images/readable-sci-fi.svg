@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="450" role="img" aria-labelledby="t d">
+<title id="t">Game colours on the Sci-fi theme, before and after</title>
+<desc id="d">Sixteen ANSI colours as the game sends them and as made readable, with their contrast ratios.</desc>
+<rect width="760" height="450" fill="#0a0a16"/>
+<text x="12" y="22" font-family="monospace" font-size="14" fill="#dcdcf5">Sci-fi  -  before | after (contrast to 1)</text>
+<text x="12" y="48" font-family="monospace" font-size="14" fill="#1d1c38">black          The quick brown fox  1.2</text>
+<text x="390" y="48" font-family="monospace" font-size="14" fill="#7472b8">black          The quick brown fox  4.5</text>
+<text x="12" y="74" font-family="monospace" font-size="14" fill="#ff5c7a">red            The quick brown fox  6.6</text>
+<text x="390" y="74" font-family="monospace" font-size="14" fill="#ff5c7a">red            The quick brown fox  6.6</text>
+<text x="12" y="100" font-family="monospace" font-size="14" fill="#34e0a1">green          The quick brown fox  11.5</text>
+<text x="390" y="100" font-family="monospace" font-size="14" fill="#34e0a1">green          The quick brown fox  11.5</text>
+<text x="12" y="126" font-family="monospace" font-size="14" fill="#f5c451">yellow         The quick brown fox  12.1</text>
+<text x="390" y="126" font-family="monospace" font-size="14" fill="#f5c451">yellow         The quick brown fox  12.1</text>
+<text x="12" y="152" font-family="monospace" font-size="14" fill="#6d83ff">blue           The quick brown fox  5.9</text>
+<text x="390" y="152" font-family="monospace" font-size="14" fill="#6d83ff">blue           The quick brown fox  5.9</text>
+<text x="12" y="178" font-family="monospace" font-size="14" fill="#d16bff">magenta        The quick brown fox  6.8</text>
+<text x="390" y="178" font-family="monospace" font-size="14" fill="#d16bff">magenta        The quick brown fox  6.8</text>
+<text x="12" y="204" font-family="monospace" font-size="14" fill="#22d3ee">cyan           The quick brown fox  10.9</text>
+<text x="390" y="204" font-family="monospace" font-size="14" fill="#22d3ee">cyan           The quick brown fox  10.9</text>
+<text x="12" y="230" font-family="monospace" font-size="14" fill="#c9c7e8">white          The quick brown fox  12.0</text>
+<text x="390" y="230" font-family="monospace" font-size="14" fill="#c9c7e8">white          The quick brown fox  12.0</text>
+<text x="12" y="256" font-family="monospace" font-size="14" fill="#7d7aa8">bright black   The quick brown fox  4.9</text>
+<text x="390" y="256" font-family="monospace" font-size="14" fill="#7d7aa8">bright black   The quick brown fox  4.9</text>
+<text x="12" y="282" font-family="monospace" font-size="14" fill="#ff8aa0">bright red     The quick brown fox  8.8</text>
+<text x="390" y="282" font-family="monospace" font-size="14" fill="#ff8aa0">bright red     The quick brown fox  8.8</text>
+<text x="12" y="308" font-family="monospace" font-size="14" fill="#7df0c4">bright green   The quick brown fox  14.2</text>
+<text x="390" y="308" font-family="monospace" font-size="14" fill="#7df0c4">bright green   The quick brown fox  14.2</text>
+<text x="12" y="334" font-family="monospace" font-size="14" fill="#ffdf8a">bright yellow  The quick brown fox  15.1</text>
+<text x="390" y="334" font-family="monospace" font-size="14" fill="#ffdf8a">bright yellow  The quick brown fox  15.1</text>
+<text x="12" y="360" font-family="monospace" font-size="14" fill="#9db0ff">bright blue    The quick brown fox  9.4</text>
+<text x="390" y="360" font-family="monospace" font-size="14" fill="#9db0ff">bright blue    The quick brown fox  9.4</text>
+<text x="12" y="386" font-family="monospace" font-size="14" fill="#e6a1ff">bright magenta The quick brown fox  10.2</text>
+<text x="390" y="386" font-family="monospace" font-size="14" fill="#e6a1ff">bright magenta The quick brown fox  10.2</text>
+<text x="12" y="412" font-family="monospace" font-size="14" fill="#8af0ff">bright cyan    The quick brown fox  15.0</text>
+<text x="390" y="412" font-family="monospace" font-size="14" fill="#8af0ff">bright cyan    The quick brown fox  15.0</text>
+<text x="12" y="438" font-family="monospace" font-size="14" fill="#f4f3ff">bright white   The quick brown fox  17.9</text>
+<text x="390" y="438" font-family="monospace" font-size="14" fill="#f4f3ff">bright white   The quick brown fox  17.9</text>
+</svg>

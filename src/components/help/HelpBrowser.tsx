@@ -134,7 +134,7 @@ function HelpContent() {
         />
       </div>
       <div className="helpmain">
-        <nav className="helpside" aria-label="Topics">
+        <nav className="helpside" aria-label="Help topic list">
           <TopicTree currentId={currentId} onOpen={(id) => open(id)} />
         </nav>
         <div className="helpcontent">

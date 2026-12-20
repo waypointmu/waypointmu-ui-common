@@ -42,6 +42,7 @@ export function FirstRunDialog() {
     <Dialog
       title={say('first.title')}
       size="small"
+      textualClose
       onClose={() => useA11y.getState().setAskOpen(false)}
       footer={
         <>

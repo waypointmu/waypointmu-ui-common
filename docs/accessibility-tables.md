@@ -23,7 +23,7 @@ tables that are not declared.
 | Table view | `a11y/tables/TableView.tsx` | the semantic HTML table. |
 | Review pane | `a11y/ReviewPane.tsx` | a table is one entry of the list, drawn by `TableView`; the other lines of the block are not listed again. The raw toggle (Alt+Shift+C) lists every line as sent. |
 | Table dialog | `a11y/tables/TableDialog.tsx` | Alt+Shift+D, the toolbar button Last table, `/accessibility table`, Quick Access (it lists the toolbar). |
-| Settings | Accessibility manager, Verbosity and speech, "Tables the game declares" | Table rows: values only (default) / with column names / row header and values; Rows spoken (default 25). Rule T1-12 is in "On by default". |
+| Settings | Accessibility manager, Verbosity and speech, "Tables the game declares" | Table rows: values only (default) / with column names / row header and values; Rows spoken: **Auto** (default) / All rows / First N rows (N default 5) / None (announce only). Rule T1-12 is in "On by default". |
 
 ## Speech
 
@@ -37,12 +37,17 @@ Who table, 9 rows, 7 columns. Columns: name, alias, status, on for, idle, class,
   The owner's blind tester dislikes the column name before every value.
 - With column names: `name Zia, alias PSI, ...`; an empty cell is `idle blank`.
 - Row header and values: `Zia: PSI, role-play, ...`.
-- A table with more than N rows (default 25) speaks N rows and `15 more rows. Open the table to read them.` Rows past 500 are not kept at all.
+- **Rows spoken** is a choice, and its default is **Auto**: a table of up to 12 rows is read in full (values only, no note), a longer one speaks its first 5 rows and then
+  `15 more rows. Alt+Shift+D opens it.` Other choices: **All rows** (every kept row), **First N rows** (N from 1 to 100, default 5, the same note), **None (announce only)**
+  (the lead, "Who table, 9 rows, 7 columns. Columns: ...", and nothing of the rows; the table dialog has them). The note names the key, so it is also the hint: when it is
+  said, `Alt+Shift+D opens it.` is not added a second time after the column names. Rows past 500 are not kept at all.
+- The setting is `table.speak` (`'auto' | 'all' | 'first' | 'none'`) and `table.rows` (the N of `first`). A setting stored before the choice existed becomes Auto when it was the old
+  default (25) and "First N rows" when the player had set another number. Auto is `TABLE_AUTO_ALL` (12) and `TABLE_AUTO_FIRST` (5) in `speechfilter/table.ts`.
 - The hint (`Alt+Shift+D opens it.`) is part of the same unit, after the column names; it is left out while the review pane is open. It is
   not a second announcement.
 - Because the table is one line to the pacer ([accessibility-voiceover-notes.md](accessibility-voiceover-notes.md)) it is handed over whole, or
-  dropped whole (a new command, or staleness), never cut in the middle. A long table is a long speech (25 rows is about a minute); lines
-  that arrive meanwhile wait behind it and, when "drop waiting text after" is set, are counted as skipped. Lower "Rows spoken" if that is
+  dropped whole (a new command, or staleness), never cut in the middle. A long table is a long speech (25 rows is about a minute, which is why Auto stops at 5 of a long one); lines
+  that arrive meanwhile wait behind it and, when "drop waiting text after" is set, are counted as skipped. Choose "First N rows" or "None" if that is
   too much; the dialog has every row.
 - Nothing about tables goes into a live region except this text. A live region never holds a `<table>`.
 

@@ -3,6 +3,7 @@ import { findTheme, useThemeVersion } from '../themes';
 import type { Theme } from '../themes';
 import type { RenderOptions, RenderTheme } from '../lib/runs';
 import { useSessions, useSettings, useUi } from './stores';
+import { useA11y } from '../a11y/store';
 
 export function useTheme(): Theme {
   const all = useSettings((s) => s.settings.theme);
@@ -24,5 +25,7 @@ export function useRenderOptions(): RenderOptions {
   const boldAsBright = useSettings((s) => s.settings.boldAsBright);
   const minContrast = useSettings((s) => s.settings.minContrast);
   const linkify = useSettings((s) => s.settings.linkify);
-  return useMemo(() => ({ boldAsBright, minContrast, linkify }), [boldAsBright, minContrast, linkify]);
+  // Accessibility mode on: the shell's own choice; off: the standard window's (default off)
+  const readable = useA11y((s) => (s.enabled ? s.readableColours : s.readableColoursStandard));
+  return useMemo(() => ({ boldAsBright, minContrast, linkify, readable }), [boldAsBright, minContrast, linkify, readable]);
 }

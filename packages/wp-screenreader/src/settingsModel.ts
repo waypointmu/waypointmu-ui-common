@@ -121,8 +121,8 @@ const sNum = (id: string, section: SectionKey, key: 'historyMax' | 'scrollbackLi
   set: (v) => saveSetting({ [key]: Math.min(max, Math.max(min, Math.round(v))) }),
   reset: () => saveSetting({ [key]: DEFAULT_SETTINGS[key] }),
 });
-const aBool = (id: string, key: 'speakEcho' | 'speakOtherWorlds', label: string, help: string, said: (v: boolean) => string): BoolRow => ({
-  id, section: 'accessibility', label, help, kind: 'bool', said,
+const aBool = (id: string, key: 'speakEcho' | 'speakOtherWorlds' | 'readableColours' | 'readableColoursStandard', label: string, help: string, said: (v: boolean) => string, section: SectionKey = 'accessibility'): BoolRow => ({
+  id, section, label, help, kind: 'bool', said,
   get: () => A()[key],
   set: (v) => A().set({ [key]: v }),
   reset: () => A().set({ [key]: DEFAULT_A11Y[key] }),
@@ -171,6 +171,8 @@ const SHORT: Record<string, [label: string | null, tip: string, button?: string]
   timestamps: [null, 'Time before each line.'],
   fontsize: [null, 'Points. Follows the system text size.'],
   theme: [null, 'Only themes with 7 to 1 contrast.'],
+  readable: [null, 'Lightness only. Hue stays.'],
+  readablestd: [null, 'When the mode is off.'],
   mincontrast: ['Game colour contrast', 'Game colours are adjusted to it.'],
   encoding: [null, 'For worlds that do not say.'],
   autoreconnect: ['Reconnect automatically', 'After an unexpected disconnect.'],
@@ -230,6 +232,8 @@ export function buildRows(extra: { checkForUpdates(): void; openAbout(): void; o
     sNum('fontsize', 'text', 'fontSize', 'Text size', 'The size of the output text, in points. It also grows with the text size of the system.', 8, 48, 'points', 'font zoom low vision'),
     { id: 'theme', section: 'text', label: 'Colour theme', help: 'Only themes whose text reaches a contrast of 7 to 1 on its background are listed. Windows High Contrast and the system contrast setting always take over when they are on.', words: 'colours dark light high contrast', kind: 'select',
       options: () => readableThemes().map((t): [string, string] => [t.id, t.name]), get: () => S().theme, set: (v) => saveSetting({ theme: v }), reset: () => saveSetting({ theme: 'high-contrast' }) },
+    aBool('readable', 'readableColours', 'Make game colours readable', 'A game colour under 4.5 to 1 on the background is made lighter or darker, never changed in hue. The text and the logs are not touched.', (v) => (v ? 'Game colours are made readable.' : 'Game colours are shown as the game sends them.'), 'text'),
+    aBool('readablestd', 'readableColoursStandard', 'Also in the standard window', 'The same for the standard window, when Accessibility mode is off.', (v) => (v ? 'The standard window makes game colours readable too.' : 'The standard window shows game colours as sent.'), 'text'),
     { id: 'mincontrast', section: 'text', label: 'Minimum contrast of game colours', help: 'Game colours are lightened or darkened until they reach this contrast against the background.', kind: 'select',
       options: () => [['0', 'Off'], ['3', '3 to 1'], ['4.5', '4.5 to 1'], ['7', '7 to 1']],
       get: () => String(S().minContrast), set: (v) => saveSetting({ minContrast: Number(v) }), reset: () => saveSetting({ minContrast: DEFAULT_SETTINGS.minContrast }) },
