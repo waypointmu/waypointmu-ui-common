@@ -169,7 +169,7 @@ describe('storage: overrides only', () => {
     const raw = JSON.parse(window.localStorage.getItem(FILTERS_KEY) as string) as Record<string, unknown>;
     expect(raw.enabled).toEqual({ 'T1-3': false });
     expect(JSON.stringify(raw)).not.toContain('bars');
-    expect(Object.keys(raw).sort()).toEqual(['customBase', 'enabled', 'filtering', 'migrated', 'mode', 'room', 'seen', 'table', 'userRules']);
+    expect(Object.keys(raw).sort()).toEqual(['customBase', 'enabled', 'filtering', 'migrated', 'mode', 'room', 'seen', 'suggest', 'table', 'userRules']);
     useFilters.getState().setRule('T1-3', null);
     expect(JSON.parse(window.localStorage.getItem(FILTERS_KEY) as string).enabled).toEqual({});
   });
