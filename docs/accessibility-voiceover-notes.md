@@ -22,13 +22,15 @@ statement here has been re-tested on a Mac after the fixes: see "Unverified" at 
   truncate polite text when updates arrive while it is speaking (accessibility-research.md, "VoiceOver can lose polite text"). So the last
   part of a burst, the longest, was the one that was lost. This is a diagnosis from the code and the report, not from a recording:
   the part about what VoiceOver did internally is inference.
-- The stale first line is not a replayed line. The old pipeline never replays: `WorldFilter.lastSeq` only moves forward and the batcher
-  emptied itself on each flush. What happened is that the table detector (T1-1: exit lines `<AN>  Name  - Dest` look like a table) HOLDS the
-  trailing exit lines of an output until a non-table line arrives, the 150 ms hold ends or you press a key (the keydown flush). When you press
-  `l` the held line is flushed on the keydown, goes into the batcher, and the batcher's window then also takes the burst that arrives within
-  150 ms of it. The first words of the new batch were the last line of the previous output. The fix is a combination: the new epoch (Enter)
-  discards what has not been handed over, the burst is one update, and a room look is no longer split by the table detector (T2-3 takes the
-  whole block, and a closed block is released on the first line that is not an exit, so no exit line waits for the next command).
+- The stale first line is not a line our code replays. We checked: `WorldFilter.lastSeq` only moves forward, the batcher emptied itself on
+  every flush, and with the default filter choices the last exit line of an output is not held (checked by feeding exit lines through the
+  default filter: nothing is held, each line comes out at once). The spoken form of that first line (`<TL>, KickAss Turbolift, - ...`) is
+  exactly how our filter speaks an exit line, so it was spoken from our region earlier: it was still in VoiceOver's queue, behind the
+  backlog, when the caption panel was read. So "the batch started with stale text" is the same backlog seen at its edge, not a second bug.
+  One real way a stale line can join a batch exists and is fixed too: with the advanced table rule (T1-1) on, exit lines look like a
+  table and the last one is held until a non-table line, the 150 ms hold or a key press arrives; the key press flushes it into the same
+  batching window as the next output. A room look is now taken whole by T2-3 and ends at the first line that is not an exit, and a new
+  epoch (Enter) drops what has not been handed over.
 
 ## What we did
 
