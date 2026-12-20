@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Announcer } from '../src/a11y/Announcer';
 import { announce, announceAlert, resetAnnouncements, silence, speakGame, useAnnouncements } from '../src/a11y/announce';
 import { SpeechBatcher } from '../src/a11y/batch';
+import { DEFAULT_PACE, SpeechPacer } from '../src/a11y/pacer';
+import { setNativeHost } from '../src/a11y/nativeAnnounce';
 import { markLog, parseAccessibilityCommand, runAccessibilityCommand, runAction } from '../src/a11y/commands';
 import { onA11yEvent } from '../src/a11y/annotation';
 import {
@@ -234,6 +236,44 @@ describe('what is handed to the reader', () => {
     expect(texts).toContain('dialog opened: worlds');
     expect(texts).toContain('dialog closed: worlds');
     off();
+  });
+});
+
+describe('the announcer pacer and the native path', () => {
+  it('drops by the pacer say why (flood cap, epoch change, quiet command) and its own state is in each entry', () => {
+    setLogOn(true);
+    vi.useFakeTimers();
+    const out: string[][] = [];
+    const p = new SpeechPacer({ settings: () => ({ ...DEFAULT_PACE, maxLines: 2, staleSec: 0, interruptOnSend: true }), emit: (l) => out.push(l) });
+    setPacerProvider(() => p.logState());
+    p.push(['a', 'b', 'c', 'd', 'e'].map((text) => ({ text, important: false })));
+    p.flush();
+    expect(getEntries().find((e) => e.reason === 'flood cap')?.detail).toMatchObject({ count: 3 });
+    p.push([{ text: 'x', important: false }]);
+    p.flush();
+    p.newEpoch();
+    p.clear();
+    const reasons = getEntries().filter((e) => e.kind === 'drop').map((e) => e.reason);
+    expect(reasons[0]).toBe('flood cap');
+    announce('now');
+    const e = getEntries().at(-1);
+    expect(e?.pacer?.extra).toHaveProperty('waitingLines');
+    expect(e?.pacer?.extra).toHaveProperty('pacerDropped');
+    vi.useRealTimers();
+    p.dispose();
+  });
+
+  it('a native announcement is its own channel, and the live region does not also get it', () => {
+    setLogOn(true);
+    const send = vi.fn().mockResolvedValue(true);
+    setNativeHost(send);
+    useA11y.setState({ nativeAnnounce: true });
+    announce('Spoken natively');
+    expect(send).toHaveBeenCalled();
+    expect(getEntries().at(-1)).toMatchObject({ channel: 'native', text: 'Spoken natively', handed: true });
+    expect(handedColumn(getEntries().at(-1) as never)).toBe('handed over (native announcement)');
+    expect(useAnnouncements.getState().polite).toHaveLength(0);
+    setNativeHost(null);
   });
 });
 

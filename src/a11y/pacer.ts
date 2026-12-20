@@ -21,6 +21,7 @@
  *
  * Pure apart from timers and the clock, which are injectable. No DOM.
  */
+import { logDrop } from './debuglog';
 
 export type Priority = 'high' | 'normal';
 
@@ -175,6 +176,7 @@ export class SpeechPacer {
         keep = run.slice(0, cap);
         skipped += run.length - cap;
         this.stats.capped += run.length - cap;
+        logDrop('flood cap', run.length - cap, `${run.length - cap} of ${run.length} lines over the cap of ${cap} were not handed over`);
       }
       for (const chunk of chunkByChars(keep, this.s.maxChars)) this.queue.push({ lines: chunk, at, important: false });
       run = [];
@@ -193,19 +195,19 @@ export class SpeechPacer {
   newEpoch(): void {
     if (!this.s.interruptOnSend) return;
     this.epochFirst = true;
-    this.discard(false);
+    this.discard(false, 'epoch change (command sent)');
     if (this.canInterrupt()) this.busyUntil = 0;
   }
 
   /** Throw away everything not handed over (the "quiet" command). */
   clear(): void {
-    this.discard(true);
+    this.discard(true, 'quiet command');
     this.dropped = 0;
     this.busyUntil = 0;
   }
 
   /** Drop what is waiting; important lines stay unless `all`. */
-  private discard(all: boolean): void {
+  private discard(all: boolean, reason = 'discarded'): void {
     this.stopCollecting();
     if (this.drainTimer) clearTimeout(this.drainTimer);
     this.drainTimer = undefined;
@@ -224,6 +226,7 @@ export class SpeechPacer {
     this.queue = keep;
     this.dropped += n;
     this.stats.dropped += n;
+    if (n > 0) logDrop(reason, n, `${n} waiting ${n === 1 ? 'line' : 'lines'} thrown away`);
     if (this.queue.length > 0) this.drain();
   }
 
@@ -236,6 +239,7 @@ export class SpeechPacer {
         if (!e.note) {
           this.dropped += e.lines.length;
           this.stats.dropped += e.lines.length;
+          logDrop('stale', e.lines.length, `${e.lines.length} ${e.lines.length === 1 ? 'line' : 'lines'} waited longer than ${this.s.staleSec} seconds`);
         }
       } else keep.push(e);
     }
@@ -283,6 +287,11 @@ export class SpeechPacer {
       const wait = this.busyUntil - this.now() - (s.budgetSec - t) * 1000;
       this.drainTimer = setTimeout(() => this.drain(), Math.min(1000, Math.max(50, wait)));
     }
+  }
+
+  /** What the accessibility log records with each announcement (a11y/debuglog.ts). */
+  logState(): Record<string, number> {
+    return { waitingLines: this.waiting, busySec: Math.round(Math.max(0, (this.busyUntil - this.now()) / 10)) / 100, pacerDropped: this.stats.dropped, capped: this.stats.capped, pacerHandedSec: Math.round(this.stats.handedSec * 100) / 100 };
   }
 
   /** Lines still waiting (not notes). */

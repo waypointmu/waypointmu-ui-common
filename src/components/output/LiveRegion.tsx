@@ -8,6 +8,7 @@ import { nativeActive } from '../../a11y/nativeAnnounce';
 import { importantReason, wordList } from '../../a11y/activity';
 import { INPUT_SELECTOR } from '../../a11y/forward';
 import { logFilterOutput } from '../../a11y/debugfilter';
+import { setPacerProvider } from '../../a11y/debuglog';
 import { soundCue } from '../../a11y/annotation';
 import { speechOf, worldFilter } from '../../a11y/filter/pipeline';
 import type { Ready } from '../../a11y/filter/pipeline';
@@ -149,8 +150,10 @@ export function LiveRegion() {
   useEffect(() => {
     const quiet = (): void => batcher.current?.clear();
     silenceHooks.add(quiet);
+    setPacerProvider(() => batcher.current?.logState() ?? null);
     return () => {
       silenceHooks.delete(quiet);
+      setPacerProvider(null);
       stopTimer();
       batcher.current?.dispose();
     };

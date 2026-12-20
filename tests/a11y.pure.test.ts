@@ -151,7 +151,7 @@ describe('shortcuts', () => {
     expect(A11Y_KEYS.KeyK).toMatchObject({ action: 'reconnect', label: 'Alt+Shift+K' });
     // Mark (the accessibility log) is pinned to J, a free letter: none of the browser (A, B, I, N, T), Explorer (P) or the keys above
     expect(A11Y_KEYS.KeyJ).toMatchObject({ action: 'mark', label: 'Alt+Shift+J' });
-    expect(Object.keys(A11Y_KEYS).sort().join('')).toBe('KeyAKeyBKeyCKeyEKeyFKeyIKeyJKeyKKeyLKeyNKeyOKeyPKeyQKeyRKeySKeyTKeyUKeyWKeyY'); // the whole pinned set: a new key is a decision, not an accident
+    expect(Object.keys(A11Y_KEYS).sort().join('')).toBe('KeyAKeyBKeyCKeyEKeyFKeyGKeyIKeyJKeyKKeyLKeyNKeyOKeyPKeyQKeyRKeySKeyTKeyUKeyWKeyY'); // the whole pinned set: a new key is a decision, not an accident
   });
   it('matches the physical key, only with Alt and Shift', () => {
     const e = (o: object) => ({ key: 'x', altKey: true, shiftKey: true, ...o });
