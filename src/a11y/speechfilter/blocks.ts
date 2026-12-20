@@ -19,6 +19,8 @@ export interface Decision {
   review?: string;
   block: { kind: BlockKind; index: number; size: number };
   steps: Step[];
+  /** the whole block as clean text, on the first line (a room look) */
+  full?: string;
   /** the steps replace the line's own steps (the line is just a part of the block) */
   exclusive?: boolean;
 }

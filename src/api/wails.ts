@@ -410,6 +410,8 @@ export class WailsEngine implements EngineAPI {
   setBadge = (n: number) => call<void>('SetBadge', n);
   screenReaderActive = () => call<boolean>('ScreenReaderActive');
   setAccessibleShell = (on: boolean) => call<void>('SetAccessibleShell', on);
+  announceNativeAvailable = () => call<boolean>('AnnounceNativeAvailable');
+  announceNative = (text: string, priority: 'high' | 'normal' | 'low') => call<boolean>('AnnounceNative', text, priority);
   notify = (title: string, body: string, session: string) => call<void>('Notify', title, body, session);
   diagnostics = () => call<DiagReport>('Diagnostics');
   // Tools > Report a Bug (bugreport.go)

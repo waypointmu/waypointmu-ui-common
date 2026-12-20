@@ -62,6 +62,8 @@ export interface FilterOutput {
   world?: string;
   /** set when the line belongs to a multi-line summary (map, table, numbered list) or stands for a collapsed repeat */
   block?: { kind: BlockKind; index: number; size: number };
+  /** a room look: every line of the block (clean text), on its first line, for "read the room in full" */
+  full?: string;
   /** rule errors that made the filter fall back to the unfiltered line */
   errors?: string[];
 }

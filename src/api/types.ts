@@ -1380,6 +1380,10 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   screenReaderActive?(): Promise<boolean>;
   /** Tell the application the window shows the accessible shell (Accessibility mode) or not, so that the native menu matches. Local only; absent in the browser build. */
   setAccessibleShell?(on: boolean): Promise<void>;
+  /** Can this build speak through the system's own announcement call (macOS VoiceOver)? Absent elsewhere and in the browser build. */
+  announceNativeAvailable?(): Promise<boolean>;
+  /** Speak through the system's announcement call; priority "high", "normal" or "low". Resolves to false when it could not (the caller speaks another way). Local only: the text goes nowhere else. */
+  announceNative?(text: string, priority: 'high' | 'normal' | 'low'): Promise<boolean>;
   /** A native desktop notification; `session` is what a click on it should bring to the front. */
   notify(title: string, body: string, session: string): Promise<void>;
   saveTheme(id: string, json: string): Promise<void>;

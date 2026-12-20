@@ -36,7 +36,7 @@ export interface RoomOptions {
 export const ROOM_DEFAULTS = {
   detail: 'brief' as RoomDetail,
   descriptionSentences: 1,
-  maxPeople: 4,
+  maxPeople: 3,
   maxObjects: 3,
   contentsWords: 'Room Contents, Contents, You see, You can see, Things here, Also here',
   exitsWords: 'Possible Routes, Obvious Exits, Exits, Routes, Paths, Ways out',
@@ -391,7 +391,7 @@ function descriptionText(f: RoomFacts, cfg: RoomConfig): string {
   const k = cfg.detail === 'detailed' ? all.length : cfg.descriptionSentences;
   if (k <= 0) return all.length ? 'Description, review to read.' : '';
   if (all.length <= k) return end(all.join(' '));
-  return `${end(all.slice(0, k).join(' '))} Description continues, review to read.`;
+  return `${end(all.slice(0, k).join(' '))} More description in review.`;
 }
 
 /** The spoken summary of a parsed room, or null when there is nothing to say. */
@@ -414,8 +414,10 @@ export function resolveRoomBlock(items: readonly Item[], cfg: RoomConfig): Decis
   if (!f.ok || (f.people.length + f.objects.length + f.exits.length === 0 && !f.description)) return null;
   const sp = roomSpeech(f, cfg);
   if (sp === null) return null;
+  const full = items.map((i) => i.r.review).filter((x) => x.trim() !== '' && x !== '[divider]').join('\n');
   return items.map((it, index): Decision => ({
     speech: index === 0 ? sp : null,
+    ...(index === 0 ? { full } : {}),
     block: { kind: 'room', index, size: items.length },
     steps: [{ rule: 'T2-3', before: it.r.raw, after: index === 0 ? sp : '' }],
     exclusive: true,

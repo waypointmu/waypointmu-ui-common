@@ -97,6 +97,7 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     if (d) {
       o.speech = d.speech;
       if (d.review !== undefined) o.review = d.review;
+      if (d.full !== undefined) o.full = d.full;
       o.block = d.block;
       if (d.exclusive) {
         o.changes = toChanges(d.steps);

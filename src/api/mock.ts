@@ -1492,6 +1492,18 @@ export class MockEngine implements EngineAPI {
   async setAccessibleShell(on: boolean): Promise<void> {
     this.accessibleShell = on;
   }
+  /** what the window asked the system to announce, and whether the (fake) host offers it; tests set and read them */
+  nativeAnnounceAvailable = false;
+  nativeAnnounceOk = true;
+  announced: { text: string; priority: string }[] = [];
+  async announceNativeAvailable(): Promise<boolean> {
+    return this.nativeAnnounceAvailable;
+  }
+  async announceNative(text: string, priority: 'high' | 'normal' | 'low'): Promise<boolean> {
+    if (!this.nativeAnnounceOk) return false;
+    this.announced.push({ text, priority });
+    return true;
+  }
   async setBadge(n: number): Promise<void> {
     this.badge.push(n);
   }

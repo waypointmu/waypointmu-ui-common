@@ -17,6 +17,7 @@ import { useRules } from './rules/store';
 import { applyPaused } from './rules/ops';
 import { migrateFilters, newRuleIds, useFilters } from './filter/settings';
 import { newRulesNotice } from './filter/notice';
+import { setNativeHost } from './nativeAnnounce';
 
 function snap(): Snap {
   const s = useSessions.getState();
@@ -186,6 +187,22 @@ export function A11yWatchers() {
       tracker.dispose();
     };
   }, [enabled]);
+
+  // what the host offers for speaking through the system (macOS VoiceOver announcements): the setting is shown only when it does
+  useEffect(() => {
+    if (!engine?.announceNativeAvailable || !engine.announceNative) return setNativeHost(null);
+    let live = true;
+    void engine
+      .announceNativeAvailable()
+      .then((ok) => {
+        if (live && ok) setNativeHost((text, priority) => engine.announceNative!(text, priority));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+      setNativeHost(null);
+    };
+  }, [engine]);
 
   // a screen reader running at start: ask once, or turn the mode on by itself (Preferences > Accessibility)
   useEffect(() => {

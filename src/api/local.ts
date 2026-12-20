@@ -515,6 +515,8 @@ const rest: Rest = {
   setBadge: nothing,
   screenReaderActive: value(false),
   setAccessibleShell: nothing,
+  announceNativeAvailable: value(false),
+  announceNative: value(false),
   setClientThemes: nothing,
   exportTheme: no,
   themesDir: value(''),

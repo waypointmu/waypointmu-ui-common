@@ -18,6 +18,7 @@ export type A11yAction =
   | 'read-previous'
   | 'read-next'
   | 'read-last'
+  | 'read-room'
   | 'time'
   | 'status'
   | 'quiet'
@@ -38,6 +39,7 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyP: { action: 'read-previous', label: 'Alt+Shift+P', what: 'Read the previous line, moving back through the output' },
   KeyN: { action: 'read-next', label: 'Alt+Shift+N', what: 'Read the next line, moving forward' },
   KeyB: { action: 'read-last', label: 'Alt+Shift+B', what: 'Read the last lines again (how many is a preference)' },
+  KeyG: { action: 'read-room', label: 'Alt+Shift+G', what: 'Read the newest room description again, all of it' },
   KeyT: { action: 'time', label: 'Alt+Shift+T', what: 'Say the time and how long this world has been connected' },
   KeyS: { action: 'status', label: 'Alt+Shift+S', what: 'Say where you are: world, state, activity in other worlds' },
   KeyW: { action: 'activity', label: 'Alt+Shift+W', what: 'Read the new lines waiting in every world' },

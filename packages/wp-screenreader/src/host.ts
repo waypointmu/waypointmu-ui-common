@@ -67,7 +67,7 @@ export interface ScreenReaderHost {
     verbosity: typeof Verbosity;
     /** reconnecting a disconnected world: the state the notice shows, and the actions (by hand and the retry loop live in the app) */
     reconnect: Pick<typeof Reconnect, 'useReconnectState' | 'reconnectWorld' | 'reconnectFront' | 'bindController' | 'reasonShort'>;
-    speechfilter: Pick<typeof Speechfilter, 'exportRules' | 'importRules' | 'testRules' | 'validateRule'>;
+    speechfilter: Pick<typeof Speechfilter, 'exportRules' | 'importRules' | 'testRules' | 'validateRule' | 'ROOM_DETAILS' | 'validateRoomTemplate'>;
     filter: {
       catalog: typeof FilterCatalog;
       draft: typeof FilterDraft;

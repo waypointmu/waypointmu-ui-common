@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { getBuffer, useSessions } from '../../state/stores';
 import { useA11y } from '../../a11y/store';
-import { SpeechBatcher } from '../../a11y/batch';
-import { speakGame, useAnnouncements } from '../../a11y/announce';
+import { SpeechPacer } from '../../a11y/pacer';
+import type { PacerSettings } from '../../a11y/pacer';
+import { silenceHooks, speakGame, useAnnouncements } from '../../a11y/announce';
+import { nativeActive } from '../../a11y/nativeAnnounce';
+import { importantReason, wordList } from '../../a11y/activity';
+import { INPUT_SELECTOR } from '../../a11y/forward';
 import { soundCue } from '../../a11y/annotation';
-import { REVIEW_KEY } from '../../a11y/keys';
 import { speechOf, worldFilter } from '../../a11y/filter/pipeline';
 import type { Ready } from '../../a11y/filter/pipeline';
 import { useFilters } from '../../a11y/filter/settings';
@@ -15,6 +18,21 @@ export function newerThan(lines: readonly Line[], seq: number): Line[] {
   let i = lines.length;
   while (i > 0 && lines[i - 1].seq > seq) i--;
   return lines.slice(i);
+}
+
+/** The pacer's settings are the player's preferences (a11y/store.ts). */
+export function pacerSettings(): PacerSettings {
+  const p = useA11y.getState();
+  return {
+    quietMs: p.batchMs,
+    maxWaitMs: Math.max(p.batchMs, p.batchMaxMs),
+    maxLines: p.maxLines,
+    maxChars: 4000,
+    budgetSec: p.paceSeconds,
+    wordsPerSec: p.paceWpm / 60,
+    staleSec: p.staleSeconds,
+    interruptOnSend: p.interruptOnSend,
+  };
 }
 
 /** How often a held line is released while the filter is holding one (a table or a run of repeats). */
@@ -34,13 +52,12 @@ export function LiveRegion() {
   const version = useSessions((s) => (fg ? s.versions[fg] : 0));
   const nodes = useAnnouncements((s) => s.game);
   const sessionRef = useRef<string | null>(null);
-  const batcher = useRef<SpeechBatcher>();
+  const batcher = useRef<SpeechPacer>();
   const timer = useRef<ReturnType<typeof setInterval>>();
   if (!batcher.current)
-    batcher.current = new SpeechBatcher({
-      intervalMs: () => useA11y.getState().batchMs,
-      maxLines: () => useA11y.getState().maxLines,
-      reviewKey: REVIEW_KEY,
+    batcher.current = new SpeechPacer({
+      settings: pacerSettings,
+      canInterrupt: nativeActive,
       emit: speakGame,
     });
 
@@ -55,7 +72,8 @@ export function LiveRegion() {
       beep ||= s.sound;
     }
     if (beep) soundCue();
-    batcher.current?.push(out);
+    const words = wordList(prefs.importantWords);
+    batcher.current?.push(out.map((text) => ({ text, important: importantReason(text, { words }) !== null })));
   };
 
   const stopTimer = (): void => {
@@ -95,29 +113,37 @@ export function LiveRegion() {
     if (!enabled || !fg) return undefined;
     const wf = worldFilter(fg, useSessions.getState().sessions[fg]?.name ?? '');
     const flush = (): void => say(wf.flush());
+    // a command sent: what is still waiting to be spoken is old news (the pacer drops it and says how many lines)
+    const sent = (e: KeyboardEvent): void => {
+      if (e.key === 'Enter' && !e.shiftKey && e.target instanceof Element && e.target.matches(INPUT_SELECTOR)) batcher.current?.newEpoch();
+    };
     const hidden = (): void => {
       if (document.visibilityState === 'hidden') flush();
     };
     document.addEventListener('keydown', flush, true);
+    document.addEventListener('keydown', sent, true);
     document.addEventListener('visibilitychange', hidden);
     const off = useFilters.subscribe((s, prev) => {
       if (s.rev !== prev.rev) say(wf.refresh());
     });
     return () => {
       document.removeEventListener('keydown', flush, true);
+      document.removeEventListener('keydown', sent, true);
       document.removeEventListener('visibilitychange', hidden);
       off();
     };
      
   }, [enabled, fg]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const quiet = (): void => batcher.current?.clear();
+    silenceHooks.add(quiet);
+    return () => {
+      silenceHooks.delete(quiet);
       stopTimer();
       batcher.current?.dispose();
-    },
-    [],
-  );
+    };
+  }, []);
 
   if (!enabled) return null;
   return (

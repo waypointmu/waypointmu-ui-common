@@ -66,7 +66,7 @@ const SPEC: Record<string, { group: RuleGroup; since: number; example?: { before
         '<ST>  The Stairs     - Lower Deck',
         '<DK>  The Dock     - Pier Two',
       ],
-      after: ['The Lantern Room. A round room with a brass lamp in the middle. Description continues, review to read. Here: Alma, Ben; all out of character, asleep; 3 objects. Exits, 2: S T, D K.', ...Array(13).fill(null)],
+      after: ['The Lantern Room. A round room with a brass lamp in the middle. More description in review. Here: Alma, Ben; all out of character, asleep; 3 objects. Exits, 2: S T, D K.', ...Array(13).fill(null)],
     },
   },
   'T2-1': { group: 'optin', since: 1, example: { before: ['You are hit. (in red)'], after: ['red: You are hit.'] } },

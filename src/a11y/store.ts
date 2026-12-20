@@ -51,6 +51,18 @@ export interface A11yPrefs {
   readLast: number;
   /** Per category of line: only the ones that are not "speak" are stored (a category not listed is spoken). */
   categories: Record<string, CategoryRoute>;
+  /** Longest a burst of lines is collected before it is handed on, ms (the batching interval is how long the output must be quiet). */
+  batchMaxMs: number;
+  /** The most seconds of speech handed to the screen reader at once (the pacer, a11y/pacer.ts); the rest waits here, where it can be dropped. */
+  paceSeconds: number;
+  /** The speaking rate the pacer assumes, words per minute. */
+  paceWpm: number;
+  /** Waiting text older than this many seconds is dropped and counted (0: never). */
+  staleSeconds: number;
+  /** Sending a command drops what is still waiting to be spoken. */
+  interruptOnSend: boolean;
+  /** Speak through the system's own announcement call (macOS VoiceOver) instead of the live region; only where the host offers it. */
+  nativeAnnounce: boolean;
   /** Use the browser's ariaNotify() where it exists (live regions otherwise). */
   nativeNotify: boolean;
   /** Lines to keep quiet: one per row, text or /regular expression/. */
@@ -89,6 +101,12 @@ export const DEFAULT_A11Y: A11yPrefs = {
   maxLines: 25,
   reviewLines: 2000,
   readLast: 10,
+  batchMaxMs: 600,
+  paceSeconds: 6,
+  paceWpm: 210,
+  staleSeconds: 10,
+  interruptOnSend: true,
+  nativeAnnounce: false,
   nativeNotify: true,
   categories: {},
   mutePatterns: '',
@@ -107,6 +125,10 @@ export const LIMITS = {
   maxLines: [1, 200],
   reviewLines: [100, 20000],
   readLast: [1, 100],
+  batchMaxMs: [100, 5000],
+  paceSeconds: [1, 60],
+  paceWpm: [60, 600],
+  staleSeconds: [0, 300],
   activityEvery: [5, 600],
   cueVolume: [0, 100],
 } as const;
@@ -156,6 +178,12 @@ export function sanitize(raw: unknown): A11yPrefs {
     maxLines: clamp(r.maxLines, LIMITS.maxLines, d.maxLines),
     reviewLines: clamp(r.reviewLines, LIMITS.reviewLines, d.reviewLines),
     readLast: clamp(r.readLast, LIMITS.readLast, d.readLast),
+    batchMaxMs: clamp(r.batchMaxMs, LIMITS.batchMaxMs, d.batchMaxMs),
+    paceSeconds: clamp(r.paceSeconds, LIMITS.paceSeconds, d.paceSeconds),
+    paceWpm: clamp(r.paceWpm, LIMITS.paceWpm, d.paceWpm),
+    staleSeconds: clamp(r.staleSeconds, LIMITS.staleSeconds, d.staleSeconds),
+    interruptOnSend: b('interruptOnSend'),
+    nativeAnnounce: b('nativeAnnounce'),
     nativeNotify: b('nativeNotify'),
     categories: cleanCategories(r.categories),
     mutePatterns: typeof r.mutePatterns === 'string' ? r.mutePatterns.slice(0, 4000) : d.mutePatterns,
@@ -196,6 +224,8 @@ export interface A11yState extends A11yPrefs {
   reviewOpen: boolean;
   /** The first-run question is showing (not remembered). */
   askOpen: boolean;
+  /** The host can speak through the system's announcement call (macOS VoiceOver); not remembered. The setting is shown only then. */
+  nativeAvailable: boolean;
   /** Called after the mode changes, so the host can mirror it (the old engine setting). */
   mirror: ((on: boolean) => void) | null;
   set(patch: Partial<A11yPrefs>): void;
@@ -214,6 +244,7 @@ export const useA11y = create<A11yState>((set, get) => ({
   stored: initial.stored,
   reviewOpen: false,
   askOpen: false,
+  nativeAvailable: false,
   mirror: null,
   set: (patch) => {
     const next = sanitize({ ...prefsOf(get()), ...patch });
@@ -252,6 +283,12 @@ export function prefsOf(s: A11yState | A11yPrefs): A11yPrefs {
     maxLines: s.maxLines,
     reviewLines: s.reviewLines,
     readLast: s.readLast,
+    batchMaxMs: s.batchMaxMs,
+    paceSeconds: s.paceSeconds,
+    paceWpm: s.paceWpm,
+    staleSeconds: s.staleSeconds,
+    interruptOnSend: s.interruptOnSend,
+    nativeAnnounce: s.nativeAnnounce,
     nativeNotify: s.nativeNotify,
     categories: s.categories,
     mutePatterns: s.mutePatterns,

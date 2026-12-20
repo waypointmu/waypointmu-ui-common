@@ -49,7 +49,7 @@ const first = (lines: string[], o: RoomOptions = {}, extra: SpeechFilterOptions 
 describe('T2-3 room summary', () => {
   test('layout A: name, short description, people with the shared flags said once, object count, exit codes', () => {
     const out = speechOf(LAYOUT_A, room());
-    expect(out[0]).toBe('The Lantern Room. A round room with a brass lamp in the middle. Description continues, review to read. Here: Alma, Ben; all out of character, asleep; 5 objects. Exits, 3: S T, D K, M C.');
+    expect(out[0]).toBe('The Lantern Room. A round room with a brass lamp in the middle. More description in review. Here: Alma, Ben; all out of character, asleep; 5 objects. Exits, 3: S T, D K, M C.');
     expect(out.slice(1).every((x) => x === null)).toBe(true);
     expect(out.length).toBe(LAYOUT_A.length);
   });
@@ -77,7 +77,7 @@ describe('T2-3 room summary', () => {
     const many = ['-----< (#9) >-----', 'Crowd Hall', '', 'Contents:', 'A (Asleep)', 'B (Asleep)', 'C (Asleep)', 'D (Asleep)', 'E (Asleep)', 'F (Asleep)', 'Exits:', 'north <N>'];
     expect(first(many, { maxPeople: 2 })).toContain('Here: A, B and 4 more; all asleep.');
     expect(first(LAYOUT_A, { descriptionSentences: 3, detail: 'brief' })).toContain('A ladder leads up. Here');
-    expect(first(LAYOUT_A, { descriptionSentences: 3, detail: 'brief' })).not.toContain('Description continues');
+    expect(first(LAYOUT_A, { descriptionSentences: 3, detail: 'brief' })).not.toContain('More description in review');
   });
   test('the header words and the layout are options', () => {
     const lines = ['-----< (#3) >-----', 'Hut', 'Look around:', 'a bowl', 'Ways:', '<D>  Door - Outside'];

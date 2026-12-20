@@ -10,6 +10,8 @@
  */
 import { create } from 'zustand';
 import { useA11y } from './store';
+import { nativeActive, sendNative } from './nativeAnnounce';
+import type { Priority } from './pacer';
 
 export type Channel = 'polite' | 'assertive' | 'game';
 
@@ -46,9 +48,22 @@ export function nativeNotifier(): ((text: string, high: boolean) => void) | null
   return null;
 }
 
-function push(channel: Channel, texts: string[]): void {
+function toRegion(channel: Channel, fresh: string[]): void {
+  useAnnouncements.setState((s) => {
+    const added = fresh.map((text) => ({ id: ++nextId, text }));
+    return { [channel]: [...s[channel], ...added].slice(-REGION_CAP[channel]), last: fresh[fresh.length - 1] } as Partial<AnnState>;
+  });
+}
+
+function push(channel: Channel, texts: string[], priority?: Priority): void {
   const fresh = texts.filter((t) => t.trim() !== '');
   if (fresh.length === 0) return;
+  // the system's own announcement call, when the player asked for it: it takes the text INSTEAD of the live region (never both)
+  if (nativeActive()) {
+    const high = priority ? priority === 'high' : channel === 'assertive';
+    useAnnouncements.setState({ last: fresh[fresh.length - 1] });
+    if (sendNative(fresh.join('\n'), high ? 'high' : 'normal', (t) => toRegion(channel, t.split('\n')))) return;
+  }
   // the browser's call takes one string: lines of a batch are joined
   const native = useA11y.getState().nativeNotify ? nativeNotifier() : null;
   if (native) {
@@ -60,18 +75,20 @@ function push(channel: Channel, texts: string[]): void {
       /* the call failed: the live region below is the fallback */
     }
   }
-  useAnnouncements.setState((s) => {
-    const added = fresh.map((text) => ({ id: ++nextId, text }));
-    return { [channel]: [...s[channel], ...added].slice(-REGION_CAP[channel]), last: fresh[fresh.length - 1] } as Partial<AnnState>;
-  });
+  toRegion(channel, fresh);
 }
 
 /** A status message: polite, so it waits for the screen reader to finish what it is saying. */
-export const announce = (text: string): void => push('polite', [text]);
+export const announce = (text: string, priority?: Priority): void => push('polite', [text], priority);
 /** An error: the one thing that may interrupt. */
 export const announceAlert = (text: string): void => push('assertive', [text]);
 /** New game lines, each its own node so a repeated line is still heard. */
-export const speakGame = (lines: string[]): void => push('game', lines);
+export const speakGame = (lines: string[], priority?: Priority): void => push('game', lines, priority);
 /** Empty the regions (the "quiet" command): what has not been spoken yet is not. */
-export const silence = (): void => useAnnouncements.setState({ polite: [], assertive: [], game: [] });
+/** Things that hold speech back (the pacer's queue) and must forget it when the player says "quiet". */
+export const silenceHooks = new Set<() => void>();
+export const silence = (): void => {
+  for (const h of silenceHooks) h();
+  useAnnouncements.setState({ polite: [], assertive: [], game: [] });
+};
 export const resetAnnouncements = (): void => useAnnouncements.setState({ polite: [], assertive: [], game: [], last: '' });

@@ -89,33 +89,64 @@ let back = 0;
 export const resetReadCursor = (): void => void (back = 0);
 
 /** The spoken lines of the front world, newest last, as the filter and the preferences have them (echo, filtered-out and muted lines are left out). */
-function readable(): string[] {
+function readable(groups = false): string[] | string[][] {
   const s = useSessions.getState();
   if (!s.fg) return [];
   const p = useA11y.getState();
   const wf = worldFilter(s.fg, s.sessions[s.fg]?.name ?? '');
   const lines = getBuffer(s.fg).lines.slice(-Math.max(p.reviewLines, 50));
   wf.fill(lines);
-  const out: string[] = [];
+  // one group per line, or per block: a room look is read again in full (its clean lines), never as its short summary
+  const out: string[][] = [];
   for (const l of lines) {
     if (l.kind === 'echo') {
-      if (p.speakEcho) out.push(lineText(l.spans));
+      if (p.speakEcho) out.push([lineText(l.spans)]);
       continue;
     }
     const o = wf.index.get(l.seq);
     if (!o) continue;
-    for (const t of speechOf({ line: l, out: o }, { timestamps: p.timestamps === 'every' }).lines) out.push(t);
+    if (o.full) {
+      out.push(o.full.split('\n'));
+      continue;
+    }
+    const said = speechOf({ line: l, out: o }, { timestamps: p.timestamps === 'every' }).lines;
+    if (said.length) out.push(said);
   }
-  return out;
+  return groups ? out : out.flat();
+}
+
+/** The clean lines of the newest room look in the front world, or null. */
+export function newestRoomLines(): string[] | null {
+  const s = useSessions.getState();
+  if (!s.fg) return null;
+  const wf = worldFilter(s.fg, s.sessions[s.fg]?.name ?? '');
+  const lines = getBuffer(s.fg).lines.slice(-Math.max(useA11y.getState().reviewLines, 50));
+  wf.fill(lines);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const full = wf.index.get(lines[i].seq)?.full;
+    if (full) return full.split('\n');
+  }
+  return null;
+}
+
+/** Read the newest room look again, all of it (Alt+Shift+G). */
+export function readRoom(): void {
+  const r = newestRoomLines();
+  if (!r) return announce('There is no room description to read.');
+  announce(r.join('\n'), 'high');
 }
 
 export function readLines(action: 'read-newest' | 'read-previous' | 'read-next' | 'read-last'): void {
-  const lines = readable();
+  const lines = readable() as string[];
   if (lines.length === 0) return announce(sayIt('read.none'));
   if (action === 'read-last') {
     const n = useA11y.getState().readLast;
     back = 0;
-    return announce(lines.slice(-n).join('\n'));
+    // whole blocks: the newest block is read faithfully, even when it is longer than the number of lines asked for
+    const groups = readable(true) as string[][];
+    const take: string[] = [];
+    for (let i = groups.length - 1; i >= 0 && take.length < n; i--) take.unshift(...groups[i]);
+    return announce(take.join('\n'), 'high');
   }
   if (action === 'read-newest') back = 0;
   else if (action === 'read-previous') back = Math.min(lines.length - 1, back + 1);
@@ -144,6 +175,8 @@ export function runAction(a: A11yAction): void {
     case 'read-next':
     case 'read-last':
       return readLines(a);
+    case 'read-room':
+      return readRoom();
     case 'time':
       return announce(timeText());
     case 'status':

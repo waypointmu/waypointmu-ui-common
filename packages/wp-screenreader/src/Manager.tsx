@@ -11,6 +11,7 @@ import type { BuiltinRule } from '@common/a11y/filter/catalog';
 import type { Preset } from '@common/a11y/verbosity';
 import { FiltersSection } from './FiltersSection';
 import { say as words, useLevel } from './strings';
+import { PacingFields } from './PacingFields';
 import './manager.css';
 import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds } from './deps';
 
@@ -100,7 +101,7 @@ export function ManagerDialog() {
     const st = useFilters.getState();
     if (what === 'spoken' || what === 'all') st.patch({ mode: 'follow', enabled: {}, filtering: true, seen: CATALOGUE_VERSION });
     if (what === 'filters' || what === 'all') st.patch({ userRules: [], enabled: what === 'all' ? {} : Object.fromEntries(Object.entries(st.enabled).filter(([k]) => BUILTIN_RULES.some((b) => b.id === k))) });
-    if (what === 'verbosity' || what === 'all') useA11y.getState().set({ ...PRESET_VALUES.normal, reviewLines: DEFAULT_A11Y.reviewLines, categories: {}, readLast: DEFAULT_A11Y.readLast });
+    if (what === 'verbosity' || what === 'all') useA11y.getState().set({ ...PRESET_VALUES.normal, reviewLines: DEFAULT_A11Y.reviewLines, categories: {}, readLast: DEFAULT_A11Y.readLast, batchMaxMs: DEFAULT_A11Y.batchMaxMs, paceSeconds: DEFAULT_A11Y.paceSeconds, paceWpm: DEFAULT_A11Y.paceWpm, staleSeconds: DEFAULT_A11Y.staleSeconds, interruptOnSend: DEFAULT_A11Y.interruptOnSend });
     if (what === 'sounds' || what === 'all') useA11y.getState().set({ cueVolume: DEFAULT_A11Y.cueVolume, activityCue: DEFAULT_A11Y.activityCue });
     setConfirm(null);
     say(
@@ -313,6 +314,7 @@ export function ManagerDialog() {
         {num('maxLines', level === 'detailed' ? 'Most lines in one announcement' : 'Most lines per announcement', 'am.hint.max', 'lines')}
         {num('reviewLines', 'Review buffer size', 'am.hint.review', 'lines')}
         {num('readLast', level === 'detailed' ? 'Lines read by Read last lines' : 'Lines for Read last', 'am.hint.last', 'lines')}
+        <PacingFields />
         <label className="am-opt">
           <input
             type="checkbox"
