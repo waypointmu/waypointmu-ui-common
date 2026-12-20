@@ -174,6 +174,8 @@ describe('Reconnect: toolbar, key, command, Quick Access', () => {
     const dlg = screen.getByRole('dialog', { name: 'Quick Access' });
     expect(within(dlg).getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
     // the worlds list says so, too
-    expect([...dlg.querySelectorAll('.finder-list button')].map((b) => b.textContent)).toContain('Cairn, disconnected, current');
+    const names = [...dlg.querySelectorAll('.finder-list button')].map((b) => b.textContent);
+    expect(names).toContain('Cairn, disconnected, current');
+    expect(names.filter((n) => n?.startsWith('Cairn'))).toHaveLength(1); // not again under Saved
   });
 });

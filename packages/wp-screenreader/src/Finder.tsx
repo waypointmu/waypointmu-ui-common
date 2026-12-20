@@ -100,10 +100,9 @@ export function useWorldEntries(): Entry[] {
     for (const id of order) {
       const s = sessions[id];
       if (!s) continue;
-      if (s.state !== 'ended') {
-        if (s.worldId) openWorldIds.add(s.worldId);
-        openNames.add(s.name.toLowerCase());
-      }
+      // a disconnected world is still in the Open list (it can be reconnected), so it is not listed again as saved
+      if (s.worldId) openWorldIds.add(s.worldId);
+      openNames.add(s.name.toLowerCase());
       out.push({
         id: `open:${id}`,
         label: worldName(s.name, { state: s.state, current: id === fg, unread: s.unread, important: !!important[id] }),
