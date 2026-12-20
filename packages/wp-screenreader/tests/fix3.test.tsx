@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MockEngine } from '../../../src/api/mock';
-import { REGION_LINGER_MS, resetAnnouncements, useAnnouncements, announce } from '../../../src/a11y/announce';
+import { REGION_LINGER_MS, regionTiming, resetAnnouncements, useAnnouncements, announce } from '../../../src/a11y/announce';
 import { resetA11y, useA11y } from '../../../src/a11y/store';
 import { dismissNewestToast, runAccessibilityCommand, statusText } from '../../../src/a11y/commands';
 import { getBuffer, resetStores, useSessions, useUi } from '../../../src/state/stores';
@@ -194,6 +194,7 @@ describe('finding 7: messages', () => {
 
 describe('finding 9: the regions are transient', () => {
   it('a spoken node leaves its region after the linger time', async () => {
+    regionTiming.lingerMs = REGION_LINGER_MS;
     announce('Hello there.');
     expect(useAnnouncements.getState().polite).toHaveLength(1);
     await act(async () => void (await new Promise((r) => setTimeout(r, REGION_LINGER_MS + 200))));

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announce, announceAlert, resetAnnouncements, speakGame, useAnnouncements } from '../src/a11y/announce';
+import { announce, announceAlert, regionTiming, resetAnnouncements, speakGame, useAnnouncements } from '../src/a11y/announce';
 import { resetA11y, useA11y } from '../src/a11y/store';
 import { setNativeHost, useNativeHost } from '../src/a11y/nativeAnnounce';
 import type { NativePriority } from '../src/a11y/nativeAnnounce';
@@ -11,6 +11,9 @@ import type { SessionInfo } from '../src/api/types';
 import { MockEngine } from '../src/api/mock';
 import { runAction } from '../src/a11y/commands';
 import { mkLine } from './helpers';
+
+// the regions forget what was spoken after a while; these tests read them after a long fake time
+regionTiming.lingerMs = 2_000_000_000;
 
 const session = (): SessionInfo => ({ id: 's1', name: 'Cairn', host: 'h', port: 1, tls: false, state: 'connected', startedAt: 1_700_000_000_000, unread: 0 }) as SessionInfo;
 const game = (): string[] => useAnnouncements.getState().game.map((m) => m.text);

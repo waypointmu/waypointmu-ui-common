@@ -123,7 +123,7 @@ export const dialogOpen = (page) => page.evaluate(() => !!document.querySelector
 export const dismissAway = async (page) => {
   const t = await page.evaluate(() => document.querySelector('[role=dialog]')?.textContent ?? '');
   if (/While you were away/.test(t)) {
-    await page.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent === 'Close')?.focus());
+    await page.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].filter((b) => b.textContent === 'Close').pop()?.focus());
     await press(page, 'Enter', 500);
   }
 };

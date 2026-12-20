@@ -56,6 +56,8 @@ export function nativeNotifier(): ((text: string, high: boolean) => void) | null
  * hidden or created late is not spoken. The review pane and the log keep the record.
  */
 export const REGION_LINGER_MS = 8000;
+/** Changeable for tests that move a fake clock far ahead and read the regions afterwards. */
+export const regionTiming = { lingerMs: REGION_LINGER_MS };
 
 function toRegion(channel: Channel, fresh: string[]): void {
   const added = fresh.map((text) => ({ id: ++nextId, text }));
@@ -63,7 +65,7 @@ function toRegion(channel: Channel, fresh: string[]): void {
   const gone = new Set(added.map((m) => m.id));
   setTimeout(() => {
     useAnnouncements.setState((s) => (s[channel].some((m) => gone.has(m.id)) ? ({ [channel]: s[channel].filter((m) => !gone.has(m.id)) } as Partial<AnnState>) : s));
-  }, REGION_LINGER_MS);
+  }, regionTiming.lingerMs);
 }
 
 /**

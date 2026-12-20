@@ -2,7 +2,7 @@
 import { scrub, settle, openPage, dismissAway, activate, press, focusName, focusNow, fmtStop, liveCount, liveSlice, fmtLive, sleep, dialogOpen } from './lib.mjs';
 
 const TOOL = ['Switch world, opens a dialog', 'Review output', 'Read last lines', 'Read newest line', 'Status', 'Time', 'Activity in other worlds', 'Stop speech', 'Accessibility manager, opens a dialog', 'History, opens a dialog', 'Quick Access, opens a dialog'];
-const KEYS = { 'Review output': 'Alt+Shift+R', 'Read last lines': 'Alt+Shift+B', 'Read newest line': 'Alt+Shift+L', Status: 'Alt+Shift+S', Time: 'Alt+Shift+T', 'Activity in other worlds': 'Alt+Shift+W', 'Stop speech': 'Alt+Shift+Q', 'Accessibility manager, opens a dialog': 'Alt+Shift+F', 'Quick Access, opens a dialog': 'Control+K' };
+const KEYS = { 'Switch world, opens a dialog': 'Alt+Shift+V', 'Review output': 'Alt+Shift+R', 'Read last lines': 'Alt+Shift+B', 'Read newest line': 'Alt+Shift+L', Status: 'Alt+Shift+S', Time: 'Alt+Shift+T', 'Activity in other worlds': 'Alt+Shift+W', 'Stop speech': 'Alt+Shift+Q', 'Accessibility manager, opens a dialog': 'Alt+Shift+F', 'Quick Access, opens a dialog': 'Control+K' };
 
 async function fresh(s) {
   const page = await openPage(s);

@@ -305,3 +305,8 @@ html[data-a11y='on'] .treeitem:focus-visible {
 html[data-a11y='on'] .helpbar button {
   min-height: 24px;
 }
+html[data-a11y='on'] .helpcontent li > a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}

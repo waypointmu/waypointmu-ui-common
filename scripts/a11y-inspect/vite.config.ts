@@ -1,4 +1,5 @@
 // Dev server of the inspection harness only: the real App on the mock engine, with the accessible shell loaded as the app loads it.
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -20,6 +21,7 @@ export default defineConfig({
       { find: /^wp-mudart-render\/(.+)$/, replacement: at('../../packages/wp-mudart-render/src/') + '$1.ts' },
     ],
   },
-  server: { fs: { allow: [at('../..')] }, hmr: false },
+  // node_modules may be a link to another checkout's (a git worktree): the files it leads to are served too
+  server: { fs: { allow: [at('../..'), realpathSync(at('../../node_modules'))] }, hmr: false },
   logLevel: 'error',
 });

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import * as axeMatchers from 'vitest-axe/matchers';
 import { Dialog } from '../src/components/dialogs/Dialog';
-import { resetAnnouncements, useAnnouncements } from '../src/a11y/announce';
+import { regionTiming, resetAnnouncements, useAnnouncements } from '../src/a11y/announce';
 import { A11Y_KEYS, a11yKeyAction } from '../src/a11y/keys';
 import { resetA11y, useA11y } from '../src/a11y/store';
 import { resetFilters, useFilters } from '../src/a11y/filter/settings';
@@ -24,6 +24,9 @@ import { LiveRegion } from '../src/components/output/LiveRegion';
 import { getBuffer, resetStores, useSessions, useUi } from '../src/state/stores';
 import type { SessionInfo } from '../src/api/types';
 import { mkLine } from './helpers';
+
+// the regions forget what was spoken after a while; these tests read them after a long fake time
+regionTiming.lingerMs = 2_000_000_000;
 
 expect.extend(axeMatchers);
 
