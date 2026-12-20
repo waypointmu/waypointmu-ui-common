@@ -797,7 +797,7 @@ function TestStep({
         <label htmlFor={`${descId}-tf`}>TinyFugue text for {drafts.length === 1 ? 'this rule' : 'these rules'} (read only)</label>
         <textarea id={`${descId}-tf`} readOnly rows={Math.min(8, drafts.length * 2 + 1)} value={defs} aria-describedby={`${descId}-tf-h`} />
         <span className="hint" id={`${descId}-tf-h`}>
-          This is what is stored as {drafts.length === 1 ? 'a trigger' : 'triggers'} in the world. You can copy it, learn from it, or change it with /def.
+          Stored in the world as {drafts.length === 1 ? 'a trigger' : 'triggers'}. Copy it, or change it with /def.
         </span>
         <button type="button" onClick={() => void copy()}>
           {copied ? 'Copied' : 'Copy TinyFugue text'}

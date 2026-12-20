@@ -13,6 +13,7 @@ import { FiltersSection } from './FiltersSection';
 import { DebugLogSection } from './DebugLogSection';
 import { say as words, useLevel } from './strings';
 import { PacingFields } from './PacingFields';
+import { splitHelp } from './util';
 import './manager.css';
 import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds, useDebugLog } from './deps';
 
@@ -252,8 +253,8 @@ export function ManagerDialog() {
                     <span className="am-src"> (built-in)</span>
                     {level !== 'minimal' && (
                       <p id={`${idr}-h`} className="hint">
-                        {r.explain}
-                        {level === 'detailed' ? ` ${sample(r)}` : ''}
+                        {splitHelp(r.explain).short}
+                        {level === 'detailed' ? ` ${splitHelp(r.explain).rest} ${sample(r)}` : ''}
                       </p>
                     )}
                   </div>

@@ -96,7 +96,7 @@ export function WorldsPage() {
   const set = (p: Partial<WorldConfig>): void => setForm((f) => (f ? { ...f, draft: { ...f.draft, ...p } } : f));
 
   return (
-    <Dialog title="Worlds" onClose={() => useUi.getState().openDialog(null)} size="large" className="a11y-worlds" describedBy={words('wp.desc') ? `${id}-d` : undefined}>
+    <Dialog title="Saved worlds" onClose={() => useUi.getState().openDialog(null)} size="large" className="a11y-worlds" describedBy={words('wp.desc') ? `${id}-d` : undefined}>
       {words('wp.desc') && <p id={`${id}-d`} className="sr-only">{words('wp.desc')}</p>}
       <p className="am-status" data-testid="worlds-status">{status || words('wp.status')}</p>
       {!form && (

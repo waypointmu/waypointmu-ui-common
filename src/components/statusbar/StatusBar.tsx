@@ -29,7 +29,7 @@ function SummaryStatus() {
   // the name leads; the normal state (connected) is said only at Detailed, as is the long form of the rest
   const parts = [
     cur ? cur.name : 'Home',
-    cur && (level === 'detailed' || cur.state !== 'connected') ? STATE_LABEL[cur.state] : '',
+    cur && (level === 'detailed' || cur.state !== 'connected') ? (cur.state === 'ended' ? 'disconnected' : STATE_LABEL[cur.state]) : '',
     cur?.link && cur.link !== 'attached' ? `link ${LINK_LABEL[cur.link].toLowerCase()}` : '',
     paused?.paused ? sayAt(level, 'foot.paused', { n: paused.unread }) ?? '' : '',
     activity > 0 ? sayAt(level, 'foot.active', { n: activity, worlds: activity === 1 ? 'world' : 'worlds', have: activity === 1 ? 'has' : 'have' }) ?? '' : '',

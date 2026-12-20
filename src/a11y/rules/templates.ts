@@ -57,7 +57,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'page',
     label: 'Someone pages me',
-    description: 'Says who paged you, such as Page from Dana, for lines like Dana pages: hello.',
+    description: 'Says who paged you, for lines like Dana pages: hello.',
     sample: 'Dana pages: are you there?',
     fields: [
       { id: 'say', label: 'What to say', kind: 'text', hint: '{1} is the name of the person.', default: 'Page from {1}' },
@@ -81,7 +81,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'room',
     label: 'Someone speaks in my room',
-    description: 'Says who spoke and what, for lines like Dana says, "hello". Poses and emits are free text, so they are optional.',
+    description: 'Says who spoke and what, for lines like Dana says, "hello".',
     sample: 'Dana says, "Hello everyone."',
     fields: [
       { id: 'say', label: 'What to say', kind: 'text', hint: '{1} is the name and {2} what was said.', default: '{1} says: {2}' },
@@ -101,7 +101,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'person',
     label: 'Someone I name speaks or pages',
-    description: 'Announces only lines from one person: their pages, and what they say, ask or exclaim.',
+    description: 'Only lines from one person: their pages and what they say.',
     sample: 'Dana says, "Over here!"',
     fields: [
       { id: 'person', label: 'The name', kind: 'text', hint: 'As the game writes it, for example Dana.', default: '', required: true },
@@ -122,7 +122,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'mention',
     label: 'My name or a word is mentioned',
-    description: 'Speaks, and optionally plays a sound, when a line contains your name or any word you list.',
+    description: 'Speaks when a line contains your name or a word you list.',
     sample: 'Someone mentioned Rowan in the hall.',
     fields: [
       { id: 'words', label: 'Words', kind: 'text', hint: 'Separate the words with commas, for example your character name.', default: '', required: true },
@@ -145,7 +145,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'channel',
     label: 'Channel message',
-    description: 'For one channel: keep it on screen but do not speak it, or speak a short form. Channel lines usually start with the channel name in brackets.',
+    description: 'For one channel: keep it on screen but do not speak it.',
     sample: '<Public> Dana: anyone around?',
     fields: [
       { id: 'channel', label: 'Channel prefix', kind: 'text', hint: 'The start of its lines as the game writes them, for example <Public>.', default: '<Public>', required: true },
@@ -171,7 +171,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'arrive',
     label: 'Someone arrives or leaves my room',
-    description: 'Says who came or went, for lines like Dana has arrived. and Dana has left.',
+    description: 'Says who came or went, like Dana has arrived.',
     sample: 'Dana has arrived.',
     fields: [
       { id: 'arrive', label: 'Announce arrivals', kind: 'checkbox', default: true },
@@ -187,7 +187,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'combat',
     label: 'Combat or damage taken',
-    description: 'Says a short message when a line shows you were hit. Games word this differently, so type what a hit looks like.',
+    description: 'Says a short message when a line shows you were hit.',
     sample: 'The goblin hits you for 7 damage.',
     fields: [
       { id: 'pattern', label: 'Text a line contains', kind: 'text', hint: 'For example hits you or damage.', default: '', required: true },
@@ -209,7 +209,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'connection',
     label: 'Connection lost or restored',
-    description: 'Says when the connection to the game drops and when it comes back. This is not about text: it uses TinyFugue hooks.',
+    description: 'Says when the connection drops and comes back. Uses TinyFugue hooks.',
     sample: '',
     fields: [
       { id: 'lost', label: 'What to say when it is lost', kind: 'text', default: 'Connection lost' },
@@ -225,7 +225,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'custom',
     label: 'Custom',
-    description: 'Start from nothing: you choose the text to look for and what to do.',
+    description: 'Start from nothing: choose the text and what to do.',
     sample: '',
     fields: [
       { id: 'pattern', label: 'When a line contains', kind: 'text', hint: 'The text to look for. Advanced options change how it is matched.', default: '', required: true },

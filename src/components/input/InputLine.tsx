@@ -1168,7 +1168,7 @@ export function InputLine({
                     }
                     onClick={() => setPicker((p) => !p)}
                   >
-                    <SmileyIcon />
+                    {a11y ? 'Emoji' : <SmileyIcon />}
                   </button>
                 </span>
               )}

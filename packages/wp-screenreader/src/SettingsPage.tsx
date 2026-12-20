@@ -10,7 +10,7 @@ import type { Row, SectionKey } from './settingsModel';
 import { Dialog, announce, openManager, useA11y, useSettings, useUi } from './deps';
 import { say as words, useLevel } from './strings';
 import type { Level } from '@common/a11y/verbosity';
-import { useDebounced } from './util';
+import { COUNT_DEBOUNCE_MS, useDebounced } from './util';
 
 /** The label of a row at this level, and its help: Minimal has none, Normal the short tip, Detailed the longer sentence (a note is content: it always has some). */
 const labelOf = (row: Row, level: Level): string => (level === 'detailed' ? row.long ?? row.label : row.label);
@@ -106,7 +106,7 @@ export function SettingsPage() {
   const shown = rows.filter(match);
   const sections = SECTION_ORDER.filter((s) => shown.some((r) => r.section === s));
   // the count of matches is said once the typing has stopped, never before
-  const settled = useDebounced(q, 400);
+  const settled = useDebounced(q, COUNT_DEBOUNCE_MS);
   const settledTerm = settled.trim().toLowerCase();
   const count = settledTerm === '' || settledTerm !== term ? '' : shown.length === 0 ? words('pf.none') : words('pf.count', { n: shown.length, settings: shown.length === 1 ? 'setting' : 'settings' });
   const jump = (s: SectionKey): void => document.getElementById(`set-h-${s}`)?.focus();

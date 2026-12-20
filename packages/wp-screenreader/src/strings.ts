@@ -36,7 +36,7 @@ const T = {
   // ---- the notice under the commands when the world has disconnected (purpose-built: no time, no icon-only button)
   'dn.text': ['Disconnected from {w}', 'Disconnected from {w}', 'Disconnected from {w}: {why}'],
   'dn.fail': ['Failed', 'Failed: {why}', 'The reconnect failed: {why}'],
-  'dn.reconnect': ['Reconnect', 'Reconnect', 'Reconnect'],
+  'dn.reconnect': ['Reconnect now', 'Reconnect now', 'Reconnect now'],
   'dn.dismiss': ['Dismiss', 'Dismiss', 'Dismiss'],
   'dn.close': ['Close {w}', 'Close {w}', 'Close {w}'],
   'dn.warn': ['Unsent text will be lost.', 'Unsent text will be lost.', 'You have text you have not sent. Closing this world loses it.'],

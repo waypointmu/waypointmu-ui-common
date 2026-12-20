@@ -14,6 +14,7 @@ import { speechOf, worldFilter } from '../../a11y/filter/pipeline';
 import type { Ready } from '../../a11y/filter/pipeline';
 import { useFilters } from '../../a11y/filter/settings';
 import type { Line } from '../../api/types';
+import { lineText } from '../../lib/runs';
 
 /** The lines of a buffer newer than `seq`, oldest first (walks back from the end: a long buffer is not scanned). */
 export function newerThan(lines: readonly Line[], seq: number): Line[] {
@@ -70,6 +71,8 @@ export function LiveRegion() {
     const out: string[] = [];
     let beep = false;
     for (const r of ready) {
+      // the client's own "Disconnected." line: the announcer has said that the world disconnected (and how to reconnect), once
+      if (r.line.kind === 'system' && lineText(r.line.spans).trim() === 'Disconnected.') continue;
       const s = speechOf(r, { timestamps: prefs.timestamps === 'every' });
       logFilterOutput(r, s.lines);
       out.push(...s.lines);

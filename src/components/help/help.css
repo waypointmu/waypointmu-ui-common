@@ -293,3 +293,15 @@ mark.hit {
   height: auto;
   min-height: 0;
 }
+
+/* Accessibility mode: every tree row is a target of 24 px, and the focused item draws its own ring (the current one sits on the accent colour) */
+html[data-a11y='on'] .treeitem > .treerow {
+  min-height: 24px;
+}
+html[data-a11y='on'] .treeitem:focus-visible {
+  outline: 3px solid Highlight;
+  outline-offset: 1px;
+}
+html[data-a11y='on'] .helpbar button {
+  min-height: 24px;
+}

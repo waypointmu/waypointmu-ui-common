@@ -51,10 +51,36 @@ The native macOS menu follows the shell: the page calls `App.SetAccessibleShell(
 the menu: Session (New Connection, Worlds, Connection Settings, Close Session), Edit, View (Find), **Accessibility** (Switch World, Quick Access,
 Review Output, Read Last Lines, Status, Stop Speech, Accessibility Manager), Window, Help (WaypointMU Help, Report a Bug) and the application
 menu. No Tools menu, Object Editor, panels, relays or script log. `TestAccessibleNativeMenu` checks it. Windows and Linux draw no menu bar in
-the shell; the Menu button is the menu, and it is keyboard reachable (Alt+Shift+F and the toolbar open the manager, Control+K Quick Access).
+the shell; the Menu button is the menu, and it is keyboard reachable (Alt+Shift+H opens it from anywhere, Down Arrow on the button too; Alt+Shift+F and the toolbar open the manager, Control+K Quick Access, Alt+Shift+V Switch world).
 
 The same words appear on the toolbar, in Quick Access and in the menu: Switch world, Review output, Last table (a table the game declared, as a real table: [accessibility-tables.md](accessibility-tables.md)), Read last lines, Status, Preferences,
-Accessibility manager. The only deliberate duplicate is Accessibility manager (toolbar and menu).
+Accessibility manager. The only deliberate duplicate is Accessibility manager (toolbar and menu). One term per concept: **Switch world** is the
+finder of open and saved worlds; **Saved worlds** is the page (menu, Quick Access, dialog title) that adds, edits and deletes them; a world that has
+ended is **disconnected** everywhere (banner, status line, buttons).
+
+### Fixes of the inspection audit
+
+What changed after [accessibility-inspection.md](accessibility-inspection.md) (the status column there says which finding is which):
+
+* **Isolation.** `Dialog` makes the dialog's siblings inert at every level up to the app root (the finders are drawn inside `.shell`, which used
+  to be skipped), and makes what mounts later inert when it appears (the shell loads after a start-up dialog such as "While you were away"); a
+  focus that lands in the held background comes back into the dialog.
+* **Focus back.** A dialog opened from the Menu returns the focus to what opened the menu (the Menu button, or the input line when Alt+Shift+H
+  opened it): the menu marks it with `data-focus-return="pending"` and the dialog takes it. A dialog with no opener returns to the input line.
+* **Keys.** Control+K works from the input line; Alt+Shift+V (Switch world), Alt+Shift+H (Menu), Alt+Shift+X (dismiss the newest message);
+  Escape in a message dismisses it. Links in the game text are not tab stops (`tabindex=-1`); `/accessibility link` and a Quick Access entry
+  open the newest. The review pane's six buttons are one roving toolbar (one tab stop).
+* **One voice.** `/accessibility status` and the Status button speak through the announcer only (no toast in the mode, no usage line); the
+  client's own "Disconnected." line is not spoken as game text (the announcer has said it once, with the key); the notice's button is
+  "Reconnect now", the toolbar's "Reconnect".
+* **Messages** sit in a strip under the shell in the mode (never over the Emoji, History or toolbar buttons); "Dismiss: <first words>".
+* **Descriptions** are 12 words or fewer (`splitHelp`); the rest shows at Detailed only. A dialog's first paragraph is its description only
+  when it is that short.
+* **Transient regions.** A node leaves the announcer and game text regions 8 seconds after it was added (`REGION_LINGER_MS`); the regions stay
+  in the page and exposed. The review pane has the record.
+* **Escape** from a toolbar button goes to the input line on the first press (the focus tip goes away on the same press).
+* **Counts** ("5 results", "6 settings") are spoken once typing has stopped for 600 ms, and only when the number differs.
+* **Visible words** instead of glyphs in the mode: Close, Dismiss, Emoji, Back, Forward, Home, Regex. Targets are 24 px at least.
 
 ### Disconnected worlds
 

@@ -4,6 +4,7 @@ import type { HlRun } from '../../lib/runs';
 import { openExternal } from '../../api/wails';
 import { activateLink } from '../../lib/mxplinks';
 import { PictureRun } from './PictureRun';
+import { useA11y } from '../../a11y/store';
 import { boxPieces, isBorderRow, isFramedRow } from '../../lib/boxdraw';
 
 function runText(text: string, framed: boolean, border: boolean) {
@@ -65,6 +66,8 @@ function blockStyle(r: HlRun): CSSProperties | undefined {
 }
 
 export const StyledRuns = memo(function StyledRuns({ runs, session }: { runs: readonly HlRun[]; session?: string }) {
+  // Accessibility mode: links are not tab stops (a link-rich screen would sit between the input and the toolbar); `/accessibility link` opens the newest
+  const a11y = useA11y((s) => s.enabled);
   if (runs.length === 0) return <br />;
   const line = runs.length === 1 ? runs[0].text : runs.map((r) => r.text).join('');
   const framed = isFramedRow(line);
@@ -81,6 +84,7 @@ export const StyledRuns = memo(function StyledRuns({ runs, session }: { runs: re
             key={i}
             href="#"
             role="button"
+            tabIndex={a11y ? -1 : undefined}
             className={`link mxp ${runClass(r) ?? ''}`.trim()}
             style={runStyle(r)}
             title={r.hint || (r.action.kind === 'send' ? `Send: ${r.action.text}` : r.action.kind === 'mudlet' ? undefined : r.action.text)}
@@ -95,6 +99,7 @@ export const StyledRuns = memo(function StyledRuns({ runs, session }: { runs: re
           <a
             key={i}
             href={r.link}
+            tabIndex={a11y ? -1 : undefined}
             className={`link ${runClass(r) ?? ''}`.trim()}
             style={runStyle(r)}
             rel="noopener noreferrer"

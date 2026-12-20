@@ -143,7 +143,7 @@ describe('the menu', () => {
     const { container } = renderShell();
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const items = screen.getAllByRole('menuitem').map((m) => m.textContent);
-    expect(items).toEqual(['Worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit']);
+    expect(items).toEqual(['Saved worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit']);
     for (const gone of ['Developer Mode', 'Widget Manager', 'File Manager', 'Object Editor', 'Layouts', 'Package Manager'])
       expect(screen.queryByText(new RegExp(gone, 'i')), gone).toBeNull();
     expect(container.textContent).not.toMatch(/not available/i);
@@ -157,7 +157,7 @@ describe('the menu', () => {
     const user = userEvent.setup();
     renderShell();
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    expect(document.activeElement).toHaveTextContent('Worlds');
+    expect(document.activeElement).toHaveTextContent('Saved worlds');
     await user.keyboard('{ArrowDown}');
     expect(document.activeElement).toHaveTextContent('Preferences');
     await user.keyboard('{End}');
@@ -168,7 +168,7 @@ describe('the menu', () => {
   it('leaves out what the host cannot do: no entry, no words about it', async () => {
     capabilities.quit = false;
     capabilities.checkForUpdates = false;
-    expect(menuItems()).toEqual(['Worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU']);
+    expect(menuItems()).toEqual(['Saved worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU']);
     const user = userEvent.setup();
     renderShell();
     await user.click(screen.getByRole('button', { name: 'Menu' }));
@@ -232,7 +232,7 @@ describe('Switch world: worlds only', () => {
     expect(dlg).toHaveAccessibleDescription('Type to filter. Arrows move. Enter switches.');
     await user.type(within(dlg).getByLabelText('Find world'), 'o');
     expect(status).toHaveTextContent('');
-    await act(async () => void (await new Promise((r) => setTimeout(r, 500))));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 800))));
     expect(status.textContent).toMatch(/^\d+ results$/);
     // the field is not empty: a digit is a search; from the list it switches
     await user.clear(within(dlg).getByLabelText('Find world'));
@@ -266,7 +266,7 @@ describe('the dialogs the shell owns', () => {
     useUi.setState({ worlds: await engine.listWorlds() });
     const user = userEvent.setup();
     const { container } = renderShell(<ScreenReaderDialog id="worlds" />);
-    const dlg = screen.getByRole('dialog', { name: 'Worlds' });
+    const dlg = screen.getByRole('dialog', { name: 'Saved worlds' });
     for (const n of [/^Connect: /, /^Edit: /, /^Delete: /]) expect(within(dlg).getAllByRole('button', { name: n }).length).toBeGreaterThan(0);
     checkVoiceNames(container);
     expect(await axe(document.body, AXE)).toHaveNoViolations();

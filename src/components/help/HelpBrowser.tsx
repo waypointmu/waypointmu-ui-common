@@ -1,3 +1,4 @@
+import { useA11y } from '../../a11y/store';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useUi } from '../../state/stores';
@@ -44,6 +45,7 @@ function HelpBody() {
 
 function HelpContent() {
   const view = useHelp(currentView);
+  const a11y = useA11y((s) => s.enabled); // the controls are words in Accessibility mode, and the bar is a plain group (it holds a field and has no roving focus)
   const canBack = useHelp((s) => s.pos > 0);
   const canForward = useHelp((s) => s.pos < s.stack.length - 1);
   const pending = useHelp((s) => s.pending);
@@ -92,7 +94,7 @@ function HelpContent() {
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
     <div className="helpbrowser" onKeyDown={onKeyDown}>
-      <div className="helpbar" role="toolbar" aria-label="Help navigation">
+      <div className="helpbar" role={a11y ? 'group' : 'toolbar'} aria-label="Help navigation">
         <span className="helpbrand" aria-hidden="true">
           <BeaconCompact size={18} />
         </span>
@@ -103,7 +105,7 @@ function HelpContent() {
           disabled={!canBack}
           onClick={() => useHelp.getState().back()}
         >
-          &#8592;
+          {a11y ? 'Back' : <>&#8592;</>}
         </button>
         <button
           type="button"
@@ -112,10 +114,10 @@ function HelpContent() {
           disabled={!canForward}
           onClick={() => useHelp.getState().forward()}
         >
-          &#8594;
+          {a11y ? 'Forward' : <>&#8594;</>}
         </button>
         <button type="button" aria-label="Home" title="Home" onClick={() => open(HOME_ID)}>
-          &#8962;
+          {a11y ? 'Home' : <>&#8962;</>}
         </button>
         <input
           ref={searchRef}

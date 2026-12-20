@@ -111,7 +111,6 @@ export function ScreenReaderShell() {
     const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.key.toLowerCase() !== 'k' || e.shiftKey || e.altKey) return;
       if (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
-      if (!mac && (e.target as HTMLElement | null)?.closest?.('.inputline')) return;
       if (useUi.getState().dialog || useShell.getState().finder) return;
       e.preventDefault();
       useShell.getState().openFinder('commands');
@@ -151,9 +150,11 @@ export function ScreenReaderShell() {
     <div className="shell">
       <div className="titlestrip" aria-hidden="true" />
       <div className="shell-skips">
-        <a className="skip" href="#shell-input" onClick={skip('input')}>
-          Skip to input
-        </a>
+        {world && (
+          <a className="skip" href="#shell-input" onClick={skip('input')}>
+            Skip to input
+          </a>
+        )}
         <a className="skip" href="#shell-output" onClick={skip('output')}>
           Skip to output
         </a>

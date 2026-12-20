@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { a11yOn } from './store';
 
 /**
  * Tooltips that appear on keyboard focus as well as on hover (WCAG 1.4.13, and "no content only on hover"). The browser
@@ -44,7 +45,9 @@ export function FocusTips() {
       keyboard = true;
       if (e.key === 'Escape' && tip) {
         hide();
-        e.stopPropagation(); // dismissed first, the next Escape does what it always did
+        // dismissed first, the next Escape does what it always did; in Accessibility mode the same press also goes on (the toolbar's
+        // Escape returns to the input line): the tip is visual only, a screen reader user must not need two presses
+        if (!a11yOn()) e.stopPropagation();
       }
     };
     const onPointer = (): void => {

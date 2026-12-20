@@ -1,3 +1,4 @@
+import { useA11y } from '../../a11y/store';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Dialog } from '../dialogs/Dialog';
@@ -21,6 +22,7 @@ export default function HistoryBrowser() {
   const sid = useSessions((s) => s.fg);
   const listId = useId();
   const [query, setQuery] = useState('');
+  const a11y = useA11y((s) => s.enabled);
   const [regex, setRegex] = useState(false);
   const [cs, setCs] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -289,7 +291,7 @@ export default function HistoryBrowser() {
             onClick={() => setRegex((v) => !v)}
             title="Regular expression"
           >
-            .*
+            {a11y ? 'Regex' : '.*'}
           </button>
           <button type="button" aria-pressed={cs} onClick={() => setCs((v) => !v)} title="Match case">
             Aa

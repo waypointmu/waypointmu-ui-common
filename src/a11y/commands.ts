@@ -15,6 +15,8 @@ import { lines, say as sayIt } from './words';
 import { levelOf } from './verbosity';
 import { reconnectFront } from './reconnect';
 import { openTable } from './tables/commands';
+import { linkSegments, safeUrl } from '../lib/linkify';
+import { openExternal } from '../api/wails';
 import { clearLog, entryCount, isLogOn, logEvent, logMark, requestShow, setLogOn, withSource } from './debuglog';
 import { copyLog, saveLog } from './debuglogio';
 import type { SaveFormat } from './debuglogio';
@@ -22,7 +24,7 @@ import type { SaveFormat } from './debuglogio';
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
   'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick', 'rules',
-  'manager', 'raw', 'why', 'view', 'reconnect', 'log', 'table',
+  'manager', 'raw', 'why', 'view', 'reconnect', 'log', 'table', 'menu', 'dismiss', 'link',
 ] as const;
 /** `log on|off|show|save|clear|mark [note]` carries its words: "log mark the room was read twice". */
 export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad' | `log ${string}`;
@@ -237,7 +239,53 @@ function act(a: A11yAction): void {
       return openManager();
     case 'reconnect':
       return void reconnectFront();
+    case 'worlds':
+      return openQuickAccess(true);
+    case 'menu':
+      return openShellMenu();
+    case 'dismiss-toast':
+      return dismissNewestToast();
   }
+}
+
+/** Open the accessible shell's menu (the Menu button's menu). */
+export function openShellMenu(): void {
+  if (!useA11y.getState().enabled) return void announce(sayIt('mode.needed'));
+  window.dispatchEvent(new CustomEvent('wpmu:a11y-menu'));
+}
+
+/**
+ * Links in the game text are not tab stops in Accessibility mode (a link-rich screen would put dozens of them between the input
+ * and the toolbar). This opens the newest one, in the default browser: the last link of the newest line that has one.
+ */
+export function openLastLink(): void {
+  const s = useSessions.getState();
+  if (!s.fg) return void announce(sayIt('review.noworld'));
+  const ls = getBuffer(s.fg).lines;
+  for (let i = ls.length - 1; i >= Math.max(0, ls.length - 200); i--) {
+    const urls: string[] = [];
+    for (const sp of ls[i].spans) {
+      if (sp.link && (!sp.linkKind || sp.linkKind === 'url')) {
+        const u = safeUrl(sp.link);
+        if (u) urls.push(u);
+      }
+    }
+    if (urls.length === 0) for (const seg of linkSegments(lineText(ls[i].spans))) if (seg.url) urls.push(seg.url);
+    if (urls.length) {
+      const url = urls[urls.length - 1];
+      announce(sayIt('link.open', { url }));
+      return openExternal(url);
+    }
+  }
+  announce(sayIt('link.none'));
+}
+
+/** Dismiss the newest message (toast). */
+export function dismissNewestToast(): void {
+  const t = useUi.getState().toasts;
+  if (t.length === 0) return void announce(sayIt('toast.none'));
+  useUi.getState().dismissToast(t[t.length - 1].id);
+  announce(sayIt('toast.dismissed'));
 }
 
 /** `/accessibility log on|off|show|save [json]|copy|clear|mark [note]`. */
@@ -344,9 +392,11 @@ export function openReview(): void {
 /** `/accessibility ...`: the answer is both announced and shown as a message. */
 export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
   if (c.startsWith('log')) return runLogCommand(c.slice(3));
+  // One voice: the announcer in the mode (the toast is a second live region and would speak it again); the mode off has no
+  // announcer to rely on, so the message is shown as a toast, which is itself a status region
   const say = (t: string): void => {
-    announce(t);
-    useUi.getState().toast('info', t);
+    if (useA11y.getState().enabled) announce(t);
+    else useUi.getState().toast('info', t);
   };
   switch (c) {
     case 'on':
@@ -356,8 +406,9 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
     case 'toggle':
       return toggleMode();
     case '':
-    case 'status':
       return say(`${statusText()} Usage: /accessibility [${SUBCOMMANDS.join(' | ')}].`);
+    case 'status':
+      return say(statusText());
     case 'keys':
       return say(keyListText());
     case 'review':
@@ -375,6 +426,12 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return runAction('quiet');
     case 'worlds':
       return openQuickAccess(true);
+    case 'menu':
+      return openShellMenu();
+    case 'dismiss':
+      return dismissNewestToast();
+    case 'link':
+      return openLastLink();
     case 'quick':
       return openQuickAccess(false);
     case 'rules':

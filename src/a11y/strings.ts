@@ -88,6 +88,11 @@ const T = {
   'rev.copied': ['Copied.', 'Copied.', 'Copied the line.'],
   'rev.arrived': ['{clock}.', 'Arrived {clock}.', 'This line arrived at {clock}.'],
   'rev.nofilter': ['No text.', 'No text for a filter.', 'This line has no text to make a filter from.'],
+  'link.open': ['Opening link.', 'Opening {url}', 'Opening {url} in your browser.'],
+  'link.none': ['No link.', 'No link in the recent text.', 'There is no link in the recent text.'],
+  // messages (toasts)
+  'toast.none': ['No messages.', 'No messages.', 'There is no message to dismiss.'],
+  'toast.dismissed': ['Dismissed.', 'Dismissed.', 'Message dismissed.'],
   // status line (the footer of the shell)
   'foot.paused': ['paused', 'paused, {n} new', 'output paused, {n} new'],
   'foot.active': ['{n} active', 'Activity in {n} {worlds}', '{n} other {worlds} {have} new text'],

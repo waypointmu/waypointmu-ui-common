@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useSettings, useUi } from '../../state/stores';
+import { useA11y } from '../../a11y/store';
 import './dialog-frame.css';
 
 const FOCUSABLE =
@@ -63,20 +64,64 @@ const isolated = new WeakMap<Element, number>();
 /**
  * While a dialog is open the rest of the page is inert (no focus, no clicks, hidden from a screen reader's
  * browse mode), so a virtual cursor cannot wander out of the modal. The dialog's own branch, the toasts and the
- * hidden announcement regions stay live. Returns the undo.
+ * hidden announcement regions stay live. At every level between the dialog and the app root the dialog's siblings are
+ * made inert, so a dialog drawn inside a region (the accessible shell's finders) isolates the rest of that region too;
+ * what mounts later (the shell loads after a start-up dialog opened) is made inert when it appears, and a focus that
+ * was inside it comes into the dialog. Returns the undo.
  */
 function isolateBackground(dialog: HTMLElement | null): () => void {
   const root = dialog?.closest('.app');
   if (!dialog || !root) return () => undefined;
-  const mine = [...root.children].filter(
-    (c) => !c.contains(dialog) && !c.classList.contains('toasts') && !c.classList.contains('sr-only'),
-  );
-  for (const c of mine) {
+  const path = new Set<Element>();
+  const parents: Element[] = [root];
+  for (let n: Element | null = dialog; n && n !== root; n = n.parentElement) {
+    path.add(n);
+    if (n !== dialog) parents.push(n);
+  }
+  const mine = new Set<Element>();
+  // `later`: what came after the dialog opened (a dialog drawn over this one is not background; it isolates this one itself)
+  const hold = (c: Element, later = false): void => {
+    if ((later && (c.matches('.backdrop,[role="dialog"]') || c.querySelector('[role="dialog"]'))) || path.has(c) || mine.has(c) || c.classList.contains('toasts') || c.classList.contains('sr-only') || c.classList.contains('focus-tip')) return;
+    mine.add(c);
     isolated.set(c, (isolated.get(c) ?? 0) + 1);
     c.setAttribute('inert', '');
     c.setAttribute('aria-hidden', 'true');
-  }
+  };
+  for (const p of parents) for (const c of p.children) hold(c);
+  // a focus that goes to what is held inert (late content that focuses itself) comes back into the dialog
+  const refocus = (): void => {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (dialog.isConnected && (!a || a === document.body || (!dialog.contains(a) && !a.closest('.backdrop,.toasts')))) (dialog.querySelector<HTMLElement>('[data-autofocus],input,select,textarea') ?? dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
+    }, 0);
+  };
+  const onFocusIn = (e: FocusEvent): void => {
+    const t = e.target instanceof Element ? e.target : null;
+    // a focus outside the dialog, in the app's background (not the toasts, not another dialog drawn over this one): late content that
+    // focuses itself before it was held inert. Hold everything, and the focus comes back.
+    if (!t || dialog.contains(t) || !root.contains(t) || t.closest('.toasts,.backdrop')) return;
+    for (const p of parents) for (const c of p.children) hold(c, true);
+    refocus();
+  };
+  document.addEventListener('focusin', onFocusIn);
+  const watcher = new MutationObserver((records) => {
+    let added = false;
+    for (const r of records) {
+      r.addedNodes.forEach((n) => {
+        // a dialog that opens over this one isolates this one itself: it is not background
+        if (n instanceof Element && !mine.has(n)) {
+          hold(n, true);
+          added = true;
+        }
+      });
+    }
+    if (!added) return;
+    refocus();
+  });
+  for (const p of parents) watcher.observe(p, { childList: true });
   return () => {
+    watcher.disconnect();
+    document.removeEventListener('focusin', onFocusIn);
     for (const c of mine) {
       const n = (isolated.get(c) ?? 1) - 1;
       if (n > 0) isolated.set(c, n);
@@ -95,6 +140,7 @@ function isolateBackground(dialog: HTMLElement | null): () => void {
  * it too. Large dialogs can be resized from the bottom-right corner.
  */
 export function Dialog({ title, onClose, children, wide, footer, resizable = wide, size, className, describedBy }: DialogProps) {
+  const a11y = useA11y((s) => s.enabled); // Accessibility mode: the close control is a word, not a glyph
   const fixed: DialogSizeName | undefined = size ?? (wide ? 'large' : undefined);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -194,7 +240,12 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
   }, [title, resizable]);
 
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
+    // where the focus goes back to: the control that had it, which is body when it was removed as the dialog opened (a menu
+    // that closed); then what the opener asked for (data-focus-return="pending", set by the accessible shell's menu), then the input
+    const active = document.activeElement as HTMLElement | null;
+    const prev = active && active !== document.body ? active : null;
+    const asked = document.querySelector<HTMLElement>('[data-focus-return="pending"]');
+    asked?.removeAttribute('data-focus-return');
     const el = ref.current;
     const first =
       el?.querySelector<HTMLElement>('[data-autofocus],input,select,textarea') ??
@@ -205,14 +256,16 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
     const away = isolateBackground(el);
     // a short question describes itself: its first paragraph is the dialog's description
     const lead = el?.querySelector<HTMLElement>(':scope > .body > p:first-child');
-    if (el && lead && !el.hasAttribute('aria-describedby')) {
+    // only when it is short: a long first paragraph is page text, and read as a description on every focus it is noise
+    if (el && lead && !el.hasAttribute('aria-describedby') && (lead.textContent ?? '').trim().split(/\s+/).length <= 12) {
       lead.id ||= `${titleId}-d`;
       el.setAttribute('aria-describedby', lead.id);
     }
     return () => {
       away();
-      // the opener may be gone (a menu that closed): the input line is where play continues
+      // the opener may be gone (a menu that closed): the control the opener named, else the input line, where play continues
       if (prev && prev.isConnected) prev.focus?.();
+      else if (asked && asked.isConnected) asked.focus();
       else document.querySelector<HTMLElement>('.inputline textarea, .inputline input')?.focus();
     };
   }, [titleId]);
@@ -280,8 +333,8 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
           }}
         >
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="x" aria-label="Close dialog" onClick={onClose}>
-            &times;
+          <button type="button" className={a11y ? 'x textual' : 'x'} aria-label="Close dialog" onClick={onClose}>
+            {a11y ? 'Close' : <>&times;</>}
           </button>
         </div>
         <div className="body">{children}</div>

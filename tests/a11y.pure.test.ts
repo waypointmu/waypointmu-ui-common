@@ -154,7 +154,11 @@ describe('shortcuts', () => {
     for (const taken of ['KeyA', 'KeyB', 'KeyI', 'KeyN', 'KeyT', 'KeyP']) expect(A11Y_KEYS[taken].action).not.toBe('table');
     // Mark (the accessibility log) is pinned to J, a free letter: none of the browser (A, B, I, N, T), Explorer (P) or the keys above
     expect(A11Y_KEYS.KeyJ).toMatchObject({ action: 'mark', label: 'Alt+Shift+J' });
-    expect(Object.keys(A11Y_KEYS).sort().join('')).toBe('KeyAKeyBKeyCKeyDKeyEKeyFKeyGKeyIKeyJKeyKKeyLKeyNKeyOKeyPKeyQKeyRKeySKeyTKeyUKeyWKeyY'); // the whole pinned set: a new key is a decision, not an accident
+    // Switch world (V), the Menu (H) and Dismiss message (X) are free letters: none of the browser letters (A, B, I, N, T), Explorer's P, Alt+Shift+M (mute sound) or the keys above
+    expect(A11Y_KEYS.KeyV).toMatchObject({ action: 'worlds', label: 'Alt+Shift+V' });
+    expect(A11Y_KEYS.KeyH).toMatchObject({ action: 'menu', label: 'Alt+Shift+H' });
+    expect(A11Y_KEYS.KeyX).toMatchObject({ action: 'dismiss-toast', label: 'Alt+Shift+X' });
+    expect(Object.keys(A11Y_KEYS).sort().join('')).toBe('KeyAKeyBKeyCKeyDKeyEKeyFKeyGKeyHKeyIKeyJKeyKKeyLKeyNKeyOKeyPKeyQKeyRKeySKeyTKeyUKeyVKeyWKeyXKeyY'); // the whole pinned set: a new key is a decision, not an accident
   });
   it('matches the physical key, only with Alt and Shift', () => {
     const e = (o: object) => ({ key: 'x', altKey: true, shiftKey: true, ...o });

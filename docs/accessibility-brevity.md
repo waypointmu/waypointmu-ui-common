@@ -23,7 +23,7 @@ short. The wording lives in two tables of the same shape: `packages/wp-screenrea
    the label).
 6. **Numbers as digits.** "12 new", "3 of 5", "2 results".
 7. **Consistent patterns.**
-   * Worlds: `Name` · `Name, current` · `Name, 12 new` · `Name, important` · `Name, disconnected` · `Name, connecting` · `Name, saved`
+   * Worlds (state word: always `disconnected`, never `ended`; the page of saved worlds is `Saved worlds`): `Name` · `Name, current` · `Name, 12 new` · `Name, important` · `Name, disconnected` · `Name, connecting` · `Name, saved`
      (a saved world that is not open). Exceptions combine in that order: `Moon Base, 15 new, important`.
    * Connection: `Connecting to Trek.` · `Connected to Trek.` · `Disconnected from Trek. Alt+Shift+K reconnects.` ·
      `Reconnected to Trek.` · `Reconnect failed: timed out.` · `Link to Trek lost.` · `Reconnecting, 2 of 3.`
@@ -87,7 +87,7 @@ Kept long on purpose, with the reason:
 The standard strip is not drawn in the shell. In its place, under the commands, a purpose-built region:
 
 * Text "Disconnected from Trek" (Detailed adds the reason); no time anywhere (the time is on request, Alt+Shift+T).
-* Buttons: **Reconnect**, **Dismiss**, then last **Close Trek** (the visible text is the name; it ends the session). With text typed but not
+* Buttons: **Reconnect now** (the toolbar's button is **Reconnect**, so no two share a name), **Dismiss**, then last **Close Trek** (the visible text is the name; it ends the session). With text typed but not
   sent it asks once in one line ("Unsent text will be lost." Close Trek anyway / Keep); with none it closes at once. Nothing steals focus.
 * The region is a `status` (a disconnect you made) or an `alert` (an unexpected loss), with `aria-live="off"`: the announcer is the one
   voice and says "Disconnected from Trek. Alt+Shift+K reconnects." once; the region is for browse mode and braille.

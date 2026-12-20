@@ -99,7 +99,7 @@ describe('Preferences page', () => {
   it('the search filters by label and help, says how many match, and hides empty sections', async () => {
     render(<SettingsPage />);
     await userEvent.type(screen.getByLabelText('Find setting'), 'volume');
-    await act(async () => void (await new Promise((r) => setTimeout(r, 500))));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 800))));
     expect(screen.getAllByRole('status').map((s) => s.textContent)).toContainEqual(expect.stringMatching(/^\d+ settings?$/));
     expect(screen.getByLabelText('Beep volume')).toBeInTheDocument();
     expect(screen.queryByLabelText('Text size')).toBeNull();

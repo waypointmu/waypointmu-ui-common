@@ -11,7 +11,7 @@ import type { KeyboardEvent } from 'react';
 import { announce, capabilities, handleMenuAction, openManager, useControllerRef, useUi } from './deps';
 import { say, useLevel } from './strings';
 
-const ALL_ITEMS = ['Worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit'] as const;
+const ALL_ITEMS = ['Saved worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit'] as const;
 type Item = (typeof ALL_ITEMS)[number];
 /** The entries this host can do: an entry for something the host cannot do is not drawn. */
 export const menuItems = (): Item[] => ALL_ITEMS.filter((m) => (m === 'Quit' ? capabilities.quit : m === 'Check for updates' ? capabilities.checkForUpdates : true));
@@ -24,6 +24,8 @@ export function ShellMenu() {
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
+  /** what had the focus when the menu opened (the Menu button, or the input line when a shortcut opened it) */
+  const from = useRef<HTMLElement | null>(null);
   useLevel(); // the words follow the Verbosity setting
 
   const items = (): HTMLButtonElement[] => Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
@@ -39,25 +41,47 @@ export function ShellMenu() {
     return () => window.removeEventListener('mousedown', away);
   }, [open]);
 
-  const close = (back = true): void => {
+  const openMenu = (): void => {
+    const a = document.activeElement;
+    from.current = a instanceof HTMLElement && a !== document.body ? a : btn.current;
+    setOpen(true);
+  };
+  // Alt+Shift+H (and /accessibility menu) open the menu from anywhere
+  useEffect(() => {
+    const ask = (): void => {
+      if (!useUi.getState().dialog) openMenu();
+    };
+    window.addEventListener('wpmu:a11y-menu', ask);
+    return () => window.removeEventListener('wpmu:a11y-menu', ask);
+  }, []);
+  const back = (): HTMLElement | null => (from.current && from.current.isConnected ? from.current : btn.current);
+  const close = (focus = true): void => {
     setOpen(false);
-    if (back) btn.current?.focus();
+    if (focus) back()?.focus();
+  };
+  /** A choice that opens a dialog: the dialog gives the focus back to what opened the menu (the menu items are gone by then) */
+  const leave = (): void => {
+    const target = back();
+    close(false);
+    if (!target) return;
+    target.setAttribute('data-focus-return', 'pending');
+    setTimeout(() => target.getAttribute('data-focus-return') === 'pending' && target.removeAttribute('data-focus-return'), 1000);
   };
   const act = (a: string): void => {
-    close(false);
+    leave();
     if (controller) handleMenuAction(a, controller);
   };
   const run: Record<Item, () => void> = {
-    Worlds: () => act('worlds'),
+    'Saved worlds': () => act('worlds'),
     Preferences: () => act('settings'),
     'Accessibility manager': () => {
-      close(false);
+      leave();
       openManager();
     },
     Help: () => act('help'),
     'About WaypointMU': () => act('about'),
     'Check for updates': () => {
-      close(false);
+      leave();
       announce(say('sh.updating'));
       void engine
         ?.checkForUpdate?.()
@@ -65,7 +89,7 @@ export function ShellMenu() {
         .catch((e: unknown) => announce(say('sh.updatefail', { why: String(e instanceof Error ? e.message : e) })));
     },
     Quit: () => {
-      close(false);
+      leave();
       void engine?.quit().catch(() => undefined);
     },
   };
@@ -100,7 +124,14 @@ export function ShellMenu() {
 
   return (
     <div className="shell-menuwrap">
-      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)}>
+      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => (open ? close(false) : openMenu())}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            openMenu();
+          }
+        }}
+      >
         Menu
       </button>
       {open && (

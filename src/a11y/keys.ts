@@ -30,7 +30,10 @@ export type A11yAction =
   | 'manager'
   | 'reconnect'
   | 'mark'
-  | 'table';
+  | 'table'
+  | 'worlds'
+  | 'menu'
+  | 'dismiss-toast';
 
 export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what: string }> = {
   KeyA: { action: 'toggle-mode', label: 'Alt+Shift+A', what: 'Turn Accessibility mode on or off' },
@@ -53,6 +56,9 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyK: { action: 'reconnect', label: 'Alt+Shift+K', what: 'Reconnect this world when it has disconnected' },
   KeyJ: { action: 'mark', label: 'Alt+Shift+J', what: 'Put a marker in the accessibility log (when the log is on), to line it up with what you heard' },
   KeyD: { action: 'table', label: 'Alt+Shift+D', what: 'Open the newest table the game sent as a real table, for your screen reader\'s table keys' },
+  KeyV: { action: 'worlds', label: 'Alt+Shift+V', what: 'Open Switch world: the open worlds and the saved ones' },
+  KeyH: { action: 'menu', label: 'Alt+Shift+H', what: 'Open the menu: Worlds, Preferences, Help and the rest' },
+  KeyX: { action: 'dismiss-toast', label: 'Alt+Shift+X', what: 'Dismiss the newest message (an error stays until you do)' },
   KeyQ: { action: 'quiet', label: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
 };
 

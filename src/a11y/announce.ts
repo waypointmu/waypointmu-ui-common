@@ -49,11 +49,21 @@ export function nativeNotifier(): ((text: string, high: boolean) => void) | null
   return null;
 }
 
+/**
+ * How long a spoken node stays in its region. The regions are page text as well as live regions: browse mode meets whatever is in them
+ * when the reader arrows through the page, so a node is removed once it has certainly been read (a screen reader reads an addition when
+ * it is added; removing it later is not announced). The regions themselves stay in the page and stay exposed: a live region that is
+ * hidden or created late is not spoken. The review pane and the log keep the record.
+ */
+export const REGION_LINGER_MS = 8000;
+
 function toRegion(channel: Channel, fresh: string[]): void {
-  useAnnouncements.setState((s) => {
-    const added = fresh.map((text) => ({ id: ++nextId, text }));
-    return { [channel]: [...s[channel], ...added].slice(-REGION_CAP[channel]), last: fresh[fresh.length - 1] } as Partial<AnnState>;
-  });
+  const added = fresh.map((text) => ({ id: ++nextId, text }));
+  useAnnouncements.setState((s) => ({ [channel]: [...s[channel], ...added].slice(-REGION_CAP[channel]), last: fresh[fresh.length - 1] }) as Partial<AnnState>);
+  const gone = new Set(added.map((m) => m.id));
+  setTimeout(() => {
+    useAnnouncements.setState((s) => (s[channel].some((m) => gone.has(m.id)) ? ({ [channel]: s[channel].filter((m) => !gone.has(m.id)) } as Partial<AnnState>) : s));
+  }, REGION_LINGER_MS);
 }
 
 /**

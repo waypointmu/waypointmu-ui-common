@@ -160,7 +160,7 @@ them is a toggle, so none has `aria-pressed`. The toolbar's description says how
 
 | Button | Slash command | Key |
 |---|---|---|
-| Switch world | `/accessibility worlds` | opens the worlds-only finder |
+| Switch world | `/accessibility worlds` | Alt+Shift+V (the worlds-only finder) |
 | Review output | `/accessibility review` | Alt+Shift+R |
 | Last table (the newest table the game sent, as a real table) | `/accessibility table` | Alt+Shift+D |
 | Read last lines | `/accessibility last` | Alt+Shift+B |
@@ -172,7 +172,7 @@ them is a toggle, so none has `aria-pressed`. The toolbar's description says how
 | Reconnect (only while disconnected) | `/accessibility reconnect` | Alt+Shift+K |
 | Accessibility manager (named "Accessibility manager, opens a dialog") | `/accessibility manager` | Alt+Shift+F |
 | History | `/accessibility history` | |
-| Quick Access | `/accessibility quick` | Ctrl+K (Cmd+K) |
+| Quick Access | `/accessibility quick` | Ctrl+K (Cmd+K), also from the input line |
 | Turn off Accessibility mode | `/accessibility off` | Alt+Shift+A |
 
 Each one except Quick Access is also an entry of Quick Access under the same name (Switch world opens the worlds-only finder: `/accessibility worlds`). Preferences is in the Menu and Quick Access (`/accessibility prefs`). Announcement rules (Alt+Shift+U, `/accessibility rules`) are linked from the manager and listed in Quick Access.
@@ -221,6 +221,10 @@ live region applies mute and say per line; sounds and important says happen when
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
 | Alt+Shift+K | reconnect the world in front when it has disconnected |
+| Alt+Shift+V | open Switch world (`/accessibility worlds`) from anywhere, the input line included |
+| Alt+Shift+H | open the Menu (`/accessibility menu`); Escape returns to where the key was pressed |
+| Alt+Shift+X | dismiss the newest message (toast; `/accessibility dismiss`); Escape does the same while the focus is in a message |
+| (no key) | `/accessibility link` opens the newest link of the game text; links are not tab stops in the mode |
 | Alt+Shift+D | open the newest table the game sent as a real table ([accessibility-tables.md](accessibility-tables.md)) |
 | Alt+Shift+J | put a marker in the accessibility log ([accessibility-debug-log.md](accessibility-debug-log.md)); `/accessibility log mark [note]` |
 | Alt+Shift+U | open the announcement rules ([accessibility-tf-hooks.md](accessibility-tf-hooks.md)); U because Chrome and Edge use Alt+Shift+A, B, I, N and T |

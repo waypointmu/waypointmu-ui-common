@@ -26,6 +26,7 @@ import { useA11y } from './a11y/store';
 import { windowTitle } from './a11y/title';
 import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
 import { FocusTips } from './a11y/FocusTips';
+import { focusInput } from './a11y/forward';
 import { applyBusy, followConnecting } from './state/busy';
 import { getOutput } from './components/output/handle';
 import { ConsoleView } from './components/console/ConsoleView';
@@ -163,12 +164,39 @@ function Toasts() {
     return () => clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toasts, a11y]);
+  /** the first words of a message: the Dismiss button is named after it, so two messages have two names */
+  const subject = (text: string): string => {
+    const w = text.replace(/\s+/g, ' ').trim().split(' ');
+    return w.length > 5 ? `${w.slice(0, 5).join(' ')}...` : w.join(' ');
+  };
+  const dismiss = (id: number, focused: boolean): void => {
+    useUi.getState().dismissToast(id);
+    if (focused) focusInput(); // the button that had the focus is gone: play continues in the input line
+  };
   const row = (t: (typeof toasts)[number]) => (
-    <div key={t.id} className={`toast ${t.level}`} role={t.level === 'error' ? 'alert' : undefined}>
+    // Escape in a message dismisses it (Alt+Shift+X dismisses the newest from anywhere)
+    <div
+      key={t.id}
+      className={`toast ${t.level}`}
+      role={t.level === 'error' ? 'alert' : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          dismiss(t.id, true);
+        }
+      }}
+    >
       {t.text}
-      <button type="button" aria-label="Dismiss message" onClick={() => useUi.getState().dismissToast(t.id)}>
-        &times;
-      </button>
+      {a11y ? (
+        <button type="button" aria-label={`Dismiss: ${subject(t.text)}`} onClick={() => dismiss(t.id, !!document.activeElement?.closest('.toast'))}>
+          Dismiss
+        </button>
+      ) : (
+        <button type="button" aria-label="Dismiss message" onClick={() => useUi.getState().dismissToast(t.id)}>
+          &times;
+        </button>
+      )}
     </div>
   );
   // errors are alerts (spoken at once); the rest are polite status messages

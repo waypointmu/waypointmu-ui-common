@@ -2325,6 +2325,36 @@ h3.lay-panel-title {
 .toasts [role='alert'] {
   display: contents;
 }
+/* Accessibility mode: messages are a strip below the shell (never over the input line, its Emoji and History buttons or the toolbar); the shell gives up the height */
+html[data-a11y='on'] .app > .toasts {
+  position: static;
+  flex: none;
+  max-height: 30vh;
+  overflow: auto;
+  padding: 0 12px;
+}
+html[data-a11y='on'] .app > .shell {
+  height: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+html[data-a11y='on'] .toast {
+  max-width: none;
+  margin-bottom: 6px;
+  align-items: center;
+}
+html[data-a11y='on'] .toast button,
+.dialog .x.textual {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 2px 8px;
+  font-size: inherit;
+  color: inherit;
+  cursor: pointer;
+}
 .statusbar.summary {
   font-weight: 600;
 }
@@ -2463,9 +2493,9 @@ html[data-a11y='on'] .output .blink {
   gap: 6px 10px;
   padding: 4px 8px;
 }
-.review-bar .review-help {
+.review > .review-help {
   margin: 0;
-  flex: 1 1 14rem;
+  padding: 4px 8px 0;
 }
 .review-keys {
   flex: 1 0 100%;

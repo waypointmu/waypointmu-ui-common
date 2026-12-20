@@ -16,7 +16,7 @@ import { useShell } from './shellStore';
 import type { FinderKind } from './shellStore';
 import { Dialog, announce, capabilities, handleMenuAction, runAccessibilityCommand, showConnected, useControllerRef, useSessions, useUi } from './deps';
 import { lines, say, useLevel } from './strings';
-import { useDebounced } from './util';
+import { COUNT_DEBOUNCE_MS, useDebounced } from './util';
 
 interface Entry {
   id: string;
@@ -43,8 +43,10 @@ export function useCommandEntries(): Entry[] {
         out.push({ id: `a11y:${it.id}`, label: it.label, group: 'Commands', words: `${it.what} ${it.keys ?? ''} /accessibility ${it.slash}`, run: () => runAccessibilityCommand(it.slash) });
     out.push(
       { id: 'a11y:rules', label: 'Announcement rules', group: 'Commands', words: 'say mute lines pages events alt shift u /accessibility rules', run: () => runAccessibilityCommand('rules') },
+      { id: 'a11y:link', label: 'Open last link', group: 'Commands', words: 'url web browser /accessibility link', run: () => runAccessibilityCommand('link') },
+      { id: 'a11y:menu', label: 'Menu', group: 'Commands', words: 'application menu alt shift h /accessibility menu', run: () => runAccessibilityCommand('menu') },
       { id: 'cmd:quick-connect', label: 'New connection', group: 'Commands', words: 'connect host port quick', run: act('quick-connect') },
-      { id: 'cmd:worlds', label: 'Worlds', group: 'Commands', words: 'manage add edit delete saved list', run: act('worlds') },
+      { id: 'cmd:worlds', label: 'Saved worlds', group: 'Commands', words: 'manage add edit delete saved list', run: act('worlds') },
       { id: 'cmd:settings', label: 'Preferences', group: 'Commands', words: 'settings options', run: act('settings') },
       { id: 'cmd:help', label: 'Help', group: 'Commands', words: 'manual guide f1', run: act('help') },
       { id: 'cmd:about', label: 'About WaypointMU', group: 'Commands', words: 'version', run: act('about') },
@@ -169,7 +171,7 @@ function FinderDialog({ kind }: { kind: FinderKind }) {
     return g;
   }, [shown]);
   // The count is said politely once the typing has stopped, and never when the dialog opens (the live region starts empty).
-  const settled = useDebounced(q, 400);
+  const settled = useDebounced(q, COUNT_DEBOUNCE_MS);
   const [count, setCount] = useState('');
   useEffect(() => {
     if (settled.trim() === '') return void setCount('');

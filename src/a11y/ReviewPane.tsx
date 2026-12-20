@@ -202,6 +202,21 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
     forwardKeyToInput(e);
   };
 
+  const bar = useRef<HTMLDivElement>(null);
+  const [barCur, setBarCur] = useState(0);
+  const rove = (i: number): number => (i === barCur ? 0 : -1);
+  const onBarKey = (e: React.KeyboardEvent): void => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+    const stops = [...(bar.current?.querySelectorAll<HTMLElement>(':scope > button, :scope > details > summary') ?? [])];
+    const i = stops.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    e.stopPropagation(); // the list's own arrow keys are not these
+    const n = k === 'Home' ? 0 : k === 'End' ? stops.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + stops.length) % stops.length;
+    stops[n]?.focus();
+  };
   const onCopy = (e: React.ClipboardEvent): void => {
     const sel = window.getSelection()?.toString() ?? '';
     if (sel !== '' || !texts[cur]) return;
@@ -213,12 +228,15 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <section className="review" aria-label="Output review" data-testid="review-pane" onKeyDown={onKeyDown} onCopy={onCopy}>
-      <div className="review-bar">
-        <p id="review-help" className="review-help">
-          {say('rev.help', { n: lines.length })}
-        </p>
+      <p id="review-help" className="review-help">
+        {say('rev.help', { n: lines.length })}
+      </p>
+      {/* one tab stop (arrows move between the six): the review adds one stop to the page, not six */}
+      <div className="review-bar" role="toolbar" aria-label="Review tools" aria-orientation="horizontal" ref={bar} onKeyDown={onBarKey}>
         <button
           type="button"
+          tabIndex={rove(0)}
+          onFocus={() => setBarCur(0)}
           aria-pressed={raw}
           aria-keyshortcuts="Alt+Shift+C"
           title={tip('rev.tip.raw', 'Alt+Shift+C')}
@@ -229,20 +247,22 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
         >
           {say('rev.raw')}
         </button>
-        <button type="button" aria-keyshortcuts="Alt+Shift+E" title={tip('rev.tip.readraw', 'Alt+Shift+E')} onClick={() => readRawLine()}>
+        <button type="button" tabIndex={rove(1)} onFocus={() => setBarCur(1)} aria-keyshortcuts="Alt+Shift+E" title={tip('rev.tip.readraw', 'Alt+Shift+E')} onClick={() => readRawLine()}>
           {say('rev.readraw')}
         </button>
-        <button type="button" aria-keyshortcuts="Alt+Shift+Y" title={tip('rev.tip.why', 'Alt+Shift+Y')} onClick={() => whyLine()}>
+        <button type="button" tabIndex={rove(2)} onFocus={() => setBarCur(2)} aria-keyshortcuts="Alt+Shift+Y" title={tip('rev.tip.why', 'Alt+Shift+Y')} onClick={() => whyLine()}>
           {say('rev.why')}
         </button>
-        <button type="button" onClick={() => makeFilter('ignore')}>
+        <button type="button" tabIndex={rove(3)} onFocus={() => setBarCur(3)} onClick={() => makeFilter('ignore')}>
           {say('rev.mute')}
         </button>
-        <button type="button" onClick={() => makeFilter('speak')}>
+        <button type="button" tabIndex={rove(4)} onFocus={() => setBarCur(4)} onClick={() => makeFilter('speak')}>
           {say('rev.speak')}
         </button>
         <details className="review-keys">
-          <summary>{say('rev.keys')}</summary>
+          <summary tabIndex={rove(5)} onFocus={() => setBarCur(5)}>
+            {say('rev.keys')}
+          </summary>
           <p>{say('rev.keylist', { keys: keyListText() })}</p>
         </details>
       </div>

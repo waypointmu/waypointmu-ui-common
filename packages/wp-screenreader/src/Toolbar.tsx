@@ -20,7 +20,7 @@ export interface ToolbarItem {
 }
 
 export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
-  { id: 'worlds', label: 'Switch world', slash: 'worlds', what: 'Choose an open or a saved world', dialog: true },
+  { id: 'worlds', label: 'Switch world', slash: 'worlds', keys: 'Alt+Shift+V', what: 'Choose an open or a saved world', dialog: true },
   { id: 'reconnect', label: 'Reconnect', slash: 'reconnect', keys: 'Alt+Shift+K', what: 'Reconnect this world', when: 'ended' },
   { id: 'review', label: 'Review output', slash: 'review', keys: 'Alt+Shift+R', what: 'Open the review pane to read back through the text' },
   { id: 'table', label: 'Last table', slash: 'table', keys: 'Alt+Shift+D', what: 'Open the newest table the game sent, as a real table for your reader\'s table keys', dialog: true },

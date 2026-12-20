@@ -85,9 +85,9 @@ describe('the notice', () => {
     expect(note).toHaveAttribute('role', 'alert'); // an unexpected loss
     expect(note).toHaveTextContent('Disconnected from Cairn');
     expect(note.textContent).not.toMatch(/\d{1,2}:\d{2}|AM|PM/);
-    expect([...note.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reconnect', 'Dismiss', 'Close Cairn']);
+    expect([...note.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reconnect now', 'Dismiss', 'Close Cairn']);
     expect(document.activeElement).toBe(input);
-    checkVoiceNames(note.parentElement as HTMLElement, ['Reconnect']); // the toolbar's Reconnect is the same command
+    checkVoiceNames(note.parentElement as HTMLElement); // the toolbar's Reconnect is the same command
     expect(controls(note).every((c) => c.name !== '×' && c.name !== '')).toBe(true);
     expect(await axe(document.body, AXE)).toHaveNoViolations();
   });
