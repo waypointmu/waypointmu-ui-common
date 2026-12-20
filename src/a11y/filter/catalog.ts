@@ -51,7 +51,7 @@ const SPEC: Record<string, { group: RuleGroup; since: number; example?: { before
     since: 2,
     example: {
       before: [
-        '-----< (#412) >-----',
+        '-----< (#4QRU) >-----',
         'The Lantern Room',
         'A round room with a brass lamp in the middle. Maps cover the walls.',
         '--- < Harbour Light > ---',
