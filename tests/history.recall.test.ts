@@ -31,6 +31,19 @@ describe('the recall list of a world', () => {
     expect(getHistory('@home/trek')).toEqual(['look', 'north', 'who'].slice(0, 2).concat(['who']));
   });
 
+  it('records and recalls for a relay-held world, and reads what the store gained while it was away', async () => {
+    const stored: string[] = [];
+    const e = fake(stored);
+    const id = '@relay/x:beta';
+    await seedHistory(e, id); // opened with nothing stored
+    expect(getHistory(id)).toEqual([]);
+    recordHistory(e, id, 'look');
+    expect(getHistory(id)).toEqual(['look']);
+    stored.unshift('written elsewhere'); // another window / the relay's own store
+    await seedHistory(e, id); // coming back to the world
+    expect(getHistory(id)).toEqual(['written elsewhere', 'look']);
+  });
+
   it('is not wiped when the store behind it has nothing or cannot be read', async () => {
     const lost = fake([], {});
     recordHistory(lost, '@home/trek', 'look');
