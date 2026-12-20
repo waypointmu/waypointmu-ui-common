@@ -211,6 +211,18 @@ export const CATALOGUE: readonly RuleInfo[] = [
     example: { before: [], after: [] },
   },
   {
+    id: 'T1-12',
+    tier: 1,
+    title: 'declared table',
+    reason:
+      'A table the game declares ("Table:", "Columns:", rows, "End table.") is read from its own structure: its name, how many rows and columns, the column names once, then each row as its values. The review view and the Table dialog (Alt+Shift+D) show it as a real table for your screen reader\'s table keys.',
+    confidence: 1,
+    example: {
+      before: ['Table: Who', 'Columns: Name | Status', 'Zia | role-play', 'Nveid | out of character', 'End table.'],
+      after: ['Who table, 2 rows, 2 columns. Columns: name, status. Zia, role-play. Nveid, out of character.', null, null, null, null],
+    },
+  },
+  {
     id: 'T2-1',
     tier: 2,
     title: 'colour word',

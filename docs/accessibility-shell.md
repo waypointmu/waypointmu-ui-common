@@ -53,7 +53,7 @@ Review Output, Read Last Lines, Status, Stop Speech, Accessibility Manager), Win
 menu. No Tools menu, Object Editor, panels, relays or script log. `TestAccessibleNativeMenu` checks it. Windows and Linux draw no menu bar in
 the shell; the Menu button is the menu, and it is keyboard reachable (Alt+Shift+F and the toolbar open the manager, Control+K Quick Access).
 
-The same words appear on the toolbar, in Quick Access and in the menu: Switch world, Review output, Read last lines, Status, Preferences,
+The same words appear on the toolbar, in Quick Access and in the menu: Switch world, Review output, Last table (a table the game declared, as a real table: [accessibility-tables.md](accessibility-tables.md)), Read last lines, Status, Preferences,
 Accessibility manager. The only deliberate duplicate is Accessibility manager (toolbar and menu).
 
 ### Disconnected worlds

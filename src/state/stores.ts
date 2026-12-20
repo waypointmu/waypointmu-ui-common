@@ -188,6 +188,7 @@ export type DialogId =
   | 'gplus'
   | 'a11y-rules' // announcement rules (Accessibility mode)
   | 'a11y-manager' // the Accessibility manager (Accessibility mode)
+  | 'a11y-table' // the newest declared table as a real table (Accessibility mode)
   | null;
 
 export interface Toast {

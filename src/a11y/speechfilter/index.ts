@@ -24,11 +24,14 @@ export type {
   SpeechFilterOptions,
   Tier1Flags,
   Tier2Options,
+  TableOptions,
   UserRule,
   BlockKind,
 } from './types';
 export { ROOM_DEFAULTS, ROOM_DETAILS, ROOM_TEMPLATE_FIELDS, parseRoom, roomSpeech, validateRoomTemplate } from './room';
 export type { RoomConfig, RoomDetail, RoomOptions } from './room';
+export { TABLE_MAX_ROWS, TABLE_MODES, parseTable, rowSpeech, sameTable, tableAccepts, tableClosed, tableHead, tableLead, tableName, tableReview, tableSpeech, tableStartTitle, tableTsv, splitRow } from './table';
+export type { DeclaredTable, TableMode } from './table';
 export { loadArtFonts, setArtFonts, artFontsLoaded } from './artfonts';
 export { decodeBlock, renderFiglet, loadFonts as loadFigletFonts } from './figlet';
 export type { Decoded, DecodeOptions, Font as FigletFont } from './figlet';

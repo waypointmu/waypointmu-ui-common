@@ -7,7 +7,7 @@ import type { Decision, Item, PendingKind } from './blocks';
 
 const norm = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
-export const SAME_TEXT: Record<PendingKind, string> = { table: 'Same as before.', art: 'Same as before.', numbered: 'Same as before.', room: 'Room unchanged.' };
+export const SAME_TEXT: Record<PendingKind, string> = { table: 'Same as before.', dtable: 'Same as before.', art: 'Same as before.', numbered: 'Same as before.', room: 'Room unchanged.' };
 
 export function blockKey(items: readonly Item[]): string {
   return items.map((i) => norm(i.r.plain)).join('\n');

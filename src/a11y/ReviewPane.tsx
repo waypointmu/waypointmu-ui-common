@@ -16,6 +16,8 @@ import { say, useLevel } from './words';
 import { findNext, indexOfSeq, moveIndex, reviewWindow } from './review';
 import type { Move } from './review';
 import { focusInput, forwardKeyToInput } from './forward';
+import { TableView } from './tables/TableView';
+import type { DeclaredTable } from './speechfilter/table';
 
 const Row = memo(function Row({
   line,
@@ -23,12 +25,15 @@ const Row = memo(function Row({
   current,
   hidden,
   stamp,
+  table,
 }: {
   line: Line;
   text: string;
   current: boolean;
   hidden: boolean;
   stamp: boolean;
+  /** a declared table: shown as a real table (static text: the reader's table keys work, the reader stays in browse mode) */
+  table?: DeclaredTable;
 }) {
   return (
     <li
@@ -40,7 +45,7 @@ const Row = memo(function Row({
       className={`rline k-${line.kind}`}
     >
       {stamp && <span className="rts">{clockText(line.ts)} </span>}
-      {text}
+      {table ? <TableView table={table} /> : text}
     </li>
   );
 });
@@ -76,22 +81,29 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
   const stamps = useA11y((s) => s.timestamps === 'every');
   const buffer = getBuffer(sessionId);
   // the window is recomputed when lines arrive: `version` is what changes
-  const lines = useMemo(() => reviewWindow(buffer.lines, cap), [buffer, cap, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const win = useMemo(() => reviewWindow(buffer.lines, cap), [buffer, cap, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const wf = worldFilter(sessionId, world);
   // the clean text of each line from the speech filter (or the raw text): worked out once per line and per set of choices
-  const { texts, quiet } = useMemo(() => {
-    wf.fill(lines);
+  const { lines, texts, quiet, tables } = useMemo(() => {
+    wf.fill(win);
+    const lines: Line[] = [];
     const texts: string[] = [];
     const quiet: boolean[] = [];
-    for (const l of lines) {
+    const tables: (DeclaredTable | undefined)[] = [];
+    for (const l of win) {
       const o = wf.index.get(l.seq);
+      // clean view: a declared table is one entry shown as a real table, and its other lines (Columns, rows, End table) are not listed again; the raw view lists every line
+      if (!raw && o?.block?.kind === 'dtable' && o.block.index > 0) continue;
+      lines.push(l);
+      tables.push(!raw ? o?.table?.data : undefined);
       const rawText = o ? o.raw : lineText(l.spans);
       const q = !raw && !!o && nothingToRead(o.speech, o.review);
       quiet.push(q);
       texts.push(raw || q ? rawText : wf.review(l)); // a hidden line still shows what it was, for the eye
     }
-    return { texts, quiet };
-  }, [lines, raw, rev, wf]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { lines, texts, quiet, tables };
+  // `win` can be the buffer's own array, changed in place: `version` says it changed
+  }, [win, version, raw, rev, wf]); // eslint-disable-line react-hooks/exhaustive-deps
   const [seq, setSeq] = useState<number>(() => buffer.last); // the line the cursor is on, by number: new lines do not move it
   const [search, setSearch] = useState<string | null>(null);
   const [moved, setMoved] = useState(0); // bumped by the player's own moves: only those focus a line
@@ -267,6 +279,7 @@ export function ReviewPane({ sessionId }: { sessionId: string }) {
             current={i === cur}
             hidden={quiet[i]}
             stamp={stamps}
+            table={tables[i]}
           />
         ))}
         {lines.length === 0 && <li className="rline">No text yet.</li>}

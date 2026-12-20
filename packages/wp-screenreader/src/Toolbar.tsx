@@ -23,6 +23,7 @@ export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
   { id: 'worlds', label: 'Switch world', slash: 'worlds', what: 'Choose an open or a saved world', dialog: true },
   { id: 'reconnect', label: 'Reconnect', slash: 'reconnect', keys: 'Alt+Shift+K', what: 'Reconnect this world', when: 'ended' },
   { id: 'review', label: 'Review output', slash: 'review', keys: 'Alt+Shift+R', what: 'Open the review pane to read back through the text' },
+  { id: 'table', label: 'Last table', slash: 'table', keys: 'Alt+Shift+D', what: 'Open the newest table the game sent, as a real table for your reader\'s table keys', dialog: true },
   { id: 'last', label: 'Read last lines', slash: 'last', keys: 'Alt+Shift+B', what: 'Read the last lines again' },
   { id: 'newest', label: 'Read newest line', slash: 'newest', keys: 'Alt+Shift+L', what: 'Read the newest line' },
   { id: 'status', label: 'Status', slash: 'status', keys: 'Alt+Shift+S', what: 'Say the world, its state and activity elsewhere' },

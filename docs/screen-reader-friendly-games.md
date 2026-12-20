@@ -140,6 +140,8 @@ After:
 Sword: 12 in stock, 5 gold.
 ```
 
+**Better still, trial:** declare the table so the client can offer the reader's own table keys: section 5.1.
+
 ### 4.5 Colour-only meaning
 **Do** add text for anything colour tells you.
 
@@ -246,6 +248,85 @@ Offer one clear player option that switches the game to plain output. Name it pl
 - Be forced on without a way to turn it off.
 
 **GMCP companion (recommended)**: when the client has GMCP, also send the structured data (room, exits, vitals, channel text) so a client can speak status on demand.
+
+### 5.1 Declared tables (a trial convention)
+
+**Status: trial.** This convention is being tried with blind players, starting with WaypointMU. It may change after their feedback. Nothing in it is a standard; a client that does not know it shows plain text that still reads well (see "Fallback" below).
+
+**Why.** A client can guess that a few aligned lines are a table, but a guess is sometimes wrong. If the game *says* it is a table, the client can show a real table that NVDA, JAWS, VoiceOver, Narrator and Orca move through with their own table keys (cell by cell, with the column name spoken), and can speak it as the player prefers (values only, or with column names).
+
+**When to send it.** Only to a player whose client reports a screen reader (MTTS bit 64, section 2.1) or who set your own screen reader flag (section 5). Sighted players keep your normal table. The saved choice of the player beats the client's report.
+
+#### Grammar
+
+```
+Table: <title>
+Columns: <name> | <name> | <name>
+<cell> | <cell> | <cell>
+<cell> | <cell> | <cell>
+End table.
+```
+
+| Part | Rule |
+|---|---|
+| Start line | `Table:` then the title (`Who`, `Inventory`). Case does not matter. Spaces before and after are ignored. Colour codes (ANSI) are ignored. The client says "Who table", so do not write "Who table" yourself (if you do, it is not said twice). |
+| `Columns:` line | Required. The names of the columns, separated by `\|` (a pipe). It must come before the first row. A table without it is not a table to the client, and its lines are shown as plain text. |
+| Rows | One row per line. Cells in the same order as the columns, separated by the same separator. Spaces around a cell are trimmed. Write numbers as text (`007`, `1,250`); nothing is converted. |
+| Empty cell | Leave it empty: `Zia | | role-play`. Never use a placeholder like `-` or `N/A` unless it means something to the player. |
+| Pipe inside a cell | Write `\|`. `a \| b | c` is two cells: `a | b` and `c`. No other escape exists (a backslash that is not before a pipe is an ordinary character). |
+| Tabs instead | If the `Columns:` line contains a tab, the table is tab separated: the names and every row are cut at tabs (and pipes are ordinary text). Use it when your text has many pipes. Do not mix. |
+| End | `End table.` (the full stop is optional) on its own line. |
+| No end line | A table still ends at the first blank line, at a prompt (GA or EOR), or when more than three seconds pass without a line. Do not rely on it; always send `End table.`. A blank line inside a table ends it, so never send blank rows. |
+| New `Table:` inside a table | Closes the first one, and starts another. |
+| Rows that do not fit | Too few cells: padded with empty cells. Too many: the extra cells are joined into the last column. The client counts these rows and says so in the Table dialog. |
+| Size | The client keeps at most 500 rows; more are counted, not kept. Keep tables shorter than that. It reads the first 25 aloud, and the rest in the Table dialog. |
+
+Optional lines, any order, after `Table:` and before the first row (a later line is a row):
+
+| Line | Meaning |
+|---|---|
+| `Rowheader: <n>` | Which column names the row (1 = the first column, the default). `Rowheader: 0` or `none`: no row header. The reader says this cell when it moves along a row, so choose the column that identifies the row (the player's name, the item). |
+| `Caption: <text>` | A longer name for the table shown above it (default: the title). |
+| `Summary: <text>` | One sentence that is spoken once, before the rows ("Eleven players are online."). |
+
+Lines between `Table:` and `Columns:` that the client does not know are ignored, so a game can add its own fields later.
+
+#### Examples
+
+The who list:
+
+```
+Table: Who
+Columns: Name | Alias | Status | On for | Idle | Class | Empire
+Zia | PSI | role-play | 1 hour 3 minutes | 57 minutes | Lt Commander | Federation
+Nveid | Nv | out of character | 6 hours 42 minutes | not idle | Ghost->Machine | The System
+End table.
+```
+
+What a WaypointMU player hears (default "values only"): `Who table, 2 rows, 7 columns. Columns: name, alias, status, on for, idle, class, empire. Alt+Shift+D opens it. Zia, PSI, role-play, 1 hour 3 minutes, 57 minutes, Lt Commander, Federation. Nveid, Nv, out of character, 6 hours 42 minutes, not idle, Ghost->Machine, The System.` Alt+Shift+D opens the table; the reader's own table keys then say, for example, "Idle, 57 minutes" on the cell.
+
+An inventory, with a summary and an empty cell:
+
+```
+Table: Inventory
+Summary: You carry 3 things.
+Columns: Item | Qty | Worn
+Rowheader: 1
+rusty key | 1 |
+bread \| cheese | 4 |
+cloak | 1 | yes
+End table.
+```
+
+Two more complete files, with the plain text fallback, are in [samples/declared-tables-sample-output.txt](samples/declared-tables-sample-output.txt).
+
+#### Fallback for clients that do not know it
+
+The lines are readable as they are: `Table: Who`, `Columns: Name | Alias | ...`, then `Zia | PSI | ...`, then `End table.`. A screen reader reads them in order; the pipe is read as "bar" or skipped. Players on such clients lose nothing but the table keys. Send the declared form only to players whose client reports the screen reader flag; do not send it to everyone.
+
+#### What the client does with it
+
+Speech: the name, the rows and columns, the column names once, then each row as its values (the player can choose "with column names" in the Accessibility manager). Review pane and the Table dialog (Alt+Shift+D, the toolbar button "Last table", `/accessibility table`): a real HTML table with the title as caption, column headers, and the row header column as row headers. Details and the manual test script: [accessibility-tables.md](accessibility-tables.md).
 
 ---
 

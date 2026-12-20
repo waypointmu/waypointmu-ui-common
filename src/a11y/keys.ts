@@ -29,7 +29,8 @@ export type A11yAction =
   | 'why'
   | 'manager'
   | 'reconnect'
-  | 'mark';
+  | 'mark'
+  | 'table';
 
 export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what: string }> = {
   KeyA: { action: 'toggle-mode', label: 'Alt+Shift+A', what: 'Turn Accessibility mode on or off' },
@@ -51,6 +52,7 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyF: { action: 'manager', label: 'Alt+Shift+F', what: 'Open the Accessibility manager: filters, verbosity and sounds' },
   KeyK: { action: 'reconnect', label: 'Alt+Shift+K', what: 'Reconnect this world when it has disconnected' },
   KeyJ: { action: 'mark', label: 'Alt+Shift+J', what: 'Put a marker in the accessibility log (when the log is on), to line it up with what you heard' },
+  KeyD: { action: 'table', label: 'Alt+Shift+D', what: 'Open the newest table the game sent as a real table, for your screen reader\'s table keys' },
   KeyQ: { action: 'quiet', label: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
 };
 

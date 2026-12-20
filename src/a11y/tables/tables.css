@@ -1,0 +1,9 @@
+/* Declared tables. Real table display on purpose (display: block or flex on a table part removes its semantics in some readers); borders are for the eye. */
+.a11y-table { border-collapse: collapse; table-layout: auto; margin: 0.25rem 0; max-width: 100%; }
+.a11y-table caption { text-align: left; font-weight: 600; padding: 0.25rem 0; }
+.a11y-table th, .a11y-table td { border: 1px solid currentColor; padding: 0.2rem 0.5rem; text-align: left; vertical-align: top; }
+.a11y-table thead th { font-weight: 700; }
+.a11y-table-dialog .at-heading { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.a11y-table-dialog .at-heading:focus { outline: 2px solid currentColor; outline-offset: 2px; }
+.a11y-table-dialog .at-pick { margin: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.a11y-table-dialog .at-scroll { overflow: auto; max-height: 60vh; }

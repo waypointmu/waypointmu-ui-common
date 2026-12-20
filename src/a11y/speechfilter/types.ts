@@ -1,5 +1,6 @@
 /** Public types of the screen reader speech filter. Pure data, no DOM. */
 import type { RoomOptions } from './room';
+import type { DeclaredTable, TableMode } from './table';
 
 /** One styled run of a line (the same idea as the output pane's runs; only what the filter needs). */
 export interface Span {
@@ -40,7 +41,7 @@ export interface Change {
   reason: string;
 }
 
-export type BlockKind = 'map' | 'table' | 'list' | 'repeat' | 'room';
+export type BlockKind = 'map' | 'table' | 'list' | 'repeat' | 'room' | 'dtable';
 
 export interface FilterOutput {
   /** index of the input line this output belongs to (0 based, per filter instance). Every input line gets exactly one output. */
@@ -64,6 +65,8 @@ export interface FilterOutput {
   block?: { kind: BlockKind; index: number; size: number };
   /** a room look: every line of the block (clean text), on its first line, for "read the room in full" */
   full?: string;
+  /** a declared table (T1-12), on the first line of its block: the parsed table, and the part of the speech that comes before the first row */
+  table?: { data: DeclaredTable; head: string };
   /** rule errors that made the filter fall back to the unfiltered line */
   errors?: string[];
 }
@@ -89,6 +92,8 @@ export interface Tier1Flags {
   rulers: boolean;
   /** T1-11: a block identical to the one before it is "Same as before" */
   blockRepeats: boolean;
+  /** T1-12: a table the game declares (`Table:` / `Columns:` ... `End table.`) is read from its own structure */
+  declaredTables: boolean;
   /** table detector threshold, 0..1 */
   minTableConfidence: number;
   /** shortest run of numbered lines that is summarised */
@@ -126,12 +131,24 @@ export interface Tier2Options {
   timestamps?: boolean | { utc?: boolean; seconds?: boolean };
 }
 
+/** How a declared table is spoken (T1-12). */
+export interface TableOptions {
+  /** values only (default), with column names, or the row header then the values */
+  mode?: TableMode;
+  /** rows spoken before "N more rows" (default 25) */
+  rows?: number;
+  /** how long a table with no end marker is held while its rows arrive, in ms (default 3000) */
+  holdMs?: number;
+}
+
 export interface SpeechFilterOptions {
   /** decoration removal (default true) */
   tier0?: boolean;
   /** structure summaries: false (default), true (all of them) or a partial set of flags */
   tier1?: boolean | Partial<Tier1Flags>;
   tier2?: Tier2Options;
+  /** how declared tables are spoken */
+  table?: TableOptions;
   /** user rules (ordered; higher priority first) */
   rules?: readonly UserRule[];
   /** switch single built-in rules off (or on) by id, e.g. { 'T0-3': false } */

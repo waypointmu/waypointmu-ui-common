@@ -1,5 +1,6 @@
 /** The stateful speech filter: one output per input line, block detectors hold lines back (bounded), repeats are summarised. */
-import { accepts, resolveArt, resolveNumbered, resolveTable, startKind } from './blocks';
+import { accepts, resolveArt, resolveDeclared, resolveNumbered, resolveTable, startKind } from './blocks';
+import { tableClosed, tableConfirmed, TABLE_MAX_LINES } from './table';
 import { repeatedBlock } from './blockrepeat';
 import { resolveRoomBlock, roomConfirmed } from './room';
 import type { Decision, Item, PendingKind } from './blocks';
@@ -101,6 +102,7 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
       o.speech = d.speech;
       if (d.review !== undefined) o.review = d.review;
       if (d.full !== undefined) o.full = d.full;
+      if (d.table) o.table = d.table;
       o.block = d.block;
       if (d.exclusive) {
         o.changes = toChanges(d.steps);
@@ -120,7 +122,9 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     let ds: (Decision | undefined)[] | null = null;
     try {
       ds =
-        p.kind === 'table'
+        p.kind === 'dtable'
+          ? resolveDeclared(p.items, cfg)
+          : p.kind === 'table'
           ? resolveTable(p.items, cfg)
           : p.kind === 'art'
             ? resolveArt(p.items, cfg, { before: p.before, after: next ?? null })
@@ -199,7 +203,11 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     if (p) {
       if (accepts(p.kind, p.items, r, cfg)) {
         p.items.push(it);
-        if (p.items.length >= (p.kind === 'room' ? cfg.room.maxLines : cfg.maxHold)) ready.push(...resolvePending());
+        if (p.kind === 'dtable') {
+          p.startedAt = now; // the time limit of a declared table counts from its last line: a slow table is not cut
+          const lines = p.items.map((x) => x.r.plain);
+          if (tableClosed(lines) || lines.length >= TABLE_MAX_LINES) ready.push(...resolvePending()); // the end marker: the table is complete now
+        } else if (p.items.length >= (p.kind === 'room' ? cfg.room.maxLines : cfg.maxHold)) ready.push(...resolvePending());
         return ready;
       }
       ready.push(...resolvePending(r));
@@ -216,7 +224,12 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     const res: Out[] = [];
     if (pending) {
       // a room look is held for as long as its lines take to arrive, once it has shown it is a room
-      const limit = pending.kind === 'room' && roomConfirmed(pending.items, cfg.room) ? cfg.room.holdMs : cfg.maxHoldMs;
+      const limit =
+        pending.kind === 'room' && roomConfirmed(pending.items, cfg.room)
+          ? cfg.room.holdMs
+          : pending.kind === 'dtable' && tableConfirmed(pending.items.map((x) => x.r.plain))
+            ? cfg.table.holdMs // a declared table with its column line may be slow to arrive: it is held until its end marker, a blank line, a prompt or this
+            : cfg.maxHoldMs;
       if (now - pending.startedAt >= limit) res.push(...resolvePending());
     }
     return res;

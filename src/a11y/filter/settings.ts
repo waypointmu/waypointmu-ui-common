@@ -16,8 +16,8 @@ import { create } from 'zustand';
 import { CATALOGUE_VERSION, BUILTIN_RULES, onByDefault, isBuiltinId } from './catalog';
 import type { BuiltinRule } from './catalog';
 import { sourcedRules } from './sources';
-import { MAX_RULES, ROOM_DEFAULTS, ROOM_DETAILS, validateRoomTemplate, validateRule } from '../speechfilter';
-import type { RoomDetail, SpeechFilterOptions, UserRule } from '../speechfilter';
+import { MAX_RULES, ROOM_DEFAULTS, ROOM_DETAILS, TABLE_MODES, validateRoomTemplate, validateRule } from '../speechfilter';
+import type { RoomDetail, SpeechFilterOptions, TableMode, UserRule } from '../speechfilter';
 
 export const FILTERS_KEY = 'wpmu.a11y.filters.v1';
 export type FilterMode = 'follow' | 'custom';
@@ -32,6 +32,27 @@ export interface FilterPrefs {
   migrated: boolean;
   /** the room summary's wording and detail (T2-3) */
   room: RoomPrefs;
+  /** how a declared table is spoken (T1-12) */
+  table: TablePrefs;
+}
+
+/** Declared tables: what each row says, and how many rows are spoken before "N more rows". */
+export interface TablePrefs {
+  mode: TableMode;
+  rows: number;
+}
+/** The words of the choice in the manager. */
+export const TABLE_MODE_LABEL: Record<TableMode, string> = { values: 'Values only', names: 'With column names', rowheader: 'Row header and values' };
+export const DEFAULT_TABLE: TablePrefs = { mode: 'values', rows: 25 };
+export const TABLE_ROWS_LIMITS: readonly [number, number] = [1, 100];
+
+function sanitizeTable(raw: unknown): TablePrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const n = r.rows;
+  return {
+    mode: TABLE_MODES.includes(r.mode as TableMode) ? (r.mode as TableMode) : DEFAULT_TABLE.mode,
+    rows: typeof n === 'number' && Number.isFinite(n) ? Math.min(TABLE_ROWS_LIMITS[1], Math.max(TABLE_ROWS_LIMITS[0], Math.round(n))) : DEFAULT_TABLE.rows,
+  };
 }
 
 /** What the player can change about the room summary; the rule itself is switched on and off like any other. */
@@ -67,7 +88,7 @@ function sanitizeRoom(raw: unknown): RoomPrefs {
   };
 }
 
-const fresh = (): FilterPrefs => ({ mode: 'follow', customBase: CATALOGUE_VERSION, enabled: {}, userRules: [], filtering: true, seen: CATALOGUE_VERSION, migrated: false, room: { ...DEFAULT_ROOM } });
+const fresh = (): FilterPrefs => ({ mode: 'follow', customBase: CATALOGUE_VERSION, enabled: {}, userRules: [], filtering: true, seen: CATALOGUE_VERSION, migrated: false, room: { ...DEFAULT_ROOM }, table: { ...DEFAULT_TABLE } });
 export const DEFAULT_FILTERS: FilterPrefs = fresh();
 
 const MAX_ENABLED = 1000;
@@ -98,6 +119,7 @@ export function sanitizeFilters(raw: unknown): FilterPrefs {
     seen: ver(r.seen, CATALOGUE_VERSION),
     migrated: r.migrated === true,
     room: sanitizeRoom(r.room),
+    table: sanitizeTable(r.table),
   };
 }
 
@@ -132,6 +154,7 @@ export function filterOptions(p: FilterPrefs, world?: string): SpeechFilterOptio
     tier0: BUILTIN_RULES.some((r) => r.tier === 0 && enabled[r.id]),
     tier1: false,
     tier2: { colourWords: enabled['T2-1'] ? COLOUR_WORDS : null, timestamps: !!enabled['T2-4'], room: { ...p.room } },
+    table: { ...p.table },
     enabled,
     rules: sourcedRules(p.userRules, p.enabled).map((s) => s.rule),
     world,
@@ -139,7 +162,7 @@ export function filterOptions(p: FilterPrefs, world?: string): SpeechFilterOptio
 }
 
 /** A stable text for "are the choices the same?" (a world's filter is rebuilt only when this changes). */
-export const optionsKey = (p: FilterPrefs): string => JSON.stringify([p.filtering, p.mode, p.customBase, p.enabled, p.userRules, p.room]);
+export const optionsKey = (p: FilterPrefs): string => JSON.stringify([p.filtering, p.mode, p.customBase, p.enabled, p.userRules, p.room, p.table]);
 
 function read(): { prefs: FilterPrefs; stored: boolean } {
   try {
@@ -178,7 +201,7 @@ export interface FiltersState extends FilterPrefs {
 }
 
 const prefsOf = (s: FilterPrefs): FilterPrefs => ({
-  mode: s.mode, customBase: s.customBase, enabled: s.enabled, userRules: s.userRules, filtering: s.filtering, seen: s.seen, migrated: s.migrated, room: s.room,
+  mode: s.mode, customBase: s.customBase, enabled: s.enabled, userRules: s.userRules, filtering: s.filtering, seen: s.seen, migrated: s.migrated, room: s.room, table: s.table,
 });
 
 const initial = read();

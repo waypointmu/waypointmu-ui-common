@@ -9,8 +9,10 @@ import { decodeBlock } from './figlet';
 import type { Step } from './tier0';
 import type { BlockKind } from './types';
 import { roomAccepts, roomStart } from './room';
+import type { DeclaredTable } from './table';
+import { parseTable, tableAccepts, tableReview, tableSpeech, tableStartTitle } from './table';
 
-export type PendingKind = 'table' | 'art' | 'numbered' | 'room';
+export type PendingKind = 'table' | 'art' | 'numbered' | 'room' | 'dtable';
 
 export interface Item {
   seq: number;
@@ -27,12 +29,15 @@ export interface Decision {
   full?: string;
   /** the steps replace the line's own steps (the line is just a part of the block) */
   exclusive?: boolean;
+  /** a declared table, on its first line */
+  table?: { data: DeclaredTable; head: string };
 }
 
 const NUM_AT_START = /^\s*(?:\[\d{1,4}\]|\(\d{1,4}\)|\d{1,4}[.):])\s+(\S.*)$/;
 
 export function startKind(r: LineResult, cfg: Resolved): PendingKind | null {
   if (r.touched) return null;
+  if (cfg.tier1.declaredTables && tableStartTitle(r.plain) !== null) return 'dtable';
   if (cfg.room.on && roomStart(r, cfg.room)) return 'room';
   if (cfg.map.on && r.art) return 'art';
   if (cfg.tier1.numberedLists && r.num !== null) return 'numbered';
@@ -43,6 +48,8 @@ export function startKind(r: LineResult, cfg: Resolved): PendingKind | null {
 export function accepts(kind: PendingKind, items: readonly Item[], r: LineResult, cfg?: Resolved): boolean {
   if (r.touched) return false;
   switch (kind) {
+    case 'dtable':
+      return tableAccepts(items.map((i) => i.r.plain), r.plain);
     case 'room':
       return !!cfg && roomAccepts(items, r, cfg.room);
     case 'art': {
@@ -158,6 +165,24 @@ export function resolveTable(items: readonly Item[], cfg: Resolved): (Decision |
     for (let i = 0; i < seg.length; i++) out.push(d?.[i]);
   }
   return any ? out : null;
+}
+
+// ---------------------------------------------------------------- declared table (T1-12)
+
+/** One decision per held line: the first carries the table and everything that is spoken; the rest are silent and have no review text. Null: not a table. */
+export function resolveDeclared(items: readonly Item[], cfg: Resolved): Decision[] | null {
+  const t = parseTable(items.map((i) => i.r.plain));
+  if (!t) return null;
+  const { head, text } = tableSpeech(t, cfg.table);
+  const reason = `a table the game declared: ${t.rows.length + t.droppedRows} rows, ${t.columns.length} columns${t.warnings > 0 ? `, ${t.warnings} row${t.warnings === 1 ? '' : 's'} with the wrong number of cells` : ''}`;
+  return items.map((it, index): Decision => ({
+    speech: index === 0 ? text : null,
+    review: index === 0 ? tableReview(t) : '',
+    block: { kind: 'dtable', index, size: items.length },
+    steps: [{ rule: 'T1-12', before: it.r.raw, after: index === 0 ? text : '', reason }],
+    exclusive: true,
+    ...(index === 0 ? { table: { data: t, head } } : {}),
+  }));
 }
 
 // ---------------------------------------------------------------- numbered lines

@@ -20,7 +20,7 @@ export const { PRESETS, PRESET_TEXT, PRESET_VALUES, presetOf, levelOf, pick, fil
 export const { exportRules, importRules, testRules, validateRule, ROOM_DETAILS, validateRoomTemplate } = h.a11y.speechfilter;
 export const { BUILTIN_RULES, CATALOGUE_VERSION, GROUP_ORDER, GROUP_TITLES, onByDefault } = h.a11y.filter.catalog;
 export const { KIND_LABEL, draftToRule, emptyDraft, pcreWarnings, ruleId, ruleToDraft, sourceOf } = h.a11y.filter.draft;
-export const { filterOptions, ruleOn, useFilters, waitingRuleIds, DEFAULT_ROOM } = h.a11y.filter.settings;
+export const { filterOptions, ruleOn, useFilters, waitingRuleIds, DEFAULT_ROOM, DEFAULT_TABLE, TABLE_MODE_LABEL, TABLE_ROWS_LIMITS } = h.a11y.filter.settings;
 export const { listSources } = h.a11y.filter.sources;
 export const { useReviewView } = h.a11y.filter.view;
 export const { DEFAULT_SETTINGS } = h.app;

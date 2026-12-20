@@ -76,7 +76,7 @@ describe('the shell', () => {
   it('reads, to a screen reader, in this order (structure snapshot)', () => {
     const { container } = renderShell();
     const o = outline(container).filter((l) => !/^button "(Emoji|Open history|Multi-line mode)/.test(l));
-    expect(o.slice(0, 22)).toEqual([
+    expect(o.slice(0, 23)).toEqual([
       'link "Skip to input"',
       'link "Skip to output"',
       'link "Skip to worlds"',
@@ -86,6 +86,7 @@ describe('the shell', () => {
       'landmark nav "Commands"',
       'button "Switch world"',
       'button "Review output"',
+      'button "Last table"',
       'button "Read last lines"',
       'button "Read newest line"',
       'button "Status"',

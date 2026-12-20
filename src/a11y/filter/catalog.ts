@@ -17,7 +17,7 @@ import type { RuleInfo } from '../speechfilter';
 export type RuleGroup = 'default' | 'recommended' | 'advanced' | 'optin';
 
 /** Raise this when a release adds a rule (give the rule `since: CATALOGUE_VERSION`). */
-export const CATALOGUE_VERSION = 2;
+export const CATALOGUE_VERSION = 3;
 
 export const GROUP_TITLES: Record<RuleGroup, string> = {
   default: 'On by default',
@@ -46,6 +46,8 @@ const SPEC: Record<string, { group: RuleGroup; since: number; example?: { before
       after: ['Columns: Item, Qty', 'Item Sword, Qty 12', 'Item Shield, Qty 7', '(the same table again)', 'Same as before.', null, null],
     },
   },
+  // declared tables are explicit (the game says it is a table), so nothing is guessed: on from the start
+  'T1-12': { group: 'default', since: 3 },
   'T2-3': {
     group: 'recommended',
     since: 2,

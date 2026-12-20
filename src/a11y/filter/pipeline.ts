@@ -18,6 +18,8 @@ import { onResetA11y, useA11y } from '../store';
 import type { CategoryRoute } from '../store';
 import { spokenFor } from '../annotation';
 import { clockText } from '../speech-text';
+import { useTables } from '../tables/store';
+import { tableHint } from '../tables/commands';
 
 /** The most outputs a world's filter remembers for the review pane (the review buffer is never larger). */
 const INDEX_CAP = 20000;
@@ -82,6 +84,7 @@ export class WorldFilter {
       if (!line) continue;
       this.index.set(line.seq, out);
       if (this.index.size > INDEX_CAP) this.index.delete(this.index.keys().next().value as number);
+      if (out.table) useTables.getState().add(this.session, this.world, line.seq, line.ts, out.table.data); // the Table dialog lists it
       res.push({ line, out });
     }
     return res;
@@ -166,13 +169,23 @@ export const routeOf = (category: string | undefined): CategoryRoute => {
   return c[(category ?? CATEGORY_OTHER).toLowerCase()] ?? c[CATEGORY_OTHER] ?? 'speak';
 };
 
+/**
+ * A declared table that arrives while the review pane is closed says once how to open it, inside its own first sentences (after the
+ * column names, before the rows): "Who table, 9 rows, 7 columns. Columns: name, alias. Alt+Shift+D opens it. Zia, ...". Not a second announcement.
+ */
+export function withTableHint(out: FilterOutput, speech: string): string {
+  const t = out.table;
+  if (!t || useA11y.getState().reviewOpen || !speech.startsWith(t.head)) return speech;
+  return `${t.head} ${tableHint()}${speech.slice(t.head.length)}`;
+}
+
 /** What to say for one ready output: annotation over filter, then the category's route. Pure apart from reading the preferences. */
 export function speechOf(r: Ready, opts: { timestamps: boolean }): Spoken {
   const category = r.line.a11y?.category ?? r.out.category;
   const route = routeOf(category);
   const wantsSound = !!r.out.sound || !!r.line.a11y?.sound;
   if (route === 'mute') return { lines: [], sound: false };
-  const plain = r.out.speech ?? '';
+  const plain = withTableHint(r.out, r.out.speech ?? '');
   const said = spokenFor(r.line, plain);
   if (route === 'sound') return { lines: [], sound: said.length > 0 || wantsSound };
   return { lines: said.map((t) => (opts.timestamps ? `${clockText(r.line.ts)} ${t}` : t)), sound: !!r.out.sound };

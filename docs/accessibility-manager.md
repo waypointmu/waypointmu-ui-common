@@ -40,6 +40,7 @@ For the world in front, every displayed line goes to **one filter per world**, i
 
 * The filter makes `speech` (or nothing). An annotation's *say* replaces it and *mute* silences it; the annotation's category, else the one a
   filter of yours set, decides *speak*, *sound only* or *mute*. Activity announcements for other worlds are not filtered.
+* Declared tables (rule T1-12, On by default) have two choices under Verbosity and speech: Table rows (values only, with column names, row header and values) and Rows spoken (default 25); see [accessibility-tables.md](accessibility-tables.md).
 * Held lines (a table, a numbered list, a run of repeats) are released by a 50 ms timer, and at a prompt, when you type, and when the window is
   hidden. When the choices change a new filter is made after the old one is flushed.
 * The review pane shows the filter's clean text, or the raw lines (button **Raw lines**, `aria-pressed`, **Alt+Shift+C**). **Read raw line**

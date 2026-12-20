@@ -14,6 +14,7 @@ import { explain, ruleIds } from './speechfilter';
 import { lines, say as sayIt } from './words';
 import { levelOf } from './verbosity';
 import { reconnectFront } from './reconnect';
+import { openTable } from './tables/commands';
 import { clearLog, entryCount, isLogOn, logEvent, logMark, requestShow, setLogOn, withSource } from './debuglog';
 import { copyLog, saveLog } from './debuglogio';
 import type { SaveFormat } from './debuglogio';
@@ -21,7 +22,7 @@ import type { SaveFormat } from './debuglogio';
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
   'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick', 'rules',
-  'manager', 'raw', 'why', 'view', 'reconnect', 'log',
+  'manager', 'raw', 'why', 'view', 'reconnect', 'log', 'table',
 ] as const;
 /** `log on|off|show|save|clear|mark [note]` carries its words: "log mark the room was read twice". */
 export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad' | `log ${string}`;
@@ -198,6 +199,8 @@ function act(a: A11yAction): void {
   switch (a) {
     case 'mark':
       return markLog();
+    case 'table':
+      return openTable();
     case 'toggle-mode':
       return toggleMode();
     case 'review':
@@ -392,6 +395,8 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return useUi.getState().openPrefs('accessibility');
     case 'log':
       return runLogCommand('');
+    case 'table':
+      return openTable();
     case 'bad':
       return say(`Usage: /accessibility [${SUBCOMMANDS.join(' | ')}]`);
   }

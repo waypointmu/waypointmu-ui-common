@@ -1,0 +1,77 @@
+Sample output of the declared table convention (trial), for game developers.
+Plain text, no softcode. Send these lines only to a player whose client reports
+a screen reader (MTTS bit 64) or who set your own screen reader flag.
+Full rules: docs/screen-reader-friendly-games.md, section 5.1.
+
+Rules in one breath: "Table:" title line, "Columns:" line (names separated by |),
+one row per line (cells separated by |, write \| for a pipe inside a cell, leave a
+cell empty for no value), "End table." on its own line. No blank lines inside.
+Optional lines before the first row: "Rowheader: 1" (which column names the row),
+"Caption: ...", "Summary: ..." (spoken once).
+
+----------------------------------------------------------------------
+1. The who list
+----------------------------------------------------------------------
+Table: Who
+Columns: Name | Alias | Status | On for | Idle | Class | Empire
+Zia | PSI | role-play | 1 hour 3 minutes | 57 minutes | Lt Commander | Federation
+Nveid | Nv | out of character | 6 hours 42 minutes | not idle | Ghost->Machine | The System
+End table.
+
+A WaypointMU player (default settings) hears:
+  Who table, 2 rows, 7 columns. Columns: name, alias, status, on for, idle,
+  class, empire. Alt+Shift+D opens it. Zia, PSI, role-play, 1 hour 3 minutes,
+  57 minutes, Lt Commander, Federation. Nveid, Nv, out of character, 6 hours
+  42 minutes, not idle, Ghost->Machine, The System.
+
+----------------------------------------------------------------------
+2. An inventory, with a summary, an empty cell and an escaped pipe
+----------------------------------------------------------------------
+Table: Inventory
+Summary: You carry 3 things.
+Columns: Item | Qty | Worn
+Rowheader: 1
+rusty key | 1 |
+bread \| cheese | 4 |
+cloak | 1 | yes
+End table.
+
+Spoken ("values only"; the empty cell is skipped):
+  Inventory table, 3 rows, 3 columns. Columns: item, qty, worn. You carry 3
+  things. Alt+Shift+D opens it. rusty key, 1. bread | cheese, 4. cloak, 1, yes.
+
+Spoken ("with column names"; the empty cell is "blank"):
+  ... item rusty key, qty 1, worn blank. item bread | cheese, qty 4, worn blank.
+  item cloak, qty 1, worn yes.
+
+----------------------------------------------------------------------
+3. Tab separated (the Columns line contains a tab, so the rows are cut at tabs)
+----------------------------------------------------------------------
+Table: Exits
+Columns: Direction<TAB>Leads to<TAB>Door
+north<TAB>The Market<TAB>open
+east<TAB>The Bank<TAB>locked
+End table.
+(<TAB> stands for one tab character.)
+
+----------------------------------------------------------------------
+4. A table with no end line (do not rely on it)
+----------------------------------------------------------------------
+Table: Channels
+Columns: Channel | Members
+Public | 41
+Staff | 3
+
+The client ends this table at the blank line above, at a prompt (GA or EOR), or
+after three quiet seconds. Always send "End table." instead.
+
+----------------------------------------------------------------------
+5. What a client that does not know the convention shows
+----------------------------------------------------------------------
+Table: Who
+Columns: Name | Alias | Status
+Zia | PSI | role-play
+End table.
+
+The player's screen reader reads these four lines in order. Nothing is lost
+except the table keys.

@@ -43,7 +43,7 @@ gets one plain line, "The File Manager is not part of Accessibility mode." (`a11
 | Window | banner (name, Menu, the world's name as `h1`, state), Commands, Worlds, output, input, status | replaced | purpose-built landmarks; see the shell note |
 | Header buttons (Quick, Worlds, sound, search, settings, help, status pill, layouts, add widget, Object Editor) | none: only **Menu** | removed | every one is a toolbar, menu or Quick Access command |
 | Tab strip and the "+" button | the list of open worlds (buttons: name, state, new lines); Switch world connects others | replaced | a list reads better than a tab widget and carries state in the name |
-| Toolbar | Switch world, Review output, Read last lines, Read newest line, Status, Time, Activity in other worlds, Stop speech, Accessibility manager, History, Quick Access, Turn off Accessibility mode | kept, trimmed | Announcement rules moved into the manager (its own shortcut and command remain); Preferences is in the Menu |
+| Toolbar | Switch world, Review output, Last table, Read last lines, Read newest line, Status, Time, Activity in other worlds, Stop speech, Accessibility manager, History, Quick Access, Turn off Accessibility mode | kept, trimmed | Announcement rules moved into the manager (its own shortcut and command remain); Preferences is in the Menu |
 | Application menu | Worlds, Preferences, Accessibility manager, Help, About, Check for updates, Quit | trimmed | only what someone who cannot see needs; the last two only where the host can |
 | Package Manager, Developer Mode, Widget Manager, File Manager, Object Editor, layouts | none | removed | graphical or for programmers; turn the mode off to use them |
 | Native macOS menus | Session, Edit, View (Find), Accessibility, Window, Help; no Tools | rebuilt | `App.SetAccessibleShell`; Go test |
@@ -162,6 +162,7 @@ them is a toggle, so none has `aria-pressed`. The toolbar's description says how
 |---|---|---|
 | Switch world | `/accessibility worlds` | opens the worlds-only finder |
 | Review output | `/accessibility review` | Alt+Shift+R |
+| Last table (the newest table the game sent, as a real table) | `/accessibility table` | Alt+Shift+D |
 | Read last lines | `/accessibility last` | Alt+Shift+B |
 | Read newest line | `/accessibility newest` | Alt+Shift+L |
 | Status | `/accessibility status` | Alt+Shift+S |
@@ -220,6 +221,7 @@ live region applies mute and say per line; sounds and important says happen when
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
 | Alt+Shift+K | reconnect the world in front when it has disconnected |
+| Alt+Shift+D | open the newest table the game sent as a real table ([accessibility-tables.md](accessibility-tables.md)) |
 | Alt+Shift+J | put a marker in the accessibility log ([accessibility-debug-log.md](accessibility-debug-log.md)); `/accessibility log mark [note]` |
 | Alt+Shift+U | open the announcement rules ([accessibility-tf-hooks.md](accessibility-tf-hooks.md)); U because Chrome and Edge use Alt+Shift+A, B, I, N and T |
 | Alt+Shift+F | open the Accessibility manager ([accessibility-manager.md](accessibility-manager.md)): filters, verbosity, sounds; F for filters |

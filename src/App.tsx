@@ -21,6 +21,7 @@ import { DebugLog } from './a11y/DebugTaps';
 import { FirstRunDialog } from './a11y/FirstRun';
 import { SCREEN_READER_DIALOGS, ScreenReaderContext, useScreenReaderLoader, useScreenReaderParts } from './a11y/screenReader';
 import { RulesDialog } from './a11y/rules/RulesDialog';
+import { TableDialog } from './a11y/tables/TableDialog';
 import { useA11y } from './a11y/store';
 import { windowTitle } from './a11y/title';
 import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
@@ -137,6 +138,8 @@ function Dialogs() {
       return <WidgetManager />;
     case 'a11y-rules':
       return a11y ? <RulesDialog /> : null;
+    case 'a11y-table':
+      return a11y ? <TableDialog /> : null;
     case 'files': {
       const Files = parts().FileManager;
       return Files ? <Files onClose={() => useUi.getState().openDialog(null)} /> : null;
