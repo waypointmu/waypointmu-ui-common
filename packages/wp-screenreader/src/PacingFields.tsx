@@ -2,19 +2,21 @@
  * Verbosity and speech, the part about how fast speech is handed to the screen reader (a11y/pacer.ts) and the room summary
  * (speech filter rule T2-3). Native controls only; every change applies at once and is announced.
  */
-import { useId, useState } from 'react';
+import { memo, useId, useState } from 'react';
 import { BUILTIN_RULES, DEFAULT_A11Y, DEFAULT_ROOM, LIMITS, ROOM_DETAILS, announce, ruleOn, useA11y, useFilters, validateRoomTemplate } from './deps';
 
 type NumKey = 'paceSeconds' | 'paceWpm' | 'staleSeconds' | 'batchMaxMs';
 
 const DETAIL_LABEL: Record<string, string> = { brief: 'Brief: names, objects counted, exit codes', normal: 'Normal: also object and exit names', detailed: 'Detailed: also where exits lead, the area, the whole description' };
 
-export function PacingFields() {
+/** memo: the manager re-renders on every keystroke elsewhere on the page; these fields only when their own stores change. */
+export const PacingFields = memo(function PacingFields() {
   const a = useA11y();
   const f = useFilters();
   const base = useId();
   const repeatRule = BUILTIN_RULES.find((r) => r.id === 'T1-11');
   const [tpl, setTpl] = useState(f.room.template);
+  const [roomOpen, setRoomOpen] = useState(false);
   const tplError = validateRoomTemplate(tpl);
 
   const num = (key: NumKey, label: string, hint: string, unit: string) => {
@@ -94,6 +96,9 @@ export function PacingFields() {
         )}
       </fieldset>
 
+      <details open={roomOpen} onToggle={(e) => setRoomOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>Room summary wording</summary>
+        {roomOpen && (
       <fieldset>
         <legend>Room summary</legend>
         <p className="hint">Switch the rule on or off in What is spoken (room summary). Here is how it reads. Alt+Shift+G reads the newest room in full.</p>
@@ -155,6 +160,8 @@ export function PacingFields() {
           Reset the room summary wording
         </button>
       </fieldset>
+        )}
+      </details>
     </>
   );
-}
+});
