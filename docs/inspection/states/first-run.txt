@@ -1,0 +1,24 @@
+# State: first-run
+# First launch: the question "A screen reader is running" over the standard window (mode still off)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Screen reader found" (modal)  -- description: A simple layout for screen readers.
+  heading 2: Screen reader found
+  button "Close dialog"
+  text: A simple layout for screen readers.
+  text: Change it in Preferences.
+  button "Keep full interface"
+  button "Turn on always"
+  button "Turn on"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. button "Turn on"
+ 2. button "Close dialog"
+ 3. button "Keep full interface"
+ 4. button "Turn on always"
+
+Shift+Tab from the top of the page lands on: button "Turn on always"
+Focus when it opened: button "Turn on"
+Open readout: 13 words

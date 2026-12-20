@@ -1,0 +1,44 @@
+# State: worlds-add
+# Worlds page: Add world form
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Worlds" (modal)
+  heading 2: Worlds
+  button "Close dialog"
+  [landmark form "Add world"]
+    heading 3: Add world
+    text: Name
+    textbox "Name"
+    text: Host
+    textbox "Host"
+    text: Port
+    spinbutton "Port" value="4201"
+      text: 4201
+    checkbox "Encrypted (TLS)"
+    text: Character name
+    textbox "Character name"  -- description: Optional.
+    text: Optional.
+    text: Password
+    textbox "Password"  -- description: Stored on this computer.
+    text: Stored on this computer.
+    button "Save world"
+    button "Save and connect"
+    button "Cancel"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. textbox "Name"
+ 2. textbox "Host"
+ 3. spinbutton "Port" value="4201"
+ 4. checkbox "Encrypted (TLS)" value="on"
+ 5. textbox "Character name"  -- Optional.
+ 6. input "Password"  -- Stored on this computer.
+ 7. button "Save world"
+ 8. button "Save and connect"
+ 9. button "Cancel"
+10. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: textbox "Name"
+Open readout: 1 words

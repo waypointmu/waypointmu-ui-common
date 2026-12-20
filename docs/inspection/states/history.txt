@@ -1,0 +1,32 @@
+# State: history
+# History dialog
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Command history" (modal)
+  heading 2: Command history
+  button "Close dialog"
+  searchbox "Search history"
+  button ".*"  -- description: Regular expression
+  button "Aa"  -- description: Match case
+  status "History results"
+    text: No commands remembered yet
+  listbox "Command history"
+  text: Up/Down select · Enter load · Shift+Enter send · Del remove ·
+  text: Cmd
+  text: +C copy
+  button "Clear history…" (disabled)
+  button "Delete" (disabled)
+  button "Load" (disabled)
+  button "Send" (disabled)
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. searchbox "Search history"
+ 2. button ".*"  -- Regular expression
+ 3. button "Aa"  -- Match case
+ 4. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: searchbox "Search history"
+Open readout: 2 words

@@ -1,0 +1,46 @@
+# State: rules-step1
+# Announcement rules: the dialog opens on step 1 of the builder (no rules yet)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Announcement rules" (modal)  -- description: Choose what the client says, plays or mutes for lines and events.
+  heading 2: Announcement rules
+  button "Close dialog"
+  text: Choose what the client says, plays or mutes for lines and events.
+  [landmark form]
+    heading 3: Step 1 of 3: What should be announced?
+    group "Choose a template"
+      Legend
+        text: Choose a template
+      radio "Someone pages me" (checked)  -- description: Says who paged you, such as Page from Dana, for lines like Dana pages: hello.
+      text: Says who paged you, such as Page from Dana, for lines like Dana pages: hello.
+      radio "Someone speaks in my room"  -- description: Says who spoke and what, for lines like Dana says, "hello". Poses and emits are free text, so they are optional.
+      text: Says who spoke and what, for lines like Dana says, "hello". Poses and emits are free text, so they are optional.
+      radio "Someone I name speaks or pages"  -- description: Announces only lines from one person: their pages, and what they say, ask or exclaim.
+      text: Announces only lines from one person: their pages, and what they say, ask or exclaim.
+      radio "My name or a word is mentioned"  -- description: Speaks, and optionally plays a sound, when a line contains your name or any word you list.
+      text: Speaks, and optionally plays a sound, when a line contains your name or any word you list.
+      radio "Channel message"  -- description: For one channel: keep it on screen but do not speak it, or speak a short form. Channel lines usually start with the channel name in brackets.
+      text: For one channel: keep it on screen but do not speak it, or speak a short form. Channel lines usually start with the channel name in brackets.
+      radio "Someone arrives or leaves my room"  -- description: Says who came or went, for lines like Dana has arrived. and Dana has left.
+      text: Says who came or went, for lines like Dana has arrived. and Dana has left.
+      radio "Combat or damage taken"  -- description: Says a short message when a line shows you were hit. Games word this differently, so type what a hit looks like.
+      text: Says a short message when a line shows you were hit. Games word this differently, so type what a hit looks like.
+      radio "Connection lost or restored"  -- description: Says when the connection to the game drops and when it comes back. This is not about text: it uses TinyFugue hooks.
+      text: Says when the connection to the game drops and when it comes back. This is not about text: it uses TinyFugue hooks.
+      radio "Custom"  -- description: Start from nothing: you choose the text to look for and what to do.
+      text: Start from nothing: you choose the text to look for and what to do.
+    text: The wording of lines differs between games, so a template may need adjusting. Step 3 shows the pattern and tests it.
+    button "Next"
+    button "Cancel"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. radio "Someone pages me" (checked) value="page"  -- Says who paged you, such as Page from Dana, for lines like Dana pages: hello.
+ 2. button "Next"
+ 3. button "Cancel"
+ 4. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: radio "Someone pages me" (checked) value="page"  -- Says who paged you, such as Page from Dana, for lines like Dana pages: hello.
+Open readout: 14 words

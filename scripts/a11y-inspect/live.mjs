@@ -1,12 +1,13 @@
 // The live-region log: what enters aria-live, role=status, role=log and role=alert regions (and calls to ariaNotify) while a script
 // plays game lines, state changes and commands. Run twice: with ariaNotify off (the DOM regions speak) and on (where the engine has it).
-import { openPage, dismissAway, press, focusName, liveCount, liveSlice, fmtLive, sleep, focusNow, fmtStop } from './lib.mjs';
+import { settle, openPage, dismissAway, press, focusName, liveCount, liveSlice, fmtLive, sleep, focusNow, fmtStop } from './lib.mjs';
 
 async function segment(page, out, title, act, wait = 1200, cap = 8) {
   const n0 = await liveCount(page);
   const t0 = Date.now();
   await act();
   await sleep(wait);
+  await settle(page, 1800, 9000); // the speech pacer holds and coalesces: let it finish before the next segment
   const { entries } = await liveSlice(page, n0);
   const e = entries.filter((x) => x.politeness !== 'off');
   out.push(`### ${title}`);

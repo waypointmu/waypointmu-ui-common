@@ -1,0 +1,91 @@
+# Keyboard activation (default state)
+
+Each control is focused, then pressed with the keys shown. "heard" is what entered a live region (polite or assertive) during the next 0.7 s; a dialog or the review pane is named when it opened.
+
+## Toolbar buttons: Enter, Space, and the documented shortcut from the input line
+
+- Switch world, opens a dialog
+  Enter: heard: (nothing); dialog: Switch world; focus then: searchbox "Find world"
+  Space: heard: (nothing); dialog: Switch world; focus then: searchbox "Find world"
+- Review output
+  Enter: heard: (nothing); dialog: none; focus then: listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
+  Space: heard: (nothing); dialog: none; focus then: listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
+  Alt+Shift+R from the input line: heard: (nothing); dialog: none; focus then: listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
+- Read last lines
+  Enter: heard: "Combining: é ä ñ ô ž Box: ║ok The Grand Atrium(#123RJ) A vast marble hall. Sunlight pours through a stain"; dialog: none; focus then: button "Read last lines"  -- Alt+Shift+B
+  Space: heard: "Combining: é ä ñ ô ž Box: ║ok The Grand Atrium(#123RJ) A vast marble hall. Sunlight pours through a stain"; dialog: none; focus then: button "Read last lines"  -- Alt+Shift+B
+  Alt+Shift+B from the input line: heard: "Combining: é ä ñ ô ž Box: ║ok The Grand Atrium(#123RJ) A vast marble hall. Sunlight pours through a stain"; dialog: none; focus then: textbox "Command input"
+- Read newest line
+  Enter: heard: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1"; dialog: none; focus then: button "Read newest line"  -- Alt+Shift+L
+  Space: heard: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1"; dialog: none; focus then: button "Read newest line"  -- Alt+Shift+L
+  Alt+Shift+L from the input line: heard: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1"; dialog: none; focus then: textbox "Command input"
+- Status
+  Enter: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl" | "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl"; dialog: none; focus then: button "Status"  -- Alt+Shift+S
+  Space: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl" | "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl"; dialog: none; focus then: button "Status"  -- Alt+Shift+S
+  Alt+Shift+S from the input line: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2."; dialog: none; focus then: textbox "Command input"
+- Time
+  Enter: heard: "HH:MM. Hogwarts MUSH, connected 1 hour."; dialog: none; focus then: button "Time"  -- Alt+Shift+T
+  Space: heard: "HH:MM. Hogwarts MUSH, connected 1 hour."; dialog: none; focus then: button "Time"  -- Alt+Shift+T
+  Alt+Shift+T from the input line: heard: "HH:MM. Hogwarts MUSH, connected 1 hour."; dialog: none; focus then: textbox "Command input"
+- Activity in other worlds
+  Enter: heard: "Hogwarts MUSH none; Moon Base Alpha 12 new; Old Realm 27 new; Login Demo 2 new"; dialog: none; focus then: button "Activity in other worlds"  -- Alt+Shift+W
+  Space: heard: "Hogwarts MUSH none; Moon Base Alpha 12 new; Old Realm 27 new; Login Demo 2 new"; dialog: none; focus then: button "Activity in other worlds"  -- Alt+Shift+W
+  Alt+Shift+W from the input line: heard: "Hogwarts MUSH none; Moon Base Alpha 12 new; Old Realm 27 new; Login Demo 2 new"; dialog: none; focus then: textbox "Command input"
+- Stop speech
+  Enter: heard: "Quiet."; dialog: none; focus then: button "Stop speech"  -- Alt+Shift+Q
+  Space: heard: "Quiet."; dialog: none; focus then: button "Stop speech"  -- Alt+Shift+Q
+  Alt+Shift+Q from the input line: heard: "Quiet."; dialog: none; focus then: textbox "Command input"
+- Accessibility manager, opens a dialog
+  Enter: heard: (nothing); dialog: Accessibility manager; focus then: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
+  Space: heard: (nothing); dialog: Accessibility manager; focus then: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
+  Alt+Shift+F from the input line: heard: (nothing); dialog: Accessibility manager; focus then: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
+- History, opens a dialog
+  Enter: heard: "No commands remembered yet"; dialog: Command history; focus then: searchbox "Search history"
+  Space: heard: "No commands remembered yet"; dialog: Command history; focus then: searchbox "Search history"
+- Quick Access, opens a dialog
+  Enter: heard: (nothing); dialog: Quick Access; focus then: searchbox "Find command"
+  Space: heard: (nothing); dialog: Quick Access; focus then: searchbox "Find command"
+  Control+K from the input line: heard: (nothing); dialog: none; focus then: textbox "Command input"
+
+## Toolbar keys
+
+- ArrowRight (one right): focus on button "Review output"  -- Alt+Shift+R
+- ArrowRight (another right): focus on button "Read last lines"  -- Alt+Shift+B
+- End (End): focus on button "Turn off Accessibility mode"  -- Alt+Shift+A
+- ArrowRight (right at the end (wraps?)): focus on button "Switch world"
+- Home (Home): focus on button "Switch world"
+- ArrowLeft (left at the start (wraps?)): focus on button "Turn off Accessibility mode"  -- Alt+Shift+A
+- Escape (Escape (first press)): focus on button "Turn off Accessibility mode"  -- Alt+Shift+A
+- Escape (Escape (second press)): focus on textbox "Command input"
+- Tab from the input line: focus on button "Emoji" (collapsed)
+
+## Menu
+
+- Enter (open): focus on menuitem "Worlds"
+- ArrowDown (down): focus on menuitem "Preferences"
+- End (End): focus on menuitem "Quit"
+- Home (Home): focus on menuitem "Worlds"
+- Escape (Escape closes): focus on button "Menu" (collapsed)
+- Space on Menu: focus on menuitem "Worlds"
+- ArrowDown on the closed Menu button: focus on button "Menu" (collapsed)
+
+## Skip to input: Enter
+- heard: (nothing); dialog: none; focus then: textbox "Command input"
+- heading 1 is now: Hogwarts MUSH
+
+## Skip to output: Enter
+- heard: (nothing); dialog: none; focus then: log "Game output"
+- heading 1 is now: Hogwarts MUSH
+
+## Skip to worlds: Enter
+- heard: (nothing); dialog: none; focus then: button "Hogwarts MUSH" (current)
+- heading 1 is now: Hogwarts MUSH
+
+## World button Moon Base Alpha: Enter
+- heard: "Moon Base Alpha." | "0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15" | "bold dim italic underline strike blink reverse rev+red all"; dialog: none; focus then: textbox "Command input"
+- heading 1 is now: Moon Base Alpha
+
+## Leaving the mode
+
+- Alt+Shift+A: heard: "Accessibility mode off."; dialog: none; focus then: textbox "Command input"
+- the accessible shell is gone; mode flag false

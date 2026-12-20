@@ -1,0 +1,207 @@
+# Journeys of a blind player (generated; the friction analysis is in docs/accessibility-inspection.md)
+
+Start of each journey: the accessible shell is on, focus is in the command input, as it is after the mode starts. Keys are real key events in Chrome. "spoken" is what entered a live region (duplicates removed); focus changes are spoken by the reader itself and are shown as "focus".
+
+## J1 First launch and the mode question
+The standard window shows with Accessibility mode off; the question appears when a screen reader is detected.
+
+ 1. the question opens (set by the harness as the app does on detection)
+      focus: button "Turn on"; dialog: Screen reader found
+      spoken: (nothing spoken)
+      note: buttons, in order: × | Keep full interface | Turn on always | Turn on | × | Go to | Go to | Dismiss | Go to | Close all ended | Close
+ 2. Enter on the focused (primary) button
+      focus: textbox "Command input"; dialog: While you were away
+      spoken: "Accessibility mode on. Alt+Shift+R reviews."
+      note: accessible shell shown: true
+    Keystrokes: 1
+
+## J2 Connect to a saved world
+From the input line. Control+K is the documented shortcut (toolbar: Quick Access, Control+K); then the slash command; then the toolbar button by Shift+Tab.
+
+ 1. Control+K from the input line
+      focus: textbox "Command input"
+      spoken: (nothing spoken)
+      note: dialog opened: false
+ 2. type "/accessibility worlds"
+      focus: textbox "Command input" value="/accessibility world"
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+ 3. Enter
+      focus: searchbox "Find world"; dialog: Switch world
+      spoken: (nothing spoken)
+ 4. type "dungeon"
+      focus: searchbox "Find world" value="dungeon"; dialog: Switch world
+      spoken: "1 result"
+ 5. Enter
+      focus: textbox "Command input"
+      spoken: "Connected to Dungeon." | "Activity detected in Dungeon" | "Dungeon." (+2 more)
+      note: front world is now: Dungeon
+      note: Shift+Tab x7 from the input line reaches the Switch world button
+    Keystrokes: 3 (plus 28 typed characters)
+
+## J3 Read incoming text
+Lines arrive in the front world while the focus is in the input line; then the three ways to hear them again.
+
+ 1. three lines arrive
+      focus: textbox "Command input"
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+ 2. Alt+Shift+L (read newest line)
+      focus: textbox "Command input"
+      spoken: "The lamp flickers." | "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
+ 3. Alt+Shift+B (read last lines)
+      focus: textbox "Command input"
+      spoken: "The Grand Atrium(#123RJ) A vast marble hall. Sunlight pours through a stained-glass dom..." | "21 lines skipped." | "A tall figure enters from the north."
+    Keystrokes: 2
+
+## J4 Send a command
+Typing in the input line and the answer.
+
+ 1. type "look"
+      focus: textbox "Command input" value="look"
+      spoken: (nothing spoken)
+ 2. Enter
+      focus: textbox "Command input"
+      spoken: "23 lines skipped." | "Aria says, "message number 0 — the quick brown fox jumps over the lazy dog.""
+    Keystrokes: 1 (plus 4 typed characters)
+
+## J5 Re-read lines that were missed
+Some lines arrived and were skipped; the review pane.
+
+ 1. Alt+Shift+R (review pane)
+      focus: listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
+      spoken: (nothing spoken)
+ 2. ArrowUp
+      focus: listitem "bold dim italic underline strike blink reverse rev+red all"
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+ 3. ArrowUp
+      focus: listitem "████████████████████████████████████████████████████████████"
+      spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
+ 4. ArrowUp
+      focus: listitem "0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15"
+      spoken: (nothing spoken)
+ 5. Alt+Shift+C (raw lines)
+      focus: listitem "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15"
+      spoken: "Raw lines."
+ 6. Escape (leave the review pane)
+      focus: textbox "Command input"
+      spoken: (nothing spoken)
+    Keystrokes: 6
+
+## J6 Switch worlds
+Alt+digit, then the worlds finder.
+
+ 1. Alt+2 (the second world)
+      focus: textbox "Command input"
+      spoken: "Moon Base Alpha." | "0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15" | "bold dim italic underline strike blink reverse rev+red all"
+      note: front world is now: Moon Base Alpha
+ 2. type "/accessibility worlds" then Enter
+      focus: searchbox "Find world"; dialog: Switch world
+      spoken: (nothing spoken)
+ 3. type "hogwarts"
+      focus: searchbox "Find world" value="hogwarts"; dialog: Switch world
+      spoken: "1 result"
+ 4. Enter
+      focus: textbox "Command input"
+      spoken: "Hogwarts MUSH."
+      note: front world is now: Hogwarts MUSH
+    Keystrokes: 3 (plus 29 typed characters)
+
+## J7 Another world has activity
+Lines arrive in a world that is not in front.
+
+ 1. two lines arrive in Moon Base Alpha
+      focus: textbox "Command input"
+      spoken: "Activity detected in Moon Base Alpha" | "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+ 2. Alt+Shift+W (activity)
+      focus: textbox "Command input"
+      spoken: "Hogwarts MUSH none; Moon Base Alpha 14 new; Old Realm 27 new; Login Demo 2 new" | "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
+ 3. Alt+Shift+S (status)
+      focus: textbox "Command input"
+      spoken: "Hogwarts MUSH. New: Moon Base Alpha, 14; Old Realm, 27; Login Demo, 2."
+    Keystrokes: 2
+
+## J8 The world disconnects, then reconnect
+The front world closes; getting back.
+
+ 1. the connection is lost
+      focus: textbox "Command input"
+      spoken: "Disconnected from Hogwarts MUSH. Alt+Shift+K reconnects." | "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+      note: Tab x13 from the input line to Reconnect (Emoji > Open history > (body) > Skip to input > Skip to output > Skip to worlds > Menu > Switch world > Hogwarts MUSH, disconnected > Moon Base Alpha, 12 new > Old Realm, disconnected, 27 new > Login Demo, 2 new > Reconnect)
+ 2. Enter on Reconnect
+      focus: textbox "Command input"
+      spoken: "Activity detected in Hogwarts MUSH" | "Hogwarts MUSH." | "Reconnected to Hogwarts MUSH." (+2 more)
+    Keystrokes: 14
+
+## J9 Add an announcement rule
+Alt+Shift+U (open the rules), then the three steps with the first template.
+
+ 1. Alt+Shift+U
+      focus: radio "Someone pages me" (checked) value="page"  -- Says who paged you, such as Page from Dana, for lines like Dana pages: hello.; dialog: Announcement rules
+      spoken: (nothing spoken)
+      note: Tab x1 to button "Next"
+ 2. Enter on button "Next"
+      focus: textbox "What to say" value="Page from {1}"  -- {1} is the name of the person.; dialog: Announcement rules
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+      note: Tab x3 to button "Next"
+ 3. Enter on button "Next"
+      focus: heading "Step 3 of 3: Test and save"; dialog: Announcement rules
+      spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
+      note: Tab x1 to button "Save rule"
+ 4. Enter on button "Save rule"
+      focus: heading "Announcement rules, 1 rule"; dialog: Announcement rules
+      spoken: "Rule added: Someone pages me. 1 rule."
+    Keystrokes: 9
+
+## J10 Adjust the filters
+Alt+Shift+F, then the form that adds a filter.
+
+ 1. Alt+Shift+F
+      focus: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.; dialog: Accessibility manager
+      spoken: (nothing spoken)
+      note: Tab x30 to "Add a filter" (Turn off all filtering > Speak a sample > control characters > divider line > decoration run > border run at one end > banner title > table borders > border-only line > alignment spaces > invisible characters > spinner frame > ...)
+ 2. Enter on Add a filter
+      focus: textbox "Text to look for"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.; dialog: Accessibility manager
+      spoken: (nothing spoken)
+ 3. type "weather"
+      focus: textbox "Text to look for" value="weather"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.; dialog: Accessibility manager
+      spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
+    Keystrokes: 32 (plus 7 typed characters)
+
+## J11 Change a setting
+Preferences by Control+comma (the shortcut of the standard window), find a setting, change it.
+
+ 1. Control+, (comma)
+      focus: searchbox "Find setting"; dialog: Preferences
+      spoken: (nothing spoken)
+      note: Preferences opened: true
+ 2. type "text size"
+      focus: searchbox "Find setting" value="text size"; dialog: Preferences
+      spoken: "1 setting" | "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+      note: Tab x2 to the setting (Text and contrast > Text size)
+ 3. ArrowUp to change it
+      focus: spinbutton "Text size" value="15"  -- Points. Follows the system text size.; dialog: Preferences
+      spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
+ 4. Escape
+      focus: textbox "Command input"
+      spoken: (nothing spoken)
+    Keystrokes: 5 (plus 9 typed characters)
+
+## J12 Open help
+F1 or the menu; then close.
+
+ 1. F1
+      focus: searchbox "Search help"; dialog: WaypointMU Help
+      spoken: (nothing spoken)
+      note: Help opened by F1: true
+ 2. Escape
+      focus: textbox "Command input"
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+    Keystrokes: 2
+
+## J13 Leave the mode
+Alt+Shift+A.
+
+ 1. Alt+Shift+A
+      focus: textbox "Command input"
+      spoken: "Accessibility mode off."
+      note: shell still shown: false
+    Keystrokes: 1

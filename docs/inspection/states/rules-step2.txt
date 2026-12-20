@@ -1,0 +1,37 @@
+# State: rules-step2
+# Announcement rule builder, step 2
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Announcement rules" (modal)  -- description: Choose what the client says, plays or mutes for lines and events.
+  heading 2: Announcement rules
+  button "Close dialog"
+  text: Choose what the client says, plays or mutes for lines and events.
+  [landmark form]
+    heading 3: Step 2 of 3: Details
+    group "Step 2 of 3: Details for Someone pages me"
+      Legend
+        text: Step 2 of 3: Details for Someone pages me
+      text: What to say
+      textbox "What to say" value="Page from {1}"  -- description: {1} is the name of the person.
+        text: Page from {1}
+      text: {1} is the name of the person.
+      checkbox "Also announce when someone is looking for me"
+    button "Advanced" (collapsed)
+    button "Next"
+    button "Back"
+    button "Cancel"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. textbox "What to say" value="Page from {1}"  -- {1} is the name of the person.
+ 2. checkbox "Also announce when someone is looking for me" value="on"
+ 3. button "Advanced" (collapsed)
+ 4. button "Next"
+ 5. button "Back"
+ 6. button "Cancel"
+ 7. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: textbox "What to say" value="Page from {1}"  -- {1} is the name of the person.
+Open readout: 14 words

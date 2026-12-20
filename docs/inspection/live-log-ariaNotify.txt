@@ -1,0 +1,97 @@
+# Live-region log, ariaNotify on (the browser call is used where it exists)
+
+ariaNotify present in this Chrome: true
+
+Each line is one addition to a live region: [via politeness] region: text. "focus afterwards" is where the keyboard focus is when the segment ends.
+
+### Three lines arrive in the front world (Hogwarts MUSH)
+  1. [ariaNotify normal] document: See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1)
+  focus afterwards: textbox "Command input"
+
+### A burst of 40 lines in the front world
+  1. [ariaNotify normal] document: UTF-8: café naïve — “smart quotes” symbol heart to λ €
+  focus afterwards: textbox "Command input"
+
+### Two lines arrive in another world (Moon Base Alpha)
+  1. [ariaNotify normal] document: Activity detected in Moon Base Alpha
+  2. [ariaNotify normal] document: 21 lines skipped.
+You see a tall figure by the door.
+  focus afterwards: textbox "Command input"
+
+### A page arrives in another world (an important line)
+  1. [ariaNotify normal] document: 2 lines skipped.
+Flood line 1: a long stream of ordinary game text that keeps arriving without a pause.
+  focus afterwards: textbox "Command input"
+
+### Another world disconnects (Login Demo)
+  1. [ariaNotify normal] document: Activity detected in Login Demo
+  2. [ariaNotify normal] document: Disconnected from Login Demo. Alt+Shift+K reconnects.
+  focus afterwards: textbox "Command input"
+
+### The player types "look" and presses Enter
+  1. [ariaNotify normal] document: 24 lines skipped.
+Aria says, "message number 0 — the quick brown fox jumps over the lazy dog."
+  focus afterwards: textbox "Command input"
+
+### Status button
+  1. [ariaNotify normal] document: Hogwarts MUSH. New: Moon Base Alpha, 15; Old Realm, 27; Login Demo, 3. Usage: /accessibility [on | off | toggle | status | keys | review | activity | last | ...
+  2. [dom polite] status: Hogwarts MUSH. New: Moon Base Alpha, 15; Old Realm, 27; Login Demo, 3. Usage: /accessibility [on | off | toggle | status | keys | review | activity | last | ...
+  focus afterwards: button "Status"  -- Alt+Shift+S
+
+### Time button
+  1. [ariaNotify normal] document: HH:MM. Hogwarts MUSH, connected 1 hour.
+  focus afterwards: button "Time"  -- Alt+Shift+T
+
+### Activity button
+  1. [ariaNotify normal] document: Hogwarts MUSH none; Moon Base Alpha 15 new; Old Realm 27 new; Login Demo 3 new
+  focus afterwards: button "Activity in other worlds"  -- Alt+Shift+W
+
+### Read last lines button
+  1. [ariaNotify normal] document: Flood line 32: a long stream of ordinary game text that keeps arriving without a pause.
+Flood line 33: a long stream of ordinary game text that keeps arrivin...
+  focus afterwards: button "Read last lines"  -- Alt+Shift+B
+
+### Read newest line button
+  1. [ariaNotify normal] document: Aria says, "message number 0 — the quick brown fox jumps over the lazy dog."
+  focus afterwards: button "Read newest line"  -- Alt+Shift+L
+
+### Stop speech button
+  1. [ariaNotify normal] document: Quiet.
+  focus afterwards: button "Stop speech"  -- Alt+Shift+Q
+
+### Alt+Shift+Q while many lines are queued
+  1. [ariaNotify normal] document: Flood line 1: a long stream of ordinary game text that keeps arriving without a pause.
+  2. [ariaNotify normal] document: Quiet.
+  focus afterwards: button "Stop speech"  -- Alt+Shift+Q
+
+### An error message appears (toast)
+  1. [dom assertive] alert: Could not reach moon.example.org: connection refused.×
+  focus afterwards: button "Stop speech"  -- Alt+Shift+Q
+
+### An information message appears (toast)
+  1. [dom polite] status: World list saved.×
+  focus afterwards: button "Stop speech"  -- Alt+Shift+Q
+
+### The player switches to Moon Base Alpha (Enter on its button)
+  1. [ariaNotify normal] document: Moon Base Alpha.
+  2. [ariaNotify normal] document: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+  3. [ariaNotify normal] document: bold dim italic underline strike blink reverse rev+red all
+  focus afterwards: textbox "Command input"
+
+### The review pane opens (Alt+Shift+R)
+  1. [ariaNotify normal] document: See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1)
+  focus afterwards: listitem "Dov pages you: "Are you there?""
+
+### The review pane closes (Escape)
+  1. [ariaNotify normal] document: UTF-8: café naïve — “smart quotes” symbol heart to λ €
+  focus afterwards: textbox "Command input"
+
+### The front world disconnects
+  1. [ariaNotify normal] document: Disconnected from Moon Base Alpha. Alt+Shift+K reconnects.
+  2. [ariaNotify normal] document: 21 lines skipped.
+Disconnected.
+  focus afterwards: textbox "Command input"
+
+### Idle for 3 seconds
+  (nothing entered a live region)
+  focus afterwards: textbox "Command input"

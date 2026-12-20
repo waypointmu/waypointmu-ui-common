@@ -1,0 +1,54 @@
+# State: worlds-page
+# Worlds page
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Worlds" (modal)
+  heading 2: Worlds
+  button "Close dialog"
+  text: Find world
+  searchbox "Find world"
+  list
+    ListMarker "•"
+    text: Hogwarts MUSH, mush.example.com 4201, encrypted, open
+    button "Switch to: Hogwarts MUSH"
+    button "Edit: Hogwarts MUSH"
+    button "Delete: Hogwarts MUSH"
+    ListMarker "•"
+    text: Login Demo, login.example.net 7000, encrypted, open
+    button "Switch to: Login Demo"
+    button "Edit: Login Demo"
+    button "Delete: Login Demo"
+    ListMarker "•"
+    text: Moon Base Alpha, moon.example.org 6250, open
+    button "Switch to: Moon Base Alpha"
+    button "Edit: Moon Base Alpha"
+    button "Delete: Moon Base Alpha"
+    ListMarker "•"
+    text: Old Realm, realm.example.net 4000
+    button "Connect: Old Realm"
+    button "Edit: Old Realm"
+    button "Delete: Old Realm"
+  button "Add world"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. searchbox "Find world"
+ 2. button "Switch to: Hogwarts MUSH"
+ 3. button "Edit: Hogwarts MUSH"
+ 4. button "Delete: Hogwarts MUSH"
+ 5. button "Switch to: Login Demo"
+ 6. button "Edit: Login Demo"
+ 7. button "Delete: Login Demo"
+ 8. button "Switch to: Moon Base Alpha"
+ 9. button "Edit: Moon Base Alpha"
+10. button "Delete: Moon Base Alpha"
+11. button "Connect: Old Realm"
+12. button "Edit: Old Realm"
+13. button "Delete: Old Realm"
+14. button "Add world"
+15. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: searchbox "Find world"
+Open readout: 1 words

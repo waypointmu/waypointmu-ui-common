@@ -1,0 +1,47 @@
+# State: rules-step3
+# Announcement rule builder, step 3 (test and save)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Announcement rules" (modal)  -- description: Choose what the client says, plays or mutes for lines and events.
+  heading 2: Announcement rules
+  button "Close dialog"
+  text: Choose what the client says, plays or mutes for lines and events.
+  heading 3: Step 3 of 3: Test and save
+  text: Check what the rule would do, then save it.
+  text: The wording of lines differs between games: if the result is not what you expect, go back and adjust it.
+  button "Save rule"
+  button "Back"
+  button "Cancel"
+  text: Test with a sample line
+  textbox "Test with a sample line" value="Dana pages: are you there?"  -- description: Type a line as the game would send it. The result is below.
+    text: Dana pages: are you there?
+  text: Type a line as the game would send it. The result is below.
+  status
+    text: Would say: Page from Dana (important). Category: page.
+  button "Speak preview"
+  text: TinyFugue text for
+  text: this rule
+  text: (read only)
+  textbox "TinyFugue text for this rule (read only)" value="/def -F -mregexp -t'^(?:From afar, )?(.+?) pages(?: \([^)]*\))?: ' -ws-000001 a11y_1 = /a11y category page %; /a11y say -i Page from %{P1}"  -- description: This is what is stored as a trigger in the world. You can copy it, learn from it, or change it with /def.
+    text: /def -F -mregexp -t'^(?:From afar, )?(.+?) pages(?: \([^)]*\))?: ' -ws-000001 a11y_1 = /a11y category page %; /a11y say -i Page from %{P1}
+  text: This is what is stored as
+  text: a trigger
+  text: in the world. You can copy it, learn from it, or change it with /def.
+  button "Copy TinyFugue text"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. heading "Step 3 of 3: Test and save"
+ 2. button "Save rule"
+ 3. button "Back"
+ 4. button "Cancel"
+ 5. textbox "Test with a sample line" value="Dana pages: are you "  -- Type a line as the game would send it. The result is below.
+ 6. button "Speak preview"
+ 7. textbox "TinyFugue text for this rule (read only)" value="/def -F -mregexp -t'"  -- This is what is stored as a trigger in the world. You can copy it, learn from it, or change it with /def.
+ 8. button "Copy TinyFugue text"
+ 9. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: heading "Step 3 of 3: Test and save"
+Open readout: 14 words

@@ -3,11 +3,10 @@
 // is run again and must produce the same files, so a change that alters what a screen reader would be given shows up as a diff.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = process.cwd(); // vitest runs from the repository root
 const dir = join(root, 'docs/inspection');
 
 describe('the inspection golden files', () => {

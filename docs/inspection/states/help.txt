@@ -1,0 +1,253 @@
+# State: help
+# Help (from the menu)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "WaypointMU Help" (modal)
+  heading 2: WaypointMU Help
+  button "Close dialog"
+  toolbar "Help navigation"
+    button "Back" (disabled)  -- description: Back (Alt-Left)
+    button "Forward" (disabled)  -- description: Forward (Alt-Right)
+    button "Home"
+    searchbox "Search help"
+  [landmark navigation "Topics"]
+    tree "Help topics"
+      treeitem "Home" (selected)
+        text: Home
+      treeitem "Getting started"
+        text: Getting started
+      treeitem "The world manager"
+        text: The world manager
+      treeitem "Relays" (collapsed)
+        text: Relays
+      treeitem "Using the client"
+        text: Using the client
+      treeitem "Editing objects and attributes"
+        text: Editing objects and attributes
+      treeitem "Keyboard shortcuts"
+        text: Keyboard shortcuts
+      treeitem "Preferences"
+        text: Preferences
+      treeitem "Commands in the window"
+        text: Commands in the window
+      treeitem "Game screens (GMCP+)"
+        text: Game screens (GMCP+)
+      treeitem "Graphics and consoles"
+        text: Graphics and consoles
+      treeitem "What's new"
+        text: What's new
+      treeitem "Scripting graphics"
+        text: Scripting graphics
+      treeitem "Troubleshooting the window"
+        text: Troubleshooting the window
+      treeitem "Reporting a bug"
+        text: Reporting a bug
+      treeitem "Diagnostics"
+        text: Diagnostics
+      treeitem "Remote control for Claude Code"
+        text: Remote control for Claude Code
+      treeitem "Sending a diagnostics log"
+        text: Sending a diagnostics log
+      treeitem "About and credits"
+        text: About and credits
+      treeitem "Start here" (collapsed)
+        text: Start here
+      treeitem "Commands" (collapsed)
+        text: Commands
+      treeitem "Scripting language" (collapsed)
+        text: Scripting language
+      treeitem "Functions" (collapsed)
+        text: Functions
+      treeitem "Library" (collapsed)
+        text: Library
+      treeitem "Lua and JavaScript" (collapsed)
+        text: Lua and JavaScript
+      treeitem "Reference" (collapsed)
+        text: Reference
+      treeitem "About" (collapsed)
+        text: About
+  article "Home"
+    [landmark navigation "Breadcrumb"]
+      list
+        text: Home
+    heading 1: Home
+    [landmark navigation "On this page"]
+      heading 2: ON THIS PAGE
+      list
+        ListMarker "•"
+        button "Where to start"
+        ListMarker "•"
+        button "All topics"
+        ListMarker "•"
+        button "Using this help"
+    text: Welcome to the
+    strong
+      text: WaypointMU Client
+    text: , a graphical client for MUDs, MUSHes and other MU* games. It remembers your worlds, keeps full-colour scrollback, and lets you automate things with TinyFugue-compatible commands, Lua or JavaScript. It runs on the same engine as
+    strong
+      text: wpmu
+    text: , the WaypointMU terminal client, and shares its worlds, libraries and scripts.
+    text: This help is installed with the app as the help package, so it works offline, updates through the package system, and everything in it is searchable.
+    heading 2: Where to start
+    list
+      ListMarker "•"
+      text: New here? Read
+      link "Getting started"
+      text: .
+      ListMarker "•"
+      text: Want to connect to a game? See
+      link "Connecting to a game"
+      text: and
+      link "The world manager"
+      text: .
+      ListMarker "•"
+      text: Looking for a key? See
+      link "Keyboard shortcuts"
+      text: .
+      ListMarker "•"
+      text: Something not working? See
+      link "Troubleshooting"
+      text: and
+      link "Troubleshooting the window"
+      text: .
+      ListMarker "•"
+      text: Want to automate things with triggers and macros? Start with
+      link "the scripting language"
+      text: , then
+      link "Lua and JavaScript"
+      text: .
+      ListMarker "•"
+      text: Unsure what a word means? See the
+      link "Glossary"
+      text: .
+    heading 2: All topics
+    list
+      ListMarker "•"
+      link "Getting started"
+      text: : first launch, the libraries, quick connect, your first commands.
+      ListMarker "•"
+      link "The world manager"
+      text: : saved worlds, encryption, logins, passwords, disconnects.
+      ListMarker "•"
+      link "Using the client"
+      text: : output, scrollback, the command window, history, tabs, themes, colours, links.
+      ListMarker "•"
+      link "Keyboard shortcuts"
+      ListMarker "•"
+      link "Preferences"
+      ListMarker "•"
+      link "Commands in the window"
+      text: : what the window adds, and the
+      link "Command reference"
+      text: : every command, each with its own page.
+      ListMarker "•"
+      link "The scripting language"
+      text: : macros, triggers, expressions, hooks, startup files;
+      link "Functions"
+      text: and
+      link "the TinyFugue library"
+      text: .
+      ListMarker "•"
+      link "Lua scripting"
+      text: and
+      link "JavaScript scripting"
+      text: : the
+      code
+        text: wpmu
+      text: functions for larger scripts.
+      ListMarker "•"
+      link "TinyFugue compatibility"
+      text: : how the scripting language compares with TinyFugue.
+      ListMarker "•"
+      link "What's new"
+      text: ,
+      link "Troubleshooting"
+      text: ,
+      link "Diagnostics"
+      text: ,
+      link "Glossary"
+      ListMarker "•"
+      link "Security and permissions"
+      text: ,
+      link "Copyright and licence"
+      ListMarker "•"
+      link "About and credits"
+    heading 2: Using this help
+    table
+      rowgroup
+        row
+          columnheader "To do this"
+          columnheader "Do this"
+      row
+        cell "Open help"
+        cell "type /help, press F1 (Cmd-? on macOS), or choose Help in the menu; help opens in a window of its own"
+      row
+        cell "Open a topic"
+        cell "/help def, /help keys, /help lua (a leading / is fine: /help /def)"
+      row
+        cell "Search"
+        cell "type in the search box, or /help some words"
+      row
+        cell "Move around"
+        cell "click the topic tree, follow links, or press Alt-Left and Alt-Right for back and forward"
+      row
+        cell "Jump to the search box"
+        cell "press /"
+      row
+        cell "Close"
+        cell "press Escape"
+      row
+        cell "Try an example"
+        cell "every code block has Copy and Insert into input buttons; Insert puts the text on your input line without sending it"
+    text: The help window can stay open beside the game while you play;
+    strong
+      text: Insert into input
+    text: puts an example on the main window's input line.
+    text: These pages are WaypointMU's own help, the same as wpmu's
+    code
+      text: /help
+    text: : the topics under the sections below the window's own pages (Start here, Commands, Scripting language, Functions, Library, Lua and JavaScript, Console protocol, Reference, About) are shared by both clients.
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. searchbox "Search help"
+ 2. treeitem "Home"
+ 3. button "Where to start"
+ 4. button "All topics"
+ 5. button "Using this help"
+ 6. link "Getting started"
+ 7. link "Connecting to a game"
+ 8. link "The world manager"
+ 9. link "Keyboard shortcuts"
+10. link "Troubleshooting"
+11. link "Troubleshooting the window"
+12. link "the scripting language"
+13. link "Lua and JavaScript"
+14. link "Glossary"
+15. link "Getting started"
+16. link "The world manager"
+17. link "Using the client"
+18. link "Keyboard shortcuts"
+19. link "Preferences"
+20. link "Commands in the window"
+21. link "Command reference"
+22. link "The scripting language"
+23. link "Functions"
+24. link "the TinyFugue library"
+25. link "Lua scripting"
+26. link "JavaScript scripting"
+27. link "TinyFugue compatibility"
+28. link "What's new"
+29. link "Troubleshooting"
+30. link "Diagnostics"
+31. link "Glossary"
+32. link "Security and permissions"
+33. link "Copyright and licence"
+34. link "About and credits"
+35. button "Close dialog"
+36. button "Home"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: searchbox "Search help"
+Open readout: 2 words

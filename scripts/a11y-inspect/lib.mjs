@@ -91,8 +91,13 @@ export const readTranscript = async (page, opts) => transcript(await axTree(page
 
 /** An element by its accessible name (Chrome's own computation) and role. */
 export async function byName(page, name, role) {
-  const sel = `::-p-aria([name="${name.replace(/"/g, '\\"')}"]${role ? `[role="${role}"]` : ''})`;
-  return page.$(sel);
+  // the ", opens a dialog" suffix of the toolbar depends on the verbosity: try the name with and without it
+  const bare = name.replace(/, opens a dialog$/, '');
+  for (const n of [name, bare, `${bare}, opens a dialog`]) {
+    const el = await page.$(`::-p-aria([name="${n.replace(/"/g, '\\"')}"]${role ? `[role="${role}"]` : ''})`);
+    if (el) return el;
+  }
+  return null;
 }
 export async function focusName(page, name, role) {
   const el = await byName(page, name, role);
@@ -228,7 +233,9 @@ export async function idleWatch(page, ms = 2600) {
   const s1 = await snap();
   const after = await page.evaluate(() => window.__live.slice());
   const d = [];
-  if (after.length > before) d.push(...after.slice(before).map((x) => `${x.region}: "${x.text.slice(0, 60)}" arrived by itself`));
+  // game text of the front world is spoken as it is paced (a new world is read from its first line): that is not a timer
+  const own = after.slice(before).filter((x) => x.region !== 'New game text');
+  if (own.length) d.push(...own.map((x) => `${x.region}: "${x.text.slice(0, 60)}" arrived by itself`));
   if (s0 !== s1) d.push('banner/status text changed by itself');
   if (/\b\d{1,2}:\d{2}(:\d{2})?\b/.test(s0)) d.push(`a clock-like time in the banner or status: ${s0.match(/\b\d{1,2}:\d{2}(:\d{2})?\b/)[0]}`);
   return d;
@@ -239,7 +246,9 @@ export async function liveSlice(page, from) {
   return { entries: all.slice(from), n: all.length };
 }
 export const liveCount = (page) => page.evaluate(() => window.__live.length);
-export const fmtLive = (e) => `[${e.via}${e.via === 'dom' ? ' ' + e.politeness : ' ' + e.politeness}] ${e.region}: ${e.text.length > 160 ? e.text.slice(0, 157) + '...' : e.text}`;
+/** Times of day change on every run: shown as HH:MM. */
+export const scrub = (t) => t.replace(/\b\d{1,2}:\d{2}(:\d{2})?( [AP]M)?\b/g, 'HH:MM');
+export const fmtLive = (e) => scrub(`[${e.via} ${e.politeness}] ${e.region}: ${e.text.length > 160 ? e.text.slice(0, 157) + '...' : e.text}`);
 
 /** A dialog's life cycle: focus inside after opening (measured by the caller), Escape closes, focus comes back. */
 export async function closeWithEscape(page, openerName) {
@@ -248,7 +257,7 @@ export async function closeWithEscape(page, openerName) {
   await sleep(450);
   const still = await dialogOpen(page);
   const f = await focusNow(page);
-  return { had, closed: !still, focusAfter: f.body ? '(document body)' : `${f.role} "${f.name}"`, restored: !f.body && (openerName ? f.name === openerName : true) };
+  return { had, closed: !still, focusAfter: f.body ? '(document body)' : `${f.role} "${f.name}"`, restored: !f.body && (openerName ? f.name.replace(/, opens a dialog$/, '') === openerName.replace(/, opens a dialog$/, '') : true) };
 }
 
 export { finish };

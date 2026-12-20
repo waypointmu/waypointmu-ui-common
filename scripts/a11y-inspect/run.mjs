@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { start } from './session.mjs';
 import { RULES, finish } from './checks.mjs';
 import { STATES } from './states.mjs';
-import { openPage, readTranscript, tabWalk, focusNow, fmtStop, runPageChecks, runAxe, idleWatch, closeWithEscape, dialogOpen, sleep, dismissAway } from './lib.mjs';
+import { scrub, openPage, readTranscript, tabWalk, focusNow, fmtStop, runPageChecks, runAxe, idleWatch, closeWithEscape, dialogOpen, sleep, dismissAway } from './lib.mjs';
 import { runLive } from './live.mjs';
 import { runJourneys } from './journeys.mjs';
 import { runActivation } from './activation.mjs';
@@ -21,7 +21,7 @@ const only = (args.find((a) => a.startsWith('--only='))?.slice(7) ?? '').split('
 const skipJourneys = args.includes('--skip-journeys');
 
 const files = new Map(); // relative path -> text
-const put = (path, text) => files.set(path, text.endsWith('\n') ? text : text + '\n');
+const put = (path, text) => ((text = scrub(text)), files.set(path, text.endsWith('\n') ? text : text + '\n'));
 
 const RULE_ORDER = Object.keys(RULES);
 
@@ -165,12 +165,12 @@ try {
   if (!only.length) put('checks.json', JSON.stringify(Object.fromEntries(all.map((r) => [r.def.id, Object.fromEntries(Object.entries(r.results).map(([k, v]) => [k, v.status]))])), null, 1));
   if (!only.length) {
     console.log('activation ...');
-    put('activation.txt', await runActivation(s));
+    put('activation.txt', await runActivation(s).catch((e) => `# Keyboard activation\n\nThe harness could not finish this part: ${e.message}\n`));
     console.log('live regions ...');
-    for (const [name, text] of Object.entries(await runLive(s))) put(name, text);
+    for (const [name, text] of Object.entries(await runLive(s).catch((e) => ({ 'live-log-dom.txt': `could not run: ${e.message}`, 'live-log-ariaNotify.txt': `could not run: ${e.message}` })))) put(name, text);
     if (!skipJourneys) {
       console.log('journeys ...');
-      put('journeys.txt', await runJourneys(s));
+      put('journeys.txt', await runJourneys(s).catch((e) => `could not run: ${e.message}`));
     }
   }
 } finally {

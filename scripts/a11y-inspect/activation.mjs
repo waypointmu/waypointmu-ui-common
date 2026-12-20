@@ -1,5 +1,5 @@
 // Keyboard activation of every control of the default state: what Enter, Space and the documented shortcut do, as heard and as focus moves.
-import { openPage, dismissAway, activate, press, focusName, focusNow, fmtStop, liveCount, liveSlice, fmtLive, sleep, dialogOpen } from './lib.mjs';
+import { scrub, settle, openPage, dismissAway, activate, press, focusName, focusNow, fmtStop, liveCount, liveSlice, fmtLive, sleep, dialogOpen } from './lib.mjs';
 
 const TOOL = ['Switch world, opens a dialog', 'Review output', 'Read last lines', 'Read newest line', 'Status', 'Time', 'Activity in other worlds', 'Stop speech', 'Accessibility manager, opens a dialog', 'History, opens a dialog', 'Quick Access, opens a dialog'];
 const KEYS = { 'Review output': 'Alt+Shift+R', 'Read last lines': 'Alt+Shift+B', 'Read newest line': 'Alt+Shift+L', Status: 'Alt+Shift+S', Time: 'Alt+Shift+T', 'Activity in other worlds': 'Alt+Shift+W', 'Stop speech': 'Alt+Shift+Q', 'Accessibility manager, opens a dialog': 'Alt+Shift+F', 'Quick Access, opens a dialog': 'Control+K' };
@@ -13,6 +13,7 @@ async function effect(page, act) {
   const n0 = await liveCount(page);
   await act();
   await sleep(700);
+  await settle(page, 1500, 8000);
   const { entries } = await liveSlice(page, n0);
   const dlg = await page.evaluate(() => {
     const d = document.querySelector('[role=dialog],[role=alertdialog]');
@@ -20,7 +21,7 @@ async function effect(page, act) {
   });
   const review = await page.evaluate(() => !!document.querySelector('[aria-label="Review pane"],.review,[role=region][aria-label*="eview"]'));
   const f = await focusNow(page);
-  const all = entries.filter((e) => e.politeness !== 'off').map((e) => e.text.replace(/\s+/g, ' ').slice(0, 110));
+  const all = entries.filter((e) => e.politeness !== 'off').map((e) => scrub(e.text.replace(/\s+/g, ' ')).slice(0, 110));
   const heard = all.length > 4 ? [...all.slice(0, 3), `(and ${all.length - 3} more announcements)`] : all;
   return { heard, dialog: dlg, review, focus: fmtStop(f) };
 }
@@ -96,7 +97,8 @@ export async function runActivation(s) {
   for (const [label, name, role] of [['Skip to input', 'Skip to input', 'link'], ['Skip to output', 'Skip to output', 'link'], ['Skip to worlds', 'Skip to worlds', 'link'], ['World button Moon Base Alpha', 'Moon Base Alpha, connected, 12 new lines', 'button']]) {
     const page = await fresh(s);
     try {
-      await focusName(page, name, role);
+      if (role === 'button') await page.evaluate(() => [...document.querySelectorAll('nav[aria-label=Worlds] button')].find((b) => /^Moon/.test(b.textContent))?.focus());
+      else await focusName(page, name, role);
       const e = await effect(page, async () => press(page, 'Enter', 50));
       o.push('', `## ${label}: Enter`, `- ${fmt(e)}`);
       const afterName = await page.evaluate(() => document.querySelector('h1')?.textContent);

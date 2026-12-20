@@ -1,0 +1,254 @@
+# State: preferences
+# Preferences (one page; all sections)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Preferences" (modal)  -- description: Changes apply at once.
+  heading 2: Preferences
+  button "Close dialog"
+  text: Changes apply at once.
+  text: Find setting
+  searchbox "Find setting"
+  status
+  [landmark navigation "Sections"]
+    heading 3: Sections
+    list
+      ListMarker "•"
+      link "Accessibility"
+      ListMarker "•"
+      link "Other worlds"
+      ListMarker "•"
+      link "Input"
+      ListMarker "•"
+      link "Output"
+      ListMarker "•"
+      link "Text and contrast"
+      ListMarker "•"
+      link "Connection"
+      ListMarker "•"
+      link "Sound"
+      ListMarker "•"
+      link "Updates"
+      ListMarker "•"
+      link "Privacy"
+      ListMarker "•"
+      link "About"
+  [landmark region "Accessibility"]
+    heading 3: Accessibility
+    text: Accessibility mode at start
+    combobox "Accessibility mode at start" value="Ask me once" (collapsed, popup=menu)  -- description: When a screen reader is running.
+      MenuListPopup
+        option "Do nothing"
+        option "Ask me once" (selected)
+        option "Turn it on automatically"
+    text: When a screen reader is running.
+    text: Screen reader flag to games
+    combobox "Screen reader flag to games" value="Automatic (follows Accessibility mode)" (collapsed, popup=menu)  -- description: The MTTS bit only. New connections.
+      MenuListPopup
+        option "Automatic (follows Accessibility mode)" (selected)
+        option "Always"
+        option "Never"
+    text: The MTTS bit only. New connections.
+    text: Verbosity
+    combobox "Verbosity" value="Normal" (collapsed, popup=menu)  -- description: Minimal, Normal or Detailed.
+      MenuListPopup
+        option "Minimal"
+        option "Normal" (selected)
+        option "Detailed"
+    text: Minimal, Normal or Detailed.
+    text: Batching interval
+    spinbutton "Batching interval" value="150"  -- description: Wait before speaking.
+      text: 150
+    text: Wait before speaking.
+    text: Review buffer size
+    spinbutton "Review buffer size" value="2000"  -- description: Lines the review pane keeps.
+      text: 2000
+    text: Lines the review pane keeps.
+    checkbox "Repeat my commands"  -- description: Speak what you type.
+    text: Speak what you type.
+    checkbox "Tell me about other worlds" (checked)  -- description: A short notice for new text.
+    text: A short notice for new text.
+    text: Times on spoken lines
+    combobox "Times on spoken lines" value="Only when I ask" (collapsed, popup=menu)  -- description: Say the time before lines.
+      MenuListPopup
+        option "Only when I ask" (selected)
+        option "Before every line"
+        option "Never"
+    text: Say the time before lines.
+    text: Beep volume
+    spinbutton "Beep volume" value="40"  -- description: 0 is silent.
+      text: 40
+    text: 0 is silent.
+    text: Filters, rules and speech.
+    button "Accessibility manager"  -- description: Filters, rules and speech.
+    button "Reset Accessibility"
+  [landmark region "Other worlds"]
+    heading 3: Other worlds
+    text: Other worlds, how often
+    combobox "Other worlds, how often" value="Once, until I visit that world" (collapsed, popup=menu)  -- description: A world can override it.
+      MenuListPopup
+        option "Every time (each batch of new text; can be noisy)"
+        option "Once, until I visit that world" (selected)
+        option "At most once every N seconds"
+        option "Never"
+    text: A world can override it.
+    text: Seconds between announcements
+    spinbutton "Seconds between announcements" value="30"  -- description: For the "every N seconds" choice.
+      text: 30
+    text: For the "every N seconds" choice.
+    text: Activity alert
+    combobox "Activity alert" value="Speaking" (collapsed, popup=menu)  -- description: Speech, a beep or both.
+      MenuListPopup
+        option "Speaking" (selected)
+        option "A beep"
+        option "Speaking and a beep"
+    text: Speech, a beep or both.
+    text: Important words
+    textbox "Important words"  -- description: Told at once. Separate with commas.
+    text: Told at once. Separate with commas.
+    button "Reset Other worlds"
+  [landmark region "Input"]
+    heading 3: Input
+    text: Commands kept in history
+    spinbutton "Commands kept in history" value="20000"  -- description: Per world.
+      text: 20000
+    text: Per world.
+    checkbox "Show my commands in output"  -- description: Print each command you send.
+    text: Print each command you send.
+    button "Reset Input"
+  [landmark region "Output"]
+    heading 3: Output
+    text: Lines kept in the output
+    spinbutton "Lines kept in the output" value="20000"  -- description: Per world.
+      text: 20000
+    text: Per world.
+    text: Wrap long lines at column
+    spinbutton "Wrap long lines at column" value="80"  -- description: 0 uses the window width.
+      text: 80
+    text: 0 uses the window width.
+    checkbox "Show times on output lines"  -- description: Time before each line.
+    text: Time before each line.
+    button "Reset Output"
+  [landmark region "Text and contrast"]
+    heading 3: Text and contrast
+    text: Text size
+    spinbutton "Text size" value="14"  -- description: Points. Follows the system text size.
+      text: 14
+    text: Points. Follows the system text size.
+    text: Colour theme
+    combobox "Colour theme" value="WaypointMU (default)" (collapsed, popup=menu)  -- description: Only themes with 7 to 1 contrast.
+      MenuListPopup
+        option "WaypointMU (default)" (selected)
+        option "Dark"
+        option "Light"
+        option "High contrast"
+        option "Dungeon"
+        option "Sci-fi"
+        option "Parchment"
+    text: Only themes with 7 to 1 contrast.
+    text: Game colour contrast
+    combobox "Game colour contrast" value="3 to 1" (collapsed, popup=menu)  -- description: Game colours are adjusted to it.
+      MenuListPopup
+        option "Off"
+        option "3 to 1" (selected)
+        option "4.5 to 1"
+        option "7 to 1"
+    text: Game colours are adjusted to it.
+    button "Reset Text and contrast"
+  [landmark region "Connection"]
+    heading 3: Connection
+    text: Default text encoding
+    combobox "Default text encoding" value="Automatic" (collapsed, popup=menu)  -- description: For worlds that do not say.
+      MenuListPopup
+        option "Automatic" (selected)
+        option "UTF-8"
+        option "Latin 1"
+    text: For worlds that do not say.
+    text: Reconnect automatically
+    combobox "Reconnect automatically" value="Ask: announce and offer" (collapsed, popup=menu)  -- description: After an unexpected disconnect.
+      MenuListPopup
+        option "Off"
+        option "Ask: announce and offer" (selected)
+        option "On: up to 3 tries"
+    text: After an unexpected disconnect.
+    checkbox "Reconnect relay links" (checked)  -- description: After sleep or network loss.
+    text: After sleep or network loss.
+    button "Reset Connection"
+  [landmark region "Sound"]
+    heading 3: Sound
+    checkbox "Mute all game sound"  -- description: The beep has its own volume.
+    text: The beep has its own volume.
+    text: Game sound volume
+    spinbutton "Game sound volume" value="70"  -- description: Percent.
+      text: 70
+    text: Percent.
+    button "Reset Sound"
+  [landmark region "Updates"]
+    heading 3: Updates
+    text: From the releases page.
+    button "Check for updates"  -- description: From the releases page.
+  [landmark region "Privacy"]
+    heading 3: Privacy
+    strong
+      text: What a game learns about you
+      text: .
+    text: A game learns one bit: a screen reader is in use (MTTS), only if allowed. Nothing else leaves this computer.
+  [landmark region "About"]
+    heading 3: About
+    text: Version and origin.
+    button "About WaypointMU"  -- description: Version and origin.
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. searchbox "Find setting"
+ 2. link "Accessibility"
+ 3. link "Other worlds"
+ 4. link "Input"
+ 5. link "Output"
+ 6. link "Text and contrast"
+ 7. link "Connection"
+ 8. link "Sound"
+ 9. link "Updates"
+10. link "Privacy"
+11. link "About"
+12. combobox "Accessibility mode at start" value="ask"  -- When a screen reader is running.
+13. combobox "Screen reader flag to games" value="auto"  -- The MTTS bit only. New connections.
+14. combobox "Verbosity" value="normal"  -- Minimal, Normal or Detailed.
+15. spinbutton "Batching interval" value="150"  -- Wait before speaking.
+16. spinbutton "Review buffer size" value="2000"  -- Lines the review pane keeps.
+17. checkbox "Repeat my commands" value="on"  -- Speak what you type.
+18. checkbox "Tell me about other worlds" (checked) value="on"  -- A short notice for new text.
+19. combobox "Times on spoken lines" value="request"  -- Say the time before lines.
+20. spinbutton "Beep volume" value="40"  -- 0 is silent.
+21. button "Accessibility manager"  -- Filters, rules and speech.
+22. button "Reset Accessibility"
+23. combobox "Other worlds, how often" value="once"  -- A world can override it.
+24. spinbutton "Seconds between announcements" value="30"  -- For the "every N seconds" choice.
+25. combobox "Activity alert" value="speak"  -- Speech, a beep or both.
+26. textbox "Important words"  -- Told at once. Separate with commas.
+27. button "Reset Other worlds"
+28. spinbutton "Commands kept in history" value="20000"  -- Per world.
+29. checkbox "Show my commands in output" value="on"  -- Print each command you send.
+30. button "Reset Input"
+31. spinbutton "Lines kept in the output" value="20000"  -- Per world.
+32. spinbutton "Wrap long lines at column" value="80"  -- 0 uses the window width.
+33. checkbox "Show times on output lines" value="on"  -- Time before each line.
+34. button "Reset Output"
+35. spinbutton "Text size" value="14"  -- Points. Follows the system text size.
+36. combobox "Colour theme" value="waypointmu"  -- Only themes with 7 to 1 contrast.
+37. combobox "Game colour contrast" value="3"  -- Game colours are adjusted to it.
+38. button "Reset Text and contrast"
+39. combobox "Default text encoding" value="auto"  -- For worlds that do not say.
+40. combobox "Reconnect automatically" value="ask"  -- After an unexpected disconnect.
+41. checkbox "Reconnect relay links" (checked) value="on"  -- After sleep or network loss.
+42. button "Reset Connection"
+43. checkbox "Mute all game sound" value="on"  -- The beep has its own volume.
+44. spinbutton "Game sound volume" value="70"  -- Percent.
+45. button "Reset Sound"
+46. button "Check for updates"  -- From the releases page.
+47. button "About WaypointMU"  -- Version and origin.
+48. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: searchbox "Find setting"
+Open readout: 5 words

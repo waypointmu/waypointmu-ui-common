@@ -1,7 +1,7 @@
 // The main journeys of a blind player, played with real key events. Each step lists the keys, where the focus is afterwards, which
 // dialog is open, and what entered a live region (what a reader would speak). Keystrokes are counted; typed characters are counted
 // apart. The friction analysis that goes with these traces is in docs/accessibility-inspection.md.
-import { openPage, dismissAway, press, focusName, focusNow, fmtStop, liveCount, liveSlice, sleep } from './lib.mjs';
+import { scrub, settle, openPage, dismissAway, press, focusName, focusNow, fmtStop, liveCount, liveSlice, sleep } from './lib.mjs';
 
 const clip = (t, n = 90) => (t.length > n ? t.slice(0, n - 3) + '...' : t);
 
@@ -17,12 +17,13 @@ class Trace {
     const n0 = await liveCount(this.page);
     await act();
     await sleep(wait);
+    await settle(this.page, 1500, 8000);
     const { entries } = await liveSlice(this.page, n0);
     const seen = new Set();
     const heard = [];
     for (const e of entries) {
       if (e.politeness === 'off') continue;
-      const t = e.text.replace(/\s+/g, ' ').trim();
+      const t = scrub(e.text.replace(/\s+/g, ' ').trim());
       if (seen.has(t)) continue;
       seen.add(t);
       heard.push(t);

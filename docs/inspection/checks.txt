@@ -1,0 +1,287 @@
+# Check results
+
+pass / FAIL / info per state and rule. "na" is shown as a dash. Rule ids and the document each comes from are in docs/accessibility-inspection.md.
+
+rule                         1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22
+1=default  2=away-dialog  3=no-world  4=ended-world  5=review-pane  6=switch-world  7=quick-access  8=menu  9=manager  10=manager-add-filter  11=preferences  12=worlds-page  13=worlds-add  14=worlds-add-error  15=rules-step1  16=rules-step2  17=rules-step3  18=first-run  19=help  20=history  21=toast-error  22=flood-5000
+
+no-application              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+radio-fieldset              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+toolbar-roving              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL  ok  ok  ok
+names-present               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+names-unique               FAIL FAIL  ok FAIL  ok  ok  ok FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL  ok FAIL  ok
+label-in-name               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+no-icon-only               FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL FAIL
+no-title-only               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+heading-outline             ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+landmarks                   ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+content-in-landmarks        ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+duplicate-ids               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+describedby-short           ok  ok  ok  ok  ok  ok  ok  ok FAIL FAIL  ok  ok  ok  ok FAIL  ok FAIL  ok  ok  ok  ok  ok
+live-exist                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+live-quiet                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+tabindex-positive           ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+tab-budget                  ok   -  ok FAIL FAIL   -   - FAIL   -   -   -   -   -   -   -   -   -   -   -   - FAIL  ok
+reachable                   ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+focus-visible-element       ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+focus-ring                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL  ok  ok  ok
+focus-not-obscured          ok FAIL  ok  ok  ok FAIL FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL  ok
+field-labels                ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+tables                      ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+images                      ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+target-size                 ok  ok  ok  ok FAIL  ok  ok  ok FAIL FAIL FAIL  ok FAIL FAIL FAIL FAIL  ok  ok FAIL  ok  ok  ok
+lang-title                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+dialog-semantics            ok FAIL  ok  ok  ok FAIL FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+dialog-focus-in              - FAIL   -   -   -  ok  ok   -  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok   -   -
+dialog-focus-restore         -  ok   -   -   -  ok  ok   -  ok  ok FAIL FAIL FAIL FAIL  ok  ok  ok  ok  ok  ok   -   -
+dialog-no-trap               - FAIL   -   -   - FAIL FAIL   -  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok   -   -
+dialog-readout              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+axe                        FAIL FAIL FAIL  ok  ok FAIL FAIL FAIL  ok  ok FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL FAIL
+
+## toolbar-roving: Toolbar: 3+ buttons, a label, exactly one tab stop (roving tabindex)  [accessibility-nvda-jaws-notes.md s5(a), s7 item 7]
+- help:
+    3 tab stops in the toolbar
+    a field inside the toolbar
+
+## names-unique: Control names are unique on the screen  [accessibility-shell.md voice control row; WCAG 2.5.3 context]
+- default:
+    "help wiki" x3
+    "https://example.org/path?q=1" x3
+- away-dialog:
+    "Go to" x3
+- ended-world:
+    "Reconnect" x2
+    "help wiki" x2
+    "https://example.org/path?q=1" x2
+- menu:
+    "help wiki" x3
+    "https://example.org/path?q=1" x3
+- help:
+    "Getting started" x2
+    "The world manager" x2
+    "Keyboard shortcuts" x2
+    "Troubleshooting" x2
+    "Glossary" x2
+- toast-error:
+    "help wiki" x3
+    "https://example.org/path?q=1" x3
+    "Dismiss message" x2
+
+## no-icon-only: No icon-only control (a visible word, not a glyph)  [accessibility-shell.md "no icon-only control"]
+- default:
+    "Emoji" is drawn as a picture only
+- away-dialog:
+    "Close dialog" shows only the glyph "×"
+- no-world:
+    "Emoji" is drawn as a picture only
+- ended-world:
+    "Emoji" is drawn as a picture only
+- review-pane:
+    "Emoji" is drawn as a picture only
+- switch-world:
+    "Close dialog" shows only the glyph "×"
+- quick-access:
+    "Close dialog" shows only the glyph "×"
+- menu:
+    "Emoji" is drawn as a picture only
+- manager:
+    "Close dialog" shows only the glyph "×"
+- manager-add-filter:
+    "Close dialog" shows only the glyph "×"
+- preferences:
+    "Close dialog" shows only the glyph "×"
+- worlds-page:
+    "Close dialog" shows only the glyph "×"
+- worlds-add:
+    "Close dialog" shows only the glyph "×"
+- worlds-add-error:
+    "Close dialog" shows only the glyph "×"
+- rules-step1:
+    "Close dialog" shows only the glyph "×"
+- rules-step2:
+    "Close dialog" shows only the glyph "×"
+- rules-step3:
+    "Close dialog" shows only the glyph "×"
+- first-run:
+    "Close dialog" shows only the glyph "×"
+- help:
+    "Close dialog" shows only the glyph "×"
+    "Back" shows only the glyph "←"
+    "Forward" shows only the glyph "→"
+    "Home" shows only the glyph "⌂"
+- history:
+    "Close dialog" shows only the glyph "×"
+    ".*" shows only the glyph ".*"
+- toast-error:
+    "Emoji" is drawn as a picture only
+    "Dismiss message" shows only the glyph "×"
+    "Dismiss message" shows only the glyph "×"
+- flood-5000:
+    "Emoji" is drawn as a picture only
+
+## describedby-short: aria-describedby is short (20 words or fewer) and its target exists  [accessibility-nvda-jaws-notes.md s7 item 6, s5(b)]
+- manager:
+    input#am-r-T0-7 "alignment spaces": 24 words
+    input#am-r-T1-11 "same block again": 30 words
+    input#am-r-T2-3 "room summary": 36 words
+    input#am-r-T1-5 "numbered lines": 21 words
+    input#am-r-T1-6 "counted number list": 22 words
+    input#am-r-T2-2 "map or art block": 22 words
+- manager-add-filter:
+    input#am-r-T0-7 "alignment spaces": 24 words
+    input#am-r-T1-11 "same block again": 30 words
+    input#am-r-T2-3 "room summary": 36 words
+    input#am-r-T1-5 "numbered lines": 21 words
+    input#am-r-T1-6 "counted number list": 22 words
+    input#am-r-T2-2 "map or art block": 22 words
+- rules-step1:
+    input "Someone speaks in my room": 21 words
+    input "Channel message": 27 words
+    input "Combat or damage taken": 22 words
+    input "Connection lost or restored": 22 words
+- rules-step3:
+    textarea#:ra:-tf "TinyFugue text for this rule (": 23 words
+
+## tab-budget: A short, predictable tab order: fewer than 20 stops on the page  [accessibility-shell.md ("under 20 stops"); shell.test.tsx]
+- ended-world:
+    21 tab stops (links in the game output: 4)
+- review-pane:
+    20 tab stops (links in the game output: 0)
+- menu:
+    20 tab stops (links in the game output: 6)
+- toast-error:
+    21 tab stops (links in the game output: 6)
+
+## focus-ring: Focus is drawn (outline 2px or more, or a shadow)  [accessibility-nvda-jaws-notes.md s7 item 28; WCAG 2.4.7]
+- help:
+    treeitem "Home": no focus indicator
+
+## focus-not-obscured: The focused element is not covered by other content  [WCAG 2.2: 2.4.11]
+- away-dialog:
+    textbox "Command input" covered by div.backdrop
+    button "Emoji" (collapsed) covered by div.backdrop
+    button "Open history"  -- Command history (Ctrl+R) covered by div.backdrop
+- switch-world:
+    button "Menu" (collapsed) covered by div.backdrop
+    button "Switch world" covered by div.backdrop
+    button "Hogwarts MUSH" (current) covered by div.backdrop
+    button "Moon Base Alpha, 12 new" covered by div
+    button "Old Realm, disconnected, 27 new" covered by div
+    button "Login Demo, 2 new" covered by div
+    ... and 10 more
+- quick-access:
+    button "Menu" (collapsed) covered by div.backdrop
+    button "Status"  -- Alt+Shift+S covered by div.backdrop
+    button "Hogwarts MUSH" (current) covered by div.backdrop
+    button "Moon Base Alpha, 12 new" covered by div
+    button "Old Realm, disconnected, 27 new" covered by input
+    button "Login Demo, 2 new" covered by div
+    ... and 10 more
+- toast-error:
+    button "Emoji" (collapsed) covered by div.toast
+    button "Open history"  -- Command history (Ctrl+R) covered by button
+
+## target-size: Targets are 24 by 24 CSS pixels or more  [WCAG 2.2: 2.5.8]
+- review-pane:
+    "Keys" 1084x20
+- manager:
+    "What is spoken" 111x18
+    "My filters" 67x18
+    "Announcement rules" 150x18
+    "Other worlds" 93x18
+    "Verbosity and speech" 157x18
+    "Sounds" 55x18
+    ... and 39 more
+- manager-add-filter:
+    "What is spoken" 111x18
+    "My filters" 67x18
+    "Announcement rules" 150x18
+    "Other worlds" 93x18
+    "Verbosity and speech" 157x18
+    "Sounds" 55x18
+    ... and 40 more
+- preferences:
+    "Accessibility" 90x18
+    "Other worlds" 93x18
+    "Input" 37x18
+    "Output" 51x18
+    "Text and contrast" 126x18
+    "Connection" 83x18
+    ... and 10 more
+- worlds-add:
+    "Encrypted (TLS)" 143x18
+- worlds-add-error:
+    "Encrypted (TLS)" 143x18
+- rules-step1:
+    "Someone pages me" 169x18
+    "Someone speaks in my room" 233x18
+    "Someone I name speaks or pages" 269x18
+    "My name or a word is mentioned" 261x18
+    "Channel message" 154x18
+    "Someone arrives or leaves my room" 283x18
+    ... and 3 more
+- rules-step2:
+    "Also announce when someone is looking fo" 582x22
+- help:
+    "Getting started" 109x18
+    "Connecting to a game" 160x18
+    "The world manager" 139x18
+    "Keyboard shortcuts" 142x18
+    "Troubleshooting" 118x18
+    "Troubleshooting the window" 203x18
+    ... and 22 more
+
+## dialog-semantics: Dialog: modal, named, background inert  [accessibility-nvda-jaws-notes.md s5(b), s7 items 4, 26]
+- away-dialog:
+    13 focusable element(s) outside the dialog are not inert: "Skip to input", "Skip to output", "Skip to worlds"
+    6 landmark(s) behind the dialog stay readable in browse mode (header, nav, nav, main, form, footer)
+- switch-world:
+    13 focusable element(s) outside the dialog are not inert: "Skip to input", "Skip to output", "Skip to worlds"
+    6 landmark(s) behind the dialog stay readable in browse mode (header, nav, nav, main, form, footer)
+- quick-access:
+    13 focusable element(s) outside the dialog are not inert: "Skip to input", "Skip to output", "Skip to worlds"
+    6 landmark(s) behind the dialog stay readable in browse mode (header, nav, nav, main, form, footer)
+
+## dialog-focus-in: Opening a dialog moves focus inside it  [accessibility-nvda-jaws-notes.md s7 item 5; s5(b)]
+- away-dialog:
+    focus is outside the dialog: textbox "Command input"
+
+## dialog-focus-restore: Closing a dialog returns focus to the control that opened it  [accessibility-nvda-jaws-notes.md s7 item 27]
+- preferences:
+    focus fell to the page body (the Menu item that opened the dialog is gone)
+- worlds-page:
+    focus fell to the page body (the Menu item that opened the dialog is gone)
+- worlds-add:
+    focus fell to the page body (the Menu item that opened the dialog is gone)
+- worlds-add-error:
+    focus fell to the page body (the Menu item that opened the dialog is gone)
+
+## dialog-no-trap: No keyboard trap: Escape closes (or a Cancel/Close button exists) and Tab stays inside while open  [WCAG 2.1.2; accessibility-nvda-jaws-notes.md s5(b)]
+- away-dialog:
+    Tab left the dialog: textbox "Command input" / button "Emoji" (collapsed)
+    Escape does not close it
+- switch-world:
+    Tab left the dialog: (document body) / link "Skip to input"
+- quick-access:
+    Tab left the dialog: (document body) / link "Skip to input"
+
+## axe: axe-core (WCAG 2.0/2.1/2.2 A and AA, real layout and contrast)  [accessibility-conformance.md]
+- default:
+    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
+- away-dialog:
+    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
+- no-world:
+    region (moderate): 1 node(s), e.g. a[href$="#shell-input"]  - All page content should be contained by landmarks
+    skip-link (moderate): 1 node(s), e.g. a[href$="#shell-input"]  - The skip-link target should exist and be focusable
+- switch-world:
+    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
+- quick-access:
+    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
+- menu:
+    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
+- preferences:
+    target-size (serious): 8 node(s), e.g. a[href$="#set-h-accessibility"]  - All touch targets must be 24px large, or leave sufficient space
+- toast-error:
+    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
+- flood-5000:
+    scrollable-region-focusable (serious): 1 node(s), e.g. .output  - Scrollable region must have keyboard access

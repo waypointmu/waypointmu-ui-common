@@ -1,0 +1,48 @@
+# State: switch-world
+# Switch world dialog
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Switch world" (modal)  -- description: Type to filter. Arrows move. Enter switches.
+  heading 2: Switch world
+  button "Close dialog"
+  text: Type to filter. Arrows move. Enter switches.
+  text: Find world
+  searchbox "Find world"
+  status
+  heading 3: Open
+  list
+    button "Hogwarts MUSH, current"
+    button "Moon Base Alpha, 12 new"
+    button "Old Realm, disconnected, 27 new"
+    button "Login Demo, 2 new"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. searchbox "Find world"
+ 2. button "Hogwarts MUSH, current"
+ 3. (document body)
+ 4. link "Skip to input"
+ 5. link "Skip to output"
+ 6. link "Skip to worlds"
+ 7. button "Menu" (collapsed)
+ 8. button "Switch world"
+ 9. button "Hogwarts MUSH" (current)
+10. button "Moon Base Alpha, 12 new"
+11. button "Old Realm, disconnected, 27 new"
+12. button "Login Demo, 2 new"
+13. link "help wiki"
+14. link "https://example.org/path?q=1"
+15. link "help wiki"
+16. link "https://example.org/path?q=1"
+17. link "help wiki"
+18. link "https://example.org/path?q=1"
+19. separator "Resize command window"  -- Drag to resize; double-click to reset
+20. textbox "Command input"
+21. button "Emoji" (collapsed)
+22. button "Open history"  -- Command history (Ctrl+R)
+23. button "Close dialog"
+
+Shift+Tab from the top of the page lands on: button "Hogwarts MUSH, current"
+Focus when it opened: searchbox "Find world"
+Open readout: 13 words

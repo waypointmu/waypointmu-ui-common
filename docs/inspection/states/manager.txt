@@ -1,0 +1,340 @@
+# State: manager
+# Accessibility manager (one page; all sections)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
+  heading 2: Accessibility manager
+  button "Close dialog"
+  text: Changes apply at once.
+  [landmark navigation "Sections"]
+    heading 3: Sections
+    list
+      link "What is spoken"
+      link "My filters"
+      link "Announcement rules"
+      link "Other worlds"
+      link "Verbosity and speech"
+      link "Sounds"
+      link "Reset"
+  [landmark region "What is spoken"]
+    heading 3: What is spoken
+    group "Which filter rules apply"
+      Legend
+        text: Which filter rules apply
+      radio "Follow recommended rules" (checked)  -- description: Recommended rules apply.
+      text: Recommended rules apply.
+      radio "Custom: use only my choices"  -- description: New rules stay off.
+      text: New rules stay off.
+    checkbox "Turn off all filtering"  -- description: Lines are spoken as sent. Your filters still apply.
+    text: Lines are spoken as sent. Your filters still apply.
+    button "Speak a sample"
+    group "On by default"
+      Legend
+        text: On by default
+      checkbox "control characters" (checked)  -- description: Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
+      text: (built-in)
+      text: Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
+      checkbox "divider line" (checked)  -- description: A line that is only decoration characters carries nothing to read.
+      text: (built-in)
+      text: A line that is only decoration characters carries nothing to read.
+      checkbox "decoration run" (checked)  -- description: A run of four or more identical decoration characters inside a line is a divider, not text.
+      text: (built-in)
+      text: A run of four or more identical decoration characters inside a line is a divider, not text.
+      checkbox "border run at one end" (checked)  -- description: A border at the start or end of a line, with no letters or digits in it, is not read.
+      text: (built-in)
+      text: A border at the start or end of a line, with no letters or digits in it, is not read.
+      checkbox "banner title" (checked)  -- description: A title framed by decoration on both sides: only the title is read.
+      text: (built-in)
+      text: A title framed by decoration on both sides: only the title is read.
+      checkbox "table borders" (checked)  -- description: Pipe and box edges of a table row or box line are removed; the words stay, cell by cell.
+      text: (built-in)
+      text: Pipe and box edges of a table row or box line are removed; the words stay, cell by cell.
+      checkbox "border-only line" (checked)  -- description: A line of table or box border characters (+----+, box corners) carries nothing to read.
+      text: (built-in)
+      text: A line of table or box border characters (+----+, box corners) carries nothing to read.
+      checkbox "alignment spaces" (checked)  -- description: Runs of spaces or tabs that only align columns become a pause (a comma) or one space, so numbers and words are not merged.
+      text: (built-in)
+      text: Runs of spaces or tabs that only align columns become a pause (a comma) or one space, so numbers and words are not merged.
+      checkbox "invisible characters" (checked)  -- description: Zero-width, bidirectional and other formatting characters are not spoken but can break words or add pauses.
+      text: (built-in)
+      text: Zero-width, bidirectional and other formatting characters are not spoken but can break words or add pauses.
+      checkbox "spinner frame" (checked)  -- description: A lone | / - \ frame of a progress spinner is noise.
+      text: (built-in)
+      text: A lone | / - \ frame of a progress spinner is noise.
+      checkbox "markup leftovers" (checked)  -- description: Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration; the text inside is kept.
+      text: (built-in)
+      text: Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration; the text inside is kept.
+      checkbox "blank line" (checked)  -- description: Blank lines are not announced.
+      text: (built-in)
+      text: Blank lines are not announced.
+    group "Recommended"
+      Legend
+        text: Recommended
+      checkbox "bar as percent" (checked)  -- description: A bar such as [#######---] is read as the percentage it shows (dropped when a number is next to it).
+      text: (built-in)
+      text: A bar such as [#######---] is read as the percentage it shows (dropped when a number is next to it).
+      checkbox "repeated lines" (checked)  -- description: Identical lines in a row: the first is read, the run is then summarised once.
+      text: (built-in)
+      text: Identical lines in a row: the first is read, the run is then summarised once.
+      checkbox "emoji and symbols" (checked)  -- description: Emoji and symbols are read by a short name (unknown ones as "symbol").
+      text: (built-in)
+      text: Emoji and symbols are read by a short name (unknown ones as "symbol").
+      checkbox "arrows and bullets" (checked)  -- description: Arrows are read as "to" or "from"; a leading bullet is not read.
+      text: (built-in)
+      text: Arrows are read as "to" or "from"; a leading bullet is not read.
+      checkbox "exit legend" (checked)  -- description: Direction letters in a recognised exits line are spelled out.
+      text: (built-in)
+      text: Direction letters in a recognised exits line are spelled out.
+      checkbox "alternating ruler" (checked)  -- description: A repeating -=-=- pattern is a divider like any other run.
+      text: (built-in)
+      text: A repeating -=-=- pattern is a divider like any other run.
+      checkbox "same block again" (checked)  -- description: A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.
+      text: (built-in)
+      text: A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.
+      checkbox "room summary" (checked)  -- description: A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.
+      text: (built-in)
+      text: A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.
+    group "Advanced"
+      Legend
+        text: Advanced
+      checkbox "table rows"  -- description: Rows of a table (aligned columns or pipe cells) are read as "cell, cell, cell".
+      text: (built-in)
+      text: Rows of a table (aligned columns or pipe cells) are read as "cell, cell, cell".
+      checkbox "table with header"  -- description: A header row (found by a separator line under it) is read once, then each row as "Header value" pairs.
+      text: (built-in)
+      text: A header row (found by a separator line under it) is read once, then each row as "Header value" pairs.
+      checkbox "numbered lines"  -- description: Eight or more numbered lines counting up by one are summarised (count, range, first three); the review view has every line.
+      text: (built-in)
+      text: Eight or more numbered lines counting up by one are summarised (count, range, first three); the review view has every line.
+      checkbox "counted number list"  -- description: A count word and a counting-up list ("47 unread: 1, 2, 3, ..., 47") is read as the count and the range.
+      text: (built-in)
+      text: A count word and a counting-up list ("47 unread: 1, 2, 3, ..., 47") is read as the count and the range.
+    group "Off unless you ask for it"
+      Legend
+        text: Off unless you ask for it
+      checkbox "colour word"  -- description: A line in a colour you gave a word for is read with that word first.
+      text: (built-in)
+      text: A line in a colour you gave a word for is read with that word first.
+      checkbox "map or art block"  -- description: Three or more lines that are mostly symbols and look like one picture are announced once; the review view has them verbatim.
+      text: (built-in)
+      text: Three or more lines that are mostly symbols and look like one picture are announced once; the review view has them verbatim.
+      checkbox "timestamp"  -- description: The time of the line is read first.
+      text: (built-in)
+      text: The time of the line is read first.
+  [landmark region "My filters"]
+    heading 3: My filters
+    text: Your own filters decide what is spoken for lines you choose: leave a line out, say other words, play a sound, or put it in a category. They apply while Accessibility mode is on, and run after the built-in rules.
+    text: You have no filters yet.
+    button "Add a filter"
+    heading 4: Share your filters
+    text: A filter pack is plain text you can copy, keep or send. It holds data only, never code.
+    button "Export my filters"
+    text: Exported filters (copy this text)
+    textbox "Exported filters (copy this text)"
+    text: Paste a filter pack to import
+    textbox "Paste a filter pack to import"
+    text: Or choose a filter pack file
+    button "Or choose a filter pack file" value="No file chosen"
+    button "Import filters"
+  [landmark region "Announcement rules"]
+    heading 3: Announcement rules
+    text: Say or mute lines, pages and events. Kept in the world.
+    button "Open announcement rules"
+  [landmark region "Other worlds"]
+    heading 3: Other worlds
+    checkbox "Tell me about other worlds" (checked)  -- description: Short notice for new text elsewhere.
+    text: Short notice for new text elsewhere.
+    button "Open activity settings"
+  [landmark region "Verbosity and speech"]
+    heading 3: Verbosity and speech
+    group "How much is spoken"
+      Legend
+        text: How much is spoken
+      radio "Minimal"
+      radio "Normal" (checked)
+      radio "Detailed"
+    text: Batching interval
+    spinbutton "Batching interval" value="150"  -- description: Wait before speaking.
+      text: 150
+    text: Wait before speaking.
+    text: Most lines per announcement
+    spinbutton "Most lines per announcement" value="25"  -- description: Extra lines are counted.
+      text: 25
+    text: Extra lines are counted.
+    text: Review buffer size
+    spinbutton "Review buffer size" value="2000"
+      text: 2000
+    text: Lines for Read last
+    spinbutton "Lines for Read last" value="10"
+      text: 10
+    group "Pacing"
+      Legend
+        text: Pacing
+      text: A screen reader cannot forget what it was given, so the client holds the rest back and drops what grows old.
+      text: Seconds of speech at once
+      spinbutton "Seconds of speech at once" value="6"  -- description: The rest waits here.
+        text: 6
+      text: The rest waits here.
+      text: Assumed speaking rate
+      spinbutton "Assumed speaking rate" value="210"  -- description: Words per minute your reader speaks.
+        text: 210
+      text: Words per minute your reader speaks.
+      text: Drop waiting text after
+      spinbutton "Drop waiting text after" value="10"  -- description: Seconds. 0 keeps all. Pages are kept.
+        text: 10
+      text: Seconds. 0 keeps all. Pages are kept.
+      text: Longest burst wait
+      spinbutton "Longest burst wait" value="600"  -- description: A burst is one announcement.
+        text: 600
+      text: A burst is one announcement.
+      checkbox "Interrupt speech on send" (checked)  -- description: Skips waiting text, with a count.
+      text: Skips waiting text, with a count.
+      checkbox "Say same as before" (checked)  -- description: For a room, table or list that did not change.
+      text: For a room, table or list that did not change.
+    group
+      DisclosureTriangle "Room summary wording" (collapsed)
+        text: Room summary wording
+    checkbox "Repeat my own commands"
+    text: Times on lines
+    combobox "Times on lines" value="Only when I ask" (collapsed, popup=menu)
+      MenuListPopup
+        option "Only when I ask" (selected)
+        option "Before every line"
+        option "Never"
+    group "Speech by category of line"
+      Legend
+        text: Speech by category of line
+      text: Muted lines stay in the review pane.
+      text: Channel lines
+      combobox "Channel lines" value="Speak" (collapsed, popup=menu)
+        MenuListPopup
+          option "Speak" (selected)
+          option "Sound only"
+          option "Mute"
+      text: Pages and tells
+      combobox "Pages and tells" value="Speak" (collapsed, popup=menu)
+        MenuListPopup
+          option "Speak" (selected)
+          option "Sound only"
+          option "Mute"
+      text: Combat
+      combobox "Combat" value="Speak" (collapsed, popup=menu)
+        MenuListPopup
+          option "Speak" (selected)
+          option "Sound only"
+          option "Mute"
+      text: System messages
+      combobox "System messages" value="Speak" (collapsed, popup=menu)
+        MenuListPopup
+          option "Speak" (selected)
+          option "Sound only"
+          option "Mute"
+      text: Room descriptions
+      combobox "Room descriptions" value="Speak" (collapsed, popup=menu)
+        MenuListPopup
+          option "Speak" (selected)
+          option "Sound only"
+          option "Mute"
+      text: Everything else
+      combobox "Everything else" value="Speak" (collapsed, popup=menu)
+        MenuListPopup
+          option "Speak" (selected)
+          option "Sound only"
+          option "Mute"
+  [landmark region "Sounds"]
+    heading 3: Sounds
+    text: Beep volume
+    spinbutton "Beep volume" value="40"  -- description: 0 is silent.
+      text: 40
+    text: 0 is silent.
+    button "Play the beep"
+  [landmark region "Reset"]
+    heading 3: Reset
+    text: Each asks first.
+    button "Reset what is spoken"
+    button "Reset my filters"
+    button "Reset verbosity and speech"
+    button "Reset sounds"
+    button "Reset everything"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
+ 2. checkbox "Turn off all filtering" value="on"  -- Lines are spoken as sent. Your filters still apply.
+ 3. button "Speak a sample"
+ 4. checkbox "control characters" (checked) value="on"  -- Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
+ 5. checkbox "divider line" (checked) value="on"  -- A line that is only decoration characters carries nothing to read.
+ 6. checkbox "decoration run" (checked) value="on"  -- A run of four or more identical decoration characters inside a line is a divider, not text.
+ 7. checkbox "border run at one end" (checked) value="on"  -- A border at the start or end of a line, with no letters or digits in it, is not read.
+ 8. checkbox "banner title" (checked) value="on"  -- A title framed by decoration on both sides: only the title is read.
+ 9. checkbox "table borders" (checked) value="on"  -- Pipe and box edges of a table row or box line are removed; the words stay, cell by cell.
+10. checkbox "border-only line" (checked) value="on"  -- A line of table or box border characters (+----+, box corners) carries nothing to read.
+11. checkbox "alignment spaces" (checked) value="on"  -- Runs of spaces or tabs that only align columns become a pause (a comma) or one space, so numbers and words are not merged.
+12. checkbox "invisible characters" (checked) value="on"  -- Zero-width, bidirectional and other formatting characters are not spoken but can break words or add pauses.
+13. checkbox "spinner frame" (checked) value="on"  -- A lone | / - \ frame of a progress spinner is noise.
+14. checkbox "markup leftovers" (checked) value="on"  -- Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration; the text inside is kept.
+15. checkbox "blank line" (checked) value="on"  -- Blank lines are not announced.
+16. checkbox "bar as percent" (checked) value="on"  -- A bar such as [#######---] is read as the percentage it shows (dropped when a number is next to it).
+17. checkbox "repeated lines" (checked) value="on"  -- Identical lines in a row: the first is read, the run is then summarised once.
+18. checkbox "emoji and symbols" (checked) value="on"  -- Emoji and symbols are read by a short name (unknown ones as "symbol").
+19. checkbox "arrows and bullets" (checked) value="on"  -- Arrows are read as "to" or "from"; a leading bullet is not read.
+20. checkbox "exit legend" (checked) value="on"  -- Direction letters in a recognised exits line are spelled out.
+21. checkbox "alternating ruler" (checked) value="on"  -- A repeating -=-=- pattern is a divider like any other run.
+22. checkbox "same block again" (checked) value="on"  -- A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.
+23. checkbox "room summary" (checked) value="on"  -- A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.
+24. checkbox "table rows" value="on"  -- Rows of a table (aligned columns or pipe cells) are read as "cell, cell, cell".
+25. checkbox "table with header" value="on"  -- A header row (found by a separator line under it) is read once, then each row as "Header value" pairs.
+26. checkbox "numbered lines" value="on"  -- Eight or more numbered lines counting up by one are summarised (count, range, first three); the review view has every line.
+27. checkbox "counted number list" value="on"  -- A count word and a counting-up list ("47 unread: 1, 2, 3, ..., 47") is read as the count and the range.
+28. checkbox "colour word" value="on"  -- A line in a colour you gave a word for is read with that word first.
+29. checkbox "map or art block" value="on"  -- Three or more lines that are mostly symbols and look like one picture are announced once; the review view has them verbatim.
+30. checkbox "timestamp" value="on"  -- The time of the line is read first.
+31. button "Add a filter"
+32. button "Export my filters"
+33. textbox "Exported filters (copy this text)"
+34. textbox "Paste a filter pack to import"
+35. input "Or choose a filter pack file"
+36. button "Import filters"
+37. button "Open announcement rules"
+38. checkbox "Tell me about other worlds" (checked) value="on"  -- Short notice for new text elsewhere.
+39. button "Open activity settings"
+40. radio "Normal" (checked) value="on"
+41. spinbutton "Batching interval" value="150"  -- Wait before speaking.
+42. spinbutton "Most lines per announcement" value="25"  -- Extra lines are counted.
+43. spinbutton "Review buffer size" value="2000"
+44. spinbutton "Lines for Read last" value="10"
+45. spinbutton "Seconds of speech at once" value="6"  -- The rest waits here.
+46. spinbutton "Assumed speaking rate" value="210"  -- Words per minute your reader speaks.
+47. spinbutton "Drop waiting text after" value="10"  -- Seconds. 0 keeps all. Pages are kept.
+48. spinbutton "Longest burst wait" value="600"  -- A burst is one announcement.
+49. checkbox "Interrupt speech on send" (checked) value="on"  -- Skips waiting text, with a count.
+50. checkbox "Say same as before" (checked) value="on"  -- For a room, table or list that did not change.
+51. button "Room summary wording"
+52. checkbox "Repeat my own commands" value="on"
+53. combobox "Times on lines" value="request"
+54. combobox "Channel lines" value="speak"
+55. combobox "Pages and tells" value="speak"
+56. combobox "Combat" value="speak"
+57. combobox "System messages" value="speak"
+58. combobox "Room descriptions" value="speak"
+59. combobox "Everything else" value="speak"
+60. spinbutton "Beep volume" value="40"  -- 0 is silent.
+61. button "Play the beep"
+62. button "Reset what is spoken"
+63. button "Reset my filters"
+64. button "Reset verbosity and speech"
+65. button "Reset sounds"
+66. button "Reset everything"
+67. button "Close dialog"
+68. link "What is spoken"
+69. link "My filters"
+70. link "Announcement rules"
+71. link "Other worlds"
+72. link "Verbosity and speech"
+73. link "Sounds"
+74. link "Reset"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
+Open readout: 6 words

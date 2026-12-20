@@ -1,0 +1,114 @@
+# State: ended-world
+# The front world has disconnected (Old Realm): the disconnect notice and how to reconnect
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+link "Skip to input"
+link "Skip to output"
+link "Skip to worlds"
+[landmark banner]
+  text: WaypointMU
+  button "Menu" (collapsed, popup=menu)
+  heading 1: Old Realm
+  text: disconnected
+[landmark navigation "Commands"]
+  toolbar "Tools"  -- description: Arrows move.
+    text: Arrows move.
+    button "Switch world" (popup=dialog)
+    button "Reconnect"  -- description: Alt+Shift+K
+    button "Review output"  -- description: Alt+Shift+R
+    button "Read last lines"  -- description: Alt+Shift+B
+    button "Read newest line"  -- description: Alt+Shift+L
+    button "Status"  -- description: Alt+Shift+S
+    button "Time"  -- description: Alt+Shift+T
+    button "Activity in other worlds"  -- description: Alt+Shift+W
+    button "Stop speech"  -- description: Alt+Shift+Q
+    button "Accessibility manager" (popup=dialog)  -- description: Alt+Shift+F
+    button "History" (popup=dialog)
+    button "Quick Access" (popup=dialog)  -- description: Control+K
+    button "Turn off Accessibility mode"  -- description: Alt+Shift+A
+[landmark navigation "Worlds"]
+  heading 2: Worlds
+  list
+    button "Hogwarts MUSH"
+    button "Moon Base Alpha, 12 new"
+    button "Old Realm, disconnected"
+    button "Login Demo, 2 new"
+alert
+  text: Disconnected from Old Realm
+  button "Reconnect"
+  button "Dismiss"
+  button "Close Old Realm"
+[landmark main "Old Realm output"]
+  log "Game output"
+    text: Dov
+    text: says, "message number 7 — the quick brown fox jumps over the lazy dog."
+    text: 0
+    text: 1
+    text: 2
+    text: 3
+    ... 82 more text lines not listed
+    link "help wiki"
+    text: or visit
+    link "https://example.org/path?q=1"
+    text: (also www.example.net). Not a link: javascript:alert(1)
+    text: UTF-8: café naïve — “smart quotes” ☃ ♥ → λ €
+    text: Emoji: 😀 🚀 🌈 👍🏽 🇯🇵 family 👨‍👩‍👧
+    text: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+    text: Combining: é ä ñ ô ž Box:
+    text: ╔
+    ... 111 more text lines not listed
+    link "help wiki"
+    text: or visit
+    link "https://example.org/path?q=1"
+    text: (also www.example.net). Not a link: javascript:alert(1)
+    text: UTF-8: café naïve — “smart quotes” ☃ ♥ → λ €
+    text: Emoji: 😀 🚀 🌈 👍🏽 🇯🇵 family 👨‍👩‍👧
+    text: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+    text: Combining: é ä ñ ô ž Box:
+    text: ╔
+    ... 43 more text lines not listed
+[landmark form "Input"]
+  heading 2: Input
+  separator "Resize command window" value="70"  -- description: Drag to resize; double-click to reset
+  textbox "Command input"
+  button "Emoji" (collapsed, popup=dialog)
+  button "Open history"  -- description: Command history (Ctrl+R)
+[landmark contentinfo "Status"]
+  text: Old Realm. Ended. Activity in 2 worlds
+text: Connected to Hogwarts MUSH.
+text: Connected to Moon Base Alpha.
+text: Connected to Login Demo.
+text: Old Realm.
+log "New game text"
+  text: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+  text: bold dim italic underline strike blink reverse rev+red all
+  text: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+status
+
+## TAB ORDER (from the top of the page; wraps)
+
+ 1. link "Skip to input"
+ 2. link "Skip to output"
+ 3. link "Skip to worlds"
+ 4. button "Menu" (collapsed)
+ 5. button "Switch world"
+ 6. button "Hogwarts MUSH"
+ 7. button "Moon Base Alpha, 12 new"
+ 8. button "Old Realm, disconnected" (current)
+ 9. button "Login Demo, 2 new"
+10. button "Reconnect"
+11. button "Dismiss"
+12. button "Close Old Realm"
+13. link "help wiki"
+14. link "https://example.org/path?q=1"
+15. link "help wiki"
+16. link "https://example.org/path?q=1"
+17. button "Paused · jump to live (End)"
+18. separator "Resize command window"  -- Drag to resize; double-click to reset
+19. textbox "Command input"
+20. button "Emoji" (collapsed)
+21. button "Open history"  -- Command history (Ctrl+R)
+22. (document body)
+
+Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

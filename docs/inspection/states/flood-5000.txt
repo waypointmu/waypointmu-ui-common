@@ -1,0 +1,75 @@
+# State: flood-5000
+# A flood of 5,000 lines into the front world
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+link "Skip to input"
+link "Skip to output"
+link "Skip to worlds"
+[landmark banner]
+  text: WaypointMU
+  button "Menu" (collapsed, popup=menu)
+  heading 1: Hogwarts MUSH
+[landmark navigation "Commands"]
+  toolbar "Tools"  -- description: Arrows move.
+    text: Arrows move.
+    button "Switch world" (popup=dialog)
+    button "Review output"  -- description: Alt+Shift+R
+    button "Read last lines"  -- description: Alt+Shift+B
+    button "Read newest line"  -- description: Alt+Shift+L
+    button "Status"  -- description: Alt+Shift+S
+    button "Time"  -- description: Alt+Shift+T
+    button "Activity in other worlds"  -- description: Alt+Shift+W
+    button "Stop speech"  -- description: Alt+Shift+Q
+    button "Accessibility manager" (popup=dialog)  -- description: Alt+Shift+F
+    button "History" (popup=dialog)
+    button "Quick Access" (popup=dialog)  -- description: Control+K
+    button "Turn off Accessibility mode"  -- description: Alt+Shift+A
+[landmark navigation "Worlds"]
+  heading 2: Worlds
+  list
+    button "Hogwarts MUSH"
+    button "Moon Base Alpha, 12 new"
+    button "Old Realm, disconnected, 27 new"
+    button "Login Demo, 2 new"
+[landmark main "Hogwarts MUSH output"]
+  log "Game output"
+    text: Flood line 4958: a long stream of ordinary game text that keeps arriving without a pause.
+    text: Flood line 4959: a long stream of ordinary game text that keeps arriving without a pause.
+    text: Flood line 4960: a long stream of ordinary game text that keeps arriving without a pause.
+    text: Flood line 4961: a long stream of ordinary game text that keeps arriving without a pause.
+    ... 39 more text lines not listed
+[landmark form "Input"]
+  heading 2: Input
+  separator "Resize command window" value="70"  -- description: Drag to resize; double-click to reset
+  textbox "Command input"
+  button "Emoji" (collapsed, popup=dialog)
+  button "Open history"  -- description: Command history (Ctrl+R)
+[landmark contentinfo "Status"]
+  text: Hogwarts MUSH. Activity in 3 worlds
+text: Connected to Hogwarts MUSH.
+text: Connected to Moon Base Alpha.
+text: Connected to Login Demo.
+log "New game text"
+  text: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+  text: bold dim italic underline strike blink reverse rev+red all
+status
+
+## TAB ORDER (from the top of the page; wraps)
+
+ 1. link "Skip to input"
+ 2. link "Skip to output"
+ 3. link "Skip to worlds"
+ 4. button "Menu" (collapsed)
+ 5. button "Switch world"
+ 6. button "Hogwarts MUSH" (current)
+ 7. button "Moon Base Alpha, 12 new"
+ 8. button "Old Realm, disconnected, 27 new"
+ 9. button "Login Demo, 2 new"
+10. separator "Resize command window"  -- Drag to resize; double-click to reset
+11. textbox "Command input"
+12. button "Emoji" (collapsed)
+13. button "Open history"  -- Command history (Ctrl+R)
+14. (document body)
+
+Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

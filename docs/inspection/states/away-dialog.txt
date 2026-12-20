@@ -1,0 +1,125 @@
+# State: away-dialog
+# The "While you were away" dialog the app shows after start-up (kept open)
+
+## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
+
+link "Skip to input"
+link "Skip to output"
+link "Skip to worlds"
+[landmark banner]
+  text: WaypointMU
+  button "Menu" (collapsed, popup=menu)
+  heading 1: Hogwarts MUSH
+[landmark navigation "Commands"]
+  toolbar "Tools"  -- description: Arrows move.
+    text: Arrows move.
+    button "Switch world" (popup=dialog)
+    button "Review output"  -- description: Alt+Shift+R
+    button "Read last lines"  -- description: Alt+Shift+B
+    button "Read newest line"  -- description: Alt+Shift+L
+    button "Status"  -- description: Alt+Shift+S
+    button "Time"  -- description: Alt+Shift+T
+    button "Activity in other worlds"  -- description: Alt+Shift+W
+    button "Stop speech"  -- description: Alt+Shift+Q
+    button "Accessibility manager" (popup=dialog)  -- description: Alt+Shift+F
+    button "History" (popup=dialog)
+    button "Quick Access" (popup=dialog)  -- description: Control+K
+    button "Turn off Accessibility mode"  -- description: Alt+Shift+A
+[landmark navigation "Worlds"]
+  heading 2: Worlds
+  list
+    button "Hogwarts MUSH"
+    button "Moon Base Alpha, 12 new"
+    button "Old Realm, disconnected, 27 new"
+    button "Login Demo, 2 new"
+[landmark main "Hogwarts MUSH output"]
+  log "Game output"
+    text: Obvious exits:
+    text: North
+    text: ,
+    text: East
+    text: ,
+    text: Out
+    ... 88 more text lines not listed
+    link "help wiki"
+    text: or visit
+    link "https://example.org/path?q=1"
+    text: (also www.example.net). Not a link: javascript:alert(1)
+    text: UTF-8: café naïve — “smart quotes” ☃ ♥ → λ €
+    text: Emoji: 😀 🚀 🌈 👍🏽 🇯🇵 family 👨‍👩‍👧
+    text: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+    text: Combining: é ä ñ ô ž Box:
+    text: ╔
+    ... 111 more text lines not listed
+    link "help wiki"
+    text: or visit
+    link "https://example.org/path?q=1"
+    text: (also www.example.net). Not a link: javascript:alert(1)
+    text: UTF-8: café naïve — “smart quotes” ☃ ♥ → λ €
+    text: Emoji: 😀 🚀 🌈 👍🏽 🇯🇵 family 👨‍👩‍👧
+    text: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+    text: Combining: é ä ñ ô ž Box:
+    text: ╔
+    ... 111 more text lines not listed
+    link "help wiki"
+    text: or visit
+    link "https://example.org/path?q=1"
+    text: (also www.example.net). Not a link: javascript:alert(1)
+[landmark form "Input"]
+  heading 2: Input
+  separator "Resize command window" value="70"  -- description: Drag to resize; double-click to reset
+  textbox "Command input"
+  button "Emoji" (collapsed, popup=dialog)
+  button "Open history"  -- description: Command history (Ctrl+R)
+[landmark contentinfo "Status"]
+  text: Hogwarts MUSH. Activity in 3 worlds
+text: Connected to Hogwarts MUSH.
+text: Connected to Moon Base Alpha.
+text: Connected to Login Demo.
+log "New game text"
+  text: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+  text: bold dim italic underline strike blink reverse rev+red all
+status
+dialog "While you were away" (modal)
+  heading 2: While you were away
+  button "Close dialog"
+  list
+    strong
+      text: Moon Base Alpha
+    text: 12
+    text: new
+    text: Dov says, "message number 39 — the quick brown fox jumps over the lazy dog."
+    button "Go to"
+    strong
+      text: Old Realm
+    text: ended:
+    text: The server closed the connection
+    text: , 10m ago
+    text: The server is going down for maintenance. Back in 5 minutes.
+    button "Go to"
+    button "Dismiss"
+    strong
+      text: Login Demo
+    text: 2
+    text: new
+    text: Password:
+    button "Go to"
+  button "Close all ended"
+  button "Close"
+
+## TAB ORDER (starting at the dialog's first focus; wraps)
+
+ 1. textbox "Command input"
+ 2. button "Emoji" (collapsed)
+ 3. button "Open history"  -- Command history (Ctrl+R)
+ 4. button "Close dialog"
+ 5. button "Go to"
+ 6. button "Go to"
+ 7. button "Dismiss"
+ 8. button "Go to"
+ 9. button "Close all ended"
+10. button "Close"
+
+Shift+Tab from the top of the page lands on: (document body)
+Focus when it opened: textbox "Command input"
+Open readout: 4 words
