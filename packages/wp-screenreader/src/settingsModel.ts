@@ -7,7 +7,7 @@
 import type { Settings } from '@common/api/types';
 import type { A11yPrefs } from '@common/a11y/store';
 import type { Preset } from '@common/a11y/verbosity';
-import { CUES, DEFAULT_A11Y, DEFAULT_SETTINGS, FREQS, FREQ_LABEL, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, allThemes, capabilities, contrastRatio, presetOf, useA11y, useSettings, useUi } from './deps';
+import { ACTIVITY_TEMPLATE, CUES, DEFAULT_A11Y, DEFAULT_SETTINGS, FREQS, FREQ_LABEL, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, allThemes, capabilities, contrastRatio, presetOf, useA11y, useFilters, useSettings, useUi } from './deps';
 
 export type SectionKey = 'accessibility' | 'worlds' | 'input' | 'output' | 'text' | 'connection' | 'sound' | 'updates' | 'privacy' | 'about';
 
@@ -79,7 +79,21 @@ export interface ActionRow extends Base {
 export interface NoteRow extends Base {
   kind: 'note';
 }
-export type Row = BoolRow | NumRow | SelectRow | TextRow | ActionRow | NoteRow;
+/** The sentence told when another world has new text: a text field with its own check ({world}) and Reset. */
+export interface TemplateRow extends Base {
+  kind: 'template';
+  get(): string;
+  set(v: string): void;
+  reset(): void;
+}
+/** The choice of each saved world about activity (Inherit, Every time, Once until I visit, At most every N seconds, Never, Important only). */
+export interface WorldsRow extends Base {
+  kind: 'worlds';
+  get(): Record<string, string>;
+  set(v: Record<string, string>): void;
+  reset(): void;
+}
+export type Row = BoolRow | NumRow | SelectRow | TextRow | TemplateRow | WorldsRow | ActionRow | NoteRow;
 
 /** The client's settings are saved by the engine; the window keeps its copy at once (the same call the standard Preferences make). */
 export function saveSetting(patch: Partial<Settings>): void {
@@ -141,12 +155,15 @@ const SHORT: Record<string, [label: string | null, tip: string, button?: string]
   echo: ['Repeat my commands', 'Speak what you type.'],
   others: [null, 'A short notice for new text.'],
   times: [null, 'Say the time before lines.'],
+  suggest: [null, 'Offers filters for repeated noise.'],
   cue: [null, '0 is silent.'],
   manager: ['More speech settings', 'Filters, rules and speech.', 'Accessibility manager'],
   freq: ['Other worlds, how often', 'A world can override it.'],
   every: [null, 'For the "every N seconds" choice.'],
   activitycue: ['Activity alert', 'Speech, a beep or both.'],
   important: [null, 'Told at once. Separate with commas.'],
+  template: ['The sentence', 'What is said. {world} is the name.'],
+  perworld: ['Each world', 'Inherit, or choose for one world.'],
   history: [null, 'Per world.'],
   localecho: ['Show my commands in output', 'Print each command you send.'],
   scrollback: [null, 'Per world.'],
@@ -181,6 +198,9 @@ export function buildRows(extra: { checkForUpdates(): void; openAbout(): void; o
     aNum('review', 'reviewLines', 'accessibility', 'Review buffer size', 'How many lines the review pane keeps.', 'lines'),
     aBool('echo', 'speakEcho', 'Repeat my own commands', 'Speak what you type after you send it.', (v) => (v ? 'Your own commands are repeated.' : 'Your own commands are not repeated.')),
     aBool('others', 'speakOtherWorlds', 'Tell me about other worlds', 'A short sentence when a world you are not looking at has new text.', (v) => (v ? 'New text in other worlds is announced.' : 'Other worlds are quiet.')),
+    { id: 'suggest', section: 'accessibility', label: 'Suggest filters', help: 'Look at the recent lines of each world for noise and offer filters in the Accessibility manager. Worked out on this computer only; nothing is applied by itself.', words: 'noise spam repeated filters', kind: 'bool',
+      said: (v) => (v ? 'Filter suggestions are on.' : 'Filter suggestions are off.'),
+      get: () => useFilters.getState().suggest.on, set: (v) => useFilters.getState().patch({ suggest: { ...useFilters.getState().suggest, on: v } }), reset: () => useFilters.getState().patch({ suggest: { ...useFilters.getState().suggest, on: true } }) },
     { id: 'times', section: 'accessibility', label: 'Times on spoken lines', help: 'Say the time before every line, only when you ask, or never.', kind: 'select',
       options: () => [['request', 'Only when I ask'], ['every', 'Before every line'], ['off', 'Never']],
       get: () => A().timestamps, set: (v) => A().set({ timestamps: v as A11yPrefs['timestamps'] }), reset: () => A().set({ timestamps: DEFAULT_A11Y.timestamps }) },
@@ -195,6 +215,10 @@ export function buildRows(extra: { checkForUpdates(): void; openAbout(): void; o
       options: () => CUES.map((c): [string, string] => [c, c === 'speak' ? 'Speaking' : c === 'sound' ? 'A beep' : 'Speaking and a beep']), get: () => A().activityCue, set: (v) => A().set({ activityCue: v as A11yPrefs['activityCue'] }), reset: () => A().set({ activityCue: DEFAULT_A11Y.activityCue }) },
     { id: 'important', section: 'worlds', label: 'Important words', help: 'A line with one of these words, or your character name, is told at once. Separate the words with commas.', kind: 'text',
       get: () => A().importantWords, set: (v) => A().set({ importantWords: v }), reset: () => A().set({ importantWords: DEFAULT_A11Y.importantWords }) },
+    { id: 'template', section: 'worlds', label: 'The sentence told about activity', help: 'What is said when another world has new text. {world} is replaced by the name of the world. Only a valid sentence is kept.', words: 'activity detected template message', kind: 'template',
+      get: () => A().activityTemplate, set: (v) => A().set({ activityTemplate: v }), reset: () => A().set({ activityTemplate: ACTIVITY_TEMPLATE }) },
+    { id: 'perworld', section: 'worlds', label: 'Each world', help: 'The default is to inherit the choice above. "Important lines only" says nothing else about that world.', words: 'per world worldFreq inherit', kind: 'worlds',
+      get: () => ({ ...A().worldFreq }), set: (v) => A().set({ worldFreq: v as A11yPrefs['worldFreq'] }), reset: () => A().set({ worldFreq: {} }) },
     // ---- Input
     sNum('history', 'input', 'historyMax', 'Commands kept in history', 'How many of your commands each world remembers.', 100, 100000, 'commands'),
     sBool('localecho', 'input', 'localEcho', 'Show what I type in the output', 'Print each command you send in the game text.', (v) => (v ? 'Your commands are shown in the output.' : 'Your commands are not shown in the output.'), 'echo'),

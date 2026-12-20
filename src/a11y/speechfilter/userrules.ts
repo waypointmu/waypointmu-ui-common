@@ -15,12 +15,12 @@ const SAMPLES = ['', 'a', 'The quick brown fox jumps', '12345', '!!!', 'x y z', 
 /** Cheap structural test for patterns that can take exponential or high polynomial time. Conservative: it may refuse safe patterns. */
 export function catastrophicReason(src: string): string | null {
   // a group that contains + or * (or {n,}) and is itself repeated with + * {n,}: (a+)+  (.*a)*  (\d+,)+
-  if (/\((?:[^()\\]|\\.)*(?:[+*]|\{\d+,\d*\})(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+(?:,\d*)?\})/.test(src)) return 'nested quantifiers (a repeated group that repeats inside)';
+  if (/\((?:[^()\\]|\\.)*(?:[+*]|\{\d+,\})(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+(?:,\d*)?\})/.test(src)) return 'nested quantifiers (a repeated group that repeats inside)';
   // alternation inside a group that is repeated without bound: (a|aa)+
-  if (/\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,\d*\})/.test(src)) return 'a repeated group with alternatives';
+  if (/\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,\})/.test(src)) return 'a repeated group with alternatives';
   // a backreference to a group, repeated
-  if (/\\[1-9](?:[+*]|\{\d+,\d*\})/.test(src)) return 'a repeated back reference';
-  const unbounded = src.match(/(?<!\\)(?:[+*]|\{\d+,\d*\})/g);
+  if (/\\[1-9](?:[+*]|\{\d+,\})/.test(src)) return 'a repeated back reference';
+  const unbounded = src.match(/(?<!\\)(?:[+*]|\{\d+,\})/g);
   if (unbounded && unbounded.length > 3) return 'too many open-ended repeats (more than three)';
   return null;
 }

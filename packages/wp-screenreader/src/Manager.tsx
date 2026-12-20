@@ -10,15 +10,17 @@ import type { CategoryRoute } from '@common/a11y/store';
 import type { BuiltinRule } from '@common/a11y/filter/catalog';
 import type { Preset } from '@common/a11y/verbosity';
 import { FiltersSection } from './FiltersSection';
+import { SuggestSection, useRefreshSuggestions, useSuggestionCount } from './SuggestSection';
 import { DebugLogSection } from './DebugLogSection';
 import { say as words, useLevel } from './strings';
 import { PacingFields } from './PacingFields';
 import { splitHelp } from './util';
 import './manager.css';
-import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds, useDebugLog } from './deps';
+import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds, useDebugLog, useSuggestions } from './deps';
 
 const SECTIONS = [
   ['spoken', 'What is spoken'],
+  ['suggested', 'Suggested filters'],
   ['filters', 'My filters'],
   ['rules', 'Announcement rules'],
   ['worlds', 'Other worlds'],
@@ -62,6 +64,8 @@ function Section({ id, title, children }: { id: SectionId; title: string; childr
 
 export function ManagerDialog() {
   const level = useLevel();
+  useRefreshSuggestions();
+  const suggested = useSuggestionCount();
   /** the hint under a control: Minimal has none; it is described to the control by id, never part of its name */
   const hint = (id: string, text: string): ReactNode => (level === 'minimal' || text === '' ? null : <span id={id} className="hint">{text}</span>);
   const descBy = (id: string, text: string): string | undefined => (level === 'minimal' || text === '' ? undefined : id);
@@ -111,7 +115,7 @@ export function ManagerDialog() {
   const doReset = (what: NonNullable<typeof confirm>): void => {
     const st = useFilters.getState();
     if (what === 'spoken' || what === 'all') st.patch({ mode: 'follow', enabled: {}, filtering: true, seen: CATALOGUE_VERSION });
-    if (what === 'filters' || what === 'all') st.patch({ userRules: [], enabled: what === 'all' ? {} : Object.fromEntries(Object.entries(st.enabled).filter(([k]) => BUILTIN_RULES.some((b) => b.id === k))) });
+    if (what === 'filters' || what === 'all') st.patch({ suggest: { on: true, dismissed: [] }, userRules: [], enabled: what === 'all' ? {} : Object.fromEntries(Object.entries(st.enabled).filter(([k]) => BUILTIN_RULES.some((b) => b.id === k))) });
     if (what === 'verbosity' || what === 'all') useA11y.getState().set({ ...PRESET_VALUES.normal, reviewLines: DEFAULT_A11Y.reviewLines, categories: {}, readLast: DEFAULT_A11Y.readLast, batchMaxMs: DEFAULT_A11Y.batchMaxMs, paceSeconds: DEFAULT_A11Y.paceSeconds, paceWpm: DEFAULT_A11Y.paceWpm, staleSeconds: DEFAULT_A11Y.staleSeconds, interruptOnSend: DEFAULT_A11Y.interruptOnSend });
     if (what === 'sounds' || what === 'all') useA11y.getState().set({ cueVolume: DEFAULT_A11Y.cueVolume, activityCue: DEFAULT_A11Y.activityCue });
     setConfirm(null);
@@ -163,7 +167,7 @@ export function ManagerDialog() {
       <nav aria-labelledby="am-jump-h">
         <h3 id="am-jump-h">{level === 'detailed' ? 'Jump to a section' : 'Sections'}</h3>
         <ul className="am-jump">
-          {SECTIONS.map(([id, label]) => (
+          {SECTIONS.filter(([id]) => id !== 'suggested' || suggested > 0).map(([id, label]) => (
             <li key={id}>
               <a
                 href={`#am-h-${id}`}
@@ -172,7 +176,7 @@ export function ManagerDialog() {
                   jump(id);
                 }}
               >
-                {label}
+                {id === 'suggested' ? `${label} (${suggested})` : label}
               </a>
             </li>
           ))}
@@ -265,7 +269,27 @@ export function ManagerDialog() {
         })}
       </Section>
 
+      {suggested > 0 && (
+        <Section id="suggested" title={`Suggested filters (${suggested})`}>
+          <SuggestSection say={say} afterLast={() => jump('filters')} />
+        </Section>
+      )}
+
       <Section id="filters" title="My filters">
+        <label className="am-opt">
+          <input
+            type="checkbox"
+            aria-describedby={descBy('am-h-suggest', words('sg.switch.h'))}
+            checked={f.suggest.on}
+            onChange={(e) => {
+              useFilters.getState().patch({ suggest: { ...useFilters.getState().suggest, on: e.target.checked } });
+              useSuggestions.getState().refresh();
+              say(words(e.target.checked ? 'sg.on' : 'sg.off'));
+            }}
+          />{' '}
+          {words('sg.switch')}
+        </label>
+        {hint('am-h-suggest', words('sg.switch.h'))}
         <FiltersSection say={say} prefill={prefill} />
       </Section>
 

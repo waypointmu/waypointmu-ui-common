@@ -16,8 +16,8 @@ import { create } from 'zustand';
 import { CATALOGUE_VERSION, BUILTIN_RULES, onByDefault, isBuiltinId } from './catalog';
 import type { BuiltinRule } from './catalog';
 import { sourcedRules } from './sources';
-import { MAX_RULES, ROOM_DEFAULTS, ROOM_DETAILS, TABLE_MODES, validateRoomTemplate, validateRule } from '../speechfilter';
-import type { RoomDetail, SpeechFilterOptions, TableMode, UserRule } from '../speechfilter';
+import { MAX_RULES, ROOM_DEFAULTS, ROOM_DETAILS, TABLE_MODES, TABLE_SPEAK, validateRoomTemplate, validateRule } from '../speechfilter';
+import type { RoomDetail, SpeechFilterOptions, TableMode, TableSpeak, UserRule } from '../speechfilter';
 
 export const FILTERS_KEY = 'wpmu.a11y.filters.v1';
 export type FilterMode = 'follow' | 'custom';
@@ -34,24 +34,48 @@ export interface FilterPrefs {
   room: RoomPrefs;
   /** how a declared table is spoken (T1-12) */
   table: TablePrefs;
+  /** suggested filters (src/a11y/filter/suggest.ts): the master switch, and the shapes the player dismissed (hashes only, never text) */
+  suggest: SuggestPrefs;
+}
+
+export interface SuggestPrefs {
+  on: boolean;
+  dismissed: string[];
+}
+export const MAX_DISMISSED = 500;
+export const DEFAULT_SUGGEST: SuggestPrefs = { on: true, dismissed: [] };
+
+function sanitizeSuggest(raw: unknown): SuggestPrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const list = Array.isArray(r.dismissed) ? r.dismissed.filter((x): x is string => typeof x === 'string' && /^[a-z]-[0-9a-f]{8}$/.test(x)).slice(-MAX_DISMISSED) : [];
+  return { on: r.on !== false, dismissed: [...new Set(list)] };
 }
 
 /** Declared tables: what each row says, and how many rows are spoken before "N more rows". */
 export interface TablePrefs {
   mode: TableMode;
+  /** which rows are spoken (default auto: up to 12 rows in full, a longer table its first 5) */
+  speak: TableSpeak;
+  /** the N of 'first' (default 5) */
   rows: number;
 }
 /** The words of the choice in the manager. */
 export const TABLE_MODE_LABEL: Record<TableMode, string> = { values: 'Values only', names: 'With column names', rowheader: 'Row header and values' };
-export const DEFAULT_TABLE: TablePrefs = { mode: 'values', rows: 25 };
+export const DEFAULT_TABLE: TablePrefs = { mode: 'values', speak: 'auto', rows: 5 };
+/** The words of the Rows spoken choice. */
+export const TABLE_SPEAK_LABEL: Record<TableSpeak, string> = { auto: 'Auto', all: 'All rows', first: 'First N rows', none: 'None (announce only)' };
 export const TABLE_ROWS_LIMITS: readonly [number, number] = [1, 100];
 
 function sanitizeTable(raw: unknown): TablePrefs {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const n = r.rows;
+  const num = typeof n === 'number' && Number.isFinite(n) ? Math.min(TABLE_ROWS_LIMITS[1], Math.max(TABLE_ROWS_LIMITS[0], Math.round(n))) : undefined;
+  // stored before the choice existed: a number other than the old default (25) was set on purpose and stays "first N"; the rest is auto
+  const speak = TABLE_SPEAK.includes(r.speak as TableSpeak) ? (r.speak as TableSpeak) : num !== undefined && num !== 25 ? 'first' : DEFAULT_TABLE.speak;
   return {
     mode: TABLE_MODES.includes(r.mode as TableMode) ? (r.mode as TableMode) : DEFAULT_TABLE.mode,
-    rows: typeof n === 'number' && Number.isFinite(n) ? Math.min(TABLE_ROWS_LIMITS[1], Math.max(TABLE_ROWS_LIMITS[0], Math.round(n))) : DEFAULT_TABLE.rows,
+    speak,
+    rows: num === undefined || (num === 25 && r.speak === undefined) ? DEFAULT_TABLE.rows : num,
   };
 }
 
@@ -88,7 +112,7 @@ function sanitizeRoom(raw: unknown): RoomPrefs {
   };
 }
 
-const fresh = (): FilterPrefs => ({ mode: 'follow', customBase: CATALOGUE_VERSION, enabled: {}, userRules: [], filtering: true, seen: CATALOGUE_VERSION, migrated: false, room: { ...DEFAULT_ROOM }, table: { ...DEFAULT_TABLE } });
+const fresh = (): FilterPrefs => ({ mode: 'follow', customBase: CATALOGUE_VERSION, enabled: {}, userRules: [], filtering: true, seen: CATALOGUE_VERSION, migrated: false, room: { ...DEFAULT_ROOM }, table: { ...DEFAULT_TABLE }, suggest: { on: true, dismissed: [] } });
 export const DEFAULT_FILTERS: FilterPrefs = fresh();
 
 const MAX_ENABLED = 1000;
@@ -120,6 +144,7 @@ export function sanitizeFilters(raw: unknown): FilterPrefs {
     migrated: r.migrated === true,
     room: sanitizeRoom(r.room),
     table: sanitizeTable(r.table),
+    suggest: sanitizeSuggest(r.suggest),
   };
 }
 
@@ -201,7 +226,7 @@ export interface FiltersState extends FilterPrefs {
 }
 
 const prefsOf = (s: FilterPrefs): FilterPrefs => ({
-  mode: s.mode, customBase: s.customBase, enabled: s.enabled, userRules: s.userRules, filtering: s.filtering, seen: s.seen, migrated: s.migrated, room: s.room, table: s.table,
+  mode: s.mode, customBase: s.customBase, enabled: s.enabled, userRules: s.userRules, filtering: s.filtering, seen: s.seen, migrated: s.migrated, room: s.room, table: s.table, suggest: s.suggest,
 });
 
 const initial = read();

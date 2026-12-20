@@ -1,7 +1,7 @@
 import { resolveRoom } from './room';
 import type { RoomConfig } from './room';
-import { TABLE_MODES } from './table';
-import type { TableMode } from './table';
+import { TABLE_MODES, TABLE_SPEAK } from './table';
+import type { TableMode, TableSpeak } from './table';
 import type { LineHook, MapOptions, SpeechFilterOptions, Tier1Flags, UserRule } from './types';
 
 export const TIER1_OFF: Tier1Flags = {
@@ -47,7 +47,7 @@ export interface Resolved {
   map: ResolvedMap;
   room: RoomConfig;
   /** T1-12: how a declared table is spoken */
-  table: { mode: TableMode; rows: number; holdMs: number };
+  table: { mode: TableMode; speak: TableSpeak; rows: number; holdMs: number };
   colourWords: ReadonlyMap<string, string> | null;
   timestamps: { on: boolean; utc: boolean; seconds: boolean };
   rules: readonly UserRule[];
@@ -111,7 +111,8 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
     room,
     table: {
       mode: TABLE_MODES.includes(o.table?.mode as TableMode) ? (o.table!.mode as TableMode) : 'values',
-      rows: Math.min(500, Math.max(1, Math.floor(o.table?.rows ?? 25))),
+      speak: TABLE_SPEAK.includes(o.table?.speak as TableSpeak) ? (o.table!.speak as TableSpeak) : o.table?.rows !== undefined ? 'first' : 'auto',
+      rows: Math.min(500, Math.max(1, Math.floor(o.table?.rows ?? 5))),
       holdMs: Math.min(30000, Math.max(100, Math.floor(o.table?.holdMs ?? 3000))),
     },
     colourWords: cw ? new Map(Object.entries(cw).map(([k, v]) => [k.toLowerCase(), v])) : null,

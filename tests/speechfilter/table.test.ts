@@ -106,7 +106,7 @@ describe('parseTable', () => {
     expect(t.droppedRows).toBe(200);
     const sp = tableSpeech(t, { mode: 'values', rows: 25 });
     expect(sp.text).toContain('Big table, 700 rows, 2 columns.');
-    expect(sp.text).toContain('475 more rows. Open the table to read them.');
+    expect(sp.text).toContain('475 more rows. Alt+Shift+D opens it.');
     expect(sp.text).toContain('200 rows past 500 were not kept.');
   });
   test('Unicode: accents, CJK, emoji, right to left text', () => {
@@ -124,6 +124,17 @@ describe('parseTable', () => {
   });
 });
 
+describe('stored table preferences from before the choice existed', () => {
+  test('the old default (25) becomes auto, another number stays "first N", a new value is kept', async () => {
+    const { sanitizeFilters } = await import('../../src/a11y/filter/settings');
+    const t = (table: unknown) => sanitizeFilters({ table }).table;
+    expect(t({ mode: 'values', rows: 25 })).toEqual({ mode: 'values', speak: 'auto', rows: 5 });
+    expect(t({ rows: 8 })).toEqual({ mode: 'values', speak: 'first', rows: 8 });
+    expect(t({ speak: 'none', rows: 25 })).toEqual({ mode: 'values', speak: 'none', rows: 25 });
+    expect(t(undefined)).toEqual({ mode: 'values', speak: 'auto', rows: 5 });
+  });
+});
+
 describe('speech', () => {
   const t = parse(WHO);
   test('values only: the lead and the column names once, then each row as its values', () => {
@@ -136,7 +147,7 @@ describe('speech', () => {
   test('with column names', () => {
     const s = tableSpeech(t, { mode: 'names', rows: 1 }).text;
     expect(s).toContain('name Zia, alias PSI, status role-play, on for 1 hour 3 minutes');
-    expect(s).toContain('1 more row. Open the table to read them.');
+    expect(s).toContain('1 more row. Alt+Shift+D opens it.');
   });
   test('empty cells: skipped in values mode, "blank" with column names', () => {
     const e = parse(['Table: T', 'Columns: A | B | C', 'x | | z', ' | | ']);
@@ -151,6 +162,41 @@ describe('speech', () => {
     const sp = tableSpeech(s, { mode: 'values', rows: 5 });
     expect(sp.head).toBe('Stats table, 1 row, 2 columns. Columns: HP, name. Your numbers.');
     expect(sp.text.match(/Your numbers/g)).toHaveLength(1);
+  });
+  describe('rows spoken: auto, all, first N, none', () => {
+    const big = (n: number) => parse(['Table: Big', 'Columns: N', ...Array.from({ length: n }, (_, i) => `r${i}`)]);
+    const o = { mode: 'values' as const, rows: 5 };
+    test('auto: up to 12 rows are read in full, values only, no note', () => {
+      const s = tableSpeech(big(12), { ...o, speak: 'auto' }).text;
+      expect(s).toContain('r11.');
+      expect(s).not.toContain('more row');
+    });
+    test('auto: a 13 row table speaks the first 5 and a note with the key', () => {
+      const s = tableSpeech(big(13), { ...o, speak: 'auto' }).text;
+      expect(s).toContain('r4.');
+      expect(s).not.toContain('r5');
+      expect(s).toMatch(/8 more rows\. Alt\+Shift\+D opens it\.$/);
+    });
+    test('all: every kept row, whatever the length', () => {
+      const s = tableSpeech(big(60), { ...o, speak: 'all' }).text;
+      expect(s).toContain('r59.');
+      expect(s).not.toContain('more row');
+    });
+    test('first N: N rows then the note', () => {
+      const s = tableSpeech(big(30), { ...o, rows: 3, speak: 'first' }).text;
+      expect(s).toContain('r2.');
+      expect(s).not.toContain('r3');
+      expect(s).toContain('27 more rows. Alt+Shift+D opens it.');
+    });
+    test('none: the head only (name, rows, columns), no row and no note', () => {
+      const t = big(30);
+      expect(tableSpeech(t, { ...o, speak: 'none' }).text).toBe(tableSpeech(t, { ...o, speak: 'none' }).head);
+    });
+    test('the filter defaults to auto; a bare rows number keeps meaning first N', () => {
+      const lines = ['Table: Long', 'Columns: K', ...Array.from({ length: 13 }, (_, i) => `r${i}`), 'End table.'];
+      expect(runLines(lines, T1)[0].speech).toMatch(/8 more rows/);
+      expect(runLines(lines, { ...T1, table: { rows: 13 } })[0].speech).not.toMatch(/more row/);
+    });
   });
   test('an empty title and no rows', () => {
     expect(tableSpeech(parse(['Table:', 'Columns: A']), { mode: 'values', rows: 5 }).text).toBe('Table, no rows, 1 column. Columns: a.');
@@ -236,7 +282,7 @@ describe('in the filter stream', () => {
     const out = runLines(['Table: Long', 'Columns: K | V', ...rows, 'End table.'], { ...T1, table: { rows: 25 } });
     expect(out[0].speech).toContain('r24, v24.');
     expect(out[0].speech).not.toContain('r25');
-    expect(out[0].speech).toMatch(/15 more rows\. Open the table to read them\.$/);
+    expect(out[0].speech).toMatch(/15 more rows\. Alt\+Shift\+D opens it\.$/);
     expect(out[0].table?.data.rows).toHaveLength(40);
   });
   test('options: mode and rows', () => {

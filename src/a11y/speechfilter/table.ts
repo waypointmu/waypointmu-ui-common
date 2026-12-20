@@ -21,6 +21,9 @@ export const TABLE_MAX_HEADER_LINES = 8;
 
 export type TableMode = 'values' | 'names' | 'rowheader';
 export const TABLE_MODES: readonly TableMode[] = ['values', 'names', 'rowheader'];
+/** How many rows are spoken: auto (a short table in full, a long one its first rows), all, the first N, or none (announce only). */
+export type TableSpeak = 'auto' | 'all' | 'first' | 'none';
+export const TABLE_SPEAK: readonly TableSpeak[] = ['auto', 'all', 'first', 'none'];
 
 export interface DeclaredTable {
   /** the name after `Table:` ("Who") */
@@ -242,13 +245,21 @@ export function rowSpeech(t: DeclaredTable, row: readonly string[], mode: TableM
   return cells.length === 0 ? 'Blank row.' : stop(cells.join(', '));
 }
 
+/** Rows spoken: "auto" reads a table of up to TABLE_AUTO_ALL rows in full, a longer one TABLE_AUTO_FIRST rows then a note. */
+export const TABLE_AUTO_ALL = 12;
+export const TABLE_AUTO_FIRST = 5;
+/** The key that opens the Table dialog (the client's own constant is this one). */
+export const TABLE_OPEN_KEY = 'Alt+Shift+D';
+
 /** The whole table as one spoken text: head, the first `rows` rows, and a note for the rest. */
-export function tableSpeech(t: DeclaredTable, o: { mode: TableMode; rows: number }): { head: string; text: string } {
+export function tableSpeech(t: DeclaredTable, o: { mode: TableMode; rows: number; speak?: TableSpeak }): { head: string; text: string } {
   const head = tableHead(t);
-  const limit = Math.max(1, Math.floor(o.rows));
+  const total = t.rows.length;
+  const speak = o.speak ?? 'first';
+  const limit = speak === 'all' ? total : speak === 'none' ? 0 : speak === 'auto' ? (total <= TABLE_AUTO_ALL ? total : TABLE_AUTO_FIRST) : Math.max(1, Math.floor(o.rows));
   const parts = [head, ...t.rows.slice(0, limit).map((r) => rowSpeech(t, r, o.mode))];
-  const left = t.rows.length - limit;
-  if (left > 0) parts.push(`${plural(left, 'more row')}. Open the table to read them.`);
+  const left = total - limit;
+  if (left > 0 && speak !== 'none') parts.push(`${plural(left, 'more row')}. ${TABLE_OPEN_KEY} opens it.`);
   if (t.droppedRows > 0) parts.push(`${plural(t.droppedRows, 'row')} past ${TABLE_MAX_ROWS} were not kept.`);
   return { head, text: parts.join(' ') };
 }

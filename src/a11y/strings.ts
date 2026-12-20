@@ -44,6 +44,8 @@ const T = {
   'review.noworld': ['No world.', 'No world to review.', 'There is no world to review.'],
   'review.raw': ['Raw.', 'Raw lines.', 'Review shows the raw lines.'],
   'review.clean': ['Clean.', 'Clean text.', 'Review shows the clean text.'],
+  // suggested filters (the Accessibility manager, section Suggested filters)
+  'sg.told': ['{n} suggested {filters}.', '{n} suggested {filters}. {key} opens the manager.', '{n} suggested {filters}. {key} opens the Accessibility manager.'],
   // changes
   'tr.paused': ['Paused.', 'Paused, {n} new.', 'Output paused, {n} new {lines}.'],
   'tr.held': ['Held.', 'Held, {n} waiting.', 'Output held, {n} {lines} waiting.'],

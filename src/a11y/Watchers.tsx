@@ -19,6 +19,7 @@ import { applyPaused } from './rules/ops';
 import { migrateFilters, newRuleIds, useFilters } from './filter/settings';
 import { newRulesNotice } from './filter/notice';
 import { setNativeHost } from './nativeAnnounce';
+import { lookForNew, markTold } from './filter/suggestions';
 
 function snap(): Snap {
   const s = useSessions.getState();
@@ -204,6 +205,28 @@ export function A11yWatchers() {
       setNativeHost(null);
     };
   }, [engine]);
+
+  // suggested filters: now and then the recent output is looked at (in memory, nothing leaves); a count is said once when there is something new
+  useEffect(() => {
+    if (!enabled) return;
+    let lastSaid = 0;
+    const look = (): void => {
+      if (!useFilters.getState().suggest.on) return;
+      if (useUi.getState().dialog === 'a11y-manager') return;
+      const { n, fresh } = lookForNew();
+      if (fresh.length > 0 && Date.now() - lastSaid > 10 * 60 * 1000) {
+        lastSaid = Date.now();
+        markTold(fresh);
+        announce(say('sg.told', { n, filters: n === 1 ? 'filter' : 'filters', key: 'Alt+Shift+F' }));
+      }
+    };
+    const first = setTimeout(look, 30_000);
+    const every = setInterval(look, 60_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+    };
+  }, [enabled]);
 
   // a screen reader running at start: ask once, or turn the mode on by itself (Preferences > Accessibility)
   useEffect(() => {

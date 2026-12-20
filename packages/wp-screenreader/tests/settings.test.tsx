@@ -14,6 +14,8 @@ import { SettingsPage } from '../src/SettingsPage';
 import { SECTION_ORDER, SECTION_TITLES, buildRows } from '../src/settingsModel';
 import { capabilities } from '../src/deps';
 import { checkVoiceNames } from './voice';
+import { SettingsDialog as PreferencesDialog } from '../../../src/components/dialogs/SettingsDialog';
+import { blank } from '../../../src/components/dialogs/WorldManager';
 
 expect.extend(axeMatchers);
 declare module 'vitest' {
@@ -135,5 +137,54 @@ describe('Preferences page', () => {
     const opts = [...(screen.getByLabelText('Colour theme') as HTMLSelectElement).options].map((o) => o.value);
     expect(opts.length).toBeGreaterThan(0);
     expect(opts).toContain(useSettings.getState().settings.theme);
+  });
+
+  describe('Other worlds: the sentence and each world', () => {
+    const addWorld = async (name: string) => {
+      await engine.saveWorld({ ...blank(), name, host: 'h', port: 1 });
+    };
+    it('has the sentence with its check, a preview, and Reset', async () => {
+      render(<SettingsPage />);
+      const f = screen.getByLabelText('The sentence') as HTMLInputElement;
+      expect(f).toHaveValue('Activity detected in {world}');
+      expect(document.getElementById(f.getAttribute('aria-describedby')!)).toHaveTextContent('It will say: Activity detected in Trek');
+      fireEvent.change(f, { target: { value: 'News from {world}!' } });
+      expect(useA11y.getState().activityTemplate).toBe('News from {world}!');
+      fireEvent.change(f, { target: { value: 'No name here' } });
+      expect(useA11y.getState().activityTemplate).toBe('News from {world}!'); // invalid: not kept
+      expect(f).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('alert')).toHaveTextContent(/world/i);
+      await userEvent.click(screen.getByRole('button', { name: /Reset to/ }));
+      expect(useA11y.getState().activityTemplate).toBe('Activity detected in {world}');
+      expect(heard().at(-1)).toBe('Sentence reset.');
+    });
+    it('lists each saved world with the six choices, and stores them where the standard dialog does', async () => {
+      await addWorld('Trek');
+      await addWorld('Aardwolf');
+      render(<SettingsPage />);
+      const sel = (await screen.findByLabelText('Trek')) as HTMLSelectElement;
+      expect([...sel.options].map((o) => o.textContent)).toEqual(['Inherit the global choice', 'Every time', 'Once, until I visit that world', 'At most once every N seconds', 'Never', 'Important lines only']);
+      await userEvent.selectOptions(sel, 'important');
+      expect(useA11y.getState().worldFreq).toEqual({ Trek: 'important' });
+      expect(heard().at(-1)).toBe('Trek: Important lines only.');
+      await userEvent.selectOptions(sel, 'inherit');
+      expect(useA11y.getState().worldFreq).toEqual({});
+    });
+    it('is in step with the standard Preferences: one store, both windows show the same', async () => {
+      await addWorld('Trek');
+      useA11y.getState().set({ activityTemplate: 'Hey {world}', activityFreq: 'once', worldFreq: { Trek: 'never' } });
+      const shell = render(<SettingsPage />);
+      expect(screen.getByLabelText('The sentence')).toHaveValue('Hey {world}');
+      expect(((await screen.findByLabelText('Trek')) as HTMLSelectElement).value).toBe('never');
+      shell.unmount();
+      useUi.getState().openPrefs('accessibility');
+      render(<PreferencesDialog />);
+      const std = await screen.findByDisplayValue('Hey {world}');
+      fireEvent.change(std, { target: { value: 'Look at {world}' } });
+      expect(useA11y.getState().activityTemplate).toBe('Look at {world}');
+      cleanup();
+      render(<SettingsPage />);
+      expect(screen.getByLabelText('The sentence')).toHaveValue('Look at {world}');
+    });
   });
 });

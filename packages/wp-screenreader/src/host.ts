@@ -26,6 +26,7 @@ import type * as FilterDraft from '@common/a11y/filter/draft';
 import type * as FilterSettings from '@common/a11y/filter/settings';
 import type * as FilterSources from '@common/a11y/filter/sources';
 import type * as FilterView from '@common/a11y/filter/view';
+import type * as FilterSuggestions from '@common/a11y/filter/suggestions';
 import type * as Stores from '@common/state/stores';
 import type * as Controller from '@common/state/controller';
 import type * as ControllerContext from '@common/state/controller-context';
@@ -68,7 +69,7 @@ export interface ScreenReaderHost {
     debuglogio: Pick<typeof DebuglogIo, 'copyLog' | 'saveLog'>;
     forward: Pick<typeof Forward, 'focusInput' | 'focusOutput'>;
     cue: Pick<typeof Cue, 'playCue'>;
-    activity: Pick<typeof Activity, 'CUES' | 'FREQS' | 'FREQ_LABEL'>;
+    activity: Pick<typeof Activity, 'CUES' | 'FREQS' | 'FREQ_LABEL' | 'WORLD_FREQS' | 'WORLD_FREQ_LABEL' | 'DEFAULT_TEMPLATE' | 'validateTemplate' | 'renderTemplate'>;
     verbosity: typeof Verbosity;
     /** reconnecting a disconnected world: the state the notice shows, and the actions (by hand and the retry loop live in the app) */
     reconnect: Pick<typeof Reconnect, 'useReconnectState' | 'reconnectWorld' | 'reconnectFront' | 'bindController' | 'reasonShort'>;
@@ -79,6 +80,8 @@ export interface ScreenReaderHost {
       settings: typeof FilterSettings;
       sources: Pick<typeof FilterSources, 'listSources'>;
       view: Pick<typeof FilterView, 'useReviewView'>;
+      /** suggested filters: found in the recent output of each world, in memory only */
+      suggestions: Pick<typeof FilterSuggestions, 'useSuggestions' | 'allSuggestions'>;
     };
   };
   app: {

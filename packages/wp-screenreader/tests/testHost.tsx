@@ -15,6 +15,7 @@ import * as filterDraft from '../../../src/a11y/filter/draft';
 import * as filterSettings from '../../../src/a11y/filter/settings';
 import * as filterSources from '../../../src/a11y/filter/sources';
 import * as filterView from '../../../src/a11y/filter/view';
+import * as filterSuggestions from '../../../src/a11y/filter/suggestions';
 import { markLog, openManager, runAccessibilityCommand } from '../../../src/a11y/commands';
 import * as debuglog from '../../../src/a11y/debuglog';
 import * as debuglogio from '../../../src/a11y/debuglogio';
@@ -50,7 +51,7 @@ export function testHost(over: Partial<ScreenReaderHost['capabilities']> = {}): 
       verbosity,
       reconnect,
       speechfilter,
-      filter: { catalog: filterCatalog, draft: filterDraft, settings: filterSettings, sources: filterSources, view: filterView },
+      filter: { catalog: filterCatalog, draft: filterDraft, settings: filterSettings, sources: filterSources, view: filterView, suggestions: filterSuggestions },
     },
     app: { DEFAULT_SETTINGS, worlds: { DEFAULT_TEMPLATE, blank, validateWorld }, themes: { allThemes, contrastRatio }, quickAccessModifier: 'ctrl', canType },
   };

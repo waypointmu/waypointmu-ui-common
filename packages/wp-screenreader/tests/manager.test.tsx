@@ -277,3 +277,76 @@ describe('reset', () => {
     expect(heard().pop()).toMatch(/Everything in the Accessibility manager is back/);
   });
 });
+
+describe('Suggested filters', () => {
+  const session = () => ({ id: 's1', name: 'Cairn', host: 'h', port: 1, tls: false, state: 'connected', startedAt: 1_700_000_000_000, unread: 0 }) as never;
+  const WORDS = ['river', 'lantern', 'copper', 'whisper', 'harbour', 'meadow', 'cipher', 'orchid', 'granite', 'saddle'];
+  const noise = (n: number): string[] => Array.from({ length: n }, (_, i) => `The sensor reads ${100 + i} at 12:0${i % 10}:11`);
+  const calm = (n: number): string[] => Array.from({ length: n }, (_, i) => `The ${WORDS[i % 10]} and the ${WORDS[Math.floor(i / 10) % 10]} meet ${WORDS[Math.floor(i / 100) % 10]}`);
+  function fill(texts: string[]): void {
+    useSessions.getState().upsert(session());
+    useSessions.getState().setFg('s1');
+    getBuffer('s1').merge(texts.map((t, k) => mkLine('s1', 1 + k, t)));
+  }
+  it('is hidden when there is nothing to suggest: no section, no link, no heading', () => {
+    fill(calm(40));
+    render(<ManagerDialog />);
+    expect(screen.queryByRole('link', { name: /Suggested filters/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Suggested filters/ })).toBeNull();
+  });
+  it('lists suggestions with sample, how often, what it does and a test result; the count is in the jump list', () => {
+    fill([...calm(30), ...noise(9)]);
+    render(<ManagerDialog />);
+    expect(screen.getByRole('link', { name: 'Suggested filters (1)' })).toBeInTheDocument();
+    const h = screen.getByRole('heading', { name: 'Suggested filters (1)' });
+    const sec = h.closest('section')!;
+    expect(within(sec).getByText(/Sample: The sensor reads 100/)).toBeInTheDocument();
+    expect(within(sec).getByText(/Seen: 9 times in 5 minutes/)).toBeInTheDocument();
+    expect(within(sec).getByText(/Do not speak these lines/)).toBeInTheDocument();
+    expect(within(sec).getByText(/Fits 9 of the last 39 lines/)).toBeInTheDocument();
+    expect(within(sec).getByRole('button', { name: /^Accept Cairn: Repeated/ })).toBeInTheDocument();
+    expect(within(sec).getByRole('button', { name: /^Dismiss Cairn: Repeated/ })).toBeInTheDocument();
+  });
+  it('Accept makes an ordinary user filter that works, and the suggestion is gone; nothing was applied before', async () => {
+    fill([...calm(30), ...noise(9)]);
+    render(<ManagerDialog />);
+    expect(useFilters.getState().userRules).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: /^Accept Cairn: Repeated/ }));
+    const rules = useFilters.getState().userRules;
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatchObject({ action: 'ignore', scope: 'world:Cairn' });
+    expect(new RegExp(rules[0].match.regex, rules[0].match.flags).test('The sensor reads 555 at 23:59:01')).toBe(true);
+    expect(heard().at(-1)).toMatch(/^Added the filter Repeated/);
+    expect(screen.queryByRole('heading', { name: /Suggested filters/ })).toBeNull();
+    expect(document.activeElement).toHaveTextContent('My filters'); // the section is gone: focus goes to the next one
+  });
+  it('Dismiss stores only a hash, never the text, and the suggestion is not offered again', async () => {
+    fill([...calm(30), ...noise(9)]);
+    const { unmount } = render(<ManagerDialog />);
+    await userEvent.click(screen.getByRole('button', { name: /^Dismiss Cairn: Repeated/ }));
+    expect(heard().at(-1)).toBe('Dismissed. Not offered again.');
+    const stored = window.localStorage.getItem(FILTERS_KEY)!;
+    expect(useFilters.getState().suggest.dismissed).toHaveLength(1);
+    expect(useFilters.getState().suggest.dismissed[0]).toMatch(/^s-[0-9a-f]{8}$/);
+    expect(stored).not.toMatch(/sensor|reads/i);
+    expect(useFilters.getState().userRules).toEqual([]);
+    unmount();
+    render(<ManagerDialog />);
+    expect(screen.queryByRole('heading', { name: /Suggested filters/ })).toBeNull();
+  });
+  it('the master switch "Suggest filters" is on by default, turns the analysis off, and says so', async () => {
+    fill([...calm(30), ...noise(9)]);
+    render(<ManagerDialog />);
+    const sw = screen.getByRole('checkbox', { name: 'Suggest filters' });
+    expect(sw).toBeChecked();
+    await userEvent.click(sw);
+    expect(useFilters.getState().suggest.on).toBe(false);
+    expect(heard().at(-1)).toBe('Suggestions off.');
+    expect(screen.queryByRole('heading', { name: /Suggested filters/ })).toBeNull();
+  });
+  it('has no axe violations and unique control names with suggestions listed', async () => {
+    fill([...calm(30), ...noise(9)]);
+    render(<ManagerDialog />);
+    expect(await axe(document.body, AXE)).toHaveNoViolations();
+  });
+});

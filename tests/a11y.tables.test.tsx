@@ -164,13 +164,13 @@ describe('the pipeline: speech, the hint, the record', () => {
     expect(useTables.getState().entries).toHaveLength(1);
   });
   it('speech options of the manager apply: with column names, and fewer rows', () => {
-    useFilters.getState().patch({ table: { mode: 'names', rows: 1 } });
+    useFilters.getState().patch({ table: { mode: 'names', speak: 'first', rows: 1 } });
     open();
     render(<LiveRegion />);
     feed(1, WHO);
     later(1000);
     expect(spoken()[0]).toContain('name Zia, alias PSI');
-    expect(spoken()[0]).toContain('1 more row. Open the table to read them.');
+    expect(spoken()[0]).toContain('1 more row. Alt+Shift+D opens it.');
   });
   it('with the rule off the lines are spoken as they are', () => {
     useFilters.getState().setRule('T1-12', false);
@@ -386,8 +386,14 @@ describe('the Accessibility manager', () => {
     await userEvent.setup().selectOptions(sel, 'With column names');
     expect(useFilters.getState().table.mode).toBe('names');
     expect(heard().at(-1)).toBe('Table rows: With column names.');
-    const rows = within(dlg).getByRole('spinbutton', { name: 'Rows spoken' });
-    expect(rows).toHaveValue(25);
+    const speak = within(dlg).getByRole('combobox', { name: 'Rows spoken' }) as HTMLSelectElement;
+    expect(within(speak).getAllByRole('option').map((o) => o.textContent)).toEqual(['Auto', 'All rows', 'First N rows', 'None (announce only)']);
+    expect(speak.value).toBe('auto');
+    expect(within(dlg).queryByRole('spinbutton', { name: 'N for "First N rows"' })).toBeNull();
+    await userEvent.setup().selectOptions(speak, 'first');
+    expect(useFilters.getState().table.speak).toBe('first');
+    expect(heard().at(-1)).toBe('Rows spoken: First N rows.');
+    expect(within(dlg).getByRole('spinbutton', { name: 'N for "First N rows"' })).toHaveValue(5);
     expect(await axe(dlg, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).toHaveNoViolations();
   });
 });

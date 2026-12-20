@@ -1,6 +1,6 @@
 /** Public types of the screen reader speech filter. Pure data, no DOM. */
 import type { RoomOptions } from './room';
-import type { DeclaredTable, TableMode } from './table';
+import type { DeclaredTable, TableMode, TableSpeak } from './table';
 
 /** One styled run of a line (the same idea as the output pane's runs; only what the filter needs). */
 export interface Span {
@@ -135,7 +135,9 @@ export interface Tier2Options {
 export interface TableOptions {
   /** values only (default), with column names, or the row header then the values */
   mode?: TableMode;
-  /** rows spoken before "N more rows" (default 25) */
+  /** which rows are spoken: 'auto' (default: up to 12 rows in full, a longer table its first 5 and a note), 'all', 'first' (`rows`) or 'none' */
+  speak?: TableSpeak;
+  /** with `speak: 'first'`: rows spoken before "N more rows" (default 5; given alone, without `speak`, it means 'first') */
   rows?: number;
   /** how long a table with no end marker is held while its rows arrive, in ms (default 3000) */
   holdMs?: number;

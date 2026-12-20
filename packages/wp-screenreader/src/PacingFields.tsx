@@ -4,7 +4,7 @@
  * described to the controls by id, at the level of the Verbosity setting (strings.ts), like the rest of the manager.
  */
 import { memo, useId, useState } from 'react';
-import { BUILTIN_RULES, DEFAULT_ROOM, DEFAULT_TABLE, LIMITS, ROOM_DETAILS, TABLE_MODE_LABEL, TABLE_ROWS_LIMITS, announce, ruleOn, useA11y, useFilters, validateRoomTemplate } from './deps';
+import { BUILTIN_RULES, DEFAULT_ROOM, DEFAULT_TABLE, LIMITS, ROOM_DETAILS, TABLE_MODE_LABEL, TABLE_ROWS_LIMITS, TABLE_SPEAK_LABEL, announce, ruleOn, useA11y, useFilters, validateRoomTemplate } from './deps';
 import { say, useLevel } from './strings';
 import type { StringId } from './strings';
 
@@ -123,17 +123,35 @@ export const PacingFields = memo(function PacingFields() {
           </select>
         ))}
         {field('trows', 'tbl.rows', 'tbl.rows.h', (by, id) => (
-          <input
+          <select
             id={id}
-            type="number"
-            min={TABLE_ROWS_LIMITS[0]}
-            max={TABLE_ROWS_LIMITS[1]}
-            value={f.table.rows}
+            value={f.table.speak}
             aria-describedby={by}
-            onChange={(e) => useFilters.getState().patch({ table: { ...useFilters.getState().table, rows: Number(e.target.value) || DEFAULT_TABLE.rows } })}
-            onBlur={() => announce(`Rows spoken set to ${useFilters.getState().table.rows}.`)}
-          />
+            onChange={(e) => {
+              useFilters.getState().patch({ table: { ...useFilters.getState().table, speak: e.target.value as typeof f.table.speak } });
+              announce(`Rows spoken: ${e.target.selectedOptions[0]?.text}.`);
+            }}
+          >
+            {(Object.keys(TABLE_SPEAK_LABEL) as (keyof typeof TABLE_SPEAK_LABEL)[]).map((m) => (
+              <option key={m} value={m}>
+                {TABLE_SPEAK_LABEL[m]}
+              </option>
+            ))}
+          </select>
         ))}
+        {f.table.speak === 'first' &&
+          field('tn', 'tbl.n', 'tbl.n.h', (by, id) => (
+            <input
+              id={id}
+              type="number"
+              min={TABLE_ROWS_LIMITS[0]}
+              max={TABLE_ROWS_LIMITS[1]}
+              value={f.table.rows}
+              aria-describedby={by}
+              onChange={(e) => useFilters.getState().patch({ table: { ...useFilters.getState().table, rows: Number(e.target.value) || DEFAULT_TABLE.rows } })}
+              onBlur={() => announce(`First ${useFilters.getState().table.rows} rows are spoken.`)}
+            />
+          ))}
       </fieldset>
 
       <details open={roomOpen} onToggle={(e) => setRoomOpen((e.currentTarget as HTMLDetailsElement).open)}>

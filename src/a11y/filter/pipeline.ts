@@ -175,7 +175,7 @@ export const routeOf = (category: string | undefined): CategoryRoute => {
  */
 export function withTableHint(out: FilterOutput, speech: string): string {
   const t = out.table;
-  if (!t || useA11y.getState().reviewOpen || !speech.startsWith(t.head)) return speech;
+  if (!t || useA11y.getState().reviewOpen || !speech.startsWith(t.head) || speech.slice(t.head.length).includes(' opens it.')) return speech;
   return `${t.head} ${tableHint()}${speech.slice(t.head.length)}`;
 }
 

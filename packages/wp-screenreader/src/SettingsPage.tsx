@@ -7,7 +7,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SECTION_ORDER, SECTION_TITLES, buildRows } from './settingsModel';
 import type { Row, SectionKey } from './settingsModel';
-import { Dialog, announce, openManager, useA11y, useSettings, useUi } from './deps';
+import { ACTIVITY_TEMPLATE, Dialog, WORLD_FREQS, WORLD_FREQ_LABEL, announce, openManager, renderTemplate, useA11y, useFilters, useSettings, useUi, validateTemplate } from './deps';
 import { say as words, useLevel } from './strings';
 import type { Level } from '@common/a11y/verbosity';
 import { COUNT_DEBOUNCE_MS, useDebounced } from './util';
@@ -15,6 +15,105 @@ import { COUNT_DEBOUNCE_MS, useDebounced } from './util';
 /** The label of a row at this level, and its help: Minimal has none, Normal the short tip, Detailed the longer sentence (a note is content: it always has some). */
 const labelOf = (row: Row, level: Level): string => (level === 'detailed' ? row.long ?? row.label : row.label);
 const helpOf = (row: Row, level: Level): string => (level === 'detailed' ? row.help : row.kind === 'note' || level === 'normal' ? row.tip ?? row.help : '');
+
+/** The sentence told about activity: only a valid one is kept, the reason is read next to the field, Reset puts the default back. */
+function TemplateControl({ row, label, help, say }: { row: Extract<Row, { kind: 'template' }>; label: string; help: string; say(t: string): void }) {
+  const id = `set-${row.id}`;
+  const saved = row.get();
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? saved;
+  const bad = validateTemplate(shown);
+  const msg = bad ? words('ow.bad', { why: bad }) : words('ow.preview', { text: renderTemplate(shown, 'Trek') });
+  return (
+    <div className="set-row">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="text"
+        value={shown}
+        maxLength={400}
+        aria-invalid={bad ? true : undefined}
+        aria-describedby={`${id}-h`}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (validateTemplate(e.target.value) === null) row.set(e.target.value);
+        }}
+        onBlur={() => {
+          setDraft(null);
+          if (!bad) {
+            const t = words('pf.saved', { label });
+            if (t) say(t);
+          }
+        }}
+      />{' '}
+      <button
+        type="button"
+        onClick={() => {
+          setDraft(null);
+          row.reset();
+          say(words('ow.reset.said', { text: ACTIVITY_TEMPLATE }));
+        }}
+      >
+        {words('ow.reset', { text: ACTIVITY_TEMPLATE })}
+      </button>
+      <p id={`${id}-h`} className="hint">
+        <span role={bad ? 'alert' : undefined}>{msg}</span>
+        {help !== '' && ` ${help}`}
+      </p>
+    </div>
+  );
+}
+
+/** The choice of each saved world: Inherit, Every time, Once until I visit, At most every N seconds, Never, Important only. */
+function WorldsControl({ row, label, help, say }: { row: Extract<Row, { kind: 'worlds' }>; label: string; help: string; say(t: string): void }) {
+  const engine = useUi((s) => s.engine);
+  const saved = useUi((s) => s.worlds);
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    void engine
+      ?.listWorlds()
+      .then((w) => live && setNames([...new Set(w.map((x) => x.name))].sort((a, b) => a.localeCompare(b))))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [engine, saved]);
+  const per = row.get();
+  const id = `set-${row.id}`;
+  return (
+    <fieldset className="set-row" aria-describedby={help !== '' ? `${id}-h` : undefined}>
+      <legend>{label}</legend>
+      {help !== '' && <p id={`${id}-h`} className="hint">{help}</p>}
+      {names.length === 0 ? (
+        <p>{words('ow.noworlds')}</p>
+      ) : (
+        <ul className="plain">
+          {names.map((n, i) => (
+            <li key={n}>
+              <label htmlFor={`${id}-${i}`}>{n}</label>{' '}
+              <select
+                id={`${id}-${i}`}
+                value={per[n] ?? 'inherit'}
+                onChange={(e) => {
+                  const next = { ...row.get() };
+                  if (e.target.value === 'inherit') delete next[n];
+                  else next[n] = e.target.value;
+                  row.set(next);
+                  say(words('ow.worldset', { name: n, value: e.target.selectedOptions[0]?.text ?? '' }));
+                }}
+              >
+                {WORLD_FREQS.map((f) => (
+                  <option key={f} value={f}>{WORLD_FREQ_LABEL[f]}</option>
+                ))}
+              </select>
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
+  );
+}
 
 function Control({ row, say }: { row: Exclude<Row, { kind: 'note' } | { kind: 'action' }>; say(t: string): void }) {
   const id = `set-${row.id}`;
@@ -27,6 +126,9 @@ function Control({ row, say }: { row: Exclude<Row, { kind: 'note' } | { kind: 'a
   // re-render when either store changes (the standard Preferences, the manager and this page share them)
   useSettings((s) => s.settings);
   useA11y();
+  useFilters((s) => s.suggest);
+  if (row.kind === 'template') return <TemplateControl row={row} label={label} help={help} say={say} />;
+  if (row.kind === 'worlds') return <WorldsControl row={row} label={label} help={help} say={say} />;
   if (row.kind === 'bool')
     return (
       <div className="set-row">
