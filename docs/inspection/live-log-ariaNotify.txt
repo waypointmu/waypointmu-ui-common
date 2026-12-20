@@ -39,6 +39,7 @@ Aria says, "message number 0 — the quick brown fox jumps over the lazy dog."
 
 ### Time button
   1. [ariaNotify normal] document: HH:MM. Hogwarts MUSH, connected 1 hour.
+  2. [ariaNotify normal] document: 4 suggested filters. Alt+Shift+F opens the manager.
   focus afterwards: button "Time"  -- Alt+Shift+T
 
 ### Activity button

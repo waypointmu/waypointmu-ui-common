@@ -11,6 +11,7 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
     heading 3: Sections
     list
       link "What is spoken"
+      link "Suggested filters (3)"
       link "My filters"
       link "Announcement rules"
       link "Other worlds"
@@ -161,8 +162,39 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       text: timestamp
       text: (built-in)
       text: The time of the line is read first.
+  [landmark region "Suggested filters (3)"]
+    heading 3: Suggested filters (3)
+    text: Noise found in recent output. Nothing changes until you accept.
+    list
+      strong
+        text: Hogwarts MUSH: Repeated block: bold dim italic underlin
+      text: Sample: bold dim italic underline strike blink reverse rev+red all / See the help wiki or visit https://example.org/path?q=1 (a...
+      text: Seen: 2 lines repeated 38 times.
+      text: It would: Do not speak these lines. They stay in the review pane.
+      text: Fits 76 of the last 522 lines.
+      button "Accept Hogwarts MUSH: Repeated block: bold dim italic underlin"
+      button "Dismiss Hogwarts MUSH: Repeated block: bold dim italic underlin"
+      strong
+        text: Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+      text: Sample: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+      text: Seen: 37 times in 5 minutes.
+      text: It would: Say "Same as before." instead of the line.
+      text: Fits 37 of the last 522 lines.
+      button "Accept Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+      button "Dismiss Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+      strong
+        text: Moon Base Alpha: Repeated block: bold dim italic underlin
+      text: Sample: bold dim italic underline strike blink reverse rev+red all / See the help wiki or visit https://example.org/path?q=1 (a...
+      text: Seen: 2 lines repeated 5 times.
+      text: It would: Do not speak these lines. They stay in the review pane.
+      text: Fits 10 of the last 70 lines.
+      button "Accept Moon Base Alpha: Repeated block: bold dim italic underlin"
+      button "Dismiss Moon Base Alpha: Repeated block: bold dim italic underlin"
   [landmark region "My filters"]
     heading 3: My filters
+    checkbox "Suggest filters" (checked)  -- description: Looks at recent lines, here only.
+    text: Suggest filters
+    text: Looks at recent lines, here only.
     text: Your own filters decide what is spoken for lines you choose: leave a line out, say other words, play a sound, or put it in a category. They apply while Accessibility mode is on, and run after the built-in rules.
     [landmark form "Add a filter"]
       heading 4: Add a filter
@@ -268,8 +300,10 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
         text: 600
       text: A burst is one announcement.
       checkbox "Interrupt speech on send" (checked)  -- description: Skips waiting text, with a count.
+      text: Interrupt speech on send
       text: Skips waiting text, with a count.
       checkbox "Say same as before" (checked)  -- description: For a room, table or list that did not change.
+      text: Say same as before
       text: For a room, table or list that did not change.
     group "Tables the game declares"
       Legend
@@ -282,9 +316,13 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
           option "Row header and values"
       text: Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
       text: Rows spoken
-      spinbutton "Rows spoken" value="25"  -- description: The rest is in the table dialog.
-        text: 25
-      text: The rest is in the table dialog.
+      combobox "Rows spoken" value="Auto" (collapsed, popup=menu)  -- description: Auto reads up to 12 rows, else the first 5. The rest is in the table dialog.
+        MenuListPopup
+          option "Auto" (selected)
+          option "All rows"
+          option "First N rows"
+          option "None (announce only)"
+      text: Auto reads up to 12 rows, else the first 5. The rest is in the table dialog.
     group
       DisclosureTriangle "Room summary wording" (collapsed)
         text: Room summary wording
@@ -346,7 +384,8 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
   [landmark region "Debug log"]
     heading 3: Debug log
     text: The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
-    checkbox "Record an accessibility log"  -- description: The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
+    text: Kept in memory on this computer only, never sent.
+    checkbox "Record an accessibility log"  -- description: Kept in memory on this computer only, never sent.
     text: Record an accessibility log
     checkbox "Caption of the last announcement"
     text: Caption of the last announcement
@@ -437,7 +476,7 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
 25. checkbox "Interrupt speech on send" (checked) value="on"  -- Skips waiting text, with a count.
 26. checkbox "Say same as before" (checked) value="on"  -- For a room, table or list that did not change.
 27. combobox "Table rows" value="values"  -- Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
-28. spinbutton "Rows spoken" value="25"  -- The rest is in the table dialog.
+28. combobox "Rows spoken" value="auto"  -- Auto reads up to 12 rows, else the first 5. The rest is in the table dialog.
 29. button "Room summary wording"
 30. checkbox "Repeat my own commands" value="on"
 31. combobox "Times on lines" value="request"
@@ -449,7 +488,7 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
 37. combobox "Everything else" value="speak"
 38. spinbutton "Beep volume" value="40"  -- 0 is silent.
 39. button "Play the beep"
-40. checkbox "Record an accessibility log" value="on"  -- The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
+40. checkbox "Record an accessibility log" value="on"  -- Kept in memory on this computer only, never sent.
 41. checkbox "Caption of the last announcement" value="on"
 42. spinbutton "Entries kept" value="2000"
 43. textbox "Marker note"
@@ -473,47 +512,55 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
 61. button "Reset everything"
 62. button "Close dialog"
 63. link "What is spoken"
-64. link "My filters"
-65. link "Announcement rules"
-66. link "Other worlds"
-67. link "Verbosity and speech"
-68. link "Sounds"
-69. link "Debug log"
-70. link "Reset"
-71. radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
-72. checkbox "Turn off all filtering" value="on"  -- Lines are spoken as sent. Your filters still apply.
-73. button "Speak a sample"
-74. checkbox "control characters" (checked) value="on"  -- Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
-75. checkbox "divider line" (checked) value="on"  -- A line that is only decoration characters carries nothing to read.
-76. checkbox "decoration run" (checked) value="on"  -- A run of four or more identical decoration characters inside a line.
-77. checkbox "border run at one end" (checked) value="on"  -- A border at the start or end of a line.
-78. checkbox "banner title" (checked) value="on"  -- A title framed by decoration on both sides.
-79. checkbox "table borders" (checked) value="on"  -- Pipe and box edges of a table row or box line are.
-80. checkbox "border-only line" (checked) value="on"  -- A line of table or box border characters (+----+.
-81. checkbox "alignment spaces" (checked) value="on"  -- Runs of spaces or tabs that only align columns become a pause.
-82. checkbox "invisible characters" (checked) value="on"  -- Zero-width, bidirectional and other formatting characters are not spoken but can break.
-83. checkbox "spinner frame" (checked) value="on"  -- A lone | / - \ frame of a progress spinner is.
-84. checkbox "markup leftovers" (checked) value="on"  -- Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration.
-85. checkbox "blank line" (checked) value="on"  -- Blank lines are not announced.
-86. checkbox "declared table" (checked) value="on"  -- A table the game declares ("Table:", "Columns:", rows.
-87. checkbox "bar as percent" (checked) value="on"  -- A bar such as [#######---] is read as the percentage it shows.
-88. checkbox "repeated lines" (checked) value="on"  -- Identical lines in a row: the first is read.
-89. checkbox "emoji and symbols" (checked) value="on"  -- Emoji and symbols are read by a short name (unknown ones as.
-90. checkbox "arrows and bullets" (checked) value="on"  -- Arrows are read as "to" or "from".
-91. checkbox "exit legend" (checked) value="on"  -- Direction letters in a recognised exits line are spelled out.
-92. checkbox "alternating ruler" (checked) value="on"  -- A repeating -=-=- pattern is a divider like any other run.
-93. checkbox "same block again" (checked) value="on"  -- A table, list.
-94. checkbox "room summary" (checked) value="on"  -- A room look (title, description, contents.
-95. checkbox "table rows" value="on"  -- Rows of a table (aligned columns or pipe cells) are read as.
-96. checkbox "table with header" value="on"  -- A header row (found by a separator line under it) is read.
-97. checkbox "numbered lines" value="on"  -- Eight or more numbered lines counting up by one are summarised (count.
-98. checkbox "counted number list" value="on"  -- A count word and a counting-up list ("47 unread: 1, 2, 3.
-99. checkbox "ASCII art lettering" value="on"  -- Big letters drawn with symbols (FIGlet banners.
-100. checkbox "colour word" value="on"  -- A line in a colour you gave a word for is read.
-101. checkbox "map or art block" value="on"  -- Three or more lines that are mostly symbols and look like one.
-102. checkbox "timestamp" value="on"  -- The time of the line is read first.
-103. textbox "Name of the filter"
-104. combobox "Match a line when" value="contains"
+64. link "Suggested filters (3)"
+65. link "My filters"
+66. link "Announcement rules"
+67. link "Other worlds"
+68. link "Verbosity and speech"
+69. link "Sounds"
+70. link "Debug log"
+71. link "Reset"
+72. radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
+73. checkbox "Turn off all filtering" value="on"  -- Lines are spoken as sent. Your filters still apply.
+74. button "Speak a sample"
+75. checkbox "control characters" (checked) value="on"  -- Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
+76. checkbox "divider line" (checked) value="on"  -- A line that is only decoration characters carries nothing to read.
+77. checkbox "decoration run" (checked) value="on"  -- A run of four or more identical decoration characters inside a line.
+78. checkbox "border run at one end" (checked) value="on"  -- A border at the start or end of a line.
+79. checkbox "banner title" (checked) value="on"  -- A title framed by decoration on both sides.
+80. checkbox "table borders" (checked) value="on"  -- Pipe and box edges of a table row or box line are.
+81. checkbox "border-only line" (checked) value="on"  -- A line of table or box border characters (+----+.
+82. checkbox "alignment spaces" (checked) value="on"  -- Runs of spaces or tabs that only align columns become a pause.
+83. checkbox "invisible characters" (checked) value="on"  -- Zero-width, bidirectional and other formatting characters are not spoken but can break.
+84. checkbox "spinner frame" (checked) value="on"  -- A lone | / - \ frame of a progress spinner is.
+85. checkbox "markup leftovers" (checked) value="on"  -- Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration.
+86. checkbox "blank line" (checked) value="on"  -- Blank lines are not announced.
+87. checkbox "declared table" (checked) value="on"  -- A table the game declares ("Table:", "Columns:", rows.
+88. checkbox "bar as percent" (checked) value="on"  -- A bar such as [#######---] is read as the percentage it shows.
+89. checkbox "repeated lines" (checked) value="on"  -- Identical lines in a row: the first is read.
+90. checkbox "emoji and symbols" (checked) value="on"  -- Emoji and symbols are read by a short name (unknown ones as.
+91. checkbox "arrows and bullets" (checked) value="on"  -- Arrows are read as "to" or "from".
+92. checkbox "exit legend" (checked) value="on"  -- Direction letters in a recognised exits line are spelled out.
+93. checkbox "alternating ruler" (checked) value="on"  -- A repeating -=-=- pattern is a divider like any other run.
+94. checkbox "same block again" (checked) value="on"  -- A table, list.
+95. checkbox "room summary" (checked) value="on"  -- A room look (title, description, contents.
+96. checkbox "table rows" value="on"  -- Rows of a table (aligned columns or pipe cells) are read as.
+97. checkbox "table with header" value="on"  -- A header row (found by a separator line under it) is read.
+98. checkbox "numbered lines" value="on"  -- Eight or more numbered lines counting up by one are summarised (count.
+99. checkbox "counted number list" value="on"  -- A count word and a counting-up list ("47 unread: 1, 2, 3.
+100. checkbox "ASCII art lettering" value="on"  -- Big letters drawn with symbols (FIGlet banners.
+101. checkbox "colour word" value="on"  -- A line in a colour you gave a word for is read.
+102. checkbox "map or art block" value="on"  -- Three or more lines that are mostly symbols and look like one.
+103. checkbox "timestamp" value="on"  -- The time of the line is read first.
+104. button "Accept Hogwarts MUSH: Repeated block: bold dim italic underlin"
+105. button "Dismiss Hogwarts MUSH: Repeated block: bold dim italic underlin"
+106. button "Accept Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+107. button "Dismiss Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+108. button "Accept Moon Base Alpha: Repeated block: bold dim italic underlin"
+109. button "Dismiss Moon Base Alpha: Repeated block: bold dim italic underlin"
+110. checkbox "Suggest filters" (checked) value="on"  -- Looks at recent lines, here only.
+111. textbox "Name of the filter"
+112. combobox "Match a line when" value="contains"
 
 Shift+Tab from the top of the page lands on: (document body)
 Focus when it opened: textbox "Text to look for"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.

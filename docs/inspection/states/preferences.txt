@@ -70,6 +70,9 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
     checkbox "Tell me about other worlds" (checked)  -- description: A short notice for new text.
     text: Tell me about other worlds
     text: A short notice for new text.
+    checkbox "Suggest filters" (checked)  -- description: Offers filters for repeated noise.
+    text: Suggest filters
+    text: Offers filters for repeated noise.
     text: Times on spoken lines
     combobox "Times on spoken lines" value="Only when I ask" (collapsed, popup=menu)  -- description: Say the time before lines.
       MenuListPopup
@@ -108,6 +111,53 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
     text: Important words
     textbox "Important words"  -- description: Told at once. Separate with commas.
     text: Told at once. Separate with commas.
+    text: The sentence
+    textbox "The sentence" value="Activity detected in {world}"  -- description: It will say: Activity detected in Trek What is said. {world} is the name.
+      text: Activity detected in {world}
+    button "Reset to "Activity detected in {world}""
+    text: It will say: Activity detected in Trek
+    text: What is said. {world} is the name.
+    group "Each world"  -- description: Inherit, or choose for one world.
+      Legend
+        text: Each world
+      text: Inherit, or choose for one world.
+      list
+        text: Hogwarts MUSH
+        combobox "Hogwarts MUSH" value="Inherit the global choice" (collapsed, popup=menu)
+          MenuListPopup
+            option "Inherit the global choice" (selected)
+            option "Every time"
+            option "Once, until I visit that world"
+            option "At most once every N seconds"
+            option "Never"
+            option "Important lines only"
+        text: Login Demo
+        combobox "Login Demo" value="Inherit the global choice" (collapsed, popup=menu)
+          MenuListPopup
+            option "Inherit the global choice" (selected)
+            option "Every time"
+            option "Once, until I visit that world"
+            option "At most once every N seconds"
+            option "Never"
+            option "Important lines only"
+        text: Moon Base Alpha
+        combobox "Moon Base Alpha" value="Inherit the global choice" (collapsed, popup=menu)
+          MenuListPopup
+            option "Inherit the global choice" (selected)
+            option "Every time"
+            option "Once, until I visit that world"
+            option "At most once every N seconds"
+            option "Never"
+            option "Important lines only"
+        text: Old Realm
+        combobox "Old Realm" value="Inherit the global choice" (collapsed, popup=menu)
+          MenuListPopup
+            option "Inherit the global choice" (selected)
+            option "Every time"
+            option "Once, until I visit that world"
+            option "At most once every N seconds"
+            option "Never"
+            option "Important lines only"
     button "Reset Other worlds"
   [landmark region "Input"]
     heading 3: Input
@@ -150,6 +200,12 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
         option "Sci-fi"
         option "Parchment"
     text: Only themes with 7 to 1 contrast.
+    checkbox "Make game colours readable" (checked)  -- description: Lightness only. Hue stays.
+    text: Make game colours readable
+    text: Lightness only. Hue stays.
+    checkbox "Also in the standard window"  -- description: When the mode is off.
+    text: Also in the standard window
+    text: When the mode is off.
     text: Game colour contrast
     combobox "Game colour contrast" value="3 to 1" (collapsed, popup=menu)  -- description: Game colours are adjusted to it.
       MenuListPopup
@@ -224,36 +280,45 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
 16. spinbutton "Review buffer size" value="2000"  -- Lines the review pane keeps.
 17. checkbox "Repeat my commands" value="on"  -- Speak what you type.
 18. checkbox "Tell me about other worlds" (checked) value="on"  -- A short notice for new text.
-19. combobox "Times on spoken lines" value="request"  -- Say the time before lines.
-20. spinbutton "Beep volume" value="40"  -- 0 is silent.
-21. button "Accessibility manager"  -- Filters, rules and speech.
-22. button "Reset Accessibility"
-23. combobox "Other worlds, how often" value="once"  -- A world can override it.
-24. spinbutton "Seconds between announcements" value="30"  -- For the "every N seconds" choice.
-25. combobox "Activity alert" value="speak"  -- Speech, a beep or both.
-26. textbox "Important words"  -- Told at once. Separate with commas.
-27. button "Reset Other worlds"
-28. spinbutton "Commands kept in history" value="20000"  -- Per world.
-29. checkbox "Show my commands in output" value="on"  -- Print each command you send.
-30. button "Reset Input"
-31. spinbutton "Lines kept in the output" value="20000"  -- Per world.
-32. spinbutton "Wrap long lines at column" value="80"  -- 0 uses the window width.
-33. checkbox "Show times on output lines" value="on"  -- Time before each line.
-34. button "Reset Output"
-35. spinbutton "Text size" value="14"  -- Points. Follows the system text size.
-36. combobox "Colour theme" value="waypointmu"  -- Only themes with 7 to 1 contrast.
-37. combobox "Game colour contrast" value="3"  -- Game colours are adjusted to it.
-38. button "Reset Text and contrast"
-39. combobox "Default text encoding" value="auto"  -- For worlds that do not say.
-40. combobox "Reconnect automatically" value="ask"  -- After an unexpected disconnect.
-41. checkbox "Reconnect relay links" (checked) value="on"  -- After sleep or network loss.
-42. button "Reset Connection"
-43. checkbox "Mute all game sound" value="on"  -- The beep has its own volume.
-44. spinbutton "Game sound volume" value="70"  -- Percent.
-45. button "Reset Sound"
-46. button "Check for updates"  -- From the releases page.
-47. button "About WaypointMU"  -- Version and origin.
-48. button "Close dialog"
+19. checkbox "Suggest filters" (checked) value="on"  -- Offers filters for repeated noise.
+20. combobox "Times on spoken lines" value="request"  -- Say the time before lines.
+21. spinbutton "Beep volume" value="40"  -- 0 is silent.
+22. button "Accessibility manager"  -- Filters, rules and speech.
+23. button "Reset Accessibility"
+24. combobox "Other worlds, how often" value="once"  -- A world can override it.
+25. spinbutton "Seconds between announcements" value="30"  -- For the "every N seconds" choice.
+26. combobox "Activity alert" value="speak"  -- Speech, a beep or both.
+27. textbox "Important words"  -- Told at once. Separate with commas.
+28. textbox "The sentence" value="Activity detected in"  -- It will say: Activity detected in Trek What is said. {world} is the name.
+29. button "Reset to "Activity detected in {world}""
+30. combobox "Hogwarts MUSH" value="inherit"
+31. combobox "Login Demo" value="inherit"
+32. combobox "Moon Base Alpha" value="inherit"
+33. combobox "Old Realm" value="inherit"
+34. button "Reset Other worlds"
+35. spinbutton "Commands kept in history" value="20000"  -- Per world.
+36. checkbox "Show my commands in output" value="on"  -- Print each command you send.
+37. button "Reset Input"
+38. spinbutton "Lines kept in the output" value="20000"  -- Per world.
+39. spinbutton "Wrap long lines at column" value="80"  -- 0 uses the window width.
+40. checkbox "Show times on output lines" value="on"  -- Time before each line.
+41. button "Reset Output"
+42. spinbutton "Text size" value="14"  -- Points. Follows the system text size.
+43. combobox "Colour theme" value="waypointmu"  -- Only themes with 7 to 1 contrast.
+44. checkbox "Make game colours readable" (checked) value="on"  -- Lightness only. Hue stays.
+45. checkbox "Also in the standard window" value="on"  -- When the mode is off.
+46. combobox "Game colour contrast" value="3"  -- Game colours are adjusted to it.
+47. button "Reset Text and contrast"
+48. combobox "Default text encoding" value="auto"  -- For worlds that do not say.
+49. combobox "Reconnect automatically" value="ask"  -- After an unexpected disconnect.
+50. checkbox "Reconnect relay links" (checked) value="on"  -- After sleep or network loss.
+51. button "Reset Connection"
+52. checkbox "Mute all game sound" value="on"  -- The beep has its own volume.
+53. spinbutton "Game sound volume" value="70"  -- Percent.
+54. button "Reset Sound"
+55. button "Check for updates"  -- From the releases page.
+56. button "About WaypointMU"  -- Version and origin.
+57. button "Close dialog"
 
 Shift+Tab from the top of the page lands on: (document body)
 Focus when it opened: searchbox "Find setting"

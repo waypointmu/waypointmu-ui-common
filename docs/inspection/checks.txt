@@ -9,15 +9,15 @@ no-application              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  
 radio-fieldset              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 toolbar-roving              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 names-present               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
-names-unique               FAIL FAIL  ok FAIL  ok  ok  ok FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL  ok FAIL  ok
+names-unique                ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 label-in-name               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
-no-icon-only                ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL  ok  ok  ok  ok
+no-icon-only                ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 no-title-only               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 heading-outline             ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 landmarks                   ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 content-in-landmarks        ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 duplicate-ids               ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
-describedby-short           ok  ok  ok  ok  ok  ok  ok  ok FAIL FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+describedby-short           ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 live-exist                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 live-quiet                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 tabindex-positive           ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
@@ -29,46 +29,14 @@ focus-not-obscured          ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  
 field-labels                ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 tables                      ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 images                      ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
-target-size                 ok  ok  ok  ok  ok  ok  ok  ok FAIL FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
+target-size                 ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 lang-title                  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 dialog-semantics            ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
 dialog-focus-in              -  ok   -   -   -  ok  ok   -  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok   -   -
 dialog-focus-restore         -  ok   -   -   -  ok  ok   -  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok   -   -
 dialog-no-trap               -  ok   -   -   - FAIL FAIL   -  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok   -   -
 dialog-readout              ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok
-axe                        FAIL  ok  ok  ok  ok  ok  ok FAIL  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL FAIL
-
-## names-unique: Control names are unique on the screen  [accessibility-shell.md voice control row; WCAG 2.5.3 context]
-- default:
-    "help wiki" x3
-    "https://example.org/path?q=1" x3
-- away-dialog:
-    "Go to" x3
-- ended-world:
-    "help wiki" x2
-    "https://example.org/path?q=1" x2
-- menu:
-    "help wiki" x3
-    "https://example.org/path?q=1" x3
-- help:
-    "Getting started" x2
-    "The world manager" x2
-    "Keyboard shortcuts" x2
-    "Troubleshooting" x2
-    "Glossary" x2
-- toast-error:
-    "help wiki" x3
-    "https://example.org/path?q=1" x3
-
-## no-icon-only: No icon-only control (a visible word, not a glyph)  [accessibility-shell.md "no icon-only control"]
-- first-run:
-    "Close dialog" shows only the glyph "×"
-
-## describedby-short: aria-describedby is short (20 words or fewer) and its target exists  [accessibility-nvda-jaws-notes.md s7 item 6, s5(b)]
-- manager:
-    input "Record an accessibility log": 52 words
-- manager-add-filter:
-    input "Record an accessibility log": 52 words
+axe                         ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok  ok FAIL
 
 ## reachable: Every interactive element is reached by Tab (or is in a roving group / menu)  [WCAG 2.1.1]
 - default:
@@ -98,14 +66,6 @@ axe                        FAIL  ok  ok  ok  ok  ok  ok FAIL  ok  ok  ok  ok  ok
     a "help wiki" (tabindex -1)
     a "https://example.org/path?q=1" (tabindex -1)
 
-## target-size: Targets are 24 by 24 CSS pixels or more  [WCAG 2.2: 2.5.8]
-- manager:
-    "Interrupt speech on send" 182x18
-    "Say same as before" 142x18
-- manager-add-filter:
-    "Interrupt speech on send" 182x18
-    "Say same as before" 142x18
-
 ## dialog-no-trap: No keyboard trap: Escape closes (or a Cancel/Close button exists) and Tab stays inside while open  [WCAG 2.1.2; accessibility-nvda-jaws-notes.md s5(b)]
 - switch-world:
     Tab left the dialog: (document body)
@@ -113,11 +73,5 @@ axe                        FAIL  ok  ok  ok  ok  ok  ok FAIL  ok  ok  ok  ok  ok
     Tab left the dialog: (document body)
 
 ## axe: axe-core (WCAG 2.0/2.1/2.2 A and AA, real layout and contrast)  [accessibility-conformance.md]
-- default:
-    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
-- menu:
-    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
-- toast-error:
-    color-contrast (serious): 12 node(s), e.g. div[data-index="612"] > .text > span:nth-child(11)  - Elements must meet minimum color contrast ratio thresholds
 - flood-5000:
     scrollable-region-focusable (serious): 1 node(s), e.g. .output  - Scrollable region must have keyboard access

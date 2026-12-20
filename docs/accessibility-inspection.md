@@ -264,31 +264,32 @@ M (a day or two), L (more). Risk is the risk of the change. "Evidence" names a s
 
 ## Status after the fixes
 
-The golden files in `docs/inspection/` were regenerated after the fixes (one full run). Failing checks, summed over the 22 states:
+The golden files in `docs/inspection/` were regenerated after the second round of fixes (one full run). Failing checks, summed over the 22 states:
 
-| rule | before | after (the run) |
-|---|---|---|
-| toolbar-roving | 1 | 0 |
-| names-unique | 6 | 6 |
-| no-icon-only | 22 | 1 |
-| describedby-short | 4 | 2 |
-| reachable | 0 | 4 |
-| target-size | 9 | 2 |
-| dialog-semantics | 3 | 0 |
-| axe | 9 | 4 |
-| tab-budget | 4 | 0 |
-| focus-ring | 1 | 0 |
-| focus-not-obscured | 4 | 0 |
-| dialog-focus-in | 1 | 0 |
-| dialog-focus-restore | 4 | 0 |
-| dialog-no-trap | 3 | 2 |
-| **total** | **71** | **21** |
+| rule | first run | after round one | after round two (this run) |
+|---|---|---|---|
+| toolbar-roving | 1 | 0 | 0 |
+| names-unique | 6 | 6 | 0 |
+| no-icon-only | 22 | 1 | 0 |
+| describedby-short | 4 | 2 | 0 |
+| reachable | 0 | 4 | 4 (on purpose: see below) |
+| target-size | 9 | 2 | 0 |
+| dialog-semantics | 3 | 0 | 0 |
+| axe | 9 | 4 | 1 |
+| tab-budget | 4 | 0 | 0 |
+| focus-ring, focus-not-obscured, dialog-focus-in, dialog-focus-restore | 10 | 0 | 0 |
+| dialog-no-trap | 3 | 2 | 2 |
+| **total** | **71** | **21** | **7** |
 
-Three changes were made after that run and are covered by unit tests only (`packages/wp-screenreader/tests/fix3.test.tsx`), so the next run should show them: the
-Tab trap from a roving list item (the finders, `dialog-no-trap`), the description of "Record an accessibility log" (`describedby-short`), and the 24 px labels of the two
-pacing checkboxes (`target-size`). `reachable` now lists the links of the game text on purpose: they are out of the tab order in the mode and are opened by
-`/accessibility link`. `names-unique` is the demo's link names ("help wiki") and the help window's two trees; `axe` is game-colour contrast and the scrollable
-flood region (findings 18).
+Round two: `names-unique` (the help page's repeated topic links say where they are, the away dialog's buttons name the world, the links of the game text are a log and are not counted:
+they are out of the tab order and opened by `/accessibility link`), `axe` colour contrast (readable game colours, default on in the mode:
+[accessibility-readable-colours.md](accessibility-readable-colours.md); the 12 nodes are gone), `no-icon-only` (the first-run question's close is the word Close),
+`describedby-short` (the debug log's switch), `target-size` (the pacing checkboxes), and the toolbar's description (finding 19: it is a `hidden` element that the toolbar
+points at, so it is a description and no longer page text). `reachable` lists the links of the game text on purpose.
+
+Still failing, and why: `dialog-no-trap` for Switch world and Quick Access (the harness' Tab walk leaves the finder for the document body; the unit test for the roving
+list item passes, so the remaining path is not understood and needs a look at the live page), and `axe` `scrollable-region-focusable` in the flood state (the output is
+a scrollable region with no tab stop of its own; the skip link focuses it; giving it `tabindex=0` would add a stop to the tab order).
 
 | # | Status | How |
 |---|---|---|
@@ -308,8 +309,8 @@ flood region (findings 18).
 | 14 | fixed | 24 px rows and labels |
 | 15 | fixed | review bar is one roving toolbar, Help bar is a group with words, Home tree item has its own ring, no "Skip to input" without an input |
 | 16, 17 | fixed | Help (see 15); Menu opens on Down Arrow |
-| 18 | deferred | game colours and the scrollable output (not in this round) |
-| 19 | deferred | the toolbar's description text |
+| 18 | partly | game colours: fixed (readable colours; contrast failures gone from the run); the scrollable flood region is still reported by axe |
+| 19 | fixed | the description is a hidden element the toolbar points at |
 
 What is **good** and passes everywhere the harness looked: no `role=application`; native radios in fieldsets with legends; one h1 and an
 unbroken outline; labelled, unique landmarks; no duplicate ids; no positive tabindex; live regions exist before they are used and are not

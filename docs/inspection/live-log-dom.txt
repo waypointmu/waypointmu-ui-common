@@ -39,6 +39,7 @@ Each line is one addition to a live region: [via politeness] region: text. "focu
 
 ### Time button
   1. [dom polite] announcer-polite: HH:MM. Hogwarts MUSH, connected 1 hour.
+  2. [dom polite] announcer-polite: 4 suggested filters. Alt+Shift+F opens the manager.
   focus afterwards: button "Time"  -- Alt+Shift+T
 
 ### Activity button

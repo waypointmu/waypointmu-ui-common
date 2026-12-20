@@ -11,7 +11,7 @@ dialog "WaypointMU Help" (modal)
     button "Forward" (disabled)  -- description: Forward (Alt-Right)
     button "Home"
     searchbox "Search help"
-  [landmark navigation "Topics"]
+  [landmark navigation "Help topic list"]
     tree "Help topics"
       treeitem "Home" (selected)
         text: Home
@@ -93,21 +93,21 @@ dialog "WaypointMU Help" (modal)
     list
       ListMarker "•"
       text: New here? Read
-      link "Getting started"
+      link "Getting started, in Where to start"
       text: .
       ListMarker "•"
       text: Want to connect to a game? See
       link "Connecting to a game"
       text: and
-      link "The world manager"
+      link "The world manager, in Where to start"
       text: .
       ListMarker "•"
       text: Looking for a key? See
-      link "Keyboard shortcuts"
+      link "Keyboard shortcuts, in Where to start"
       text: .
       ListMarker "•"
       text: Something not working? See
-      link "Troubleshooting"
+      link "Troubleshooting, in Where to start"
       text: and
       link "Troubleshooting the window"
       text: .
@@ -119,21 +119,21 @@ dialog "WaypointMU Help" (modal)
       text: .
       ListMarker "•"
       text: Unsure what a word means? See the
-      link "Glossary"
+      link "Glossary, in Where to start"
       text: .
     heading 2: All topics
     list
       ListMarker "•"
-      link "Getting started"
+      link "Getting started, in All topics"
       text: : first launch, the libraries, quick connect, your first commands.
       ListMarker "•"
-      link "The world manager"
+      link "The world manager, in All topics"
       text: : saved worlds, encryption, logins, passwords, disconnects.
       ListMarker "•"
       link "Using the client"
       text: : output, scrollback, the command window, history, tabs, themes, colours, links.
       ListMarker "•"
-      link "Keyboard shortcuts"
+      link "Keyboard shortcuts, in All topics"
       ListMarker "•"
       link "Preferences"
       ListMarker "•"
@@ -162,11 +162,11 @@ dialog "WaypointMU Help" (modal)
       ListMarker "•"
       link "What's new"
       text: ,
-      link "Troubleshooting"
+      link "Troubleshooting, in All topics"
       text: ,
       link "Diagnostics"
       text: ,
-      link "Glossary"
+      link "Glossary, in All topics"
       ListMarker "•"
       link "Security and permissions"
       text: ,
@@ -216,19 +216,19 @@ dialog "WaypointMU Help" (modal)
  3. button "Where to start"
  4. button "All topics"
  5. button "Using this help"
- 6. link "Getting started"
+ 6. link "Getting started, in Where to start"
  7. link "Connecting to a game"
- 8. link "The world manager"
- 9. link "Keyboard shortcuts"
-10. link "Troubleshooting"
+ 8. link "The world manager, in Where to start"
+ 9. link "Keyboard shortcuts, in Where to start"
+10. link "Troubleshooting, in Where to start"
 11. link "Troubleshooting the window"
 12. link "the scripting language"
 13. link "Lua and JavaScript"
-14. link "Glossary"
-15. link "Getting started"
-16. link "The world manager"
+14. link "Glossary, in Where to start"
+15. link "Getting started, in All topics"
+16. link "The world manager, in All topics"
 17. link "Using the client"
-18. link "Keyboard shortcuts"
+18. link "Keyboard shortcuts, in All topics"
 19. link "Preferences"
 20. link "Commands in the window"
 21. link "Command reference"
@@ -239,9 +239,9 @@ dialog "WaypointMU Help" (modal)
 26. link "JavaScript scripting"
 27. link "TinyFugue compatibility"
 28. link "What's new"
-29. link "Troubleshooting"
+29. link "Troubleshooting, in All topics"
 30. link "Diagnostics"
-31. link "Glossary"
+31. link "Glossary, in All topics"
 32. link "Security and permissions"
 33. link "Copyright and licence"
 34. link "About and credits"

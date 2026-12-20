@@ -8,7 +8,7 @@ The standard window shows with Accessibility mode off; the question appears when
  1. the question opens (set by the harness as the app does on detection)
       focus: button "Turn on"; dialog: Screen reader found
       spoken: (nothing spoken)
-      note: buttons, in order: × | Keep full interface | Turn on always | Turn on | × | Go to | Go to | Dismiss | Go to | Close all ended | Close
+      note: buttons, in order: Close | Keep full interface | Turn on always | Turn on | × | Go to | Go to | Dismiss | Go to | Close all ended | Close
  2. Enter on the focused (primary) button
       focus: button "Close dialog"; dialog: While you were away
       spoken: "Accessibility mode on. Alt+Shift+R reviews."
@@ -157,14 +157,14 @@ Alt+Shift+F, then the form that adds a filter.
  1. Alt+Shift+F
       focus: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.; dialog: Accessibility manager
       spoken: (nothing spoken)
-      note: Tab x32 to "Add a filter" (Turn off all filtering > Speak a sample > control characters > divider line > decoration run > border run at one end > banner title > table borders > border-only line > alignment spaces > invisible characters > spinner frame > ...)
+      note: Tab x39 to "Add a filter" (Turn off all filtering > Speak a sample > control characters > divider line > decoration run > border run at one end > banner title > table borders > border-only line > alignment spaces > invisible characters > spinner frame > ...)
  2. Enter on Add a filter
       focus: textbox "Text to look for"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.; dialog: Accessibility manager
       spoken: (nothing spoken)
  3. type "weather"
       focus: textbox "Text to look for" value="weather"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.; dialog: Accessibility manager
       spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
-    Keystrokes: 34 (plus 7 typed characters)
+    Keystrokes: 41 (plus 7 typed characters)
 
 ## J11 Change a setting
 Preferences by Control+comma (the shortcut of the standard window), find a setting, change it.

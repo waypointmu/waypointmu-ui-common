@@ -12,31 +12,31 @@ dialog "While you were away" (modal)
     text: 12
     text: new
     text: Dov says, "message number 39 — the quick brown fox jumps over the lazy dog."
-    button "Go to"
+    button "Go to Moon Base Alpha"
     strong
       text: Old Realm
     text: ended:
     text: The server closed the connection
     text: , 10m ago
     text: The server is going down for maintenance. Back in 5 minutes.
-    button "Go to"
-    button "Dismiss"
+    button "Go to Old Realm"
+    button "Dismiss Old Realm"
     strong
       text: Login Demo
     text: 2
     text: new
     text: Password:
-    button "Go to"
+    button "Go to Login Demo"
   button "Close all ended"
   button "Close"
 
 ## TAB ORDER (starting at the dialog's first focus; wraps)
 
  1. button "Close dialog"
- 2. button "Go to"
- 3. button "Go to"
- 4. button "Dismiss"
- 5. button "Go to"
+ 2. button "Go to Moon Base Alpha"
+ 3. button "Go to Old Realm"
+ 4. button "Dismiss Old Realm"
+ 5. button "Go to Login Demo"
  6. button "Close all ended"
  7. button "Close"
 

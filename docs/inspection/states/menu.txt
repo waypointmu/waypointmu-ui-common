@@ -20,7 +20,6 @@ link "Skip to worlds"
   heading 1: Hogwarts MUSH
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
-    text: Arrows move.
     button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Review output"  -- description: Alt+Shift+R
     button "Last table" (popup=dialog)  -- description: Alt+Shift+D

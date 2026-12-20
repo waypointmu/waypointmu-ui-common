@@ -13,7 +13,6 @@ link "Skip to worlds"
   text: disconnected
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
-    text: Arrows move.
     button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Reconnect"  -- description: Alt+Shift+K
     button "Review output"  -- description: Alt+Shift+R

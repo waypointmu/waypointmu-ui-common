@@ -11,6 +11,7 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
     heading 3: Sections
     list
       link "What is spoken"
+      link "Suggested filters (3)"
       link "My filters"
       link "Announcement rules"
       link "Other worlds"
@@ -161,8 +162,39 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       text: timestamp
       text: (built-in)
       text: The time of the line is read first.
+  [landmark region "Suggested filters (3)"]
+    heading 3: Suggested filters (3)
+    text: Noise found in recent output. Nothing changes until you accept.
+    list
+      strong
+        text: Hogwarts MUSH: Repeated block: bold dim italic underlin
+      text: Sample: bold dim italic underline strike blink reverse rev+red all / See the help wiki or visit https://example.org/path?q=1 (a...
+      text: Seen: 2 lines repeated 38 times.
+      text: It would: Do not speak these lines. They stay in the review pane.
+      text: Fits 76 of the last 522 lines.
+      button "Accept Hogwarts MUSH: Repeated block: bold dim italic underlin"
+      button "Dismiss Hogwarts MUSH: Repeated block: bold dim italic underlin"
+      strong
+        text: Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+      text: Sample: CJK: 日本語のテキスト 中文文本 한국어 メッセージ
+      text: Seen: 37 times in 5 minutes.
+      text: It would: Say "Same as before." instead of the line.
+      text: Fits 37 of the last 522 lines.
+      button "Accept Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+      button "Dismiss Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+      strong
+        text: Moon Base Alpha: Repeated block: bold dim italic underlin
+      text: Sample: bold dim italic underline strike blink reverse rev+red all / See the help wiki or visit https://example.org/path?q=1 (a...
+      text: Seen: 2 lines repeated 5 times.
+      text: It would: Do not speak these lines. They stay in the review pane.
+      text: Fits 10 of the last 70 lines.
+      button "Accept Moon Base Alpha: Repeated block: bold dim italic underlin"
+      button "Dismiss Moon Base Alpha: Repeated block: bold dim italic underlin"
   [landmark region "My filters"]
     heading 3: My filters
+    checkbox "Suggest filters" (checked)  -- description: Looks at recent lines, here only.
+    text: Suggest filters
+    text: Looks at recent lines, here only.
     text: Your own filters decide what is spoken for lines you choose: leave a line out, say other words, play a sound, or put it in a category. They apply while Accessibility mode is on, and run after the built-in rules.
     text: You have no filters yet.
     button "Add a filter"
@@ -232,8 +264,10 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
         text: 600
       text: A burst is one announcement.
       checkbox "Interrupt speech on send" (checked)  -- description: Skips waiting text, with a count.
+      text: Interrupt speech on send
       text: Skips waiting text, with a count.
       checkbox "Say same as before" (checked)  -- description: For a room, table or list that did not change.
+      text: Say same as before
       text: For a room, table or list that did not change.
     group "Tables the game declares"
       Legend
@@ -246,9 +280,13 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
           option "Row header and values"
       text: Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
       text: Rows spoken
-      spinbutton "Rows spoken" value="25"  -- description: The rest is in the table dialog.
-        text: 25
-      text: The rest is in the table dialog.
+      combobox "Rows spoken" value="Auto" (collapsed, popup=menu)  -- description: Auto reads up to 12 rows, else the first 5. The rest is in the table dialog.
+        MenuListPopup
+          option "Auto" (selected)
+          option "All rows"
+          option "First N rows"
+          option "None (announce only)"
+      text: Auto reads up to 12 rows, else the first 5. The rest is in the table dialog.
     group
       DisclosureTriangle "Room summary wording" (collapsed)
         text: Room summary wording
@@ -310,7 +348,8 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
   [landmark region "Debug log"]
     heading 3: Debug log
     text: The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
-    checkbox "Record an accessibility log"  -- description: The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
+    text: Kept in memory on this computer only, never sent.
+    checkbox "Record an accessibility log"  -- description: Kept in memory on this computer only, never sent.
     text: Record an accessibility log
     checkbox "Caption of the last announcement"
     text: Caption of the last announcement
@@ -406,70 +445,78 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
 30. checkbox "colour word" value="on"  -- A line in a colour you gave a word for is read.
 31. checkbox "map or art block" value="on"  -- Three or more lines that are mostly symbols and look like one.
 32. checkbox "timestamp" value="on"  -- The time of the line is read first.
-33. button "Add a filter"
-34. button "Export my filters"
-35. textbox "Exported filters (copy this text)"
-36. textbox "Paste a filter pack to import"
-37. input "Or choose a filter pack file"
-38. button "Import filters"
-39. button "Open announcement rules"
-40. checkbox "Tell me about other worlds" (checked) value="on"  -- Short notice for new text elsewhere.
-41. button "Open activity settings"
-42. radio "Normal" (checked) value="on"
-43. spinbutton "Batching interval" value="150"  -- Wait before speaking.
-44. spinbutton "Most lines per announcement" value="25"  -- Extra lines are counted.
-45. spinbutton "Review buffer size" value="2000"
-46. spinbutton "Lines for Read last" value="10"
-47. spinbutton "Seconds of speech at once" value="6"  -- The rest waits here.
-48. spinbutton "Assumed speaking rate" value="210"  -- Words per minute your reader speaks.
-49. spinbutton "Drop waiting text after" value="10"  -- Seconds. 0 keeps all. Pages are kept.
-50. spinbutton "Longest burst wait" value="600"  -- A burst is one announcement.
-51. checkbox "Interrupt speech on send" (checked) value="on"  -- Skips waiting text, with a count.
-52. checkbox "Say same as before" (checked) value="on"  -- For a room, table or list that did not change.
-53. combobox "Table rows" value="values"  -- Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
-54. spinbutton "Rows spoken" value="25"  -- The rest is in the table dialog.
-55. button "Room summary wording"
-56. checkbox "Repeat my own commands" value="on"
-57. combobox "Times on lines" value="request"
-58. combobox "Channel lines" value="speak"
-59. combobox "Pages and tells" value="speak"
-60. combobox "Combat" value="speak"
-61. combobox "System messages" value="speak"
-62. combobox "Room descriptions" value="speak"
-63. combobox "Everything else" value="speak"
-64. spinbutton "Beep volume" value="40"  -- 0 is silent.
-65. button "Play the beep"
-66. checkbox "Record an accessibility log" value="on"  -- The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
-67. checkbox "Caption of the last announcement" value="on"
-68. spinbutton "Entries kept" value="2000"
-69. textbox "Marker note"
-70. button "Mark"
-71. button "Copy all"
-72. button "Save as text"
-73. button "Save as JSON"
-74. button "Clear"
-75. combobox "Channel" value="all"
-76. combobox "World" value="all"
-77. checkbox "Only dropped or silenced" value="on"
-78. checkbox "Only focus" value="on"
-79. searchbox "Search"
-80. radio "List" (checked) value="on"
-81. checkbox "Follow the newest entry" (checked) value="on"
-82. region "Log entries, newest last"
-83. button "Reset what is spoken"
-84. button "Reset my filters"
-85. button "Reset verbosity and speech"
-86. button "Reset sounds"
-87. button "Reset everything"
-88. button "Close dialog"
-89. link "What is spoken"
-90. link "My filters"
-91. link "Announcement rules"
-92. link "Other worlds"
-93. link "Verbosity and speech"
-94. link "Sounds"
-95. link "Debug log"
-96. link "Reset"
+33. button "Accept Hogwarts MUSH: Repeated block: bold dim italic underlin"
+34. button "Dismiss Hogwarts MUSH: Repeated block: bold dim italic underlin"
+35. button "Accept Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+36. button "Dismiss Hogwarts MUSH: Repeated: CJK: 日本語のテキスト 中文文本 한국어 メッセージ"
+37. button "Accept Moon Base Alpha: Repeated block: bold dim italic underlin"
+38. button "Dismiss Moon Base Alpha: Repeated block: bold dim italic underlin"
+39. checkbox "Suggest filters" (checked) value="on"  -- Looks at recent lines, here only.
+40. button "Add a filter"
+41. button "Export my filters"
+42. textbox "Exported filters (copy this text)"
+43. textbox "Paste a filter pack to import"
+44. input "Or choose a filter pack file"
+45. button "Import filters"
+46. button "Open announcement rules"
+47. checkbox "Tell me about other worlds" (checked) value="on"  -- Short notice for new text elsewhere.
+48. button "Open activity settings"
+49. radio "Normal" (checked) value="on"
+50. spinbutton "Batching interval" value="150"  -- Wait before speaking.
+51. spinbutton "Most lines per announcement" value="25"  -- Extra lines are counted.
+52. spinbutton "Review buffer size" value="2000"
+53. spinbutton "Lines for Read last" value="10"
+54. spinbutton "Seconds of speech at once" value="6"  -- The rest waits here.
+55. spinbutton "Assumed speaking rate" value="210"  -- Words per minute your reader speaks.
+56. spinbutton "Drop waiting text after" value="10"  -- Seconds. 0 keeps all. Pages are kept.
+57. spinbutton "Longest burst wait" value="600"  -- A burst is one announcement.
+58. checkbox "Interrupt speech on send" (checked) value="on"  -- Skips waiting text, with a count.
+59. checkbox "Say same as before" (checked) value="on"  -- For a room, table or list that did not change.
+60. combobox "Table rows" value="values"  -- Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
+61. combobox "Rows spoken" value="auto"  -- Auto reads up to 12 rows, else the first 5. The rest is in the table dialog.
+62. button "Room summary wording"
+63. checkbox "Repeat my own commands" value="on"
+64. combobox "Times on lines" value="request"
+65. combobox "Channel lines" value="speak"
+66. combobox "Pages and tells" value="speak"
+67. combobox "Combat" value="speak"
+68. combobox "System messages" value="speak"
+69. combobox "Room descriptions" value="speak"
+70. combobox "Everything else" value="speak"
+71. spinbutton "Beep volume" value="40"  -- 0 is silent.
+72. button "Play the beep"
+73. checkbox "Record an accessibility log" value="on"  -- Kept in memory on this computer only, never sent.
+74. checkbox "Caption of the last announcement" value="on"
+75. spinbutton "Entries kept" value="2000"
+76. textbox "Marker note"
+77. button "Mark"
+78. button "Copy all"
+79. button "Save as text"
+80. button "Save as JSON"
+81. button "Clear"
+82. combobox "Channel" value="all"
+83. combobox "World" value="all"
+84. checkbox "Only dropped or silenced" value="on"
+85. checkbox "Only focus" value="on"
+86. searchbox "Search"
+87. radio "List" (checked) value="on"
+88. checkbox "Follow the newest entry" (checked) value="on"
+89. region "Log entries, newest last"
+90. button "Reset what is spoken"
+91. button "Reset my filters"
+92. button "Reset verbosity and speech"
+93. button "Reset sounds"
+94. button "Reset everything"
+95. button "Close dialog"
+96. link "What is spoken"
+97. link "Suggested filters (3)"
+98. link "My filters"
+99. link "Announcement rules"
+100. link "Other worlds"
+101. link "Verbosity and speech"
+102. link "Sounds"
+103. link "Debug log"
+104. link "Reset"
 
 Shift+Tab from the top of the page lands on: (document body)
 Focus when it opened: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.
