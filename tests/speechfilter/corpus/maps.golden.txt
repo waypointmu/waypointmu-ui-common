@@ -30,7 +30,7 @@ IN : You see a wall.
 OUT: You see a wall.
 
 IN :   /\
-OUT: map, 3 lines, review to read
+OUT: art, 3 lines, review to read
 REV:   /\
 BY : T2-2
 

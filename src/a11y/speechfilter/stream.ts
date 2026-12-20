@@ -34,6 +34,8 @@ interface Pending {
   kind: PendingKind;
   items: Item[];
   startedAt: number;
+  /** the line before the first held line (the art decoder may find a name in it) */
+  before: LineResult | null;
 }
 
 interface Run {
@@ -91,6 +93,7 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
   let run: Run | null = null;
   /** the last block of each kind, for T1-11 ("same as before") */
   const lastBlock = new Map<string, string>();
+  let prevLine: LineResult | null = null;
 
   function build(it: Item, d?: Decision): Out {
     const o = toOutput(it.r, it.seq, cfg.world);
@@ -110,14 +113,20 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     return { o, colour: it.r.colourWord, time: it.r.input.time };
   }
 
-  function resolvePending(): Out[] {
+  function resolvePending(next?: LineResult): Out[] {
     const p = pending;
     pending = null;
     if (!p) return [];
     let ds: (Decision | undefined)[] | null = null;
     try {
       ds =
-        p.kind === 'table' ? resolveTable(p.items, cfg) : p.kind === 'art' ? resolveArt(p.items, cfg) : p.kind === 'room' ? resolveRoomBlock(p.items, cfg.room) : resolveNumbered(p.items, cfg);
+        p.kind === 'table'
+          ? resolveTable(p.items, cfg)
+          : p.kind === 'art'
+            ? resolveArt(p.items, cfg, { before: p.before, after: next ?? null })
+            : p.kind === 'room'
+              ? resolveRoomBlock(p.items, cfg.room)
+              : resolveNumbered(p.items, cfg);
       if (ds && cfg.tier1.blockRepeats) ds = repeatedBlock(p.kind, p.items, ds, lastBlock);
     } catch {
       ds = null; // a detector failure releases the lines as they are
@@ -184,6 +193,8 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
     const r: LineResult = it.r;
     const ready: Out[] = [];
     const kind = cfg.blocks ? startKind(r, cfg) : null;
+    const before = prevLine;
+    prevLine = r;
     const p = pending;
     if (p) {
       if (accepts(p.kind, p.items, r, cfg)) {
@@ -191,10 +202,10 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
         if (p.items.length >= (p.kind === 'room' ? cfg.room.maxLines : cfg.maxHold)) ready.push(...resolvePending());
         return ready;
       }
-      ready.push(...resolvePending());
+      ready.push(...resolvePending(r));
     }
     if (kind) {
-      pending = { kind, items: [it], startedAt: now };
+      pending = { kind, items: [it], startedAt: now, before };
       return ready;
     }
     ready.push(build(it));
@@ -242,6 +253,7 @@ export function createSpeechFilter(options?: SpeechFilterOptions): SpeechFilter 
       seq = 0;
       pending = null;
       run = null;
+      prevLine = null;
     },
     get held() {
       return (pending?.items.length ?? 0) + (run?.held.length ?? 0);

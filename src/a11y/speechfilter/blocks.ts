@@ -1,7 +1,11 @@
 /** Multi-line detectors: tables (T1-1, T1-2), numbered lists (T1-5), ASCII maps and art (T2-2). They work on held lines. */
 import { counts } from './chars';
 import type { Resolved } from './options';
+import { ORD, ordinaryCount } from './line';
 import type { LineResult } from './line';
+import { artNameOf } from './artname';
+import { artFontsLoaded, requestArtFonts } from './artfonts';
+import { decodeBlock } from './figlet';
 import type { Step } from './tier0';
 import type { BlockKind } from './types';
 import { roomAccepts, roomStart } from './room';
@@ -18,7 +22,7 @@ export interface Decision {
   speech: string | null;
   review?: string;
   block: { kind: BlockKind; index: number; size: number };
-  steps: Step[];
+  steps: (Step & { reason?: string })[];
   /** the whole block as clean text, on the first line (a room look) */
   full?: string;
   /** the steps replace the line's own steps (the line is just a part of the block) */
@@ -41,8 +45,13 @@ export function accepts(kind: PendingKind, items: readonly Item[], r: LineResult
   switch (kind) {
     case 'room':
       return !!cfg && roomAccepts(items, r, cfg.room);
-    case 'art':
-      return r.art;
+    case 'art': {
+      if (r.art) return true;
+      // a blank line inside the lettering (some fonts have blank rows) belongs to it; two in a row end it
+      if (r.silent !== 'blank') return false;
+      const n = items.length;
+      return n > 0 && !(items[n - 1].r.silent === 'blank' && n > 1 && items[n - 2].r.silent === 'blank');
+    }
     case 'numbered': {
       const last = items[items.length - 1].r.num;
       return r.num !== null && last !== null && r.num === last + 1;
@@ -169,34 +178,142 @@ export function resolveNumbered(items: readonly Item[], cfg: Resolved): Decision
 
 // ---------------------------------------------------------------- ASCII map and art
 
-export function resolveArt(items: readonly Item[], cfg: Resolved): Decision[] | null {
+/** The lines next to a block: the decoder may use a name in them. */
+export interface ArtContext {
+  before: LineResult | null;
+  after: LineResult | null;
+}
+
+const isRun = (t: string): boolean => {
+  // one character repeated, nothing else
+  for (let i = 1; i < t.length; i++) if (t[i] !== t[0]) return false;
+  return t.length > 0;
+};
+const FRAME_CHARS = /^[+\-=#*~_|.\u2500-\u257f]+$/;
+
+/** 'map' for boxes, maps with a player or floor, framed blocks; 'art' for lettering and logos. */
+function artKind(rows: readonly string[]): 'map' | 'art' {
+  let ink = 0;
+  let dots = 0;
+  let at = 0;
+  for (const t of rows) {
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (c === ' ') continue;
+      ink++;
+      if (c === '.') dots++;
+      else if (c === '@') at++;
+    }
+  }
+  if (at > 0 || dots >= ink * 0.12) return 'map';
+  const first = rows[0].trim();
+  const last = rows[rows.length - 1].trim();
+  const frame = (t: string): boolean => t.length >= 3 && !t.includes(' ') && FRAME_CHARS.test(t);
+  return frame(first) && frame(last) ? 'map' : 'art';
+}
+
+/** Does the block look like a picture at all? (The lines are already candidates: very few ordinary words.) */
+function pictureLike(rows: readonly string[], cfg: Resolved): { ok: boolean; kind: 'map' | 'art' } {
   const m = cfg.map;
-  if (items.length < m.minLines) return null;
+  const k = rows.length;
   let sym = 0;
-  let let_ = 0;
+  let letters = 0;
+  let nonBlank = 0;
+  let ordinary = 0;
+  let minIndent = Infinity;
+  let maxEnd = 0;
+  let uniform = 0;
+  let gapped = 0;
   const widths: number[] = [];
   const chars = new Set<string>();
-  for (const it of items) {
-    const t = it.r.plain.trimEnd();
+  for (const t of rows) {
     const c = counts(t);
     sym += (c.nonBlank - c.alnum) / Math.max(1, c.nonBlank);
-    let_ += c.alnum / Math.max(1, c.nonBlank);
+    letters += c.alnum / Math.max(1, c.nonBlank);
+    ordinaryCount(t);
+    nonBlank += ORD.nonBlank;
+    ordinary += ORD.ordinary;
+    const lead = t.length - t.trimStart().length;
+    minIndent = Math.min(minIndent, lead);
+    maxEnd = Math.max(maxEnd, t.length);
     widths.push(t.length);
+    const core = t.trim();
+    if (isRun(core)) uniform++;
+    if (/\S\s+\S/.test(core)) gapped++;
     for (const ch of t) if (ch.trim() !== '') chars.add(ch);
   }
-  const k = items.length;
+  const no = { ok: false, kind: 'art' as const };
+  const bbox = maxEnd - minIndent;
+  if (nonBlank < 8 || bbox < 3) return no;
   const mean = widths.reduce((a, b) => a + b, 0) / k;
   const sd = Math.sqrt(widths.reduce((a, b) => a + (b - mean) ** 2, 0) / k);
   const sameShape = mean > 0 && sd / mean <= m.maxWidthSpread;
-  if (sym / k < m.minSymbolRatio || let_ / k > m.maxLetterRatio) return null;
-  if (!sameShape && chars.size > 6) return null;
-  if (chars.size < 3) return null; // a few dividers, not a picture
-  const sp = `${m.label}, ${k} lines, review to read`;
-  return items.map((it, index): Decision => ({
-    speech: index === 0 ? sp : null,
-    review: it.r.plain.trimEnd(),
-    block: { kind: 'map', index, size: k },
-    steps: [{ rule: 'T2-2', before: it.r.raw, after: index === 0 ? sp : '' }],
-    exclusive: true,
-  }));
+  // a picture is symbols (the classic test), or, for four lines and more, lines with hardly any ordinary words at all
+  const symbols = sym / k >= m.minSymbolRatio && letters / k <= m.maxLetterRatio;
+  const wordless = k >= 4 && ordinary * 5 <= nonBlank;
+  if (!symbols && !wordless) return no;
+  // dividers and rulers: lines that are one repeated character are not a picture
+  const structured = k - uniform;
+  if (structured < 2 || structured * 2 < k) return no;
+  // fewer than three different characters: only a bitmap of blocks and gaps counts (block lettering drawn with one character)
+  if (chars.size < 3 && !(k >= 4 && bbox >= 12 && gapped * 10 >= k * 6)) return no;
+  // every row reaches over most of the block, or the picture is made of few characters (a map of any shape)
+  let spans = 0;
+  for (const t of rows) if (t.trimEnd().length - minIndent >= bbox * 0.5) spans++;
+  if (!sameShape && chars.size > 6 && spans * 10 < k * 6) return no;
+  return { ok: true, kind: artKind(rows) };
+}
+
+const cap = (s: string): string => (s === '' ? s : s[0].toUpperCase() + s.slice(1));
+
+/** One decision per held line (undefined for blank lines after the picture, which are released as they are). */
+export function resolveArt(items: readonly Item[], cfg: Resolved, ctx?: ArtContext): (Decision | undefined)[] | null {
+  const m = cfg.map;
+  let end = items.length;
+  while (end > 0 && items[end - 1].r.silent === 'blank') end--;
+  const body = items.slice(0, end);
+  const body_rows = body.filter((it) => it.r.silent !== 'blank');
+  if (body_rows.length < m.minLines) return null;
+  const rows = body_rows.map((it) => it.r.plain.trimEnd());
+  const pic = pictureLike(rows, cfg);
+  if (!pic.ok) return null;
+  const k = body.length;
+  const label = pic.kind === 'map' ? m.label : m.artLabel;
+  let sp = `${label}, ${k} lines, review to read`;
+  let rule = 'T2-2';
+  let reason: string | undefined;
+  if (cfg.artDecode && pic.kind === 'art') {
+    const fonts = artFontsLoaded();
+    let said: string | null = null;
+    if (!fonts) requestArtFonts();
+    else {
+      const d = decodeBlock(rows, fonts);
+      if (d) {
+        said = d.text;
+        reason = `ASCII art, decoded with font ${d.font} (confidence ${d.confidence})`;
+      }
+    }
+    if (said === null) {
+      const name = artNameOf(ctx?.before) ?? artNameOf(ctx?.after);
+      if (name) {
+        said = name;
+        reason = 'ASCII art, named by the line next to it';
+      }
+    }
+    if (said !== null) {
+      sp = `${cap(label)}: ${said}, ${k} lines, review to read`;
+      rule = 'T2-8';
+    }
+  }
+  return items.map((it, index): Decision | undefined => {
+    if (index >= end) return undefined;
+    const blank = it.r.silent === 'blank';
+    return {
+      speech: index === 0 ? sp : null,
+      review: blank ? '' : it.r.plain.trimEnd(),
+      block: { kind: 'map', index, size: k },
+      steps: blank ? [] : [{ rule, before: it.r.raw, after: index === 0 ? sp : '', ...(reason ? { reason } : {}) }],
+      exclusive: true,
+    };
+  });
 }

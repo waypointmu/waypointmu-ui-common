@@ -98,8 +98,10 @@ export interface Tier1Flags {
 export interface MapOptions {
   /** fewest consecutive lines that make a block (default 3) */
   minLines?: number;
-  /** word spoken for the block (default 'map') */
+  /** word spoken for a block that looks like a map or a box (default 'map') */
   label?: string;
+  /** word spoken for a block that looks like a picture or lettering (default 'art') */
+  artLabel?: string;
   /** mean share of symbols among non-blank characters (default 0.6) */
   minSymbolRatio?: number;
   /** mean share of letters and digits among non-blank characters (default 0.25) */
@@ -109,10 +111,15 @@ export interface MapOptions {
 }
 
 export interface Tier2Options {
-  /** ASCII map and art blocks: 'map, N lines, review to read' */
+  /** ASCII map and art blocks: 'map, N lines, review to read' or 'art, N lines, review to read' */
   map?: boolean | MapOptions;
   /** T2-3: a room look as a short summary */
   room?: boolean | RoomOptions;
+  /**
+   * Read FIGlet-style lettering as the word it spells (T2-8), when a bundled font explains the block almost cell for cell; a name
+   * on the line next to the art is the second choice. Off by default; implies the art summary. Needs the font data: `loadArtFonts()`.
+   */
+  artDecode?: boolean;
   /** colour (as written in a span's fg, case ignored) to the word spoken before the line; e.g. { red: 'danger' } */
   colourWords?: Readonly<Record<string, string>> | null;
   /** speak the time before the line: 'HH:MM' */

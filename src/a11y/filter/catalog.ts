@@ -71,6 +71,7 @@ const SPEC: Record<string, { group: RuleGroup; since: number; example?: { before
   },
   'T2-1': { group: 'optin', since: 1, example: { before: ['You are hit. (in red)'], after: ['red: You are hit.'] } },
   'T2-2': { group: 'optin', since: 1 },
+  'T2-8': { group: 'advanced', since: 2 },
   'T2-4': { group: 'optin', since: 1, example: { before: ['Bob arrives.'], after: ['14:05, Bob arrives.'] } },
 };
 

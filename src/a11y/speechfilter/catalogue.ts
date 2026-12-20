@@ -246,6 +246,18 @@ export const CATALOGUE: readonly RuleInfo[] = [
     example: { before: [], after: [] },
   },
   {
+    id: 'T2-8',
+    tier: 2,
+    title: 'ASCII art lettering',
+    reason:
+      'Big letters drawn with symbols (FIGlet banners, such as a game logo) are matched against a set of known fonts and read as the word they spell, or named from the line next to them. Anything not recognised keeps the plain art summary.',
+    confidence: 0.9,
+    example: {
+      before: ['  ____  _____ __  __  ___', ' |  _ \\| ____|  \\/  |/ _ \\', ' | | | |  _| | |\\/| | | | |', ' | |_| | |___| |  | | |_| |', ' |____/|_____|_|  |_|\\___/'],
+      after: ['Art: DEMO, 5 lines, review to read', null, null, null, null],
+    },
+  },
+  {
     id: 'R-user',
     tier: 2,
     title: 'user rule',

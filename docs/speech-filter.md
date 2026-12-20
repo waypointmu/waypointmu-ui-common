@@ -61,7 +61,8 @@ exit expansion) leave `review` alone, because the screen reader's own review rea
 |---|---|---|
 | `tier0` | `true` | decoration removal. `false` still removes control sequences and silences blank lines (`T0-0`, `T0-11`) |
 | `tier1` | `false` | `true` for all Tier 1 rules, or `{ tables, bars, repeats, rangeLists, numberedLists, emoji, arrows, exits, rulers, minTableConfidence (0.8), minNumberedRun (8) }` |
-| `tier2.map` | off | `true` or `{ minLines (3), label ('map'), minSymbolRatio (0.6), maxLetterRatio (0.25), maxWidthSpread (0.25) }` |
+| `tier2.map` | off | `true` or `{ minLines (3), label ('map'), artLabel ('art'), minSymbolRatio (0.6), maxLetterRatio (0.25), maxWidthSpread (0.25) }` |
+| `tier2.artDecode` | off | `true`: read lettering aloud when a bundled font explains it (T2-8); implies the art detector. Needs the font data: call `loadArtFonts()` once (the first block that arrives earlier gets the plain summary). `enabled: { 'T2-8': true }` does the same |
 | `tier2.colourWords` | none | `{ red: 'danger' }`: the colour of the first non-blank span (`fg`, case ignored) gives a spoken prefix |
 | `tier2.timestamps` | off | `true` or `{ utc, seconds }`: `13:05, text`; uses `line.time` (milliseconds since the epoch), no prefix when the line has none |
 | `rules` | `[]` | user rules (below) |
@@ -126,7 +127,8 @@ Columns of "Obvious Exits" over several lines are not touched.
 
 | Id | What | Example |
 |---|---|---|
-| T2-2 | ASCII map or art: 3+ consecutive lines with mostly symbols (>= .6 mean symbol share, <= .25 mean letter share), a similar width (spread <= 25 percent) or at most six different characters, and at least three different characters. One announcement; the block is kept verbatim in `review` | `#########` `#..@....#` ... -> `map, 5 lines, review to read` |
+| T2-2 | ASCII map, box or art: 3+ consecutive picture rows. A row is a picture row when at most 30 percent of its visible characters sit in ordinary tokens (words of two or more letters, plain numbers, `a`, `A`, `I`); repeated-letter or repeated-digit tokens such as `OO` or `88` are strokes, not words. A blank line inside the picture belongs to it (two end it). The block needs symbols (>= .6 mean symbol share, <= .25 mean letter share) or, from four rows, hardly any ordinary words; at least two rows that are not a plain divider; at least three different characters (or a bitmap of one character with gaps); and a similar width, or at most six different characters, or most rows reaching over half the width. One announcement; the block is kept verbatim in `review`. Maps, boxes and framed blocks are `map`, lettering and logos are `art` | `#########` `#..@....#` ... -> `map, 5 lines, review to read`; big lettering -> `art, 6 lines, review to read` |
+| T2-8 | ASCII art lettering (advanced, off by default): FIGlet-style lettering is matched against the bundled fonts and read as the word it spells; when it cannot be read, a short proper name on the line next to it (`Welcome to... X`, `You are in X`, a framed title) names it; otherwise T2-2's summary stays. See [ascii-art-decoding.md](ascii-art-decoding.md) | `Art: DEMO, 5 lines, review to read` |
 | T2-1 | colour word prefix from a user map | red line `You are hit.` -> `danger: You are hit.` |
 | T2-4 | timestamp prefix | `13:05, hello` |
 

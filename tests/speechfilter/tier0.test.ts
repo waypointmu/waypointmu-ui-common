@@ -1,15 +1,18 @@
-import { describe, expect, test } from 'vitest';
-import { CATALOGUE, filterLine } from '../../src/a11y/speechfilter';
+import { beforeAll, describe, expect, test } from 'vitest';
+import { CATALOGUE, filterLine, loadArtFonts } from '../../src/a11y/speechfilter';
 import { alnumMultiset } from '../../src/a11y/speechfilter/chars';
 import { DECOR, TEXTY, randomLine, rng, runLines, speechOf } from './helpers';
 
 const one = (t: string, o = {}): string | null => filterLine(t, o).speech;
 
 describe('the rule catalogue examples (the documentation is tested)', () => {
+  beforeAll(async () => {
+    await loadArtFonts(); // T2-8 decodes lettering with the bundled fonts
+  });
   for (const r of CATALOGUE) {
     if (r.example.before.length === 0) continue;
     test(`${r.id} ${r.title}`, () => {
-      const opts = { tier1: r.tier >= 1, tier2: r.id === 'T2-2' ? { map: true } : undefined };
+      const opts = { tier1: r.tier >= 1, tier2: r.id === 'T2-2' ? { map: true } : r.id === 'T2-8' ? { map: true, artDecode: true } : undefined };
       expect(speechOf(r.example.before, opts)).toEqual(r.example.after);
     });
   }

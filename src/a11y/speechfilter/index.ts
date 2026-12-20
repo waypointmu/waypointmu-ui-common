@@ -29,3 +29,6 @@ export type {
 } from './types';
 export { ROOM_DEFAULTS, ROOM_DETAILS, ROOM_TEMPLATE_FIELDS, parseRoom, roomSpeech, validateRoomTemplate } from './room';
 export type { RoomConfig, RoomDetail, RoomOptions } from './room';
+export { loadArtFonts, setArtFonts, artFontsLoaded } from './artfonts';
+export { decodeBlock, renderFiglet, loadFonts as loadFigletFonts } from './figlet';
+export type { Decoded, DecodeOptions, Font as FigletFont } from './figlet';

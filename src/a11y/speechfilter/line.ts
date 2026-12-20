@@ -1,5 +1,5 @@
 /** The line-level pipeline: one line in, a LineResult out (no state, no blocks). */
-import { counts, hasAlnum } from './chars';
+import { hasAlnum } from './chars';
 import { ruleInfo } from './catalogue';
 import type { Resolved } from './options';
 import { ALL_ON, controlsOnly, dividerKind, plainText, structure, untouchedByTier0 } from './tier0';
@@ -56,13 +56,71 @@ export function splitCells(plain: string): string[] | null {
   return cells.length >= 2 ? cells : null;
 }
 
-function artFeatures(plain: string): boolean {
-  const t = plain.trimEnd();
-  if (t.length < 2 || t.length > 300) return false;
-  const c = counts(t);
-  if (c.nonBlank < 2) return false;
-  const sym = (c.nonBlank - c.alnum) / c.nonBlank;
-  return sym >= 0.5 && c.alnum / c.nonBlank <= 0.35;
+/**
+ * Could this line be one row of a picture? One pass over the characters, no allocation. A picture row has almost no ordinary
+ * tokens: words of two or more letters, plain numbers, and the one-letter words a, A and I. Everything else (runs of symbols, lone
+ * letters in circles, rows of one digit repeated as in block lettering, mixed letter and digit lumps) counts as picture. A line is a
+ * candidate when at most 30 percent of its visible characters sit in ordinary tokens.
+ */
+export function artFeatures(plain: string): boolean {
+  const n = plain.length;
+  if (n < 2 || n > 300) return false;
+  ordinaryCount(plain);
+  return ORD.nonBlank >= 2 && ORD.ordinary * 10 <= ORD.nonBlank * 3;
+}
+
+/** Results of the last `ordinaryCount` call (module scratch, so the per-line path allocates nothing). */
+export const ORD = { nonBlank: 0, ordinary: 0 };
+
+/** Visible characters of `plain`, and how many of them are in ordinary tokens (see `artFeatures`); the answer is left in `ORD`. */
+export function ordinaryCount(plain: string): void {
+  const n = plain.length;
+  let nonBlank = 0;
+  let ordinary = 0;
+  let i = 0;
+  while (i < n) {
+    let c = plain.charCodeAt(i);
+    if (c <= 32) {
+      i++;
+      continue;
+    }
+    const start = i;
+    let letters = 0;
+    let digits = 0;
+    let sameDigit = true;
+    let firstDigit = -1;
+    let sameLetter = true;
+    let firstLetter = -1;
+    while (i < n && (c = plain.charCodeAt(i)) > 32) {
+      if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) {
+        letters++;
+        if (firstLetter < 0) firstLetter = c | 32;
+        else if ((c | 32) !== firstLetter) sameLetter = false;
+      } else if (c >= 48 && c <= 57) {
+        digits++;
+        if (firstDigit < 0) firstDigit = c;
+        else if (c !== firstDigit) sameDigit = false;
+      } else if ((c >= 0xc0 && c < 0x2000) || (c >= 0x3000 && c < 0xd800)) {
+        letters++; // accented letters, other scripts, CJK and Hangul are text
+        sameLetter = false;
+      }
+      i++;
+    }
+    const len = i - start;
+    nonBlank += len;
+    const others = len - letters - digits;
+    if (letters >= 2 && digits === 0) {
+      // 'OO' or 'mmm' is a stroke of lettering, not a word
+      if (others * 3 <= len && !(sameLetter && firstLetter >= 0)) ordinary += len;
+    } else if (letters === 1 && digits === 0 && len <= 2) {
+      const ch = plain.charCodeAt(start);
+      if (ch === 97 || ch === 65 || ch === 73) ordinary += len; // a, A, I
+    } else if (digits > 0 && letters === 0) {
+      if (others <= digits && !(digits >= 2 && sameDigit && others === 0)) ordinary += len;
+    }
+  }
+  ORD.nonBlank = nonBlank;
+  ORD.ordinary = ordinary;
 }
 
 function firstColour(spans: readonly Span[] | undefined): string | undefined {

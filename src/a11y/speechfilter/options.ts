@@ -37,6 +37,8 @@ export interface ResolvedMap extends Required<MapOptions> {
 
 export interface Resolved {
   tier0: boolean;
+  /** T2-8: read lettering aloud when a font explains it */
+  artDecode: boolean;
   tier1: Tier1Flags;
   map: ResolvedMap;
   room: RoomConfig;
@@ -77,10 +79,13 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
     else if (ids.every((id) => en[id] === false)) (t1[flag] as boolean) = false;
   }
   const m = o.tier2?.map;
+  const artDecode = en['T2-8'] === true ? true : en['T2-8'] === false ? false : !!o.tier2?.artDecode;
   const map: ResolvedMap = {
-    on: en['T2-2'] === true ? true : en['T2-2'] === false ? false : !!m,
+    // decoding lettering needs the art detector, so asking for it switches the detector on (T2-2 off by id still wins)
+    on: en['T2-2'] === true ? true : en['T2-2'] === false ? false : !!m || artDecode,
     minLines: 3,
     label: 'map',
+    artLabel: 'art',
     minSymbolRatio: 0.6,
     maxLetterRatio: 0.25,
     maxWidthSpread: 0.25,
@@ -93,6 +98,7 @@ export function resolve(o: SpeechFilterOptions = {}): Resolved {
   const hold = Math.max(1, Math.floor(o.maxHold ?? 40));
   return {
     tier0: o.tier0 !== false,
+    artDecode: artDecode && map.on,
     tier1: t1,
     map,
     room,

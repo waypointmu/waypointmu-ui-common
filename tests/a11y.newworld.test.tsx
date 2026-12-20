@@ -200,7 +200,7 @@ describe('a reconnect with a focus move in between (VoiceOver drops queued speec
     expect(order[0]).toBe('Reconnected to Alpha.');
     const rest = order.slice(1);
     expect(rest).toContain('Welcome to a game.');
-    expect(rest.some((l) => /^map, 11 lines/.test(l))).toBe(true);
+    expect(rest.some((l) => /^art, 11 lines/.test(l))).toBe(true);
     expect(rest).toContain('Use create <name> <password> to make a character.');
     expect(rest.some((l) => /----/.test(l))).toBe(false);
     // focusing the input again, when it already has the focus, holds nothing
