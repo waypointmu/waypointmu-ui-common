@@ -28,7 +28,8 @@ export type A11yAction =
   | 'read-raw'
   | 'why'
   | 'manager'
-  | 'reconnect';
+  | 'reconnect'
+  | 'mark';
 
 export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what: string }> = {
   KeyA: { action: 'toggle-mode', label: 'Alt+Shift+A', what: 'Turn Accessibility mode on or off' },
@@ -49,6 +50,7 @@ export const A11Y_KEYS: Record<string, { action: A11yAction; label: string; what
   KeyY: { action: 'why', label: 'Alt+Shift+Y', what: 'Say why the line you are on was changed' },
   KeyF: { action: 'manager', label: 'Alt+Shift+F', what: 'Open the Accessibility manager: filters, verbosity and sounds' },
   KeyK: { action: 'reconnect', label: 'Alt+Shift+K', what: 'Reconnect this world when it has disconnected' },
+  KeyJ: { action: 'mark', label: 'Alt+Shift+J', what: 'Put a marker in the accessibility log (when the log is on), to line it up with what you heard' },
   KeyQ: { action: 'quiet', label: 'Alt+Shift+Q', what: 'Stop what is waiting to be spoken' },
 };
 
@@ -60,7 +62,8 @@ export function a11yKeyAction(e: KeyLike & { code?: string }, modeOn: boolean): 
   if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || !e.code) return null;
   const k = A11Y_KEYS[e.code];
   if (!k) return null;
-  if (!modeOn && k.action !== 'toggle-mode') return null;
+  // the marker works whenever the log may be on: a tester presses it in any screen
+  if (!modeOn && k.action !== 'toggle-mode' && k.action !== 'mark') return null;
   return k.action;
 }
 

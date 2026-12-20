@@ -18,6 +18,9 @@ Rules for everything accessibility-related in the client. Owner decision, 2026-1
    motion and text scale, each with a confidence (certain, likely, guess). It is read from process names and
    operating-system settings, cached for a few seconds, and used only to adapt the local UI. It is never logged
    (a log may only say that detection ran), sent, or stored. Magnifiers are not detected: the OS handles them.
-4. **Local storage.** Accessibility settings live in the app's local settings on that computer.
+4. **The accessibility debug log** ([accessibility-debug-log.md](accessibility-debug-log.md)) holds game text, so it is off at every start, kept in
+   memory only, never sent, never part of a bug report or diagnostics, empty again on quit, and saved to a file only when the player chooses. It
+   never records which screen reader is in use. (A bug report option for it was left out on purpose.)
+5. **Local storage.** Accessibility settings live in the app's local settings on that computer.
 
 Anyone adding a screen-reader profile, detection of a specific reader, or any telemetry must follow these rules.

@@ -3,6 +3,8 @@
  * update per line, bound what a screen reader has to chew through). Pure and timer-driven so it is testable.
  */
 
+import { logDrop } from './debuglog';
+
 export interface BatchPlan {
   /** Lines to speak, in order. */
   speak: string[];
@@ -73,6 +75,7 @@ export class SpeechBatcher {
     const plan = planBatch(batch, this.o.maxLines());
     const spoken = plan.skipped ? [...plan.speak, skippedNote(plan.skipped, this.o.reviewKey)] : plan.speak;
     this.totalSkipped += plan.skipped;
+    if (plan.skipped) logDrop('flood cap', plan.skipped, `${plan.skipped} of ${batch.length} lines over the cap of ${this.o.maxLines()} were not spoken`);
     for (const chunk of chunkLines(spoken, MAX_CHUNK_CHARS)) this.o.emit(chunk);
   }
 
@@ -80,6 +83,7 @@ export class SpeechBatcher {
   clear(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
+    if (this.pending.length > 0) logDrop('batch cleared', this.pending.length, `${this.pending.length} waiting lines thrown away before they were handed over`);
     this.pending = [];
   }
 

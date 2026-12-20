@@ -7,6 +7,7 @@ import { silenceHooks, speakGame, useAnnouncements } from '../../a11y/announce';
 import { nativeActive } from '../../a11y/nativeAnnounce';
 import { importantReason, wordList } from '../../a11y/activity';
 import { INPUT_SELECTOR } from '../../a11y/forward';
+import { logFilterOutput } from '../../a11y/debugfilter';
 import { soundCue } from '../../a11y/annotation';
 import { speechOf, worldFilter } from '../../a11y/filter/pipeline';
 import type { Ready } from '../../a11y/filter/pipeline';
@@ -69,6 +70,7 @@ export function LiveRegion() {
     let beep = false;
     for (const r of ready) {
       const s = speechOf(r, { timestamps: prefs.timestamps === 'every' });
+      logFilterOutput(r, s.lines);
       out.push(...s.lines);
       beep ||= s.sound;
     }

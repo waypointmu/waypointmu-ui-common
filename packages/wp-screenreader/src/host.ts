@@ -18,6 +18,8 @@ import type * as Forward from '@common/a11y/forward';
 import type * as A11yStore from '@common/a11y/store';
 import type * as Verbosity from '@common/a11y/verbosity';
 import type * as Reconnect from '@common/a11y/reconnect';
+import type * as Debuglog from '@common/a11y/debuglog';
+import type * as DebuglogIo from '@common/a11y/debuglogio';
 import type * as Speechfilter from '@common/a11y/speechfilter';
 import type * as FilterCatalog from '@common/a11y/filter/catalog';
 import type * as FilterDraft from '@common/a11y/filter/draft';
@@ -60,7 +62,10 @@ export interface ScreenReaderHost {
   a11y: {
     announce: typeof Announce.announce;
     store: typeof A11yStore;
-    commands: Pick<typeof Commands, 'openManager' | 'runAccessibilityCommand'>;
+    commands: Pick<typeof Commands, 'openManager' | 'runAccessibilityCommand' | 'markLog'>;
+    /** the accessibility log (a11y/debuglog.ts) and getting it out (copy, save): the manager's Debug log section */
+    debuglog: typeof Debuglog;
+    debuglogio: Pick<typeof DebuglogIo, 'copyLog' | 'saveLog'>;
     forward: Pick<typeof Forward, 'focusInput' | 'focusOutput'>;
     cue: Pick<typeof Cue, 'playCue'>;
     activity: Pick<typeof Activity, 'CUES' | 'FREQS' | 'FREQ_LABEL'>;

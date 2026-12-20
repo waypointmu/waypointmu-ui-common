@@ -31,7 +31,7 @@ export function useGlobalKeys(controller: Controller | null, getOutput: () => Ou
       }
       // Accessibility shortcuts (Alt+Shift+letter: a11y/keys.ts). The mode switch works anywhere, the rest only in the mode
       const a11yAct = a11yKeyAction(e, a11yOn());
-      if (a11yAct && (!ui.dialog || a11yAct === 'toggle-mode' || a11yAct === 'status' || a11yAct === 'time')) {
+      if (a11yAct && (!ui.dialog || a11yAct === 'toggle-mode' || a11yAct === 'status' || a11yAct === 'time' || a11yAct === 'mark')) {
         e.preventDefault();
         runAction(a11yAct);
         return;

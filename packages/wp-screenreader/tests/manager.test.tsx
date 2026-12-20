@@ -46,7 +46,7 @@ describe('structure', () => {
     expect(within(dlg).queryByRole('tab')).toBeNull();
     const nav = within(dlg).getByRole('navigation', { name: 'Sections' });
     const links = within(nav).getAllByRole('link').map((l) => l.textContent);
-    expect(links).toEqual(['What is spoken', 'My filters', 'Announcement rules', 'Other worlds', 'Verbosity and speech', 'Sounds', 'Reset']);
+    expect(links).toEqual(['What is spoken', 'My filters', 'Announcement rules', 'Other worlds', 'Verbosity and speech', 'Sounds', 'Debug log', 'Reset']);
     const headings = within(dlg).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual(['Sections', ...links]);
     // the link moves the focus to the heading

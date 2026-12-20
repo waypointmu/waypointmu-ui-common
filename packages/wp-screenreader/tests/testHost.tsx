@@ -15,7 +15,9 @@ import * as filterDraft from '../../../src/a11y/filter/draft';
 import * as filterSettings from '../../../src/a11y/filter/settings';
 import * as filterSources from '../../../src/a11y/filter/sources';
 import * as filterView from '../../../src/a11y/filter/view';
-import { openManager, runAccessibilityCommand } from '../../../src/a11y/commands';
+import { markLog, openManager, runAccessibilityCommand } from '../../../src/a11y/commands';
+import * as debuglog from '../../../src/a11y/debuglog';
+import * as debuglogio from '../../../src/a11y/debuglogio';
 import { DEFAULT_SETTINGS } from '../../../src/api/types';
 import { Dialog } from '../../../src/components/dialogs/Dialog';
 import { DEFAULT_TEMPLATE, blank, validateWorld } from '../../../src/components/dialogs/WorldManager';
@@ -39,7 +41,9 @@ export function testHost(over: Partial<ScreenReaderHost['capabilities']> = {}): 
     a11y: {
       announce: announceMod.announce,
       store: a11yStore,
-      commands: { openManager, runAccessibilityCommand },
+      commands: { openManager, runAccessibilityCommand, markLog },
+      debuglog,
+      debuglogio,
       forward,
       cue,
       activity,

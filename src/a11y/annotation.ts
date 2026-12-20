@@ -9,6 +9,7 @@
  */
 import type { A11yNote, Line } from '../api/types';
 import { announce } from './announce';
+import { logDrop, withSource } from './debuglog';
 import { playCue } from './cue';
 import { a11yOn, useA11y } from './store';
 import { lineText } from '../lib/runs';
@@ -60,7 +61,8 @@ export function onLiveLine(line: Line, where?: string): void {
   if (a.sound) cue(now);
   if (route === 'speak' && a.say && a.important) {
     const t = sayText(a);
-    if (t && maySay(now)) announce(where ? `${where}: ${t}` : t);
+    if (t && maySay(now)) withSource('game line (TF /a11y say)', () => announce(where ? `${where}: ${t}` : t));
+    else if (t) logDrop('say rate limit', 1, t, 'game line (TF /a11y say)');
   }
 }
 
@@ -71,7 +73,8 @@ export function onA11yEvent(p: { session: string; a11y: A11yNote }, where?: stri
   const now = Date.now();
   if (a.sound) cue(now);
   const t = sayText(a);
-  if (t && maySay(now)) announce(where ? `${where}: ${t}` : t);
+  if (t && maySay(now)) withSource('TF /a11y say', () => announce(where ? `${where}: ${t}` : t));
+  else if (t) logDrop('say rate limit', 1, t, 'TF /a11y say');
 }
 
 /**

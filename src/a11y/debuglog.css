@@ -1,0 +1,17 @@
+/* The caption strip of the accessibility log: for a sighted helper, never read (aria-hidden, inert). */
+.a11y-caption {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100000;
+  padding: 6px 12px;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font: 600 16px/1.35 system-ui, sans-serif;
+  border-top: 2px solid var(--ui-text);
+  pointer-events: none;
+  white-space: pre-wrap;
+  max-height: 30vh;
+  overflow: hidden;
+}

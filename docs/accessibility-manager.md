@@ -29,7 +29,8 @@ list and the sections as `h3` headings. No tabs. Native controls only. Every cha
    review buffer size, lines read by "Read last lines", times, and per category (*channel, page, combat, system, room, everything else*) **Speak /
    Sound only / Mute**. A category comes from a TinyFugue `/a11y` annotation or from a filter of yours. Muted lines stay in the review pane.
 6. **Sounds.** Beep volume and **Play the beep** (the reused cue).
-7. **Reset.** Per section (what is spoken, my filters, verbosity and speech, sounds) and everything, each with a confirmation.
+7. **Debug log.** Record an accessibility log, the caption strip, the viewer ([accessibility-debug-log.md](accessibility-debug-log.md)); sits before Reset.
+8. **Reset.** Per section (what is spoken, my filters, verbosity and speech, sounds) and everything, each with a confirmation.
 
 ## How the filter is applied
 

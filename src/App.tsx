@@ -17,6 +17,7 @@ import { LiveRegion } from './components/output/LiveRegion';
 import { BusyAnnouncer } from './components/busy/BusyIndicator';
 import { Announcer } from './a11y/Announcer';
 import { A11yWatchers } from './a11y/Watchers';
+import { DebugLog } from './a11y/DebugTaps';
 import { FirstRunDialog } from './a11y/FirstRun';
 import { SCREEN_READER_DIALOGS, ScreenReaderContext, useScreenReaderLoader, useScreenReaderParts } from './a11y/screenReader';
 import { RulesDialog } from './a11y/rules/RulesDialog';
@@ -438,6 +439,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <FocusTips />
           <LiveRegion />
           <A11yWatchers />
+          <DebugLog />
           <FirstRunDialog />
           <BusyAnnouncer />
           <Toasts />

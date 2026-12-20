@@ -1,0 +1,10 @@
+.a11y-manager .dl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+.a11y-manager .dl-filters { margin: 0.6rem 0; }
+.a11y-manager .dl-scroll { max-height: 22rem; overflow: auto; border: 1px solid currentColor; padding: 0.4rem; }
+.a11y-manager .dl-list { list-style: none; margin: 0; padding: 0; }
+.a11y-manager .dl-row { padding: 0.25rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); overflow-wrap: anywhere; }
+.a11y-manager .dl-mark { border-left: 4px solid currentColor; padding-left: 0.4rem; }
+.a11y-manager .dl-time { font-variant-numeric: tabular-nums; }
+.a11y-manager .dl-timeline { border-collapse: collapse; width: 100%; }
+.a11y-manager .dl-timeline th, .a11y-manager .dl-timeline td { text-align: left; padding: 0.15rem 0.5rem; }
+.a11y-manager .dl-bar { display: inline-block; height: 0.6rem; margin-left: 0.5rem; background: currentColor; vertical-align: middle; }

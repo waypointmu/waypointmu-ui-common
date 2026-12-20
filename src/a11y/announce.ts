@@ -12,6 +12,7 @@ import { create } from 'zustand';
 import { useA11y } from './store';
 import { nativeActive, sendNative } from './nativeAnnounce';
 import type { Priority } from './pacer';
+import { logAnnounce, logDrop } from './debuglog';
 
 export type Channel = 'polite' | 'assertive' | 'game';
 
@@ -86,19 +87,24 @@ function push(channel: Channel, texts: string[], priority?: Priority): void {
   if (nativeActive()) {
     const high = priority ? priority === 'high' : channel === 'assertive';
     useAnnouncements.setState({ last: fresh[fresh.length - 1] });
-    if (sendNative(fresh.join('\n'), high ? 'high' : 'normal', (t) => toRegion(channel, t.split('\n')))) return;
+    if (sendNative(fresh.join('\n'), high ? 'high' : 'normal', (t) => toRegion(channel, t.split('\n')))) {
+      logAnnounce('native', [fresh.join('\n')], { priority: high ? 'assertive' : 'polite' });
+      return;
+    }
   }
   // the browser's call takes one string: lines of a batch are joined
   const native = useA11y.getState().nativeNotify ? nativeNotifier() : null;
   if (native) {
     try {
       native(fresh.join('\n'), channel === 'assertive');
+      logAnnounce('ariaNotify', [fresh.join('\n')], { priority: channel === 'assertive' ? 'assertive' : 'polite', source: channel === 'game' ? 'game line' : undefined });
       useAnnouncements.setState({ last: fresh[fresh.length - 1] });
       return;
     } catch {
       /* the call failed: the live region below is the fallback */
     }
   }
+  logAnnounce(channel === 'assertive' ? 'alert' : channel, fresh);
   toRegion(channel, fresh);
 }
 
@@ -112,6 +118,9 @@ export const speakGame = (lines: string[], priority?: Priority): void => push('g
 /** Things that hold speech back (the pacer's queue) and must forget it when the player says "quiet". */
 export const silenceHooks = new Set<() => void>();
 export const silence = (): void => {
+  const st = useAnnouncements.getState();
+  const n = st.polite.length + st.assertive.length + st.game.length;
+  if (n > 0) logDrop('quiet command', n, `${n} ${n === 1 ? 'node' : 'nodes'} removed from the live regions`);
   for (const h of silenceHooks) h();
   useAnnouncements.setState({ polite: [], assertive: [], game: [] });
 };

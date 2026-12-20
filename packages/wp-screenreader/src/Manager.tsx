@@ -10,10 +10,11 @@ import type { CategoryRoute } from '@common/a11y/store';
 import type { BuiltinRule } from '@common/a11y/filter/catalog';
 import type { Preset } from '@common/a11y/verbosity';
 import { FiltersSection } from './FiltersSection';
+import { DebugLogSection } from './DebugLogSection';
 import { say as words, useLevel } from './strings';
 import { PacingFields } from './PacingFields';
 import './manager.css';
-import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds } from './deps';
+import { BUILTIN_RULES, CATALOGUE_VERSION, CATEGORIES, DEFAULT_A11Y, Dialog, GROUP_ORDER, GROUP_TITLES, LIMITS, PRESETS, PRESET_TEXT, PRESET_VALUES, ROUTES, announce, filterOptions, onByDefault, playCue, presetOf, ruleOn, testRules, useA11y, useFilters, useReviewView, useUi, waitingRuleIds, useDebugLog } from './deps';
 
 const SECTIONS = [
   ['spoken', 'What is spoken'],
@@ -22,6 +23,7 @@ const SECTIONS = [
   ['worlds', 'Other worlds'],
   ['verbosity', 'Verbosity and speech'],
   ['sounds', 'Sounds'],
+  ['debuglog', 'Debug log'],
   ['reset', 'Reset'],
 ] as const;
 type SectionId = (typeof SECTIONS)[number][0];
@@ -86,6 +88,14 @@ export function ManagerDialog() {
   useEffect(() => {
     if (confirm) confirmRef.current?.focus();
   }, [confirm]);
+
+  // `/accessibility log show` opens the manager at this section
+  const showLog = useDebugLog((s) => s.showRequested);
+  useEffect(() => {
+    if (!showLog) return;
+    useDebugLog.setState({ showRequested: false });
+    requestAnimationFrame(() => jump('debuglog'));
+  }, [showLog]);
 
   const waiting = useMemo(() => new Set(waitingRuleIds(f)), [f]);
   const close = (): void => useUi.getState().openDialog(null);
@@ -380,6 +390,10 @@ export function ManagerDialog() {
         >
           Play the beep
         </button>
+      </Section>
+
+      <Section id="debuglog" title="Debug log">
+        <DebugLogSection say={say} />
       </Section>
 
       <Section id="reset" title="Reset">

@@ -290,6 +290,7 @@ Key: what each reader does (documented or reported) / risk / recommendation.
 | Alt+Shift+T | none | none | none | none | **Chrome: focus first item in toolbar; Edge: focus app bar toolbar** [H S19] |
 | Alt+Shift+S | none | none | none | none | none listed |
 | Alt+Shift+Q | none | none | none | none | none listed |
+| Alt+Shift+J | none | none | none | none | none listed |
 | Alt+Shift+W | none | none | none | none | none listed |
 
 Additional facts:

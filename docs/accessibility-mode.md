@@ -220,6 +220,7 @@ live region applies mute and say per line; sounds and important says happen when
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
 | Alt+Shift+Q | stop what is waiting to be spoken |
 | Alt+Shift+K | reconnect the world in front when it has disconnected |
+| Alt+Shift+J | put a marker in the accessibility log ([accessibility-debug-log.md](accessibility-debug-log.md)); `/accessibility log mark [note]` |
 | Alt+Shift+U | open the announcement rules ([accessibility-tf-hooks.md](accessibility-tf-hooks.md)); U because Chrome and Edge use Alt+Shift+A, B, I, N and T |
 | Alt+Shift+F | open the Accessibility manager ([accessibility-manager.md](accessibility-manager.md)): filters, verbosity, sounds; F for filters |
 | Alt+Shift+C | review pane: clean text or raw lines |

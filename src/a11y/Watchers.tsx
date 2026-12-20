@@ -5,6 +5,7 @@ import { newerThan } from '../components/output/LiveRegion';
 import { ActivityTracker, importantReason, wordList } from './activity';
 import { playCue } from './cue';
 import { announce } from './announce';
+import { withSource } from './debuglog';
 import { useA11y } from './store';
 import { say } from './words';
 import { levelOf } from './verbosity';
@@ -110,7 +111,7 @@ export function A11yWatchers() {
       const said = transitions(prev, next, { announceConnection: p.announceConnection, announcePause: p.announcePause, level: levelOf(p), autoReconnect: p.autoReconnect, quiet: reconnecting }, mem, Date.now());
       auto.see(prev, next, p.autoReconnect);
       prev = next;
-      for (const t of said) announce(t);
+      for (const t of said) withSource('status transition', () => announce(t));
     });
     return () => {
       stop();
@@ -123,9 +124,9 @@ export function A11yWatchers() {
     if (!enabled) return;
     const tracker = new ActivityTracker(
       {
-        say: announce,
+        say: (t: string) => withSource('activity in another world', () => announce(t)),
         cue: (sentence) => {
-          if (!playCue() && useA11y.getState().activityCue === 'sound') announce(sentence);
+          if (!playCue() && useA11y.getState().activityCue === 'sound') withSource('activity in another world', () => announce(sentence));
         },
       },
       () => useA11y.getState(),

@@ -14,20 +14,26 @@ import { explain, ruleIds } from './speechfilter';
 import { lines, say as sayIt } from './words';
 import { levelOf } from './verbosity';
 import { reconnectFront } from './reconnect';
+import { clearLog, entryCount, isLogOn, logEvent, logMark, requestShow, setLogOn, withSource } from './debuglog';
+import { copyLog, saveLog } from './debuglogio';
+import type { SaveFormat } from './debuglogio';
 
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
   'activity', 'last', 'newest', 'time', 'stop', 'worlds', 'history', 'prefs', 'quick', 'rules',
-  'manager', 'raw', 'why', 'view', 'reconnect',
+  'manager', 'raw', 'why', 'view', 'reconnect', 'log',
 ] as const;
-export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad';
+/** `log on|off|show|save|clear|mark [note]` carries its words: "log mark the room was read twice". */
+export type AccessibilityCommand = (typeof SUBCOMMANDS)[number] | 'bad' | `log ${string}`;
 
 /** `/accessibility [on|off|toggle|status|keys|review|rules]` (`/a11y` is the engine's own command for TinyFugue scripts: it is not an alias); null when the text is not that command. */
 export function parseAccessibilityCommand(text: string): AccessibilityCommand | '' | null {
-  const m = /^\/accessibility(?:\s+(\S+))?\s*$/i.exec(text.trim());
+  const m = /^\/accessibility(?:\s+(\S+))?(?:\s+([\s\S]*))?$/i.exec(text.trim());
   if (!m) return null;
   const arg = (m[1] ?? '').toLowerCase();
   if (arg === '') return '';
+  if (arg === 'log') return m[2]?.trim() ? (`log ${m[2].trim()}` as const) : 'log';
+  if (m[2]?.trim()) return null; // more words after another subcommand: not this command (as before)
   return SUBCOMMANDS.find((x) => x === arg) ?? 'bad';
 }
 
@@ -160,8 +166,38 @@ export function readLines(action: 'read-newest' | 'read-previous' | 'read-next' 
   announce(`${lines[lines.length - 1 - back]}${edge}`);
 }
 
+/** What an announcement caused by a shortcut is tagged with in the accessibility log. */
+const ACTION_SOURCE: Partial<Record<A11yAction, string>> = {
+  'read-last': 'command: read last lines',
+  'read-newest': 'command: read newest line',
+  'read-previous': 'command: read previous line',
+  'read-next': 'command: read next line',
+  time: 'command: say the time',
+  status: 'command: say where you are',
+  activity: 'command: read activity in other worlds',
+  quiet: 'command: stop speaking',
+  'read-raw': 'command: read raw line',
+  why: 'command: why was it changed',
+  'focus-input': 'command: go to input',
+  'focus-output': 'command: go to output',
+};
+
+/** Put a marker in the accessibility log (the Mark key and `/accessibility log mark`). */
+export function markLog(note = ''): void {
+  if (!isLogOn()) return withSource('accessibility log', () => announce('The accessibility log is off. Turn it on in the Accessibility manager, or type /accessibility log on.'));
+  const e = logMark(note);
+  withSource('accessibility log', () => announce(`Marked, number ${e?.n ?? 0}.`));
+}
+
 export function runAction(a: A11yAction): void {
+  if (isLogOn() && a !== 'mark') logEvent('key', `key: ${Object.values(A11Y_KEYS).find((k) => k.action === a)?.label ?? a} (${a})`);
+  withSource(ACTION_SOURCE[a] ?? `command: ${a}`, () => act(a));
+}
+
+function act(a: A11yAction): void {
   switch (a) {
+    case 'mark':
+      return markLog();
     case 'toggle-mode':
       return toggleMode();
     case 'review':
@@ -198,6 +234,43 @@ export function runAction(a: A11yAction): void {
       return openManager();
     case 'reconnect':
       return void reconnectFront();
+  }
+}
+
+/** `/accessibility log on|off|show|save [json]|copy|clear|mark [note]`. */
+export function runLogCommand(rest: string): void {
+  const [sub = '', ...more] = rest.trim().split(/\s+/);
+  const say = (t: string): void => {
+    withSource('accessibility log', () => announce(t));
+  };
+  switch (sub.toLowerCase()) {
+    case '':
+      return say(`The accessibility log is ${isLogOn() ? 'on' : 'off'}, ${entryCount()} entries. Usage: /accessibility log on | off | show | save [json] | copy | clear | mark [note].`);
+    case 'on':
+      setLogOn(true);
+      return say('Accessibility log on. It keeps game text in memory on this computer only, and is empty again when you quit.');
+    case 'off':
+      setLogOn(false);
+      return say(`Accessibility log off, ${entryCount()} entries kept until you clear it or quit.`);
+    case 'show':
+      requestShow();
+      return openManager();
+    case 'clear':
+      clearLog();
+      return say('Accessibility log cleared.');
+    case 'mark':
+      return markLog(more.join(' '));
+    case 'copy':
+      return void copyLog().then((ok) => say(ok ? 'Accessibility log copied.' : 'Could not copy the log.'));
+    case 'save': {
+      const format: SaveFormat = more[0]?.toLowerCase() === 'json' ? 'json' : 'text';
+      return void saveLog(format).then(
+        (path) => say(path ? `Accessibility log saved to ${path}.` : 'Save cancelled.'),
+        (e: unknown) => say(`Could not save the log: ${e instanceof Error ? e.message : String(e)}`),
+      );
+    }
+    default:
+      return say('Usage: /accessibility log on | off | show | save [json] | copy | clear | mark [note].');
   }
 }
 
@@ -267,6 +340,7 @@ export function openReview(): void {
 
 /** `/accessibility ...`: the answer is both announced and shown as a message. */
 export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
+  if (c.startsWith('log')) return runLogCommand(c.slice(3));
   const say = (t: string): void => {
     announce(t);
     useUi.getState().toast('info', t);
@@ -316,6 +390,8 @@ export function runAccessibilityCommand(c: AccessibilityCommand | ''): void {
       return useUi.getState().openDialog('history');
     case 'prefs':
       return useUi.getState().openPrefs('accessibility');
+    case 'log':
+      return runLogCommand('');
     case 'bad':
       return say(`Usage: /accessibility [${SUBCOMMANDS.join(' | ')}]`);
   }
