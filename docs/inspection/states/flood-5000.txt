@@ -13,8 +13,9 @@ link "Skip to worlds"
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
     text: Arrows move.
-    button "Switch world" (popup=dialog)
+    button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Review output"  -- description: Alt+Shift+R
+    button "Last table" (popup=dialog)  -- description: Alt+Shift+D
     button "Read last lines"  -- description: Alt+Shift+B
     button "Read newest line"  -- description: Alt+Shift+L
     button "Status"  -- description: Alt+Shift+S
@@ -61,7 +62,7 @@ status
  2. link "Skip to output"
  3. link "Skip to worlds"
  4. button "Menu" (collapsed)
- 5. button "Switch world"
+ 5. button "Switch world"  -- Alt+Shift+V
  6. button "Hogwarts MUSH" (current)
  7. button "Moon Base Alpha, 12 new"
  8. button "Old Realm, disconnected, 27 new"

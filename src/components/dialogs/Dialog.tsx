@@ -306,6 +306,12 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
     } else if (!e.shiftKey && active === lastEl) {
       e.preventDefault();
       firstEl.focus();
+    } else if (active instanceof HTMLElement && !items.includes(active) && ref.current?.contains(active)) {
+      // the focus is on something that is not a tab stop (a roving item, tabindex -1): Tab goes to the next stop after it, and wraps
+      const after = (a: HTMLElement, b: HTMLElement): boolean => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const next = e.shiftKey ? [...items].reverse().find((x) => after(x, active)) : items.find((x) => after(active, x));
+      e.preventDefault();
+      (next ?? (e.shiftKey ? lastEl : firstEl)).focus();
     }
   };
 

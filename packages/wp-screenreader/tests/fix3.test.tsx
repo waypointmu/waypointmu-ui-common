@@ -214,3 +214,18 @@ describe('finding 8: short descriptions', () => {
     expect(splitHelp('Short one. And a second.')).toEqual({ short: 'Short one.', rest: 'And a second.' });
   });
 });
+
+describe('the Tab trap holds from a roving item', () => {
+  it('Tab from the last list button (tabindex -1) wraps inside the dialog', async () => {
+    render(<App />);
+    act(() => useShell.getState().openFinder('worlds'));
+    const dlg = await screen.findByRole('dialog', { name: 'Switch world' });
+    const buttons = [...dlg.querySelectorAll<HTMLButtonElement>('.finder-list button')];
+    const last = buttons[buttons.length - 1];
+    last.focus();
+    expect(last.tabIndex).toBe(-1);
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(dlg.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(last);
+  });
+});

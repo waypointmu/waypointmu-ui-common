@@ -85,10 +85,13 @@ export function DebugLogSection({ say }: { say: (text: string) => void }) {
 
   return (
     <div data-debuglog-ignore="" className="dl">
-      <p id={`${id}-priv`}>
+      <p>
         The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere
         and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
       </p>
+      <span id={`${id}-priv`} className="sr-only">
+        Kept in memory on this computer only, never sent.
+      </span>
       <label className="am-opt">
         <input type="checkbox" checked={enabled} aria-describedby={level === 'minimal' ? undefined : `${id}-priv`} onChange={(e) => (setLogOn(e.target.checked), say(`Accessibility log ${e.target.checked ? 'on' : 'off'}.`))} /> Record an accessibility log
       </label>

@@ -3,7 +3,6 @@
 
 ## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
 
-link "Skip to input"
 link "Skip to output"
 link "Skip to worlds"
 [landmark banner]
@@ -13,8 +12,9 @@ link "Skip to worlds"
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
     text: Arrows move.
-    button "Switch world" (popup=dialog)
+    button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Review output"  -- description: Alt+Shift+R
+    button "Last table" (popup=dialog)  -- description: Alt+Shift+D
     button "Read last lines"  -- description: Alt+Shift+B
     button "Read newest line"  -- description: Alt+Shift+L
     button "Status"  -- description: Alt+Shift+S
@@ -55,21 +55,20 @@ status
 
 ## TAB ORDER (from the top of the page; wraps)
 
- 1. link "Skip to input"
- 2. link "Skip to output"
- 3. link "Skip to worlds"
- 4. button "Menu" (collapsed)
- 5. button "Switch world"
- 6. button "Hogwarts MUSH"
- 7. button "Moon Base Alpha, 12 new"
- 8. button "Old Realm, disconnected, 27 new"
- 9. button "Login Demo, 2 new"
-10. button "Worlds"
-11. button "Quick connect"
-12. separator "Resize command window"  -- Drag to resize; double-click to reset
-13. textbox "Command input"
-14. button "Emoji" (collapsed)
-15. button "Open history"  -- Command history (Ctrl+R)
-16. (document body)
+ 1. link "Skip to output"
+ 2. link "Skip to worlds"
+ 3. button "Menu" (collapsed)
+ 4. button "Switch world"  -- Alt+Shift+V
+ 5. button "Hogwarts MUSH"
+ 6. button "Moon Base Alpha, 12 new"
+ 7. button "Old Realm, disconnected, 27 new"
+ 8. button "Login Demo, 2 new"
+ 9. button "Worlds"
+10. button "Quick connect"
+11. separator "Resize command window"  -- Drag to resize; double-click to reset
+12. textbox "Command input"
+13. button "Emoji" (collapsed)
+14. button "Open history"  -- Command history (Ctrl+R)
+15. (document body)
 
 Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

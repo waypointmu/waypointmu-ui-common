@@ -13,8 +13,9 @@ link "Skip to worlds"
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
     text: Arrows move.
-    button "Switch world" (popup=dialog)
+    button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Review output"  -- description: Alt+Shift+R
+    button "Last table" (popup=dialog)  -- description: Alt+Shift+D
     button "Read last lines"  -- description: Alt+Shift+B
     button "Read newest line"  -- description: Alt+Shift+L
     button "Status"  -- description: Alt+Shift+S
@@ -87,21 +88,15 @@ status
  2. link "Skip to output"
  3. link "Skip to worlds"
  4. button "Menu" (collapsed)
- 5. button "Switch world"
+ 5. button "Switch world"  -- Alt+Shift+V
  6. button "Hogwarts MUSH" (current)
  7. button "Moon Base Alpha, 12 new"
  8. button "Old Realm, disconnected, 27 new"
  9. button "Login Demo, 2 new"
-10. link "help wiki"
-11. link "https://example.org/path?q=1"
-12. link "help wiki"
-13. link "https://example.org/path?q=1"
-14. link "help wiki"
-15. link "https://example.org/path?q=1"
-16. separator "Resize command window"  -- Drag to resize; double-click to reset
-17. textbox "Command input"
-18. button "Emoji" (collapsed)
-19. button "Open history"  -- Command history (Ctrl+R)
-20. (document body)
+10. separator "Resize command window"  -- Drag to resize; double-click to reset
+11. textbox "Command input"
+12. button "Emoji" (collapsed)
+13. button "Open history"  -- Command history (Ctrl+R)
+14. (document body)
 
 Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

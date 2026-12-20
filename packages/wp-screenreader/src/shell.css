@@ -194,3 +194,8 @@ html[data-a11y='on'] summary {
   min-height: 24px;
   box-sizing: border-box;
 }
+html[data-a11y='on'] .dialog .am-opt > label {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}

@@ -34,8 +34,7 @@ Aria says, "message number 0 — the quick brown fox jumps over the lazy dog."
   focus afterwards: textbox "Command input"
 
 ### Status button
-  1. [ariaNotify normal] document: Hogwarts MUSH. New: Moon Base Alpha, 15; Old Realm, 27; Login Demo, 3. Usage: /accessibility [on | off | toggle | status | keys | review | activity | last | ...
-  2. [dom polite] status: Hogwarts MUSH. New: Moon Base Alpha, 15; Old Realm, 27; Login Demo, 3. Usage: /accessibility [on | off | toggle | status | keys | review | activity | last | ...
+  1. [ariaNotify normal] document: Hogwarts MUSH. New: Moon Base Alpha, 15; Old Realm, 27; Login Demo, 3.
   focus afterwards: button "Status"  -- Alt+Shift+S
 
 ### Time button
@@ -65,11 +64,11 @@ Flood line 33: a long stream of ordinary game text that keeps arrivin...
   focus afterwards: button "Stop speech"  -- Alt+Shift+Q
 
 ### An error message appears (toast)
-  1. [dom assertive] alert: Could not reach moon.example.org: connection refused.×
+  1. [dom assertive] alert: Could not reach moon.example.org: connection refused.Dismiss
   focus afterwards: button "Stop speech"  -- Alt+Shift+Q
 
 ### An information message appears (toast)
-  1. [dom polite] status: World list saved.×
+  1. [dom polite] status: World list saved.Dismiss
   focus afterwards: button "Stop speech"  -- Alt+Shift+Q
 
 ### The player switches to Moon Base Alpha (Enter on its button)
@@ -88,8 +87,6 @@ Flood line 33: a long stream of ordinary game text that keeps arrivin...
 
 ### The front world disconnects
   1. [ariaNotify normal] document: Disconnected from Moon Base Alpha. Alt+Shift+K reconnects.
-  2. [ariaNotify normal] document: 21 lines skipped.
-Disconnected.
   focus afterwards: textbox "Command input"
 
 ### Idle for 3 seconds

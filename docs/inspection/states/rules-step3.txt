@@ -23,11 +23,11 @@ dialog "Announcement rules" (modal)  -- description: Choose what the client says
   text: TinyFugue text for
   text: this rule
   text: (read only)
-  textbox "TinyFugue text for this rule (read only)" value="/def -F -mregexp -t'^(?:From afar, )?(.+?) pages(?: \([^)]*\))?: ' -ws-000001 a11y_1 = /a11y category page %; /a11y say -i Page from %{P1}"  -- description: This is what is stored as a trigger in the world. You can copy it, learn from it, or change it with /def.
+  textbox "TinyFugue text for this rule (read only)" value="/def -F -mregexp -t'^(?:From afar, )?(.+?) pages(?: \([^)]*\))?: ' -ws-000001 a11y_1 = /a11y category page %; /a11y say -i Page from %{P1}"  -- description: Stored in the world as a trigger. Change it with /def.
     text: /def -F -mregexp -t'^(?:From afar, )?(.+?) pages(?: \([^)]*\))?: ' -ws-000001 a11y_1 = /a11y category page %; /a11y say -i Page from %{P1}
-  text: This is what is stored as
+  text: Stored in the world as
   text: a trigger
-  text: in the world. You can copy it, learn from it, or change it with /def.
+  text: . Change it with /def.
   button "Copy TinyFugue text"
 
 ## TAB ORDER (starting at the dialog's first focus; wraps)
@@ -38,7 +38,7 @@ dialog "Announcement rules" (modal)  -- description: Choose what the client says
  4. button "Cancel"
  5. textbox "Test with a sample line" value="Dana pages: are you "  -- Type a line as the game would send it. The result is below.
  6. button "Speak preview"
- 7. textbox "TinyFugue text for this rule (read only)" value="/def -F -mregexp -t'"  -- This is what is stored as a trigger in the world. You can copy it, learn from it, or change it with /def.
+ 7. textbox "TinyFugue text for this rule (read only)" value="/def -F -mregexp -t'"  -- Stored in the world as a trigger. Change it with /def.
  8. button "Copy TinyFugue text"
  9. button "Close dialog"
 

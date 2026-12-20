@@ -13,8 +13,9 @@ link "Skip to worlds"
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
     text: Arrows move.
-    button "Switch world" (popup=dialog)
+    button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Review output"  -- description: Alt+Shift+R
+    button "Last table" (popup=dialog)  -- description: Alt+Shift+D
     button "Read last lines"  -- description: Alt+Shift+B
     button "Read newest line"  -- description: Alt+Shift+L
     button "Status"  -- description: Alt+Shift+S
@@ -35,14 +36,15 @@ link "Skip to worlds"
 [landmark main "Hogwarts MUSH output"]
   [landmark region "Output review"]
     text: 633 lines. Arrows move. Esc leaves.
-    button "Raw lines"  -- description: Alt+Shift+C
-    button "Read raw line"  -- description: Alt+Shift+E
-    button "Why changed"  -- description: Alt+Shift+Y
-    button "Mute lines like this"
-    button "Speak lines like this"
-    group
-      DisclosureTriangle "Keys" (collapsed)
-        text: Keys
+    toolbar "Review tools"
+      button "Raw lines"  -- description: Alt+Shift+C
+      button "Read raw line"  -- description: Alt+Shift+E
+      button "Why changed"  -- description: Alt+Shift+Y
+      button "Mute lines like this"
+      button "Speak lines like this"
+      group
+        DisclosureTriangle "Keys" (collapsed)
+          text: Keys
     list  -- description: 633 lines. Arrows move. Esc leaves.
       text: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
       text: bold dim italic underline strike blink reverse rev+red all
@@ -73,22 +75,17 @@ status
  2. link "Skip to output"
  3. link "Skip to worlds"
  4. button "Menu" (collapsed)
- 5. button "Switch world"
+ 5. button "Switch world"  -- Alt+Shift+V
  6. button "Hogwarts MUSH" (current)
  7. button "Moon Base Alpha, 12 new"
  8. button "Old Realm, disconnected, 27 new"
  9. button "Login Demo, 2 new"
 10. button "Raw lines"  -- Alt+Shift+C
-11. button "Read raw line"  -- Alt+Shift+E
-12. button "Why changed"  -- Alt+Shift+Y
-13. button "Mute lines like this"
-14. button "Speak lines like this"
-15. button "Keys"
-16. listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
-17. separator "Resize command window"  -- Drag to resize; double-click to reset
-18. textbox "Command input"
-19. button "Emoji" (collapsed)
-20. button "Open history"  -- Command history (Ctrl+R)
-21. (document body)
+11. listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
+12. separator "Resize command window"  -- Drag to resize; double-click to reset
+13. textbox "Command input"
+14. button "Emoji" (collapsed)
+15. button "Open history"  -- Command history (Ctrl+R)
+16. (document body)
 
 Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

@@ -262,6 +262,55 @@ M (a day or two), L (more). Risk is the risk of the change. "Evidence" names a s
 | 18 | minor | Game colours fail contrast (axe `color-contrast`, 12 nodes in the demo text) unless the "minimum contrast of game colours" setting is on; the flood state shows a scrollable output region that axe reports as not keyboard focusable (the skip link focuses it). Evidence: `axe` row. | settings default; `OutputPane.tsx` | WCAG 1.4.3, 2.1.1 | S (default the setting on in the mode) | low |
 | 19 | minor | The sr-only description of the toolbar ("12 commands. Left and Right arrows move ...") is page text as well as the description: browse mode reads it, then the buttons. Evidence: every shell transcript. | `Toolbar.tsx` | nvda s5(a) (use one of the two) | S | low |
 
+## Status after the fixes
+
+The golden files in `docs/inspection/` were regenerated after the fixes (one full run). Failing checks, summed over the 22 states:
+
+| rule | before | after (the run) |
+|---|---|---|
+| toolbar-roving | 1 | 0 |
+| names-unique | 6 | 6 |
+| no-icon-only | 22 | 1 |
+| describedby-short | 4 | 2 |
+| reachable | 0 | 4 |
+| target-size | 9 | 2 |
+| dialog-semantics | 3 | 0 |
+| axe | 9 | 4 |
+| tab-budget | 4 | 0 |
+| focus-ring | 1 | 0 |
+| focus-not-obscured | 4 | 0 |
+| dialog-focus-in | 1 | 0 |
+| dialog-focus-restore | 4 | 0 |
+| dialog-no-trap | 3 | 2 |
+| **total** | **71** | **21** |
+
+Three changes were made after that run and are covered by unit tests only (`packages/wp-screenreader/tests/fix3.test.tsx`), so the next run should show them: the
+Tab trap from a roving list item (the finders, `dialog-no-trap`), the description of "Record an accessibility log" (`describedby-short`), and the 24 px labels of the two
+pacing checkboxes (`target-size`). `reachable` now lists the links of the game text on purpose: they are out of the tab order in the mode and are opened by
+`/accessibility link`. `names-unique` is the demo's link names ("help wiki") and the help window's two trees; `axe` is game-colour contrast and the scrollable
+flood region (findings 18).
+
+| # | Status | How |
+|---|---|---|
+| 1 | fixed | `Dialog.isolateBackground` makes siblings inert at every level; `dialog-semantics` passes in all states |
+| 2 | fixed | the menu names the opener (`data-focus-return`), body is never taken for an opener; `dialog-focus-restore` passes |
+| 3 | fixed | Control+K from the input; Alt+Shift+V Switch world, Alt+Shift+H Menu, Alt+Shift+X dismiss message; links `tabindex=-1`, `/accessibility link`; `tab-budget` passes |
+| 4 | fixed | late-mounted siblings are held inert (MutationObserver) and a stray focus returns; `dialog-focus-in`, `dialog-semantics` pass for `away-dialog` |
+| 5 | fixed | status speaks through the announcer only in the mode, no usage line (other commands share the path: `say` in `runAccessibilityCommand`) |
+| 6 | fixed | the client's "Disconnected." line is not spoken; notice button "Reconnect now", toolbar "Reconnect"; "N lines skipped" is the pacer's own note and stays |
+| 7 | fixed | messages are a strip under the shell; "Dismiss: <first words>"; Escape and Alt+Shift+X |
+| 8 | fixed | descriptions are 12 words or fewer (`splitHelp`, template texts); the rest shows at Detailed only |
+| 9 | fixed | nodes leave the regions after 8 s; the regions stay exposed |
+| 10 | partly | "disconnected" and "Saved worlds" unified; "Status" and "Time" keep their names; the reason "You disconnected" is the engine's wording |
+| 11 | fixed | the first Escape leaves the toolbar and dismisses the tip |
+| 12 | fixed | counts after 600 ms of quiet, text unchanged when the number is |
+| 13 | fixed in the mode | visible words (Close, Dismiss, Emoji, Back, Forward, Home, Regex); the first-run question's dialog still shows the glyph (the mode is not on yet when it opens) |
+| 14 | fixed | 24 px rows and labels |
+| 15 | fixed | review bar is one roving toolbar, Help bar is a group with words, Home tree item has its own ring, no "Skip to input" without an input |
+| 16, 17 | fixed | Help (see 15); Menu opens on Down Arrow |
+| 18 | deferred | game colours and the scrollable output (not in this round) |
+| 19 | deferred | the toolbar's description text |
+
 What is **good** and passes everywhere the harness looked: no `role=application`; native radios in fieldsets with legends; one h1 and an
 unbroken outline; labelled, unique landmarks; no duplicate ids; no positive tabindex; live regions exist before they are used and are not
 hidden; the game output log is `aria-live=off` (so it does not speak twice); the toolbar has one tab stop and arrow keys; no clock or ticking text

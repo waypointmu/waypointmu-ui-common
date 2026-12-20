@@ -6,7 +6,7 @@
 dialog "WaypointMU Help" (modal)
   heading 2: WaypointMU Help
   button "Close dialog"
-  toolbar "Help navigation"
+  group "Help navigation"
     button "Back" (disabled)  -- description: Back (Alt-Left)
     button "Forward" (disabled)  -- description: Forward (Alt-Right)
     button "Home"

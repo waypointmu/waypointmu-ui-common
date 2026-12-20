@@ -41,9 +41,8 @@ describe('the Debug log section', () => {
     render(<DebugLogSection say={say} />);
     const box = screen.getByRole('checkbox', { name: 'Record an accessibility log' });
     expect(box).not.toBeChecked();
-    expect(box).toHaveAccessibleDescription(/game text/);
     expect(box).toHaveAccessibleDescription(/memory on this computer only/);
-    expect(box).toHaveAccessibleDescription(/does not record which screen reader/);
+    expect(screen.getByText(/does not record which screen reader/)).toBeInTheDocument(); // the full statement is page text; the description is its short form
     expect(screen.getByText(/Turn on Record an accessibility log/)).toBeInTheDocument();
     await userEvent.click(box);
     expect(useDebugLog.getState().enabled).toBe(true);

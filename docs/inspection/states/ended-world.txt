@@ -14,9 +14,10 @@ link "Skip to worlds"
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
     text: Arrows move.
-    button "Switch world" (popup=dialog)
+    button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Reconnect"  -- description: Alt+Shift+K
     button "Review output"  -- description: Alt+Shift+R
+    button "Last table" (popup=dialog)  -- description: Alt+Shift+D
     button "Read last lines"  -- description: Alt+Shift+B
     button "Read newest line"  -- description: Alt+Shift+L
     button "Status"  -- description: Alt+Shift+S
@@ -36,7 +37,7 @@ link "Skip to worlds"
     button "Login Demo, 2 new"
 alert
   text: Disconnected from Old Realm
-  button "Reconnect"
+  button "Reconnect now"
   button "Dismiss"
   button "Close Old Realm"
 [landmark main "Old Realm output"]
@@ -75,7 +76,7 @@ alert
   button "Emoji" (collapsed, popup=dialog)
   button "Open history"  -- description: Command history (Ctrl+R)
 [landmark contentinfo "Status"]
-  text: Old Realm. Ended. Activity in 2 worlds
+  text: Old Realm. disconnected. Activity in 2 worlds
 text: Connected to Hogwarts MUSH.
 text: Connected to Moon Base Alpha.
 text: Connected to Login Demo.
@@ -92,23 +93,18 @@ status
  2. link "Skip to output"
  3. link "Skip to worlds"
  4. button "Menu" (collapsed)
- 5. button "Switch world"
+ 5. button "Switch world"  -- Alt+Shift+V
  6. button "Hogwarts MUSH"
  7. button "Moon Base Alpha, 12 new"
  8. button "Old Realm, disconnected" (current)
  9. button "Login Demo, 2 new"
-10. button "Reconnect"
+10. button "Reconnect now"
 11. button "Dismiss"
 12. button "Close Old Realm"
-13. link "help wiki"
-14. link "https://example.org/path?q=1"
-15. link "help wiki"
-16. link "https://example.org/path?q=1"
-17. button "Paused · jump to live (End)"
-18. separator "Resize command window"  -- Drag to resize; double-click to reset
-19. textbox "Command input"
-20. button "Emoji" (collapsed)
-21. button "Open history"  -- Command history (Ctrl+R)
-22. (document body)
+13. separator "Resize command window"  -- Drag to resize; double-click to reset
+14. textbox "Command input"
+15. button "Emoji" (collapsed)
+16. button "Open history"  -- Command history (Ctrl+R)
+17. (document body)
 
 Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

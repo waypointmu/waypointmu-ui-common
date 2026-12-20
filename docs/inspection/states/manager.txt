@@ -16,6 +16,7 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       link "Other worlds"
       link "Verbosity and speech"
       link "Sounds"
+      link "Debug log"
       link "Reset"
   [landmark region "What is spoken"]
     heading 3: What is spoken
@@ -23,103 +24,141 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       Legend
         text: Which filter rules apply
       radio "Follow recommended rules" (checked)  -- description: Recommended rules apply.
+      text: Follow recommended rules
       text: Recommended rules apply.
       radio "Custom: use only my choices"  -- description: New rules stay off.
+      text: Custom: use only my choices
       text: New rules stay off.
     checkbox "Turn off all filtering"  -- description: Lines are spoken as sent. Your filters still apply.
+    text: Turn off all filtering
     text: Lines are spoken as sent. Your filters still apply.
     button "Speak a sample"
     group "On by default"
       Legend
         text: On by default
       checkbox "control characters" (checked)  -- description: Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
+      text: control characters
       text: (built-in)
       text: Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
       checkbox "divider line" (checked)  -- description: A line that is only decoration characters carries nothing to read.
+      text: divider line
       text: (built-in)
       text: A line that is only decoration characters carries nothing to read.
-      checkbox "decoration run" (checked)  -- description: A run of four or more identical decoration characters inside a line is a divider, not text.
+      checkbox "decoration run" (checked)  -- description: A run of four or more identical decoration characters inside a line.
+      text: decoration run
       text: (built-in)
-      text: A run of four or more identical decoration characters inside a line is a divider, not text.
-      checkbox "border run at one end" (checked)  -- description: A border at the start or end of a line, with no letters or digits in it, is not read.
+      text: A run of four or more identical decoration characters inside a line.
+      checkbox "border run at one end" (checked)  -- description: A border at the start or end of a line.
+      text: border run at one end
       text: (built-in)
-      text: A border at the start or end of a line, with no letters or digits in it, is not read.
-      checkbox "banner title" (checked)  -- description: A title framed by decoration on both sides: only the title is read.
+      text: A border at the start or end of a line.
+      checkbox "banner title" (checked)  -- description: A title framed by decoration on both sides.
+      text: banner title
       text: (built-in)
-      text: A title framed by decoration on both sides: only the title is read.
-      checkbox "table borders" (checked)  -- description: Pipe and box edges of a table row or box line are removed; the words stay, cell by cell.
+      text: A title framed by decoration on both sides.
+      checkbox "table borders" (checked)  -- description: Pipe and box edges of a table row or box line are.
+      text: table borders
       text: (built-in)
-      text: Pipe and box edges of a table row or box line are removed; the words stay, cell by cell.
-      checkbox "border-only line" (checked)  -- description: A line of table or box border characters (+----+, box corners) carries nothing to read.
+      text: Pipe and box edges of a table row or box line are.
+      checkbox "border-only line" (checked)  -- description: A line of table or box border characters (+----+.
+      text: border-only line
       text: (built-in)
-      text: A line of table or box border characters (+----+, box corners) carries nothing to read.
-      checkbox "alignment spaces" (checked)  -- description: Runs of spaces or tabs that only align columns become a pause (a comma) or one space, so numbers and words are not merged.
+      text: A line of table or box border characters (+----+.
+      checkbox "alignment spaces" (checked)  -- description: Runs of spaces or tabs that only align columns become a pause.
+      text: alignment spaces
       text: (built-in)
-      text: Runs of spaces or tabs that only align columns become a pause (a comma) or one space, so numbers and words are not merged.
-      checkbox "invisible characters" (checked)  -- description: Zero-width, bidirectional and other formatting characters are not spoken but can break words or add pauses.
+      text: Runs of spaces or tabs that only align columns become a pause.
+      checkbox "invisible characters" (checked)  -- description: Zero-width, bidirectional and other formatting characters are not spoken but can break.
+      text: invisible characters
       text: (built-in)
-      text: Zero-width, bidirectional and other formatting characters are not spoken but can break words or add pauses.
-      checkbox "spinner frame" (checked)  -- description: A lone | / - \ frame of a progress spinner is noise.
+      text: Zero-width, bidirectional and other formatting characters are not spoken but can break.
+      checkbox "spinner frame" (checked)  -- description: A lone | / - \ frame of a progress spinner is.
+      text: spinner frame
       text: (built-in)
-      text: A lone | / - \ frame of a progress spinner is noise.
-      checkbox "markup leftovers" (checked)  -- description: Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration; the text inside is kept.
+      text: A lone | / - \ frame of a progress spinner is.
+      checkbox "markup leftovers" (checked)  -- description: Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration.
+      text: markup leftovers
       text: (built-in)
-      text: Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration; the text inside is kept.
+      text: Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration.
       checkbox "blank line" (checked)  -- description: Blank lines are not announced.
+      text: blank line
       text: (built-in)
       text: Blank lines are not announced.
+      checkbox "declared table" (checked)  -- description: A table the game declares ("Table:", "Columns:", rows.
+      text: declared table
+      text: (built-in)
+      text: A table the game declares ("Table:", "Columns:", rows.
     group "Recommended"
       Legend
         text: Recommended
-      checkbox "bar as percent" (checked)  -- description: A bar such as [#######---] is read as the percentage it shows (dropped when a number is next to it).
+      checkbox "bar as percent" (checked)  -- description: A bar such as [#######---] is read as the percentage it shows.
+      text: bar as percent
       text: (built-in)
-      text: A bar such as [#######---] is read as the percentage it shows (dropped when a number is next to it).
-      checkbox "repeated lines" (checked)  -- description: Identical lines in a row: the first is read, the run is then summarised once.
+      text: A bar such as [#######---] is read as the percentage it shows.
+      checkbox "repeated lines" (checked)  -- description: Identical lines in a row: the first is read.
+      text: repeated lines
       text: (built-in)
-      text: Identical lines in a row: the first is read, the run is then summarised once.
-      checkbox "emoji and symbols" (checked)  -- description: Emoji and symbols are read by a short name (unknown ones as "symbol").
+      text: Identical lines in a row: the first is read.
+      checkbox "emoji and symbols" (checked)  -- description: Emoji and symbols are read by a short name (unknown ones as.
+      text: emoji and symbols
       text: (built-in)
-      text: Emoji and symbols are read by a short name (unknown ones as "symbol").
-      checkbox "arrows and bullets" (checked)  -- description: Arrows are read as "to" or "from"; a leading bullet is not read.
+      text: Emoji and symbols are read by a short name (unknown ones as.
+      checkbox "arrows and bullets" (checked)  -- description: Arrows are read as "to" or "from".
+      text: arrows and bullets
       text: (built-in)
-      text: Arrows are read as "to" or "from"; a leading bullet is not read.
+      text: Arrows are read as "to" or "from".
       checkbox "exit legend" (checked)  -- description: Direction letters in a recognised exits line are spelled out.
+      text: exit legend
       text: (built-in)
       text: Direction letters in a recognised exits line are spelled out.
       checkbox "alternating ruler" (checked)  -- description: A repeating -=-=- pattern is a divider like any other run.
+      text: alternating ruler
       text: (built-in)
       text: A repeating -=-=- pattern is a divider like any other run.
-      checkbox "same block again" (checked)  -- description: A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.
+      checkbox "same block again" (checked)  -- description: A table, list.
+      text: same block again
       text: (built-in)
-      text: A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.
-      checkbox "room summary" (checked)  -- description: A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.
+      text: A table, list.
+      checkbox "room summary" (checked)  -- description: A room look (title, description, contents.
+      text: room summary
       text: (built-in)
-      text: A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.
+      text: A room look (title, description, contents.
     group "Advanced"
       Legend
         text: Advanced
-      checkbox "table rows"  -- description: Rows of a table (aligned columns or pipe cells) are read as "cell, cell, cell".
+      checkbox "table rows"  -- description: Rows of a table (aligned columns or pipe cells) are read as.
+      text: table rows
       text: (built-in)
-      text: Rows of a table (aligned columns or pipe cells) are read as "cell, cell, cell".
-      checkbox "table with header"  -- description: A header row (found by a separator line under it) is read once, then each row as "Header value" pairs.
+      text: Rows of a table (aligned columns or pipe cells) are read as.
+      checkbox "table with header"  -- description: A header row (found by a separator line under it) is read.
+      text: table with header
       text: (built-in)
-      text: A header row (found by a separator line under it) is read once, then each row as "Header value" pairs.
-      checkbox "numbered lines"  -- description: Eight or more numbered lines counting up by one are summarised (count, range, first three); the review view has every line.
+      text: A header row (found by a separator line under it) is read.
+      checkbox "numbered lines"  -- description: Eight or more numbered lines counting up by one are summarised (count.
+      text: numbered lines
       text: (built-in)
-      text: Eight or more numbered lines counting up by one are summarised (count, range, first three); the review view has every line.
-      checkbox "counted number list"  -- description: A count word and a counting-up list ("47 unread: 1, 2, 3, ..., 47") is read as the count and the range.
+      text: Eight or more numbered lines counting up by one are summarised (count.
+      checkbox "counted number list"  -- description: A count word and a counting-up list ("47 unread: 1, 2, 3.
+      text: counted number list
       text: (built-in)
-      text: A count word and a counting-up list ("47 unread: 1, 2, 3, ..., 47") is read as the count and the range.
+      text: A count word and a counting-up list ("47 unread: 1, 2, 3.
+      checkbox "ASCII art lettering"  -- description: Big letters drawn with symbols (FIGlet banners.
+      text: ASCII art lettering
+      text: (built-in)
+      text: Big letters drawn with symbols (FIGlet banners.
     group "Off unless you ask for it"
       Legend
         text: Off unless you ask for it
-      checkbox "colour word"  -- description: A line in a colour you gave a word for is read with that word first.
+      checkbox "colour word"  -- description: A line in a colour you gave a word for is read.
+      text: colour word
       text: (built-in)
-      text: A line in a colour you gave a word for is read with that word first.
-      checkbox "map or art block"  -- description: Three or more lines that are mostly symbols and look like one picture are announced once; the review view has them verbatim.
+      text: A line in a colour you gave a word for is read.
+      checkbox "map or art block"  -- description: Three or more lines that are mostly symbols and look like one.
+      text: map or art block
       text: (built-in)
-      text: Three or more lines that are mostly symbols and look like one picture are announced once; the review view has them verbatim.
+      text: Three or more lines that are mostly symbols and look like one.
       checkbox "timestamp"  -- description: The time of the line is read first.
+      text: timestamp
       text: (built-in)
       text: The time of the line is read first.
   [landmark region "My filters"]
@@ -144,6 +183,7 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
   [landmark region "Other worlds"]
     heading 3: Other worlds
     checkbox "Tell me about other worlds" (checked)  -- description: Short notice for new text elsewhere.
+    text: Tell me about other worlds
     text: Short notice for new text elsewhere.
     button "Open activity settings"
   [landmark region "Verbosity and speech"]
@@ -152,8 +192,11 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       Legend
         text: How much is spoken
       radio "Minimal"
+      text: Minimal
       radio "Normal" (checked)
+      text: Normal
       radio "Detailed"
+      text: Detailed
     text: Batching interval
     spinbutton "Batching interval" value="150"  -- description: Wait before speaking.
       text: 150
@@ -192,10 +235,25 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       text: Skips waiting text, with a count.
       checkbox "Say same as before" (checked)  -- description: For a room, table or list that did not change.
       text: For a room, table or list that did not change.
+    group "Tables the game declares"
+      Legend
+        text: Tables the game declares
+      text: Table rows
+      combobox "Table rows" value="Values only" (collapsed, popup=menu)  -- description: Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
+        MenuListPopup
+          option "Values only" (selected)
+          option "With column names"
+          option "Row header and values"
+      text: Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
+      text: Rows spoken
+      spinbutton "Rows spoken" value="25"  -- description: The rest is in the table dialog.
+        text: 25
+      text: The rest is in the table dialog.
     group
       DisclosureTriangle "Room summary wording" (collapsed)
         text: Room summary wording
     checkbox "Repeat my own commands"
+    text: Repeat my own commands
     text: Times on lines
     combobox "Times on lines" value="Only when I ask" (collapsed, popup=menu)
       MenuListPopup
@@ -249,6 +307,62 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
       text: 40
     text: 0 is silent.
     button "Play the beep"
+  [landmark region "Debug log"]
+    heading 3: Debug log
+    text: The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
+    checkbox "Record an accessibility log"  -- description: The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
+    text: Record an accessibility log
+    checkbox "Caption of the last announcement"
+    text: Caption of the last announcement
+    text: The caption is a strip at the bottom of the window for someone who can see; a screen reader does not read it.
+    text: Entries kept
+    spinbutton "Entries kept" value="2000"
+      text: 2000
+    text: Marker note
+    textbox "Marker note"
+    button "Mark"
+    button "Copy all"
+    button "Save as text"
+    button "Save as JSON"
+    button "Clear"
+    text: The Mark key is Alt+Shift+J. Press it when the screen reader says something wrong; the marker lines up what you heard with the log.
+    group "Show"
+      Legend
+        text: Show
+      text: Channel
+      combobox "Channel" value="All channels" (collapsed, popup=menu)
+        MenuListPopup
+          option "All channels" (selected)
+          option "Live region, polite (status)"
+          option "Live region, game text"
+          option "Live region, alert"
+          option "ariaNotify"
+          option "Native announcement"
+      text: World
+      combobox "World" value="All worlds" (collapsed, popup=menu)
+        MenuListPopup
+          option "All worlds" (selected)
+      checkbox "Only dropped or silenced"
+      text: Only dropped or silenced
+      checkbox "Only focus"
+      text: Only focus
+      text: Search
+      searchbox "Search"
+    group "View"
+      Legend
+        text: View
+      radio "List" (checked)
+      text: List
+      radio "Timeline"
+      text: Timeline
+      checkbox "Follow the newest entry" (checked)
+      text: Follow the newest entry
+    text: 0
+    text: of
+    text: 0
+    text: entries match.
+    [landmark region "Log entries, newest last"]
+      text: Nothing recorded. Turn on Record an accessibility log.
   [landmark region "Reset"]
     heading 3: Reset
     text: Each asks first.
@@ -265,75 +379,97 @@ dialog "Accessibility manager" (modal)  -- description: Changes apply at once.
  3. button "Speak a sample"
  4. checkbox "control characters" (checked) value="on"  -- Terminal control sequences (colour codes, bell, backspace overstrike) are not text.
  5. checkbox "divider line" (checked) value="on"  -- A line that is only decoration characters carries nothing to read.
- 6. checkbox "decoration run" (checked) value="on"  -- A run of four or more identical decoration characters inside a line is a divider, not text.
- 7. checkbox "border run at one end" (checked) value="on"  -- A border at the start or end of a line, with no letters or digits in it, is not read.
- 8. checkbox "banner title" (checked) value="on"  -- A title framed by decoration on both sides: only the title is read.
- 9. checkbox "table borders" (checked) value="on"  -- Pipe and box edges of a table row or box line are removed; the words stay, cell by cell.
-10. checkbox "border-only line" (checked) value="on"  -- A line of table or box border characters (+----+, box corners) carries nothing to read.
-11. checkbox "alignment spaces" (checked) value="on"  -- Runs of spaces or tabs that only align columns become a pause (a comma) or one space, so numbers and words are not merged.
-12. checkbox "invisible characters" (checked) value="on"  -- Zero-width, bidirectional and other formatting characters are not spoken but can break words or add pauses.
-13. checkbox "spinner frame" (checked) value="on"  -- A lone | / - \ frame of a progress spinner is noise.
-14. checkbox "markup leftovers" (checked) value="on"  -- Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration; the text inside is kept.
+ 6. checkbox "decoration run" (checked) value="on"  -- A run of four or more identical decoration characters inside a line.
+ 7. checkbox "border run at one end" (checked) value="on"  -- A border at the start or end of a line.
+ 8. checkbox "banner title" (checked) value="on"  -- A title framed by decoration on both sides.
+ 9. checkbox "table borders" (checked) value="on"  -- Pipe and box edges of a table row or box line are.
+10. checkbox "border-only line" (checked) value="on"  -- A line of table or box border characters (+----+.
+11. checkbox "alignment spaces" (checked) value="on"  -- Runs of spaces or tabs that only align columns become a pause.
+12. checkbox "invisible characters" (checked) value="on"  -- Zero-width, bidirectional and other formatting characters are not spoken but can break.
+13. checkbox "spinner frame" (checked) value="on"  -- A lone | / - \ frame of a progress spinner is.
+14. checkbox "markup leftovers" (checked) value="on"  -- Markup tags (<SAMP>, <A>, <B>, ...) that reached the text are decoration.
 15. checkbox "blank line" (checked) value="on"  -- Blank lines are not announced.
-16. checkbox "bar as percent" (checked) value="on"  -- A bar such as [#######---] is read as the percentage it shows (dropped when a number is next to it).
-17. checkbox "repeated lines" (checked) value="on"  -- Identical lines in a row: the first is read, the run is then summarised once.
-18. checkbox "emoji and symbols" (checked) value="on"  -- Emoji and symbols are read by a short name (unknown ones as "symbol").
-19. checkbox "arrows and bullets" (checked) value="on"  -- Arrows are read as "to" or "from"; a leading bullet is not read.
-20. checkbox "exit legend" (checked) value="on"  -- Direction letters in a recognised exits line are spelled out.
-21. checkbox "alternating ruler" (checked) value="on"  -- A repeating -=-=- pattern is a divider like any other run.
-22. checkbox "same block again" (checked) value="on"  -- A table, list, map or room look identical to the one before it is not read again: "Same as before." (a room: "Room unchanged."). The review view has every line.
-23. checkbox "room summary" (checked) value="on"  -- A room look (title, description, contents, exits) is read as a short summary: name, who is here, how many objects, the exits. The review view has every line; "Read the room in full" speaks it all.
-24. checkbox "table rows" value="on"  -- Rows of a table (aligned columns or pipe cells) are read as "cell, cell, cell".
-25. checkbox "table with header" value="on"  -- A header row (found by a separator line under it) is read once, then each row as "Header value" pairs.
-26. checkbox "numbered lines" value="on"  -- Eight or more numbered lines counting up by one are summarised (count, range, first three); the review view has every line.
-27. checkbox "counted number list" value="on"  -- A count word and a counting-up list ("47 unread: 1, 2, 3, ..., 47") is read as the count and the range.
-28. checkbox "colour word" value="on"  -- A line in a colour you gave a word for is read with that word first.
-29. checkbox "map or art block" value="on"  -- Three or more lines that are mostly symbols and look like one picture are announced once; the review view has them verbatim.
-30. checkbox "timestamp" value="on"  -- The time of the line is read first.
-31. button "Add a filter"
-32. button "Export my filters"
-33. textbox "Exported filters (copy this text)"
-34. textbox "Paste a filter pack to import"
-35. input "Or choose a filter pack file"
-36. button "Import filters"
-37. button "Open announcement rules"
-38. checkbox "Tell me about other worlds" (checked) value="on"  -- Short notice for new text elsewhere.
-39. button "Open activity settings"
-40. radio "Normal" (checked) value="on"
-41. spinbutton "Batching interval" value="150"  -- Wait before speaking.
-42. spinbutton "Most lines per announcement" value="25"  -- Extra lines are counted.
-43. spinbutton "Review buffer size" value="2000"
-44. spinbutton "Lines for Read last" value="10"
-45. spinbutton "Seconds of speech at once" value="6"  -- The rest waits here.
-46. spinbutton "Assumed speaking rate" value="210"  -- Words per minute your reader speaks.
-47. spinbutton "Drop waiting text after" value="10"  -- Seconds. 0 keeps all. Pages are kept.
-48. spinbutton "Longest burst wait" value="600"  -- A burst is one announcement.
-49. checkbox "Interrupt speech on send" (checked) value="on"  -- Skips waiting text, with a count.
-50. checkbox "Say same as before" (checked) value="on"  -- For a room, table or list that did not change.
-51. button "Room summary wording"
-52. checkbox "Repeat my own commands" value="on"
-53. combobox "Times on lines" value="request"
-54. combobox "Channel lines" value="speak"
-55. combobox "Pages and tells" value="speak"
-56. combobox "Combat" value="speak"
-57. combobox "System messages" value="speak"
-58. combobox "Room descriptions" value="speak"
-59. combobox "Everything else" value="speak"
-60. spinbutton "Beep volume" value="40"  -- 0 is silent.
-61. button "Play the beep"
-62. button "Reset what is spoken"
-63. button "Reset my filters"
-64. button "Reset verbosity and speech"
-65. button "Reset sounds"
-66. button "Reset everything"
-67. button "Close dialog"
-68. link "What is spoken"
-69. link "My filters"
-70. link "Announcement rules"
-71. link "Other worlds"
-72. link "Verbosity and speech"
-73. link "Sounds"
-74. link "Reset"
+16. checkbox "declared table" (checked) value="on"  -- A table the game declares ("Table:", "Columns:", rows.
+17. checkbox "bar as percent" (checked) value="on"  -- A bar such as [#######---] is read as the percentage it shows.
+18. checkbox "repeated lines" (checked) value="on"  -- Identical lines in a row: the first is read.
+19. checkbox "emoji and symbols" (checked) value="on"  -- Emoji and symbols are read by a short name (unknown ones as.
+20. checkbox "arrows and bullets" (checked) value="on"  -- Arrows are read as "to" or "from".
+21. checkbox "exit legend" (checked) value="on"  -- Direction letters in a recognised exits line are spelled out.
+22. checkbox "alternating ruler" (checked) value="on"  -- A repeating -=-=- pattern is a divider like any other run.
+23. checkbox "same block again" (checked) value="on"  -- A table, list.
+24. checkbox "room summary" (checked) value="on"  -- A room look (title, description, contents.
+25. checkbox "table rows" value="on"  -- Rows of a table (aligned columns or pipe cells) are read as.
+26. checkbox "table with header" value="on"  -- A header row (found by a separator line under it) is read.
+27. checkbox "numbered lines" value="on"  -- Eight or more numbered lines counting up by one are summarised (count.
+28. checkbox "counted number list" value="on"  -- A count word and a counting-up list ("47 unread: 1, 2, 3.
+29. checkbox "ASCII art lettering" value="on"  -- Big letters drawn with symbols (FIGlet banners.
+30. checkbox "colour word" value="on"  -- A line in a colour you gave a word for is read.
+31. checkbox "map or art block" value="on"  -- Three or more lines that are mostly symbols and look like one.
+32. checkbox "timestamp" value="on"  -- The time of the line is read first.
+33. button "Add a filter"
+34. button "Export my filters"
+35. textbox "Exported filters (copy this text)"
+36. textbox "Paste a filter pack to import"
+37. input "Or choose a filter pack file"
+38. button "Import filters"
+39. button "Open announcement rules"
+40. checkbox "Tell me about other worlds" (checked) value="on"  -- Short notice for new text elsewhere.
+41. button "Open activity settings"
+42. radio "Normal" (checked) value="on"
+43. spinbutton "Batching interval" value="150"  -- Wait before speaking.
+44. spinbutton "Most lines per announcement" value="25"  -- Extra lines are counted.
+45. spinbutton "Review buffer size" value="2000"
+46. spinbutton "Lines for Read last" value="10"
+47. spinbutton "Seconds of speech at once" value="6"  -- The rest waits here.
+48. spinbutton "Assumed speaking rate" value="210"  -- Words per minute your reader speaks.
+49. spinbutton "Drop waiting text after" value="10"  -- Seconds. 0 keeps all. Pages are kept.
+50. spinbutton "Longest burst wait" value="600"  -- A burst is one announcement.
+51. checkbox "Interrupt speech on send" (checked) value="on"  -- Skips waiting text, with a count.
+52. checkbox "Say same as before" (checked) value="on"  -- For a room, table or list that did not change.
+53. combobox "Table rows" value="values"  -- Values only is shortest. The table dialog, Alt+Shift+D, always has the names.
+54. spinbutton "Rows spoken" value="25"  -- The rest is in the table dialog.
+55. button "Room summary wording"
+56. checkbox "Repeat my own commands" value="on"
+57. combobox "Times on lines" value="request"
+58. combobox "Channel lines" value="speak"
+59. combobox "Pages and tells" value="speak"
+60. combobox "Combat" value="speak"
+61. combobox "System messages" value="speak"
+62. combobox "Room descriptions" value="speak"
+63. combobox "Everything else" value="speak"
+64. spinbutton "Beep volume" value="40"  -- 0 is silent.
+65. button "Play the beep"
+66. checkbox "Record an accessibility log" value="on"  -- The log records what the app hands to your screen reader, with the game text in it. It is kept in memory on this computer only, is never sent anywhere and is empty again when you quit. It does not record which screen reader you use. Recording starts off at every start.
+67. checkbox "Caption of the last announcement" value="on"
+68. spinbutton "Entries kept" value="2000"
+69. textbox "Marker note"
+70. button "Mark"
+71. button "Copy all"
+72. button "Save as text"
+73. button "Save as JSON"
+74. button "Clear"
+75. combobox "Channel" value="all"
+76. combobox "World" value="all"
+77. checkbox "Only dropped or silenced" value="on"
+78. checkbox "Only focus" value="on"
+79. searchbox "Search"
+80. radio "List" (checked) value="on"
+81. checkbox "Follow the newest entry" (checked) value="on"
+82. region "Log entries, newest last"
+83. button "Reset what is spoken"
+84. button "Reset my filters"
+85. button "Reset verbosity and speech"
+86. button "Reset sounds"
+87. button "Reset everything"
+88. button "Close dialog"
+89. link "What is spoken"
+90. link "My filters"
+91. link "Announcement rules"
+92. link "Other worlds"
+93. link "Verbosity and speech"
+94. link "Sounds"
+95. link "Debug log"
+96. link "Reset"
 
 Shift+Tab from the top of the page lands on: (document body)
 Focus when it opened: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.

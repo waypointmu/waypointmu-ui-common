@@ -7,6 +7,7 @@ Each control is focused, then pressed with the keys shown. "heard" is what enter
 - Switch world, opens a dialog
   Enter: heard: (nothing); dialog: Switch world; focus then: searchbox "Find world"
   Space: heard: (nothing); dialog: Switch world; focus then: searchbox "Find world"
+  Alt+Shift+V from the input line: heard: (nothing); dialog: Switch world; focus then: searchbox "Find world"
 - Review output
   Enter: heard: (nothing); dialog: none; focus then: listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
   Space: heard: (nothing); dialog: none; focus then: listitem "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link"
@@ -20,8 +21,8 @@ Each control is focused, then pressed with the keys shown. "heard" is what enter
   Space: heard: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1"; dialog: none; focus then: button "Read newest line"  -- Alt+Shift+L
   Alt+Shift+L from the input line: heard: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a link: javascript:alert(1"; dialog: none; focus then: textbox "Command input"
 - Status
-  Enter: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl" | "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl"; dialog: none; focus then: button "Status"  -- Alt+Shift+S
-  Space: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl" | "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2. Usage: /accessibility [on | off | toggl"; dialog: none; focus then: button "Status"  -- Alt+Shift+S
+  Enter: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2."; dialog: none; focus then: button "Status"  -- Alt+Shift+S
+  Space: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2."; dialog: none; focus then: button "Status"  -- Alt+Shift+S
   Alt+Shift+S from the input line: heard: "Hogwarts MUSH. New: Moon Base Alpha, 12; Old Realm, 27; Login Demo, 2."; dialog: none; focus then: textbox "Command input"
 - Time
   Enter: heard: "HH:MM. Hogwarts MUSH, connected 1 hour."; dialog: none; focus then: button "Time"  -- Alt+Shift+T
@@ -45,29 +46,29 @@ Each control is focused, then pressed with the keys shown. "heard" is what enter
 - Quick Access, opens a dialog
   Enter: heard: (nothing); dialog: Quick Access; focus then: searchbox "Find command"
   Space: heard: (nothing); dialog: Quick Access; focus then: searchbox "Find command"
-  Control+K from the input line: heard: (nothing); dialog: none; focus then: textbox "Command input"
+  Control+K from the input line: heard: (nothing); dialog: Quick Access; focus then: searchbox "Find command"
 
 ## Toolbar keys
 
 - ArrowRight (one right): focus on button "Review output"  -- Alt+Shift+R
-- ArrowRight (another right): focus on button "Read last lines"  -- Alt+Shift+B
+- ArrowRight (another right): focus on button "Last table"  -- Alt+Shift+D
 - End (End): focus on button "Turn off Accessibility mode"  -- Alt+Shift+A
-- ArrowRight (right at the end (wraps?)): focus on button "Switch world"
-- Home (Home): focus on button "Switch world"
+- ArrowRight (right at the end (wraps?)): focus on button "Switch world"  -- Alt+Shift+V
+- Home (Home): focus on button "Switch world"  -- Alt+Shift+V
 - ArrowLeft (left at the start (wraps?)): focus on button "Turn off Accessibility mode"  -- Alt+Shift+A
-- Escape (Escape (first press)): focus on button "Turn off Accessibility mode"  -- Alt+Shift+A
+- Escape (Escape (first press)): focus on textbox "Command input"
 - Escape (Escape (second press)): focus on textbox "Command input"
 - Tab from the input line: focus on button "Emoji" (collapsed)
 
 ## Menu
 
-- Enter (open): focus on menuitem "Worlds"
+- Enter (open): focus on menuitem "Saved worlds"
 - ArrowDown (down): focus on menuitem "Preferences"
 - End (End): focus on menuitem "Quit"
-- Home (Home): focus on menuitem "Worlds"
+- Home (Home): focus on menuitem "Saved worlds"
 - Escape (Escape closes): focus on button "Menu" (collapsed)
-- Space on Menu: focus on menuitem "Worlds"
-- ArrowDown on the closed Menu button: focus on button "Menu" (collapsed)
+- Space on Menu: focus on menuitem "Saved worlds"
+- ArrowDown on the closed Menu button: focus on menuitem "Saved worlds"
 
 ## Skip to input: Enter
 - heard: (nothing); dialog: none; focus then: textbox "Command input"

@@ -10,7 +10,7 @@ The standard window shows with Accessibility mode off; the question appears when
       spoken: (nothing spoken)
       note: buttons, in order: × | Keep full interface | Turn on always | Turn on | × | Go to | Go to | Dismiss | Go to | Close all ended | Close
  2. Enter on the focused (primary) button
-      focus: textbox "Command input"; dialog: While you were away
+      focus: button "Close dialog"; dialog: While you were away
       spoken: "Accessibility mode on. Alt+Shift+R reviews."
       note: accessible shell shown: true
     Keystrokes: 1
@@ -19,15 +19,15 @@ The standard window shows with Accessibility mode off; the question appears when
 From the input line. Control+K is the documented shortcut (toolbar: Quick Access, Control+K); then the slash command; then the toolbar button by Shift+Tab.
 
  1. Control+K from the input line
-      focus: textbox "Command input"
+      focus: searchbox "Find command"; dialog: Quick Access
       spoken: (nothing spoken)
-      note: dialog opened: false
+      note: dialog opened: true
  2. type "/accessibility worlds"
-      focus: textbox "Command input" value="/accessibility world"
-      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+      focus: searchbox "Find command" value="/accessibility world"; dialog: Quick Access
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..." | "2 results"
  3. Enter
       focus: searchbox "Find world"; dialog: Switch world
-      spoken: (nothing spoken)
+      spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
  4. type "dungeon"
       focus: searchbox "Find world" value="dungeon"; dialog: Switch world
       spoken: "1 result"
@@ -125,7 +125,7 @@ The front world closes; getting back.
  1. the connection is lost
       focus: textbox "Command input"
       spoken: "Disconnected from Hogwarts MUSH. Alt+Shift+K reconnects." | "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
-      note: Tab x13 from the input line to Reconnect (Emoji > Open history > (body) > Skip to input > Skip to output > Skip to worlds > Menu > Switch world > Hogwarts MUSH, disconnected > Moon Base Alpha, 12 new > Old Realm, disconnected, 27 new > Login Demo, 2 new > Reconnect)
+      note: Tab x13 from the input line to Reconnect (Emoji > Open history > (body) > Skip to input > Skip to output > Skip to worlds > Menu > Switch world > Hogwarts MUSH, disconnected > Moon Base Alpha, 12 new > Old Realm, disconnected, 27 new > Login Demo, 2 new > Reconnect now)
  2. Enter on Reconnect
       focus: textbox "Command input"
       spoken: "Activity detected in Hogwarts MUSH" | "Hogwarts MUSH." | "Reconnected to Hogwarts MUSH." (+2 more)
@@ -135,7 +135,7 @@ The front world closes; getting back.
 Alt+Shift+U (open the rules), then the three steps with the first template.
 
  1. Alt+Shift+U
-      focus: radio "Someone pages me" (checked) value="page"  -- Says who paged you, such as Page from Dana, for lines like Dana pages: hello.; dialog: Announcement rules
+      focus: radio "Someone pages me" (checked) value="page"  -- Says who paged you, for lines like Dana pages: hello.; dialog: Announcement rules
       spoken: (nothing spoken)
       note: Tab x1 to button "Next"
  2. Enter on button "Next"
@@ -157,14 +157,14 @@ Alt+Shift+F, then the form that adds a filter.
  1. Alt+Shift+F
       focus: radio "Follow recommended rules" (checked) value="on"  -- Recommended rules apply.; dialog: Accessibility manager
       spoken: (nothing spoken)
-      note: Tab x30 to "Add a filter" (Turn off all filtering > Speak a sample > control characters > divider line > decoration run > border run at one end > banner title > table borders > border-only line > alignment spaces > invisible characters > spinner frame > ...)
+      note: Tab x32 to "Add a filter" (Turn off all filtering > Speak a sample > control characters > divider line > decoration run > border run at one end > banner title > table borders > border-only line > alignment spaces > invisible characters > spinner frame > ...)
  2. Enter on Add a filter
       focus: textbox "Text to look for"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.; dialog: Accessibility manager
       spoken: (nothing spoken)
  3. type "weather"
       focus: textbox "Text to look for" value="weather"  -- Letters and punctuation exactly as they appear. Nothing in it needs a backslash.; dialog: Accessibility manager
       spoken: "UTF-8: café naïve — “smart quotes” symbol heart to λ €"
-    Keystrokes: 32 (plus 7 typed characters)
+    Keystrokes: 34 (plus 7 typed characters)
 
 ## J11 Change a setting
 Preferences by Control+comma (the shortcut of the standard window), find a setting, change it.
@@ -175,7 +175,7 @@ Preferences by Control+comma (the shortcut of the standard window), find a setti
       note: Preferences opened: true
  2. type "text size"
       focus: searchbox "Find setting" value="text size"; dialog: Preferences
-      spoken: "1 setting" | "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..."
+      spoken: "See the help wiki or visit https://example.org/path?q=1 (also www.example.net). Not a l..." | "1 setting"
       note: Tab x2 to the setting (Text and contrast > Text size)
  3. ArrowUp to change it
       focus: spinbutton "Text size" value="15"  -- Points. Follows the system text size.; dialog: Preferences

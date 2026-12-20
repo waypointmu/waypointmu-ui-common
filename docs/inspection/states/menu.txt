@@ -10,7 +10,7 @@ link "Skip to worlds"
   text: WaypointMU
   button "Menu" (expanded, popup=menu)
   menu "Menu"
-    menuitem "Worlds"
+    menuitem "Saved worlds"
     menuitem "Preferences"
     menuitem "Accessibility manager"
     menuitem "Help"
@@ -21,8 +21,9 @@ link "Skip to worlds"
 [landmark navigation "Commands"]
   toolbar "Tools"  -- description: Arrows move.
     text: Arrows move.
-    button "Switch world" (popup=dialog)
+    button "Switch world" (popup=dialog)  -- description: Alt+Shift+V
     button "Review output"  -- description: Alt+Shift+R
+    button "Last table" (popup=dialog)  -- description: Alt+Shift+D
     button "Read last lines"  -- description: Alt+Shift+B
     button "Read newest line"  -- description: Alt+Shift+L
     button "Status"  -- description: Alt+Shift+S
@@ -95,22 +96,16 @@ status
  2. link "Skip to output"
  3. link "Skip to worlds"
  4. button "Menu" (expanded)
- 5. menuitem "Worlds"
- 6. button "Switch world"
+ 5. menuitem "Saved worlds"
+ 6. button "Switch world"  -- Alt+Shift+V
  7. button "Hogwarts MUSH" (current)
  8. button "Moon Base Alpha, 12 new"
  9. button "Old Realm, disconnected, 27 new"
 10. button "Login Demo, 2 new"
-11. link "help wiki"
-12. link "https://example.org/path?q=1"
-13. link "help wiki"
-14. link "https://example.org/path?q=1"
-15. link "help wiki"
-16. link "https://example.org/path?q=1"
-17. separator "Resize command window"  -- Drag to resize; double-click to reset
-18. textbox "Command input"
-19. button "Emoji" (collapsed)
-20. button "Open history"  -- Command history (Ctrl+R)
-21. (document body)
+11. separator "Resize command window"  -- Drag to resize; double-click to reset
+12. textbox "Command input"
+13. button "Emoji" (collapsed)
+14. button "Open history"  -- Command history (Ctrl+R)
+15. (document body)
 
 Shift+Tab from the top of the page lands on: button "Open history"  -- Command history (Ctrl+R)

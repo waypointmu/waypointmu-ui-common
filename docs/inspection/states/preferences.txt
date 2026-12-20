@@ -65,8 +65,10 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
       text: 2000
     text: Lines the review pane keeps.
     checkbox "Repeat my commands"  -- description: Speak what you type.
+    text: Repeat my commands
     text: Speak what you type.
     checkbox "Tell me about other worlds" (checked)  -- description: A short notice for new text.
+    text: Tell me about other worlds
     text: A short notice for new text.
     text: Times on spoken lines
     combobox "Times on spoken lines" value="Only when I ask" (collapsed, popup=menu)  -- description: Say the time before lines.
@@ -114,6 +116,7 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
       text: 20000
     text: Per world.
     checkbox "Show my commands in output"  -- description: Print each command you send.
+    text: Show my commands in output
     text: Print each command you send.
     button "Reset Input"
   [landmark region "Output"]
@@ -127,6 +130,7 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
       text: 80
     text: 0 uses the window width.
     checkbox "Show times on output lines"  -- description: Time before each line.
+    text: Show times on output lines
     text: Time before each line.
     button "Reset Output"
   [landmark region "Text and contrast"]
@@ -172,11 +176,13 @@ dialog "Preferences" (modal)  -- description: Changes apply at once.
         option "On: up to 3 tries"
     text: After an unexpected disconnect.
     checkbox "Reconnect relay links" (checked)  -- description: After sleep or network loss.
+    text: Reconnect relay links
     text: After sleep or network loss.
     button "Reset Connection"
   [landmark region "Sound"]
     heading 3: Sound
     checkbox "Mute all game sound"  -- description: The beep has its own volume.
+    text: Mute all game sound
     text: The beep has its own volume.
     text: Game sound volume
     spinbutton "Game sound volume" value="70"  -- description: Percent.

@@ -3,8 +3,8 @@
 
 ## READING TRANSCRIPT (browse-mode order from Chrome's accessibility tree)
 
-dialog "Worlds" (modal)
-  heading 2: Worlds
+dialog "Saved worlds" (modal)
+  heading 2: Saved worlds
   button "Close dialog"
   [landmark form "Add world"]
     heading 3: Add world
@@ -16,6 +16,7 @@ dialog "Worlds" (modal)
     spinbutton "Port" value="4201"
       text: 4201
     checkbox "Encrypted (TLS)"
+    text: Encrypted (TLS)
     text: Character name
     textbox "Character name"  -- description: Optional.
     text: Optional.
@@ -43,4 +44,4 @@ dialog "Worlds" (modal)
 
 Shift+Tab from the top of the page lands on: (document body)
 Focus when it opened: button "Save world"
-Open readout: 1 words
+Open readout: 2 words
