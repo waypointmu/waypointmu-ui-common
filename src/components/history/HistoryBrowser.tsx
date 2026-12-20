@@ -8,6 +8,11 @@ import { requestHistoryEntry } from '../../lib/inputevents';
 import type { HistoryEntry } from '../../api/types';
 
 const PAGE = 300;
+/** Why the history cannot be shown: said plainly, not as an empty list. */
+export const historyUnavailable = (e: unknown): string => {
+  const m = (e instanceof Error ? e.message : String(e)).replace(/^Error:\s*/, '');
+  return /^History is not available/i.test(m) ? m : `History is not available for this world: ${m}`;
+};
 const close = (): void => useUi.getState().openDialog(null);
 
 /** Search, browse, reuse and delete the world's command history (Ctrl+R). */
@@ -51,7 +56,7 @@ export default function HistoryBrowser() {
             if (mine !== epoch.current) return;
             setEntries([]);
             setTotal(0);
-            setError(e instanceof Error ? e.message : String(e));
+            setError(historyUnavailable(e));
             setReady(true);
           })
           .finally(() => {
@@ -113,7 +118,7 @@ export default function HistoryBrowser() {
         setEntries((cur) => cur.filter((x) => x.id !== e.id));
         setTotal((n) => Math.max(0, n - 1));
         setSel((s) => Math.max(0, Math.min(s, total - 2)));
-        void seedHistory(engine, sid);
+        void seedHistory(engine, sid, { authoritative: true });
       })
       .catch((x: unknown) => useUi.getState().toast('error', String(x)));
   };
@@ -138,7 +143,7 @@ export default function HistoryBrowser() {
         setConfirm(false);
         setEntries([]);
         setTotal(0);
-        void seedHistory(engine, sid);
+        void seedHistory(engine, sid, { authoritative: true });
       })
       .catch((x: unknown) => useUi.getState().toast('error', String(x)));
   };

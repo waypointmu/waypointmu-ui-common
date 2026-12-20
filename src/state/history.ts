@@ -47,8 +47,17 @@ export function recordHistory(engine: EngineAPI | null, sessionId: string, text:
   pending.set(sessionId, Promise.all([pending.get(sessionId), p]));
 }
 
-/** (Re)load the recall list from the persistent history of the session's world. */
-export async function seedHistory(engine: EngineAPI, sessionId: string): Promise<void> {
+/**
+ * (Re)load the recall list from the persistent history of the session's world. A history that comes
+ * back empty (or cannot be read) never wipes a list this window already holds, unless the caller is
+ * the History dialog after the player deleted or cleared entries (`authoritative`): the recall keys
+ * must not lose what was typed because the store behind them had nothing to say.
+ */
+export async function seedHistory(
+  engine: EngineAPI,
+  sessionId: string,
+  opts: { authoritative?: boolean } = {},
+): Promise<void> {
   await pending.get(sessionId);
   const mark = adds.get(sessionId)?.length ?? 0;
   let page;
@@ -60,6 +69,11 @@ export async function seedHistory(engine: EngineAPI, sessionId: string): Promise
   let list: string[] = [];
   for (const e of [...page.entries].reverse()) list = pushHistory(list, e.text);
   for (const t of (adds.get(sessionId) ?? []).slice(mark)) list = pushHistory(list, t);
+  if (opts.authoritative) {
+    adds.set(sessionId, []);
+  } else if (list.length === 0 && getHistory(sessionId).length > 0) {
+    return; // the persistent history had nothing: keep the local list
+  }
   store.set(sessionId, list);
 }
 
