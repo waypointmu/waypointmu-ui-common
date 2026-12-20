@@ -118,6 +118,7 @@ the zero width non-joiner between letters of Persian and other joining scripts, 
 | T1-8 | arrows `-> => →` as `to`, `<- ←` as `from`; a leading bullet is dropped (not `- 5`, which could be a minus) | `-> north door` / `* a rusty key` | `to north door` / `a rusty key` | .9 |
 | T1-9 | exit legends, direction letters spelled out, only when every word is a direction | `[Exits: n s u]` | `Exits: north, south, up` | .9 |
 | T1-10 | alternating rulers (`-=-=-=-`, period 2 or 3) inside a line | `Mail -=-=-=-=- Inbox` | `Mail, Inbox` | .9 |
+| T1-11 | a table, numbered list, map or room look identical to the previous block of the same kind (whitespace and colour ignored) | the same room look twice | `Room unchanged.` (others: `Same as before.`), the other lines silent; review keeps every line | .9 |
 
 Columns of "Obvious Exits" over several lines are not touched.
 
@@ -129,7 +130,66 @@ Columns of "Obvious Exits" over several lines are not touched.
 | T2-1 | colour word prefix from a user map | red line `You are hit.` -> `danger: You are hit.` |
 | T2-4 | timestamp prefix | `13:05, hello` |
 
-Not built (see the TODOs): room summary, important-word-first, number grouping, combat burst summary, verbosity routing.
+| T2-3 | room summary, see "Room summary" below | a room look of 30 lines | `The Lantern Room. ... Here: Alma, Ben; all out of character, asleep; 3 objects. Exits, 2: S T, D K.` |
+
+Not built (see the TODOs): important-word-first, number grouping, combat burst summary, verbosity routing.
+
+### Room summary (T2-3)
+
+Tier 2 by the number, but ON in "Follow recommended rules" (the client's catalogue lists it as Recommended). Why not opt-in: the
+alternative is reading 30 lines every time you look, and a screen reader cannot be told to forget what it was handed (see
+accessibility-voiceover-notes.md). Why it is safe to have on: a block it cannot parse is released line by line as Tier 0 would have
+spoken it, the review pane keeps every line (the summary is speech only), and Alt+Shift+G or Alt+Shift+B reads the room in full.
+
+What it recognises (a detector over held lines, `speechfilter/room.ts`):
+
+- Start of a block: a divider with a room id (`-----< (#123RU) >-----`), a divider with name and id, a name that ends in an id
+  (`The Nook(#77R)`), or a line that matches one of your own start expressions (confirmed: held up to `holdMs`, default 700 ms, while
+  its lines arrive); or a titled banner (`===< The Old Library >===`, tentative: held only the usual 150 ms and kept only if a
+  section header follows).
+- Head: the first text line is the name, banner lines are the area, other text is the description.
+- Contents: lines after a header word (default `Room Contents, Contents, You see, You can see, Things here, Also here`). An entry with a
+  flag in brackets that is not an object flag (`unmanned, locked, open ...`) is a person; flags are words (`OOC` is "out of character",
+  `Asleep` is "asleep"); a flag all people share is said once (`all out of character, asleep`).
+- Exits: lines after a header word (default `Possible Routes, Obvious Exits, Exits, Routes, Paths, Ways out`): `<AN>  Name - Destination`,
+  `Name <N> - Destination`, `n - Name`, or inline `Exits: north, south`. The block ends at a blank line after the exits, or at a line that
+  is not an exit.
+- Codes of two or three capital letters are spelled (`AN` is "A N") so that they are not read as words.
+
+Output by detail (the setting in the Accessibility manager, Verbosity and speech, Room summary):
+
+| Detail | Says |
+|---|---|
+| brief (default) | name; the first sentence of the description (`descriptionSentences`, default 1; more is "More description in review."); people by name (3, then "and N more"), objects counted ("5 objects", named when 2 or fewer); exits by code, counted ("Exits, 2: S T, D K.") |
+| normal | also object names (3 then "and N more") and exit names with their codes |
+| detailed | also where each exit leads, the area, every sentence of the description, up to 12 objects |
+
+Before and after, with an invented room:
+
+```
+-----< (#412) >-----                     The Lantern Room. A round room with a brass lamp in the middle.
+The Lantern Room                         More description in review. Here: Alma, Ben; all out of character,
+A round room with a brass lamp ...       asleep; 3 objects. Exits, 2: S T, D K.
+--- < Harbour Light > ---
+(blank)
+Room Contents:
+  Alma (OOC) (Asleep)
+  Ben (OOC) (Asleep)  (3 objects)
+Possible Routes:
+<ST>  The Stairs  - Lower Deck
+<DK>  The Dock    - Pier Two
+```
+
+The words of the section headers, the start expressions and the layout (`{name} {area} {description} {here} {exits}`) are options
+(`tier2.room`), edited in the manager, so other games' wording (`Contents`, `You see`, `Obvious exits`) works. A typical room comes to
+about 25 spoken words; the fewer lines the reader has to speak, the less it can fall behind.
+
+### Same block again (T1-11)
+
+`blockrepeat.ts` keeps the last block of each kind (table, numbered list, map, room) as normalised text. The next block that is
+identical is spoken as `Same as before.` (`Room unchanged.` for a room): its first spoken line carries the words and the others are
+silent; each line's changes list rule T1-11 and the review pane has every line. On by default with the recommended rules; off by
+the checkbox in the manager.
 
 ### User rules (no UI yet)
 

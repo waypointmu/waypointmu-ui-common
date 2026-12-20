@@ -97,7 +97,7 @@ a DOM cap per region (game 60 nodes, status 12, alerts 4: removing old nodes is 
 used instead (feature-detected; the region is then not written, it would be spoken twice); the live region is the fallback. Preference:
 "Use the browser's notification call when it has one".
 
-- Game text: foreground world only, batched (default 150 ms), at most 25 lines per announcement; the rest are counted: "N more lines, review
+- Game text: foreground world only, coalesced (the output must be quiet for 150 ms, at most 600 ms), paced (see "Speech pacing"), at most 25 lines per announcement; the rest are counted: "N more lines, review
   with Alt+Shift+R" (they are in the review pane). Never assertive. Own-command echo is off unless asked. Decoration is skipped (box
   drawing, rules, runs of punctuation). Lines can be muted by text or `/regex/`; game-side gags already remove their lines before the
   client sees them.
@@ -213,7 +213,8 @@ live region applies mute and say per line; sounds and important says happen when
 | Alt+Shift+O | go to the game output (it is not a tab stop in the mode, and has a visible focus ring) |
 | Alt+Shift+L | read the newest line |
 | Alt+Shift+P / Alt+Shift+N | read the previous / next line, moving back and forward through the output |
-| Alt+Shift+B | read the last N lines again (preference, default 10) |
+| Alt+Shift+B | read the last N lines again (preference, default 10); a room look or other block is read whole, as clean text |
+| Alt+Shift+G | read the newest room description again, all of it |
 | Alt+Shift+T | the time, and how long this world has been connected |
 | Alt+Shift+S | status: world, state, pause, activity in other worlds |
 | Alt+Shift+W | read the new lines waiting in every world: "Trek 12 new lines; Home none" (also `/accessibility activity`) |
@@ -261,7 +262,13 @@ With the mode off all of this is as it was.
 | Skip decoration | on |
 | Timestamps | only when I ask (or before every line, or never) |
 | Do not speak lines containing | empty |
-| Batch interval (ms) | 150 (50 to 2000) |
+| Batch interval (ms): how long the output must be quiet | 150 (50 to 2000) |
+| Longest wait for a burst (ms) | 600 (100 to 5000) |
+| Most speech handed to the reader at once (seconds) | 6 (1 to 60) |
+| Speaking rate assumed (words per minute) | 210 (60 to 600) |
+| Drop waiting text older than (seconds, 0 never) | 10 |
+| Interrupt speech when I send a command | on |
+| Speak through VoiceOver announcements (macOS only, shown only where the app offers it) | off |
 | Most lines in one announcement | 25 (1 to 200) |
 | Lines the review pane keeps | 2000 (100 to 20000) |
 | Lines read by "read last lines" | 10 |
@@ -363,3 +370,24 @@ the speech viewer.
 
 Questionnaire for the blind tester: the appendix "what to ask a blind tester" in [accessibility-research.md](accessibility-research.md)
 (questions 1 to 19); ask it after steps 3 to 7 and send the answers and the speech logs with the reader and version.
+
+
+## Speech pacing, epochs and the VoiceOver backlog
+
+A polite live region cannot be cancelled: what is written into it queues inside the screen reader. A 35 line room look typed ten times
+in a row was minutes of speech, and VoiceOver went on reading an old room long after the screen showed a new one. So the client keeps its
+own queue (`src/a11y/pacer.ts`) and hands the reader only what it can speak in a few seconds:
+
+1. Coalescing: lines of a burst are one live region update, made when the output has been quiet for the batching interval (at most
+   the longest wait after the first line). Order is kept; nothing is replayed.
+2. Cap: at most N lines (25) in one announcement; the first ones are spoken, then "N more lines. Alt+Shift+B reads the last lines."
+3. Budget: the pacer estimates how long what it has handed over takes (words at the assumed rate, a little for each line) and hands over
+   no more than the budget (6 s) at once; the rest waits in the client.
+4. Epochs: every command you send (Enter in the input line) starts a new epoch. What still waits is dropped with one short note
+   ("12 lines skipped."). Important lines are never dropped: a page or whisper, and lines with a word from Preferences, Accessibility,
+   important words. Off with "Interrupt speech when I send a command".
+5. Staleness: waiting text older than 10 seconds is dropped the same way.
+6. Priority: the first announcement of an epoch, and important lines, are high. With the macOS announcements (opt-in) high interrupts what
+   VoiceOver is saying, and the estimate starts again. The live region path cannot interrupt: be honest about it, it only avoids piling up.
+
+Alt+Shift+Q (quiet) empties the client's queue too, important lines included. Details and the research: accessibility-voiceover-notes.md.
