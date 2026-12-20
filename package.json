@@ -9,7 +9,9 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "pretest": "npm run help:build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "a11y:inspect": "npm run help:build && node scripts/a11y-inspect/run.mjs",
+    "a11y:inspect:update": "npm run help:build && node scripts/a11y-inspect/run.mjs --update"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

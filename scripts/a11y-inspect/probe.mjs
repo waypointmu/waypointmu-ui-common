@@ -1,0 +1,16 @@
+import { start } from './session.mjs';
+import { transcript } from './ax.mjs';
+const s = await start();
+const page = await s.browser.newPage();
+await page.setViewport({ width: 1100, height: 800 });
+page.on('console', (m) => console.log('[console]', m.text()));
+page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+await page.goto(s.base, { waitUntil: 'load' });
+await new Promise((r) => setTimeout(r, 2500));
+const c = await page.createCDPSession();
+await c.send('Accessibility.enable');
+const { nodes } = await c.send('Accessibility.getFullAXTree');
+console.log(nodes.length);
+console.log(transcript(nodes).join('\n'));
+console.log(await page.evaluate(() => JSON.stringify(window.__h?.sessions()) + ' ariaNotify:' + typeof document.ariaNotify));
+await s.close();
