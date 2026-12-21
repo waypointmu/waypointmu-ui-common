@@ -517,6 +517,15 @@ export function handleMenuAction(action: string, controller: Controller): void {
     case 'settings':
       u.openDialog('settings');
       break;
+    case 'check-updates': {
+      // the application menu's Check for Updates...: look, then show Settings at Updates with what was found
+      const show = () => u.openPrefs('updates');
+      if (engine?.checkForUpdate) {
+        u.toast('info', 'Checking for updates...');
+        void engine.checkForUpdate().then(show, show);
+      } else show();
+      break;
+    }
     case 'session-settings':
       if (s.fg && s.sessions[s.fg]) u.openSessionSettings(s.fg);
       else u.toast('info', 'No connection is open: there are no connection settings to show.');
