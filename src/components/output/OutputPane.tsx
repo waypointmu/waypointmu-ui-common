@@ -395,7 +395,9 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       clearTimeout(t);
       t = setTimeout(() => {
         const cs = getComputedStyle(el);
-        const inside = document.documentElement.dataset.wpmuForm === 'phone' ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0;
+        // the columns the TEXT can use: clientWidth includes the pane's side padding (8px each on the desktop), which
+        // is not text room; telling the game the padded width made it lay out ~2 columns wider than what shows
+        const inside = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
         const c = measureCells(el.clientWidth - inside, el.clientHeight, fontFamily, fontSize, lineHeight);
         // A phone never says it is narrower than 80: games lay their tables out for the width they are
         // told (a who list splits every player over two lines at 45), and wide blocks are scaled to fit here.

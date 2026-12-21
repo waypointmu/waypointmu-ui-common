@@ -25,6 +25,7 @@ import type {
 import { isAttachedWorld, PACKAGE_FILE } from '../../api/mudlet';
 import './packages.css';
 import { PackageSettingsSection } from './PackageSettings';
+import { BatchOffersDialog, batchOffers, useOfferBatch } from './BatchOffers';
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
 
 // ---------------------------------------------------------------- the install question
@@ -44,7 +45,12 @@ export const usePackageConsents = create<ConsentStore>((set, get) => ({
   queue: [],
   deferred: [],
   later: (id) => set({ deferred: [...get().deferred.filter((x) => x !== id), id] }),
-  review: (id) => set({ deferred: get().deferred.filter((x) => x !== id) }),
+  review: (id) => {
+    // one Review brings back every offer of that game, which show as one dialog
+    const me = get().queue.find((x) => x.id === id);
+    const same = get().queue.filter((x) => me && x.offer && (x.session ?? x.world) === (me.session ?? me.world)).map((x) => x.id);
+    set({ deferred: get().deferred.filter((x) => x !== id && !same.includes(x)) });
+  },
   add: (q) => {
     if (!get().queue.some((x) => x.id === q.id)) set({ queue: [...get().queue, q] });
   },
@@ -71,6 +77,8 @@ export function buttonLabel(text: string | undefined, fallback: string): string 
 export function PackageConsentHost() {
   const engine = useUi((s) => s.engine);
   const q = usePackageConsents((s) => s.queue.find((x) => !s.deferred.includes(x.id)));
+  const batchN = usePackageConsents((s) => batchOffers(s.queue, s.deferred).length);
+  const leftover = useOfferBatch((s) => Object.keys(s.kept).length > 0);
   useEffect(() => {
     if (!engine) return;
     const off = engine.on('package.consent', (p) =>
@@ -86,6 +94,8 @@ export function PackageConsentHost() {
       offGone();
     };
   }, [engine]);
+  // two or more waiting install offers of a game (or the outcome of a batch just answered) are one dialog
+  if (batchN >= 2 || leftover) return <BatchOffersDialog />;
   if (!q) return null;
   const answer = (yes: boolean): void => {
     usePackageConsents.getState().remove(q.id);
