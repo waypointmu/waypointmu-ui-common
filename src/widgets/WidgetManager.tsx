@@ -15,10 +15,12 @@ const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @ty
   return C ? <C {...p} /> : <textarea value={p.value} rows={9} aria-label={p.ariaLabel} spellCheck={false} onChange={(e) => p.onChange(e.target.value)} />;
 };
 import { useUi } from '../state/stores';
-import type { UserWidget, UserWidgetDef, WidgetRule } from '../api/types';
+import type { UserWidget, UserWidgetDef } from '../api/types';
+import type { ExprNode } from '../components/expr/types';
 import { frontWorld, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
 import { IconPicker } from './IconPicker';
-import { RulesEditor } from './RulesEditor';
+import type { WorldFact } from './ruleKinds';
+import { RulesEditor, rulesProblem } from './RulesEditor';
 import './userWidgets.css';
 
 type Loads = 'script' | 'package' | 'new';
@@ -36,14 +38,15 @@ interface Draft {
   pkg: string;
   lang: 'js' | 'lua';
   region: string;
-  rules: WidgetRule[];
-  notIn: string[];
+  when: ExprNode | null;
+  never: ExprNode | null;
   scope: Scope;
 }
 
 /** The fields the author supplies and the player may change. */
-type Field = 'name' | 'icon' | 'region' | 'rules' | 'notIn';
-const FIELD_NAMES: Record<Field, string> = { name: 'Name', icon: 'Icon', region: 'Show in', rules: 'Suggestion rules', notIn: 'Do not suggest in' };
+type Field = 'name' | 'icon' | 'region' | 'when' | 'never';
+const FIELD_NAMES: Record<Field, string> = { name: 'Name', icon: 'Icon', region: 'Show in', when: 'Suggest when', never: 'Never suggest when' };
+const sameTree = (a: ExprNode | null | undefined, b: ExprNode | null | undefined): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const sameField = (f: Field, d: Draft, w: UserWidget | undefined): boolean => {
   const a = w?.defaults;
@@ -55,10 +58,10 @@ const sameField = (f: Field, d: Draft, w: UserWidget | undefined): boolean => {
       return d.icon.trim() === (a.icon ?? '');
     case 'region':
       return d.region === (a.region ?? '');
-    case 'rules':
-      return JSON.stringify(d.rules.map((r) => [r.kind, r.value, !!r.regex])) === JSON.stringify((a.rules ?? []).map((r) => [r.kind, r.value, !!r.regex]));
-    case 'notIn':
-      return JSON.stringify(d.notIn) === JSON.stringify(a.notIn ?? []);
+    case 'when':
+      return sameTree(d.when, a.when);
+    case 'never':
+      return sameTree(d.never, a.never);
   }
 };
 
@@ -74,8 +77,8 @@ const draftOf = (w?: UserWidget): Draft => ({
   pkg: w?.package ?? '',
   lang: 'js',
   region: w?.region || 'right',
-  rules: (w?.rules ?? []).map((r) => ({ ...r })),
-  notIn: [...(w?.notIn ?? [])],
+  when: w?.when ? (JSON.parse(JSON.stringify(w.when)) as ExprNode) : null,
+  never: w?.never ? (JSON.parse(JSON.stringify(w.never)) as ExprNode) : null,
   scope: w ? scopeOf(w) : 'world',
 });
 
@@ -97,10 +100,10 @@ export function WidgetManager() {
   const [code, setCode] = useState<{ path: string; text: string; saved: string } | null>(null);
   const [error, setError] = useState('');
   const [sure, setSure] = useState(false);
-  const [saved, setSaved] = useState<{ id: string; name: string }[]>([]);
+  const [saved, setSaved] = useState<WorldFact[]>([]);
   useEffect(() => {
     let live = true;
-    void engine?.listWorlds?.().then((l) => live && setSaved(l.map((w) => ({ id: w.id, name: w.name }))), () => undefined);
+    void engine?.listWorlds?.().then((l) => live && setSaved(l.map((w) => ({ id: w.id, name: w.name, gameType: w.gameType, type: w.type }))), () => undefined);
     return () => {
       live = false;
     };
@@ -156,13 +159,15 @@ export function WidgetManager() {
     const id = draft.was || draft.id || idFrom(draft.name);
     if (!id) return setError('Give the widget a name.');
     const cur = list.find((w) => w.id === draft.was);
+    const bad = rulesProblem(draft.when, draft.never, data?.choices ?? [], saved);
+    if (bad) return setError(bad);
     const def: UserWidgetDef = {
       id,
       name: draft.name.trim() || undefined,
       icon: draft.icon.trim() || undefined,
       region: draft.region,
-      rules: draft.rules,
-      notIn: draft.notIn,
+      when: draft.when,
+      never: draft.never,
       ...(draft.loads === 'package' ? { package: draft.pkg } : { script: draft.script }),
     };
     try {
@@ -214,8 +219,8 @@ export function WidgetManager() {
     if (f === 'name') set({ name: a.name ?? '' });
     if (f === 'icon') set({ icon: a.icon ?? '' });
     if (f === 'region') set({ region: a.region ?? '' });
-    if (f === 'rules') set({ rules: (a.rules ?? []).map((r) => ({ ...r })) });
-    if (f === 'notIn') set({ notIn: [...(a.notIn ?? [])] });
+    if (f === 'when') set({ when: a.when ? (JSON.parse(JSON.stringify(a.when)) as ExprNode) : null });
+    if (f === 'never') set({ never: a.never ? (JSON.parse(JSON.stringify(a.never)) as ExprNode) : null });
   };
   /** the marker and the per-field reset beside a field the player changed */
   const mark = (f: Field) =>
@@ -227,7 +232,7 @@ export function WidgetManager() {
         </button>
       </span>
     ) : null;
-  const anyChanged = (['name', 'icon', 'region', 'rules', 'notIn'] as Field[]).some(changed) || !!cur?.overridden;
+  const anyChanged = (['name', 'icon', 'region', 'when', 'never'] as Field[]).some(changed) || !!cur?.overridden;
   const applyDefaults = async (): Promise<void> => {
     if (!draft?.was || !engine?.userWidgetApplyDefaults) return;
     try {
@@ -397,9 +402,9 @@ export function WidgetManager() {
             </div>
             <div className="uw-field">
               <span className="uw-label">Suggest this widget when</span>
-              {mark('rules')}
-              {mark('notIn')}
-              <RulesEditor rules={draft.rules} notIn={draft.notIn} choices={data?.choices ?? []} worlds={saved} onRules={(rules) => set({ rules })} onNotIn={(notIn) => set({ notIn })} />
+              {mark('when')}
+              {mark('never')}
+              <RulesEditor name={draft.name || draft.was} when={draft.when} never={draft.never} choices={data?.choices ?? []} worlds={saved} onWhen={(when) => set({ when })} onNever={(never) => set({ never })} />
             </div>
             {error && (
               <p className="uw-note" role="alert">

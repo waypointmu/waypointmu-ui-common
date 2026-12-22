@@ -1811,11 +1811,11 @@ export class MockEngine implements EngineAPI {
   private widgetDefs: UserWidget[] = [
     { id: 'vitals', name: 'Vitals', icon: '♥', script: '/Users/you/.wpmu/js/vitals.js', region: 'right', suggest: [], enabled: true, loaded: true, all: false, suggested: false },
     { id: 'party', name: 'Party', icon: '☺', script: '/Users/you/.wpmu/lua/party.lua', region: 'left', suggest: [], enabled: false, loaded: false, all: false, suggested: false },
-    { id: 'map', name: 'Map', icon: '◈', package: 'example/map', builtIn: true, region: 'right', suggest: ['Room.Info'], enabled: false, loaded: false, all: false, suggested: true },
+    { id: 'map', name: 'Map', icon: '◈', package: 'example/map', builtIn: true, region: 'right', suggest: ['Room.Info'], when: { kind: 'oob', values: ['Room.Info'] }, enabled: false, loaded: false, all: false, suggested: true },
   ];
   private widgetScripts = new Map<string, string>();
   async userWidgets(world: string): Promise<UserWidgets> {
-    return { world, widgets: this.widgetDefs.map((w) => ({ ...w })), packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', group: 'kind' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', group: 'tf' }] };
+    return { world, widgets: this.widgetDefs.map((w) => ({ ...w })), packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', short: 'MUSH-type', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', short: 'CobraMUSH', group: 'kind', family: 'mush' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', short: 'TinyFugue tiny.mush', group: 'tf' }] };
   }
   async userWidgetSave(def: UserWidgetDef, replacing: string): Promise<void> {
     if (!replacing && this.widgetDefs.some((w) => w.id === def.id)) throw new Error(`there is a widget "${def.id}" already`);

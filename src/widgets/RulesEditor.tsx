@@ -1,194 +1,119 @@
-// The suggestion rules of one widget: a list (any rule that matches suggests the widget), Add rule,
-// and the list of games it is not suggested in. Plain words, labelled controls, nothing by colour alone.
-import { useId, useState } from 'react';
-import type { WidgetChoice, WidgetRule } from '../api/types';
-import { ruleText } from './userWidgets';
+// The suggestion rules of one widget: a plain-words summary, two expression builders ("Suggest
+// when" and "Never suggest when": groups of conditions joined by AND / OR, with NOT), and a test
+// panel that shows whether the rules would suggest the widget for a world or for facts typed in.
+import { useId, useMemo, useState } from 'react';
+import type { WidgetChoice } from '../api/types';
+import { ExprBuilder } from '../components/expr/ExprBuilder';
+import { treeProblem } from '../components/expr/tree';
+import type { ExprNode } from '../components/expr/types';
+import { verdictFor, widgetKinds, widgetRecipes, widgetSummary, type WidgetFacts, type WorldFact } from './ruleKinds';
 
-export const MAX_RULES = 16;
-export const MAX_PATTERN = 200;
-
-type Kind = WidgetRule['kind'];
-const KINDS: readonly (readonly [Kind, string])[] = [
-  ['oob', 'The game sends a message'],
-  ['game', 'The game is of a type'],
-  ['world', 'This exact world'],
-  ['text', "The game's text contains"],
-];
-
-/** The problem with a rule the player is adding, '' when there is none. */
-export function ruleProblem(r: WidgetRule): string {
-  const v = r.value.trim();
-  if (!v) return r.kind === 'world' ? 'Choose a world.' : 'Fill in the value.';
-  if (r.kind === 'oob' && /\s/.test(v)) return 'A message name has no spaces (like Room.Info).';
-  if (r.kind === 'game' && !/^[a-z0-9][a-z0-9._-]{0,31}$/i.test(v)) return 'Choose a game type from the list, or type a TinyFugue world type like tiny.mush.';
-  if (r.kind === 'text') {
-    if (v.length > MAX_PATTERN) return `Up to ${MAX_PATTERN} characters.`;
-    if (r.regex) {
-      try {
-        new RegExp(v);
-      } catch {
-        return 'That is not a valid pattern.';
-      }
-    }
-  }
-  return '';
-}
+export const rulesProblem = (when: ExprNode | null, never: ExprNode | null, choices: WidgetChoice[], worlds: WorldFact[]): string => {
+  const kinds = widgetKinds(choices, worlds);
+  return treeProblem(when, kinds) || treeProblem(never, kinds);
+};
 
 interface Props {
-  rules: WidgetRule[];
-  notIn: string[];
+  /** the widget's name, for the sentences */
+  name: string;
+  when: ExprNode | null;
+  never: ExprNode | null;
   choices: WidgetChoice[];
-  /** saved worlds by id, for the picker */
-  worlds: { id: string; name: string }[];
-  onRules(rules: WidgetRule[]): void;
-  onNotIn(notIn: string[]): void;
+  /** the player's saved worlds (World Manager) */
+  worlds: WorldFact[];
+  onWhen(n: ExprNode | null): void;
+  onNever(n: ExprNode | null): void;
 }
 
-export function RulesEditor({ rules, notIn, choices, worlds, onRules, onNotIn }: Props) {
+export function RulesEditor({ name, when, never, choices, worlds, onWhen, onNever }: Props) {
   const uid = useId();
-  const [kind, setKind] = useState<Kind>('oob');
-  const [value, setValue] = useState('');
-  const [regex, setRegex] = useState(false);
-  const [problem, setProblem] = useState('');
-  const [hold, setHold] = useState('');
-  const names = Object.fromEntries(worlds.map((w) => [w.id, w.name]));
-  const add = (): void => {
-    const r: WidgetRule = { kind, value: value.trim(), ...(kind === 'text' && regex ? { regex: true } : {}), ...(kind === 'world' ? { label: names[value] } : {}) };
-    const p = ruleProblem(r) || (rules.length >= MAX_RULES ? `A widget has up to ${MAX_RULES} rules.` : '');
-    if (p) return setProblem(p);
-    if (r.kind === 'game') r.value = r.value.toLowerCase();
-    if (!rules.some((x) => x.kind === r.kind && x.value === r.value && !!x.regex === !!r.regex)) onRules([...rules, r]);
-    setValue('');
-    setProblem('');
+  const kinds = useMemo(() => widgetKinds(choices, worlds), [choices, worlds]);
+  const [testing, setTesting] = useState(false);
+  const [pick, setPick] = useState('');
+  const [kind, setKind] = useState('');
+  const [tf, setTf] = useState('');
+  const [oob, setOob] = useState('');
+  const [line, setLine] = useState('');
+  const w = worlds.find((x) => x.id === pick);
+  const facts: WidgetFacts = {
+    worldId: w?.id,
+    kind: w ? (w.gameType && w.gameType !== 'auto' ? w.gameType : '') : kind,
+    tfType: (w ? w.type : tf)?.toLowerCase() ?? '',
+    oob: oob.split(/[,\s]+/).filter(Boolean),
+    lines: line.split('\n').filter(Boolean),
   };
-  const addHold = (): void => {
-    const v = hold.trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9._-]{0,31}$/.test(v)) return setProblem('Choose a game type from the list, or type a TinyFugue world type.');
-    if (!notIn.includes(v)) onNotIn([...notIn, v]);
-    setHold('');
-    setProblem('');
-  };
-  const label = (v: string): string => choices.find((c) => c.value === v)?.label.replace(/ \(every game of the family\)/, ' games') ?? v;
-  const game = choices.filter((c) => c.group !== 'tf');
-  const tf = choices.filter((c) => c.group === 'tf');
-  const list = (id: string) => (
-    <datalist id={id}>
-      {game.map((c) => (
-        <option key={c.value} value={c.value} label={c.label} />
-      ))}
-      {tf.map((c) => (
-        <option key={c.value} value={c.value} label={c.label} />
-      ))}
-    </datalist>
-  );
+  const verdict = testing ? verdictFor(when, never, kinds, facts) : null;
   return (
     <div className="uw-rules">
-      <ul className="uw-rule-list" aria-label="Suggestion rules">
-        {rules.length === 0 && <li className="uw-note">No rules: this widget is never suggested.</li>}
-        {rules.map((r, i) => (
-          <li key={`${r.kind}:${r.value}:${i}`}>
-            <span>{ruleText(r, names, choices)}</span>
-            <button type="button" aria-label={`Remove rule: ${ruleText(r, names, choices)}`} onClick={() => onRules(rules.filter((_, j) => j !== i))}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="uw-row" role="group" aria-label="Add rule">
-        <label htmlFor={`${uid}-kind`} className="uw-label">
-          New rule
-        </label>
-        <select
-          id={`${uid}-kind`}
-          value={kind}
-          onChange={(e) => {
-            setKind(e.target.value as Kind);
-            setValue('');
-            setProblem('');
-          }}
-        >
-          {KINDS.map(([k, t]) => (
-            <option key={k} value={k}>
-              {t}
-            </option>
-          ))}
-        </select>
-        {kind === 'world' ? (
-          <select aria-label="World" value={value} onChange={(e) => setValue(e.target.value)}>
-            <option value="">Choose a world</option>
-            {worlds.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            type="text"
-            aria-label={kind === 'oob' ? 'Message name' : kind === 'game' ? 'Game type' : 'Text'}
-            value={value}
-            placeholder={kind === 'oob' ? 'Room.Info' : kind === 'game' ? 'cobramush, diku, tiny.mush' : 'You are hungry'}
-            list={kind === 'game' ? `${uid}-types` : undefined}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                add();
-              }
-            }}
-          />
-        )}
-        {kind === 'text' && (
-          <label className="uw-check">
-            <input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} /> Pattern (regular expression)
-          </label>
-        )}
-        <button type="button" onClick={add}>
-          Add rule
+      <p className="uw-summary" aria-label="Summary of the rules">
+        {widgetSummary(when, never, kinds)}
+      </p>
+      <ExprBuilder<WidgetFacts> label="Suggest when" subject={`Suggest ${name || 'this widget'} when`} value={when} onChange={onWhen} kinds={kinds} recipes={widgetRecipes} marks={verdict?.whenMarks} emptyNote="Never suggested: add a condition." />
+      <ExprBuilder<WidgetFacts>
+        label="Never suggest when"
+        subject={`Never suggest ${name || 'this widget'} when`}
+        value={never}
+        onChange={onNever}
+        kinds={kinds}
+        recipes={widgetRecipes.filter((r) => r.id === 'rp' || r.id === 'combat')}
+        marks={verdict?.neverMarks}
+        emptyNote="No exceptions."
+      />
+      <div className="uw-test">
+        <button type="button" aria-expanded={testing} onClick={() => setTesting(!testing)}>
+          {testing ? 'Hide the test' : 'Test these rules'}
         </button>
+        {testing && (
+          <div className="uw-test-body" role="group" aria-label="Test">
+            <div className="uw-row">
+              <label htmlFor={`${uid}-world`}>Test with</label>
+              <select id={`${uid}-world`} value={pick} onChange={(e) => setPick(e.target.value)}>
+                <option value="">Facts I type in</option>
+                {worlds.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    World: {x.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {!w && (
+              <>
+                <div className="uw-row">
+                  <label htmlFor={`${uid}-kind`}>Game type</label>
+                  <select id={`${uid}-kind`} value={kind} onChange={(e) => setKind(e.target.value)}>
+                    <option value="">Not known yet</option>
+                    {choices
+                      .filter((c) => c.group === 'kind')
+                      .map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                  </select>
+                  <label htmlFor={`${uid}-tf`}>TinyFugue world type</label>
+                  <input id={`${uid}-tf`} type="text" value={tf} placeholder="tiny.mush" onChange={(e) => setTf(e.target.value)} />
+                </div>
+                <div className="uw-row">
+                  <label htmlFor={`${uid}-oob`}>Messages the game sent</label>
+                  <input id={`${uid}-oob`} type="text" value={oob} placeholder="Room.Info, Char.Vitals" onChange={(e) => setOob(e.target.value)} />
+                </div>
+              </>
+            )}
+            <div className="uw-row">
+              <label htmlFor={`${uid}-line`}>Sample lines of text</label>
+              <textarea id={`${uid}-line`} rows={2} value={line} onChange={(e) => setLine(e.target.value)} />
+            </div>
+            {verdict && (
+              <p className="uw-verdict" role="status" aria-label="Test result">
+                {verdict.text}
+              </p>
+            )}
+          </div>
+        )}
       </div>
-      {list(`${uid}-types`)}
-      <div className="uw-field">
-        <label htmlFor={`${uid}-hold`}>Do not suggest in</label>
-        <ul className="uw-rule-list" aria-label="Do not suggest in">
-          {notIn.length === 0 && <li className="uw-note">Nowhere: any game that matches a rule is offered it.</li>}
-          {notIn.map((n) => (
-            <li key={n}>
-              <span>{label(n)}</span>
-              <button type="button" aria-label={`Remove ${label(n)} from the do-not-suggest list`} onClick={() => onNotIn(notIn.filter((x) => x !== n))}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="uw-row">
-          <input
-            id={`${uid}-hold`}
-            type="text"
-            value={hold}
-            placeholder="mush, circlemud, tiny.mud"
-            list={`${uid}-types`}
-            onChange={(e) => setHold(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                addHold();
-              }
-            }}
-          />
-          <button type="button" onClick={addHold}>
-            Add
-          </button>
-        </div>
-      </div>
-      {problem && (
-        <p className="uw-note" role="alert">
-          {problem}
-        </p>
-      )}
       <p className="uw-note">
-        Any one rule that matches suggests the widget; a suggestion only offers it, nothing is switched on or installed for you. A game that is in the do-not-suggest list is not offered it, unless a rule names the game more
-        specifically. From most to least specific: an exact world, then a game type (cobramush), then a family (mush) or a TinyFugue world type (tiny.mush). A message or text rule names no game, so the list holds those back.
+        The widget is suggested when the "suggest when" rule holds and the "never suggest when" rule does not. The exception is a world you chose yourself in "suggest when": that wins over "never". A suggestion only offers the widget: it is never switched on or installed for you.
+        Join conditions with AND or OR (click the word to switch), group them to nest, and use NOT to turn a condition around.
       </p>
     </div>
   );

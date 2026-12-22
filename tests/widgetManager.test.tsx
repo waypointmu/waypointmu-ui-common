@@ -1,24 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useSessions, useUi } from '../src/state/stores';
 import { useUserWidgets } from '../src/widgets/userWidgets';
 import { WidgetManager } from '../src/widgets/WidgetManager';
-import { ruleProblem } from '../src/widgets/RulesEditor';
 import type { UserWidget, UserWidgets } from '../src/api/types';
 
 const base = { enabled: false, loaded: false, all: false, suggested: false };
 const chat: UserWidget = {
   ...base, id: 'chat', name: 'Chat', icon: '✉', package: 'waypointmu/waypoint-chat', region: 'bottom', builtIn: true,
-  rules: [{ kind: 'oob', value: 'Comm.Channel' }], notIn: [],
+  when: { kind: 'oob', values: ['Comm.Channel'] }, never: null,
   missing: 'the package waypointmu/waypoint-chat is not installed', online: true, install: 'waypointmu/waypoint-chat',
-  defaults: { source: 'builtin', hash: 'a', name: 'Chat', icon: '✉', region: 'bottom', rules: [{ kind: 'oob', value: 'Comm.Channel' }], notIn: [] },
+  defaults: { source: 'builtin', hash: 'a', name: 'Chat', icon: '✉', region: 'bottom', when: { kind: 'oob', values: ['Comm.Channel'] }, never: null },
 };
 const map: UserWidget = {
   ...base, id: 'map', name: 'Map', icon: '◈', package: 'waypointmu/waypoint-mapper', region: 'right', builtIn: true,
-  rules: [{ kind: 'game', value: 'diku' }, { kind: 'oob', value: 'Room.Info' }], notIn: ['mush'],
-  defaults: { source: 'builtin', hash: 'b', name: 'Map', icon: '◈', region: 'right', rules: [{ kind: 'game', value: 'diku' }, { kind: 'oob', value: 'Room.Info' }], notIn: ['mush'] },
+  when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] },
+  defaults: { source: 'builtin', hash: 'b', name: 'Map', icon: '◈', region: 'right', when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] } },
 };
-const objectsFree: UserWidget = { ...base, id: 'party', name: 'Party', icon: '☺', script: '/x/party.js', region: 'left', rules: [{ kind: 'text', value: 'party:' }], notIn: [] };
+const objectsFree: UserWidget = { ...base, id: 'party', name: 'Party', icon: '☺', script: '/x/party.js', region: 'left', when: { kind: 'text', values: ['party:'] }, never: null };
 
 let data: UserWidgets;
 const engine = {
@@ -53,21 +52,15 @@ describe('Widget Manager', () => {
     render(<WidgetManager />);
     await open('Chat');
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Chat');
-    expect(screen.getByText('The game sends Comm.Channel')).toBeTruthy();
+    expect(screen.getByLabelText('Summary of the rules').textContent).toBe('Suggested when the game sends Comm.Channel.');
     await open('Map');
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Map');
-    expect(screen.queryByText('The game sends Comm.Channel')).toBeNull();
-    expect(screen.getByText('The game sends Room.Info')).toBeTruthy();
-    const hold = screen.getByRole('list', { name: 'Do not suggest in' });
-    expect(within(hold).getByText(/MUSH-type/)).toBeTruthy();
+    expect(screen.getByLabelText('Summary of the rules').textContent).toBe('Suggested when the game is any of diku, lp, or the game sends Room.Info. Never suggested when the game is mush.');
     await open('Party');
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Party');
-    expect(screen.queryByText('The game sends Room.Info')).toBeNull();
-    expect(screen.getByText(`The game's text contains "party:"`)).toBeTruthy();
-    expect(within(screen.getByRole('list', { name: 'Do not suggest in' })).getByText(/Nowhere/)).toBeTruthy();
+    expect(screen.getByLabelText('Summary of the rules').textContent).toBe('Suggested when a line of text contains "party:".');
     await open('Chat');
-    expect(screen.queryByText(`The game's text contains "party:"`)).toBeNull();
-    expect(screen.getByText('The game sends Comm.Channel')).toBeTruthy();
+    expect(screen.getByLabelText('Summary of the rules').textContent).toBe('Suggested when the game sends Comm.Channel.');
   });
 
   it('lets every field of a built-in widget be edited and saves an override', async () => {
@@ -83,8 +76,8 @@ describe('Widget Manager', () => {
     await waitFor(() => expect(engine.userWidgetSave).toHaveBeenCalled());
     const [def, replacing] = engine.userWidgetSave.mock.calls[0] as unknown as [Record<string, unknown>, string];
     expect(replacing).toBe('map');
-    expect(def).toMatchObject({ id: 'map', name: 'My map', region: 'top', notIn: ['mush'] });
-    expect(def.rules).toHaveLength(2);
+    expect(def).toMatchObject({ id: 'map', name: 'My map', region: 'top', never: { kind: 'game', values: ['mush'] } });
+    expect(def.when).toMatchObject({ op: 'any' });
   });
 
   it('resets one field to the author value and applies all defaults', async () => {
@@ -107,42 +100,42 @@ describe('Widget Manager', () => {
     await waitFor(() => expect(engine.userWidgetInstall).toHaveBeenCalledWith('dune', 'chat'));
   });
 
-  it('adds and removes rules of each kind and checks them', async () => {
+  it('edits the rules in the builder, checks them before saving, and tests them', async () => {
     render(<WidgetManager />);
     await open('Party');
-    const add = within(screen.getByRole('group', { name: 'Add rule' }));
-    const kind = add.getByLabelText('New rule');
-    fireEvent.change(kind, { target: { value: 'oob' } });
-    fireEvent.change(add.getByLabelText('Message name'), { target: { value: 'Char.Vitals' } });
-    fireEvent.click(add.getByRole('button', { name: 'Add rule' }));
-    expect(screen.getByText('The game sends Char.Vitals')).toBeTruthy();
-    fireEvent.change(kind, { target: { value: 'game' } });
-    fireEvent.change(add.getByLabelText('Game type'), { target: { value: 'tiny.mush' } });
-    fireEvent.click(add.getByRole('button', { name: 'Add rule' }));
-    expect(screen.getByText('The game is TinyFugue world type tiny.mush')).toBeTruthy();
-    fireEvent.change(kind, { target: { value: 'world' } });
-    await waitFor(() => expect(add.getByRole('option', { name: 'Dune' })).toBeTruthy());
-    fireEvent.change(add.getByLabelText('World'), { target: { value: 'w-1' } });
-    fireEvent.click(add.getByRole('button', { name: 'Add rule' }));
-    expect(screen.getByText('The world Dune')).toBeTruthy();
-    fireEvent.change(kind, { target: { value: 'text' } });
-    fireEvent.click(add.getByLabelText(/Pattern/));
-    fireEvent.change(add.getByLabelText('Text'), { target: { value: '(' } });
-    fireEvent.click(add.getByRole('button', { name: 'Add rule' }));
-    expect(screen.getByRole('alert').textContent).toContain('not a valid pattern');
-    fireEvent.change(add.getByLabelText('Text'), { target: { value: '^HP: \\d+' } });
-    fireEvent.click(add.getByRole('button', { name: 'Add rule' }));
-    expect(screen.getByText('The game\'s text matches the pattern ^HP: \\d+')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove rule: The game sends Char.Vitals' }));
-    expect(screen.queryByText('The game sends Char.Vitals')).toBeNull();
-    act(() => undefined);
+    const when = within(screen.getByRole('group', { name: 'Suggest when' }));
+    fireEvent.change(when.getByLabelText('Recipes'), { target: { value: 'vitals' } });
+    expect(screen.getByLabelText('Summary of the rules').textContent).toContain('a line of text contains "party:" or the game sends Char.Vitals');
+    // an empty condition from a recipe cannot be saved
+    fireEvent.change(when.getByLabelText('Recipes'), { target: { value: 'worlds' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByText(/no value/)).toBeTruthy());
+    expect(engine.userWidgetSave).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove condition' }));
+    // the test panel
+    fireEvent.click(screen.getByRole('button', { name: 'Test these rules' }));
+    fireEvent.change(screen.getByLabelText('Messages the game sent'), { target: { value: 'Char.Vitals' } });
+    expect(screen.getByRole('status', { name: 'Test result' }).textContent).toContain('Would be suggested');
+    expect(screen.getAllByText('matched').length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText('Messages the game sent'), { target: { value: '' } });
+    expect(screen.getByRole('status', { name: 'Test result' }).textContent).toContain('Would not be suggested');
+    expect(screen.getAllByText('did not match').length).toBeGreaterThan(0);
+    // a saved world is testable by name; never wins unless the world is named
+    fireEvent.change(screen.getByLabelText('Test with'), { target: { value: 'w-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(engine.userWidgetSave).toHaveBeenCalled());
+    const [def] = engine.userWidgetSave.mock.calls[0] as unknown as [{ when: { items: unknown[] } }];
+    expect(def.when.items).toHaveLength(2);
   });
 
-  it('validates a rule before it is added', () => {
-    expect(ruleProblem({ kind: 'oob', value: 'a b' })).toMatch(/spaces/);
-    expect(ruleProblem({ kind: 'world', value: '' })).toMatch(/world/);
-    expect(ruleProblem({ kind: 'text', value: 'x'.repeat(201) })).toMatch(/200/);
-    expect(ruleProblem({ kind: 'game', value: 'Not Valid!' })).not.toBe('');
-    expect(ruleProblem({ kind: 'game', value: 'tiny.mush' })).toBe('');
+  it('keeps never ahead of when unless a chosen world wins (the test panel)', async () => {
+    data.widgets = [{ ...map, when: { op: 'any', items: [{ kind: 'oob', values: ['Room.Info'] }, { kind: 'world', values: ['w-1'] }] } }];
+    engine.listWorlds.mockResolvedValue([{ id: 'w-1', name: 'Dune', gameType: 'cobramush' }] as never);
+    render(<WidgetManager />);
+    await open('Map');
+    fireEvent.click(screen.getByRole('button', { name: 'Test these rules' }));
+    await waitFor(() => expect(screen.getByRole('option', { name: 'World: Dune' })).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Test with'), { target: { value: 'w-1' } });
+    expect(screen.getByRole('status', { name: 'Test result' }).textContent).toContain('a world you named matched');
   });
 });
