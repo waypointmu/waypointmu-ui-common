@@ -21,7 +21,9 @@ describe('a declared widget in its panel', () => {
     expect(b).toContain('overflow-y: auto');
   });
   it('chat and mapper keep their own scrolling (the log and the map) so the panel does not', () => {
-    expect(block(widgets, '.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),')).toContain('overflow-y: hidden');
+    const b = block(widgets, '.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),');
+    expect(b).toContain('flex-direction: column');
+    expect(b).toContain('overflow-y: auto');
   });
   it('the chat log takes the spare height and the strip is one scrolling row', () => {
     expect(block(parts, '.mw-root .mw-part-messages {')).toContain('flex: 1 1 0 !important');
@@ -41,5 +43,16 @@ describe('a declared widget in its panel', () => {
     expect(parts).toContain('@media (prefers-contrast: more)');
     expect(parts).toContain('@media (forced-colors: active)');
     expect(parts).toContain('@media (prefers-reduced-motion: reduce)');
+  });
+  it('every box between the root and the chat hands its height down, and the log has a minimum of a few lines', () => {
+    const b = block(parts, '.mw-root .mw-box:has(.mw-r-widget.mw-r-chat),');
+    expect(b).toContain('flex: 1 1 0 !important');
+    expect(b).toContain('min-height: 0 !important');
+    expect(b).toContain('flex-direction: column !important');
+    expect(block(widgets, '.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),')).toContain('height: 100%');
+    expect(block(parts, '.mw-root .mw-part-messages {')).toContain('min-height: 4.8em');
+  });
+  it('More stays visible at the end of the strip', () => {
+    expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node$=':morepill'],")).toContain('position: sticky');
   });
 });

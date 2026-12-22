@@ -303,9 +303,21 @@
 /* a chat: tabs, messages in all the spare height, quiet actions, an input */
 .mw-root .mw-r-widget.mw-r-chat {
   flex: 1 1 0 !important;
-  min-height: 0;
-  gap: 8px !important;
-  padding: 10px 8px 8px;
+  min-height: 230px;
+  gap: 6px !important;
+  padding: 8px 8px 12px;
+}
+/* every box between the root and the chat is a column that hands its height down: stacks do not size to their content */
+.mw-root .mw-box:has(.mw-r-widget.mw-r-chat),
+.mw-root .mw-w:has(.mw-r-widget.mw-r-chat),
+.mw-root .mw-box:has(.mw-r-widget.mw-r-mapper),
+.mw-root .mw-w:has(.mw-r-widget.mw-r-mapper) {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
 }
 .mw-root .mw-w:has(.mw-r-widget.mw-r-chat),
 .mw-root :has(> .mw-r-widget.mw-r-chat) {
@@ -466,7 +478,7 @@
 }
 .mw-root .mw-part-messages {
   flex: 1 1 0 !important;
-  min-height: 60px;
+  min-height: 4.8em;
   overscroll-behavior: contain;
   overflow-y: auto;
   display: flex;
@@ -686,4 +698,33 @@
   .mw-root .mw-r-widget .mw-r-tab:not(.mw-w-button) {
     transition: none;
   }
+}
+
+/* compact rows for the strips and the heading; More stays visible at the right end while the other tabs scroll */
+.mw-root .mw-r-widget.mw-r-chat .mw-r-tabs {
+  min-height: 28px;
+  align-items: center;
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-tab:not(.mw-w-button) {
+  min-height: 26px;
+}
+.mw-root .mw-r-widget.mw-r-chat button.mw-r-tab,
+.mw-root .mw-r-widget.mw-r-chat .mw-r-tab button {
+  height: 26px;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':morepill'],
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':thrmorepill'] {
+  position: sticky;
+  right: 0;
+  margin-left: auto;
+  background: var(--ui-panel, var(--bg));
+  box-shadow: -8px 0 8px -4px var(--ui-panel, var(--bg));
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-actions {
+  min-height: 24px;
+  margin: -2px 0;
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-actions > button.mw-r-quiet {
+  min-width: 26px;
+  padding: 2px 8px;
 }
