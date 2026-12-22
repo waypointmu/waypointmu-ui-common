@@ -8,6 +8,7 @@ import type { SlotEntry, SlotItem } from '../src/api/types';
 import { useUi } from '../src/state/stores';
 import { SlotRow } from '../src/slots/SlotRow';
 import { useSlots } from '../src/slots/store';
+import { ICON_NAMES, isIconName } from '../src/slots/icons';
 import { TIGHT_AT, isRich, runsOf, splitItems } from '../src/slots/RichRow';
 import { fallbackTheme, themeTokens } from '../src/themes';
 
@@ -107,6 +108,25 @@ describe('rich rows', () => {
   it('an empty bar takes no room', () => {
     const { container } = render(<SlotRow session="s1" slot="input.above" toolbar />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('icons and the row label', () => {
+  it('a named icon is an SVG drawn in currentColor; any other icon text stays text; the title is a name, not visible text', () => {
+    put(entry({ items: [{ id: 'a', label: 'Look', icon: 'look', group: 'g' }, { id: 'b', label: 'Boom', icon: '\u{1F4A5}', group: 'g' }, { id: 'c', label: 'North', icon: 'arrow-n', group: 'g' }, { id: 'd', label: 'Unknown', icon: 'nosuch', group: 'g' }] }));
+    const { container } = render(<SlotRow session="s1" slot="input.above" toolbar />);
+    const svgs = container.querySelectorAll('svg.slot-svg');
+    expect(svgs).toHaveLength(2);
+    expect(svgs[0]!.getAttribute('stroke')).toBe('currentColor');
+    expect(screen.getByRole('button', { name: 'Boom' })).toHaveTextContent('\u{1F4A5}');
+    expect(screen.getByRole('button', { name: 'Unknown' })).toHaveTextContent('nosuch');
+    expect(container.querySelector('.slot-rtitle')).toBeNull();
+    expect(screen.queryByText('Quick actions')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Quick actions' })).toBeInTheDocument();
+  });
+  it('the icon set has the common commands, the twelve directions and no duplicates', () => {
+    for (const n of ['look', 'inventory', 'who', 'score', 'settings', 'arrow-n', 'arrow-ne', 'arrow-e', 'arrow-se', 'arrow-s', 'arrow-sw', 'arrow-w', 'arrow-nw', 'arrow-up', 'arrow-down', 'arrow-in', 'arrow-out']) expect(isIconName(n), n).toBe(true);
+    expect(new Set(ICON_NAMES).size).toBe(ICON_NAMES.length);
   });
 });
 

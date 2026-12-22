@@ -18,15 +18,14 @@ const entry = (variant: 'blocks' | 'pills'): SlotEntry => ({
   title: 'Quick actions',
   variant,
   fill: true,
-  caption: 'Cobranet: Admin\u2019s Nexus \u00b7 Cobranet \u00b7 Defunct DSS',
   items: [
-    { id: 'look', label: 'Look', icon: '\u{1F441}', group: 'commands', hint: 'look' },
-    { id: 'inv', label: 'Inventory', icon: '\u{1F392}', group: 'commands', hint: 'inventory' },
-    { id: 'who', label: 'Who', icon: '\u{1F465}', group: 'commands', hint: 'WHO' },
+    { id: 'look', label: 'Look', icon: 'look', group: 'commands', hint: 'look' },
+    { id: 'inv', label: 'Inventory', icon: 'inventory', group: 'commands', hint: 'inventory' },
+    { id: 'who', label: 'Who', icon: 'who', group: 'commands', hint: 'WHO' },
     { id: 'd1', kind: 'divider' },
-    { id: 'n', label: 'North', icon: '\u2191', group: 'compass', hue: 'tertiary', hint: 'n' },
-    { id: 'e', label: 'East', icon: '\u2192', group: 'compass', hue: 'tertiary', active: true, hint: 'e (last used)' },
-    { id: 'out', label: 'Out', icon: 'Out', group: 'compass', hue: 'tertiary' },
+    { id: 'n', label: 'North', icon: 'arrow-n', group: 'compass', hue: 'tertiary', hint: 'n' },
+    { id: 'e', label: 'East', icon: 'arrow-e', group: 'compass', hue: 'tertiary', active: true, hint: 'e (last used)' },
+    { id: 'out', label: 'Out', icon: 'arrow-out', group: 'compass', hue: 'tertiary' },
     { id: 'd2', kind: 'divider' },
     { id: 'x1', label: 'Admin\u2019s Nexus', group: 'exits', hue: 'accent' },
     { id: 'x2', label: 'Cobranet', group: 'exits', hue: 'accent' },
@@ -38,7 +37,8 @@ const entry = (variant: 'blocks' | 'pills'): SlotEntry => ({
 describe('the quick bar in every theme', () => {
   const themes = [...standardThemes(), fallbackTheme];
   it('renders in both variants', () => {
-    for (const t of themes) for (const v of ['blocks', 'pills'] as const) expect(renderToStaticMarkup(<RichEntry e={entry(v)} click={() => undefined} />)).toContain('slot-rbtn');
+    expect(themes.length).toBeGreaterThan(5);
+    for (const v of ['blocks', 'pills'] as const) expect(renderToStaticMarkup(<RichEntry e={entry(v)} click={() => undefined} />)).toContain('slot-rbtn');
   });
   it('writes the preview page when asked', () => {
     const dir = process.env.QUICKBAR_PREVIEW;

@@ -3,6 +3,7 @@
 // are the theme's row tokens only (themes/rows.ts). The quick actions bar is one such package; nothing here knows it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { SlotEntry, SlotItem } from '../api/types';
+import { iconNode } from './icons';
 
 /** An entry is drawn as a rich row when it asks for anything the plain row of buttons has no word for. */
 export function isRich(e: SlotEntry): boolean {
@@ -75,7 +76,7 @@ function Btn({ it, compact, onPick, inMenu }: { it: SlotItem; compact: boolean; 
     >
       {it.icon && (
         <span className="slot-ricon" aria-hidden="true">
-          {it.icon}
+          {iconNode(it.icon)}
         </span>
       )}
       <span className="slot-rlabel">{it.label}</span>
@@ -185,7 +186,6 @@ export function RichEntry({ e, click }: { e: SlotEntry; click: (e: SlotEntry, it
   return (
     <span ref={root} className={`slot-rich slot-v-${variant}${e.fill ? ' is-fill' : ''}${e.wrap ? ' is-wrap' : ''}${compact ? ' is-compact' : ''}`} role="group" aria-label={e.title || undefined} onKeyDown={onKey}>
       <span className="slot-rline">
-        {e.title && <span className="slot-rtitle">{e.title}</span>}
         <span ref={track} className={`slot-rtrack${fade.l ? ' fade-l' : ''}${fade.r ? ' fade-r' : ''}`} onScroll={edges}>
           {runs.map(renderRun)}
         </span>

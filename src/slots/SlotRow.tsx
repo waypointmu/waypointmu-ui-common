@@ -9,6 +9,7 @@ import { useSlotEntries, useSlots } from './store';
 import { useOverlays } from '../surfaces/store';
 import { CanvasItem } from '../surfaces/CanvasItem';
 import { RichEntry, isRich } from './RichRow';
+import { iconNode } from './icons';
 import './slots.css';
 
 type Bindings = Record<string, string | number | boolean> | undefined;
@@ -127,7 +128,7 @@ export function Entry({ e, click, session = e.world }: { e: SlotEntry; click: (e
         >
           {it.icon && (
             <span className="slot-icon" aria-hidden="true">
-              {it.icon}
+              {iconNode(it.icon)}
             </span>
           )}
           {it.label}
