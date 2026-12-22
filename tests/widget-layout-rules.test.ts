@@ -64,4 +64,8 @@ describe('a declared widget in its panel', () => {
   it('the recipient row is one row that does not wrap', () => {
     expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node$=':torow'] {")).toContain('flex-wrap: nowrap');
   });
+  it('the log keeps its scrollbar clear of the text and the time column is narrow', () => {
+    expect(block(parts, '.mw-root .mw-part-messages {')).toContain('scrollbar-gutter: stable');
+    expect(block(parts, '.mw-part-time {')).toContain('width: 30px');
+  });
 });
