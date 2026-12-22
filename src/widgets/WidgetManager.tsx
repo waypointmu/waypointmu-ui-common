@@ -1,10 +1,11 @@
 // Widget Manager: the player's widget definitions. A list on the left; New, Edit and Delete on the
 // right, with what the widget loads (a script file, a package, or a new script written here), the
 // region it opens in, the worlds it is on for and the rules that suggest it (a game's message, a
-// game type, an exact world, text on ordinary lines). Every field of a built-in widget can be edited:
-// what the player changed is marked, each field can go back to the author's value, and Apply defaults
-// drops all changes. A widget whose package is not installed is listed as available online, with an
-// Install button (the same install as the Package Manager's "Install from URL or name").
+// game type, an exact world, text on ordinary lines). It lists only what is installed: the widgets
+// of installed packages that declare one, and the player's own. Every field of a package's widget can
+// be edited: what the player changed is marked, each field can go back to the author's value, and
+// Apply defaults drops all changes. Installing a package is the Package Manager's job; with nothing
+// listed the Manager says so and opens it.
 import { useEffect, useState } from 'react';
 import { Dialog } from '../components/dialogs/Dialog';
 import { parts } from '../parts';
@@ -209,7 +210,7 @@ export function WidgetManager() {
     </div>
   );
   const cur = list.find((w) => w.id === draft?.was);
-  const locked = !!cur?.install || !!cur?.unpublished; // not installed: nothing to switch yet
+  const locked = !!cur?.missing && !!cur.package && !cur.enabled; // its package is gone: nothing to switch
   const refresh = async (): Promise<void> => void (await useUserWidgets.getState().load(world.id));
   /** the switches act at once and always apply what was clicked, even on the option that is already lit */
   const here = async (on: boolean): Promise<void> => {
@@ -297,16 +298,6 @@ export function WidgetManager() {
       fail(e);
     }
   };
-  const install = async (): Promise<void> => {
-    if (!draft?.was || !engine?.userWidgetInstall || !world.id) return;
-    try {
-      await engine.userWidgetInstall(world.id, draft.was);
-      await useUserWidgets.getState().load(world.id);
-      setError('');
-    } catch (e) {
-      fail(e);
-    }
-  };
   return (
     <Dialog title="Widget Manager" onClose={close} wide>
       <div className="uw-manager">
@@ -328,26 +319,22 @@ export function WidgetManager() {
         </div>
         {!draft ? (
           <div className="uw-empty">
-            <p>A widget is something of yours that you can put on the screen: a script, or an installed package.</p>
-            <p>Nothing of it is loaded until you switch it on.</p>
+            {list.length === 0 ? (
+              <>
+                <p>No widgets yet. Install a widget package from the Package Manager, or press New widget.</p>
+                <button type="button" onClick={() => useUi.getState().openDialog('packages')}>
+                  Open the Package Manager
+                </button>
+              </>
+            ) : (
+              <>
+                <p>A widget is something of yours that you can put on the screen: a script, or an installed package.</p>
+                <p>Nothing of it is loaded until you switch it on.</p>
+              </>
+            )}
           </div>
         ) : (
           <div className="uw-form" key={draft.was || 'new'}>
-            {cur?.install && (
-              <div className="uw-install" role="group" aria-label="Not installed">
-                <p className="uw-note">
-                  The package {cur.install} is not installed yet{cur.online ? ' (it comes with WaypointMU, or from the package registry)' : ''}. It is checked and you are asked before anything is installed.
-                </p>
-                <button type="button" disabled={!world.id} title={world.id ? undefined : 'Open a world first: packages are installed into a world'} onClick={() => void install()}>
-                  Install {titleOf(cur)}
-                </button>
-              </div>
-            )}
-            {cur?.unpublished && (
-              <div className="uw-install" role="group" aria-label="Not yet published">
-                <p className="uw-note">Not yet published: the package {cur.package} is not in the package registry yet, so there is nothing to install.</p>
-              </div>
-            )}
             {!!cur?.authorChanged?.length && (
               <div className="uw-install" role="group" aria-label="The author's defaults changed">
                 <p className="uw-note">

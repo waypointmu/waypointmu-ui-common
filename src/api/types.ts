@@ -920,12 +920,6 @@ export interface UserWidget extends UserWidgetDef {
   /** what makes it suggested, in plain words */
   why?: string;
   missing?: string;
-  /** not installed, but a first-party widget that can be installed from the package registry */
-  online?: boolean;
-  /** a first-party package that is not in the registry yet: nothing to install (and no install name) */
-  unpublished?: boolean;
-  /** the registry name to install it by, when it is not installed */
-  install?: string;
   /** why it is on or off here: "rule" (a suggestion rule matched, nothing was chosen), "you", "default", "off" */
   source?: 'rule' | 'you' | 'default' | 'off';
   /** that in words: "On: matched rule ...", "On: you turned it on", "Off: you turned it off" */
@@ -1820,8 +1814,6 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   userWidgetKeepMine?(id: string): Promise<void>;
   /** On or off in every world that made no choice of its own (never changes a world's own choice). */
   userWidgetSetDefault?(id: string, on: boolean): Promise<string>;
-  /** Installs the package of a widget from the registry (the player is asked first). */
-  userWidgetInstall?(world: string, id: string): Promise<string>;
   userWidgetSwitch?(world: string, id: string, on: boolean, all: boolean): Promise<string>;
   userWidgetNewScript?(id: string, lang: 'js' | 'lua'): Promise<string>;
   userWidgetScriptRead?(path: string): Promise<string>;

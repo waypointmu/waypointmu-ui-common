@@ -74,19 +74,7 @@ export async function setWidgetDefault(world: string, id: string, on: boolean): 
 }
 
 /** Widgets turned off in this world that can be turned on again with one click. */
-export const turnedOffHere = (w: UserWidget): boolean => !w.enabled && !w.missing && !w.install && (!!w.activation?.removed || w.activation?.choice === 'off');
-
-/** Installs the package of a widget that is not installed (the player is asked first, as for any install). */
-export async function installWidget(world: string, id: string): Promise<void> {
-  const e = useUi.getState().engine;
-  if (!e?.userWidgetInstall) return;
-  try {
-    await e.userWidgetInstall(world, id);
-  } catch (err) {
-    say(err);
-  }
-  await useUserWidgets.getState().load(world);
-}
+export const turnedOffHere = (w: UserWidget): boolean => !w.enabled && !w.missing && (!!w.activation?.removed || w.activation?.choice === 'off');
 
 /** Opens the + menu (Quick access). */
 export function openAddMenu(): void {
@@ -113,7 +101,7 @@ export function widgetStatusText(w: UserWidget, worldName: string): string {
   }
   if (a?.removed) return `Turned off in ${worldName} (closed here)${w.all ? '; on in the other worlds' : ''}`;
   if (a && w.all && a.choice === 'off') return `Off in ${worldName}; on in the other worlds`;
-  const base = w.unpublished ? 'Not yet published' : w.online ? 'Not installed, click to install' : w.missing;
+  const base = w.missing;
   if (w.suggested) return `${base ?? 'Off'}. Suggested: ${w.why ?? `the game sends ${(w.suggest ?? []).join(', ')}`}`;
   if (base) return base;
   if (w.held) return `Off. Not suggested here: ${w.held}`;

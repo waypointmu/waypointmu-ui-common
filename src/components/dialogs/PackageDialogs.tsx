@@ -462,6 +462,11 @@ function Badges({ p }: { p: LibraryItem }) {
   return (
     <>
       {p.builtin && <span className="pkg-badge">built-in</span>}
+      {p.widget && (
+        <span className="pkg-badge" title="This package is a widget: it is listed in the Widget Manager">
+          Widget
+        </span>
+      )}
       {p.trust === 'game' && <span className="pkg-badge">game</span>}
       {p.linked && <span className="pkg-badge">linked</span>}
       {p.screen && (

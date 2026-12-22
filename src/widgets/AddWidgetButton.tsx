@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSessions, useUi } from '../state/stores';
 import type { UserWidget } from '../api/types';
-import { installWidget, switchWidget, titleOf, turnedOffHere, useUserWidgets, widgetStatusText } from './userWidgets';
+import { switchWidget, titleOf, turnedOffHere, useUserWidgets, widgetStatusText } from './userWidgets';
 import './widgets.css';
 import './userWidgets.css';
 
@@ -19,8 +19,7 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
   const close = (): void => useUserWidgets.getState().setMenu(false);
   const all = list ?? [];
   const suggested = all.filter((w) => w.suggested);
-  const offline = all.filter((w) => !w.suggested && w.install);
-  const rest = all.filter((w) => !w.suggested && !w.install);
+  const rest = all.filter((w) => !w.suggested);
   const row = (w: UserWidget) => (
     <button
       key={w.id}
@@ -41,20 +40,6 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
       <span className={`uw-switch${w.enabled ? ' on' : ''}`} aria-hidden="true" />
     </button>
   );
-  const installRow = (w: UserWidget) => (
-    <div key={w.id} className="uw-suggest">
-      <span className="uw-icon" aria-hidden="true">
-        {w.icon || titleOf(w).slice(0, 1).toUpperCase()}
-      </span>
-      <span className="uw-name">
-        {titleOf(w)}
-        <small>{widgetStatusText(w, name)}</small>
-      </span>
-      <button type="button" className="uw-add" aria-label={`Install ${titleOf(w)}`} onClick={() => void installWidget(world, w.id)}>
-        Install
-      </button>
-    </div>
-  );
   return (
     <div className="ws-menu uw-menu" role="menu" aria-label={`Add to ${name}`} style={at}>
       <div className="ws-menu-head">Add to {name}</div>
@@ -64,7 +49,7 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
         <>
           {rest.length > 0 && <hr />}
           <div className="ws-menu-head">Suggested for this game</div>
-          {suggested.map((w) => w.install ? installRow(w) : (
+          {suggested.map((w) => (
             <div key={w.id} className="uw-suggest">
               <span className="uw-icon" aria-hidden="true">
                 {w.icon || titleOf(w).slice(0, 1).toUpperCase()}
@@ -78,13 +63,6 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
               </button>
             </div>
           ))}
-        </>
-      )}
-      {offline.length > 0 && (
-        <>
-          <hr />
-          <div className="ws-menu-head">Available online</div>
-          {offline.map(installRow)}
         </>
       )}
       <hr />
