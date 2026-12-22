@@ -1742,6 +1742,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   clearHistory(sessionId: string): Promise<void>;
   /** Native file dialog (text/code filters, starts in the last folder). Resolves '' when cancelled. */
   pickFile(title: string): Promise<string>;
+  /** The slot entries of a world's window session now (the initial state; the "slots" event carries the changes). Absent in hosts without slots. */
+  slots?(session: string): Promise<SlotEntry[]>;
   /** The player's own widgets (widgets/userWidgets.ts). Absent in hosts that do not have them yet. */
   userWidgets?(world: string): Promise<UserWidgets>;
   userWidgetSave?(def: UserWidgetDef, replacing: string): Promise<void>;

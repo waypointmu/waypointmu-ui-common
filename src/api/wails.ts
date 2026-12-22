@@ -5,6 +5,7 @@
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type {
   Picture,
+  SlotEntry,
   UserWidgets,
   UserWidgetDef,
   ClientTheme,
@@ -480,6 +481,7 @@ export class WailsEngine implements EngineAPI {
   suspend = () => call<number>('Suspend');
   resume = () => call<void>('Resume');
   worldFields = (world = '') => list(call<WorldField[] | null>('WorldFields', world)).catch(() => [] as WorldField[]);
+  slots = (id: string) => list(call<SlotEntry[] | null>('Slots', sid(id))).catch(() => [] as SlotEntry[]);
   menuSections = () => list(call<MenuSection[] | null>('MenuSections')).catch(() => [] as MenuSection[]);
   runMenuSection = (pkg: string, section: string, item: string) => call<void>('RunMenuSection', pkg, section, item);
   listThemes = () => call<ThemeSet>('ListThemes').catch((): ThemeSet => ({ themes: [], problems: [] }));
