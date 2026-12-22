@@ -336,7 +336,7 @@ export function WidgetManager() {
             {cur?.install && (
               <div className="uw-install" role="group" aria-label="Not installed">
                 <p className="uw-note">
-                  {cur.online ? 'Available online: ' : ''}the package {cur.install} is not installed. It is checked and you are asked before anything is installed.
+                  The package {cur.install} is not installed yet{cur.online ? ' (it comes with WaypointMU, or from the package registry)' : ''}. It is checked and you are asked before anything is installed.
                 </p>
                 <button type="button" disabled={!world.id} title={world.id ? undefined : 'Open a world first: packages are installed into a world'} onClick={() => void install()}>
                   Install {titleOf(cur)}

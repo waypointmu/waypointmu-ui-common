@@ -110,7 +110,7 @@ describe('Widget Manager', () => {
     render(<WidgetManager />);
     await open('Chat');
     expect(engine.userWidgetInstall).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/Available online/).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(/Not installed, click to install|is not installed yet/).length).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole('button', { name: 'Install Chat' }));
     await waitFor(() => expect(engine.userWidgetInstall).toHaveBeenCalledWith('dune', 'chat'));
   });
