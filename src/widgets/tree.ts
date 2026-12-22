@@ -44,8 +44,12 @@ export interface Arrangement {
   floats: Record<string, Box>;
   closed: string[];
   collapsed: string[];
-  /** where the input bar is: under the game text's column, or its own bar across the whole bottom */
-  input: 'text' | 'full';
+  /**
+   * where the input bar is: 'full' across the whole bottom (the side columns end above it), 'text'
+   * under the game text's column only (the side columns run down beside it), or 'auto' (the default):
+   * full width unless a widget is in the bottom slot of a side column, then it narrows to avoid it.
+   */
+  input: 'text' | 'full' | 'auto';
   /** how the player has each widget look: text size, opacity, title bar, lock */
   look?: Record<string, Look>;
   /** GMCP+ widgets whose placement from the old choices file has been taken over (migrate.ts) */
@@ -175,7 +179,7 @@ function sized(n: TreeNode, edge: Edge, share: number): TreeNode {
 }
 
 export function defaultArrangement(): Arrangement {
-  return { v: 1, mode: 'snap', locked: false, root: themed(defaultRoot()), floats: {}, closed: [], collapsed: [], input: themeDefaults.input === 'full' ? 'full' : 'text' };
+  return { v: 1, mode: 'snap', locked: false, root: themed(defaultRoot()), floats: {}, closed: [], collapsed: [], input: themeDefaults.input === 'full' ? 'full' : 'auto' };
 }
 
 export function leaves(n: TreeNode): Leaf[] {
@@ -266,21 +270,38 @@ function detach(a: Arrangement, id: string): Arrangement {
 }
 
 /**
- * The empty regions that keep their room: ones kept by a drop that share a column or row with a region
- * holding a widget, so a widget dropped in the top third of a column stays a third. An empty region on
- * its own (the left, the top, the bottom with nothing in them) takes no room.
+ * The empty regions that keep their room: none. An empty region takes no space whether or not it was
+ * drawn during a drag (the drag still draws every region as a target, without moving the real layout),
+ * so a side column holding one widget is that widget's column and the game text takes the rest.
+ * Kept as a function so a caller that wants a held region has one place to ask.
  */
-export function heldOpen(a: Arrangement, has: (r: Region) => boolean): Set<string> {
-  const out = new Set<string>();
-  const walk = (n: TreeNode): void => {
+export function heldOpen(_a: Arrangement, _has: (r: Region) => boolean): Set<string> {
+  return new Set<string>();
+}
+
+/**
+ * The regions that are the bottom slot of a side column: the last kid of a column of two or more
+ * (the right's bottom) in a part of the tree that holds no game text. The left, a single region, and
+ * a lone region in the right column are not bottom slots.
+ */
+export function bottomSlots(root: TreeNode): Region[] {
+  const out: Region[] = [];
+  const walk = (n: TreeNode, side: boolean): void => {
     if (n.kind !== 'split') return;
-    if (n.kids.some((k) => k.kind === 'region' && has(k))) {
-      for (const k of n.kids) if (k.kind === 'region' && !has(k) && a.kept?.includes(k.id)) out.add(k.id);
-    }
-    n.kids.forEach(walk);
+    n.kids.forEach((k, i) => {
+      const kidSide = side || (n.dir === 'row' && !hasText(k) && hasText(n));
+      if (k.kind === 'region' && n.dir === 'col' && !hasText(n) && kidSide && i === n.kids.length - 1 && n.kids.length > 1) out.push(k);
+      else walk(k, kidSide);
+    });
   };
-  walk(a.root);
+  walk(root, false);
   return out;
+}
+
+/** Whether the input bar runs the full width: as the player chose, or, on 'auto', when no widget is in a bottom side slot. */
+export function inputFull(a: Pick<Arrangement, 'input' | 'root'>, shown: (r: Region) => boolean): boolean {
+  if (a.input !== 'auto') return a.input === 'full';
+  return !bottomSlots(a.root).some(shown);
 }
 
 /** After a drop the regions that were drawn are remembered (see heldOpen). A drop also ends a fill. */
@@ -600,7 +621,7 @@ export function parse(text: string): Arrangement {
     for (const [k, b] of Object.entries(o.floats ?? {})) {
       if (b && [b.x, b.y, b.w, b.h].every((n) => typeof n === 'number' && Number.isFinite(n))) floats[k] = { x: b.x, y: b.y, w: b.w, h: b.h };
     }
-    return { v: 1, mode: o.mode === 'free' ? 'free' : 'snap', locked: !!o.locked, root: normalize(o.root), floats, closed: strings(o.closed), collapsed: strings(o.collapsed), input: o.input === 'full' ? 'full' : 'text', ...(Object.keys(parseLooks(o.look)).length ? { look: parseLooks(o.look) } : {}), ...(strings(o.migrated).length ? { migrated: strings(o.migrated) } : {}), ...(strings(o.kept).length ? { kept: strings(o.kept) } : {}), ...(typeof o.fill === 'string' && o.fill ? { fill: o.fill } : {}) };
+    return { v: 1, mode: o.mode === 'free' ? 'free' : 'snap', locked: !!o.locked, root: normalize(o.root), floats, closed: strings(o.closed), collapsed: strings(o.collapsed), input: o.input === 'full' ? 'full' : o.input === 'auto' ? 'auto' : 'text', ...(Object.keys(parseLooks(o.look)).length ? { look: parseLooks(o.look) } : {}), ...(strings(o.migrated).length ? { migrated: strings(o.migrated) } : {}), ...(strings(o.kept).length ? { kept: strings(o.kept) } : {}), ...(typeof o.fill === 'string' && o.fill ? { fill: o.fill } : {}) };
   } catch {
     return d;
   }

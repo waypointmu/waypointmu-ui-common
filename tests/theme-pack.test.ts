@@ -41,7 +41,7 @@ describe('theme packs', () => {
     expect(edgeOn(a.root, 'left')).toBe(false);
     expect(edgeOn(a.root, 'bottom')).toBe(true);
     expect(a.input).toBe('full');
-    expect(parse(saved).input).toBe('text');
+    expect(parse(saved).input).toBe('auto');
     expect(edgeOn(parse(saved).root, 'left')).toBe(true);
   });
 });
