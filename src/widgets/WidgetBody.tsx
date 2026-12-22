@@ -9,6 +9,7 @@ import { AppHost } from '../model/appHost';
 import { useUi } from '../state/stores';
 import { activate, useGplus } from '../gplus/store';
 import { Viewscreen } from '../gplus/Viewscreen';
+import { widgetKeys } from './widgetKeys';
 
 export type WidgetSource =
   | { from: 'package'; session: string; window: string; tree: string; root: Node; theme: Layout['theme']; state: Layout['state'] }
@@ -17,7 +18,8 @@ export type WidgetSource =
 export function WidgetBody({ source: s }: { source: WidgetSource }): ReactNode {
   if (s.from === 'package') {
     return (
-      <div {...themeProps(s.theme, s.state)} className="mw-root">
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keys bubble from the focused tab or box inside
+      <div {...themeProps(s.theme, s.state)} className="mw-root" onKeyDown={widgetKeys}>
         <AppHost>
           <NodeView node={s.root} tree={s.tree} window={s.window} session={s.session} activate={(sid, x) => void useUi.getState().engine?.activate(sid, x).catch(() => undefined)} />
         </AppHost>

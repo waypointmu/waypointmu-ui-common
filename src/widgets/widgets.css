@@ -160,6 +160,23 @@ body.ws-dragging iframe {
 .ws-body > .ws-content > .mw-root:has(.ui-scroll, .ui-log, .mw-w-log, textarea, canvas, iframe) {
   flex: 1 1 auto;
 }
+/* a declared widget (chat, room, vitals, mapper) is laid out top down and fills the box: never centred, so no blank
+   band above it; what does not fit scrolls inside the panel */
+.ws-body > .mw-root:has(.mw-r-widget),
+.ws-body > .ws-content > .mw-root:has(.mw-r-widget) {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),
+.ws-body > .ws-content > .mw-root:has(.mw-r-widget.mw-r-chat),
+.ws-body > .mw-root:has(.mw-r-widget.mw-r-mapper),
+.ws-body > .ws-content > .mw-root:has(.mw-r-widget.mw-r-mapper) {
+  overflow-y: hidden;
+}
 .ws-body > .gpf-content,
 .ws-body > .ws-content > .gpf-content {
   flex: 0 1 auto;

@@ -322,6 +322,90 @@
   flex-wrap: wrap;
   gap: 6px !important;
 }
+/* the channel strip is one row (a few tabs and More): it scrolls sideways rather than taking more rows */
+.mw-root .mw-r-widget.mw-r-chat .mw-r-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding: 1px 1px 2px;
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-tabs::-webkit-scrollbar {
+  display: none;
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-tabs > * {
+  flex: none;
+}
+.mw-root .mw-r-widget .mw-r-tab button {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the heading of the shown channel and its menu button: name takes the row, the menu sits at its end */
+.mw-root .mw-r-widget.mw-r-chat .mw-r-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 26px;
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-actions > .mw-r-strong {
+  flex: 1 1 auto !important;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the channel menu opens as a compact wrapping row of quiet buttons, not a stack */
+.mw-root .mw-r-widget.mw-r-chat .mw-r-section {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: 6px !important;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--p-card);
+  box-shadow: inset 0 0 0 1px var(--p-border);
+}
+.mw-root .mw-r-widget.mw-r-chat .mw-r-section[aria-label]::before {
+  flex-basis: 100%;
+}
+/* the picker's rows: star, channel (taking the row), mute; the list scrolls inside the panel */
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':picker'] {
+  flex: 1 1 0 !important;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':plist'] {
+  flex: 1 1 0 !important;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--p-card);
+  box-shadow: inset 0 0 0 1px var(--p-border);
+  scrollbar-width: thin;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node^='prow:'] {
+  display: flex;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 4px !important;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node^='prow:'] > [data-node^='pick:'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node^='prow:'] > button {
+  flex: none;
+}
 .mw-root .mw-r-widget .mw-r-tab:not(.mw-w-button) {
   flex: none !important;
   display: flex;
@@ -383,6 +467,7 @@
 .mw-root .mw-part-messages {
   flex: 1 1 0 !important;
   min-height: 60px;
+  overscroll-behavior: contain;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
