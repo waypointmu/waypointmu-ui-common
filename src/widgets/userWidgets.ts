@@ -1,7 +1,7 @@
 // The player's own widgets (waypointmu widgetset): each world's list as the engine reports it,
 // for the header's + menu, the Widget Manager and the container (a widget's chosen region).
 import { create } from 'zustand';
-import type { UserWidget, UserWidgets, WidgetChoice, WidgetRule } from '../api/types';
+import type { UserWidget, UserWidgets } from '../api/types';
 import { useSessions, useUi } from '../state/stores';
 
 interface State {
@@ -86,22 +86,6 @@ export function frontWorld(): { id: string; name: string } {
 }
 
 export const titleOf = (w: UserWidget): string => w.name || w.id;
-
-/** One plain line for a rule, as the manager lists it. worlds names the saved worlds by id. */
-export function ruleText(r: WidgetRule, worlds: Record<string, string> = {}, choices: WidgetChoice[] = []): string {
-  switch (r.kind) {
-    case 'oob':
-      return `The game sends ${r.value}`;
-    case 'game': {
-      const c = choices.find((x) => x.value === r.value);
-      return `The game is ${c ? c.label.replace(/ \(every game of the family\)/, ' (any game of that family)') : `of type ${r.value}`}`;
-    }
-    case 'world':
-      return `The world ${worlds[r.value] ?? r.label ?? r.value}`;
-    case 'text':
-      return r.regex ? `The game's text matches the pattern ${r.value}` : `The game's text contains "${r.value}"`;
-  }
-}
 
 /** One plain line saying why a widget is on, offered, held back or off in a world. */
 export function widgetStatusText(w: UserWidget, worldName: string): string {

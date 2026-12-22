@@ -1,0 +1,24 @@
+/* ExprBuilder. Colours and shapes are theme tokens only; every state also has a text marker. */
+.expr-builder { display: flex; flex-direction: column; gap: 6px; }
+.expr-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.expr-recipes { display: inline-flex; align-items: center; gap: 4px; }
+.expr-note { font-size: 12px; margin: 2px 0; }
+.expr-group { border: 1px solid var(--ui-border); border-radius: var(--ui-radius, 8px); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.expr-nested { margin-left: 18px; border-left: 3px solid var(--ui-accent); }
+.expr-head, .expr-row, .expr-add, .expr-chiprow, .expr-other { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.expr-chiprow { display: inline-flex; }
+.expr-item { display: flex; flex-direction: column; gap: 4px; }
+.expr-joiner { align-self: flex-start; min-width: 44px; font-weight: 600; letter-spacing: 0.04em; border-radius: 999px; }
+.expr-row { padding: 4px 6px; border: 1px solid var(--ui-border); border-radius: calc(var(--ui-radius, 8px) * 0.75); }
+.expr-values { display: flex; flex-wrap: wrap; gap: 4px 10px; max-height: 140px; overflow: auto; border: 1px dashed var(--ui-border); min-width: 220px; }
+.expr-optgroup { display: flex; flex-wrap: wrap; gap: 2px 10px; width: 100%; }
+.expr-optgroup-name { font-size: 11px; font-weight: 600; width: 100%; }
+.expr-opt { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.expr-tools { display: inline-flex; gap: 4px; margin-left: auto; }
+.expr-sentence { line-height: 2.2; margin: 2px 0; }
+.expr-chip { border-radius: 999px; border: 1px solid var(--ui-accent); padding: 1px 10px; }
+.expr-chip[aria-expanded='true'] { outline: 2px solid var(--ui-accent); }
+.expr-problem { font-size: 12px; flex-basis: 100%; }
+.expr-mark { font-size: 11px; padding: 0 6px; border: 1px solid var(--ui-border); border-radius: 999px; }
+.expr-mark::before { content: '['; }
+.expr-mark::after { content: ']'; }

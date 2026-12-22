@@ -341,3 +341,19 @@
   align-items: center;
   gap: 4px;
 }
+.uw-summary {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius, 8px);
+}
+.uw-test-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.uw-verdict {
+  font-weight: 600;
+  margin: 0;
+}

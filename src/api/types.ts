@@ -766,30 +766,17 @@ export interface UserWidgetDef {
   package?: string;
   script?: string;
   region?: string;
-  /** old files: GMCP message names (the same as oob rules); the engine reports them as rules */
+  /** when the widget is suggested: an expression tree (groups joined by AND / OR, NOT, conditions with any-of values) */
+  when?: ExprNode | null;
+  /** never suggest when this holds (an exact-world condition in `when` wins over it) */
+  never?: ExprNode | null;
+  /** old files: GMCP message names; the engine reports them inside `when` */
   suggest?: string[];
-  /** when the widget is suggested: any rule that matches suggests it */
-  rules?: WidgetRule[];
-  /** do not suggest in games of these kinds, families or TinyFugue world types (unless a rule names the game more specifically) */
-  notIn?: string[];
-  /** the game families the suggestion is limited to (old files; the engine reports the rest as notIn) */
-  families?: string[];
-  /** the fields (name, icon, region, rules, notIn) the player changed; the rest follow the widget's author */
+  /** the fields (name, icon, region, when, never) the player changed; the rest follow the widget's author */
   mine?: string[];
   layered?: boolean;
   /** a first-party widget the player changed */
   overridden?: boolean;
-}
-
-/** One reason to suggest a widget. */
-export interface WidgetRule {
-  kind: 'oob' | 'game' | 'world' | 'text';
-  /** oob: a message name; game: a kind, family or TinyFugue world type; world: a world id; text: text or a pattern */
-  value: string;
-  /** world: the name it had when chosen */
-  label?: string;
-  /** text: value is a regular expression */
-  regex?: boolean;
 }
 
 /** What the widget's author supplies (the layer under the player's changes). */
@@ -799,8 +786,8 @@ export interface WidgetAuthor {
   name?: string;
   icon?: string;
   region?: string;
-  rules?: WidgetRule[];
-  notIn?: string[];
+  when?: ExprNode | null;
+  never?: ExprNode | null;
   notice?: string[];
 }
 
@@ -808,7 +795,11 @@ export interface WidgetAuthor {
 export interface WidgetChoice {
   value: string;
   label: string;
+  /** for sentences */
+  short?: string;
   group: 'kind' | 'family' | 'tf';
+  /** a kind's family */
+  family?: string;
 }
 
 /** A widget as one world sees it. */
@@ -956,6 +947,7 @@ export interface StatusField {
   attrs?: string;
 }
 
+import type { ExprNode } from '../components/expr/types';
 import type { GplusAPI, GplusEvents } from './gplus';
 import type { PanelsMsg, PoppedPanel } from '../../packages/model-view/src/types';
 import type { MudletAPI, MudletEvents, MudletPush } from './mudlet';
