@@ -1855,11 +1855,6 @@ export class MockEngine implements EngineAPI {
     this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, authorChanged: [] } : w));
     this.emit('widgets-changed', {});
   }
-  async userWidgetInstall(_world: string, id: string): Promise<string> {
-    this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, missing: undefined, online: false } : w));
-    this.emit('widgets-changed', {});
-    return `${id} installed.`;
-  }
   async userWidgetSwitch(_world: string, id: string, on: boolean, all: boolean): Promise<string> {
     this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, enabled: on, loaded: on, all: on && all, suggested: false } : w));
     this.emit('widgets-changed', {});

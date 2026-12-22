@@ -140,6 +140,8 @@ export interface LibAutoAdd {
 
 /** One package of the library as the app-wide Package Manager lists it (engine.LibItem). */
 export interface LibraryItem {
+  /** the package declares it is a widget (attributes.widget): the Widget Manager lists it */
+  widget?: boolean;
   id: string;
   title: string;
   /** mudlet, wpk, lib (a library) or extension (a client extension) */

@@ -18,8 +18,6 @@ describe('widgetStatusText', () => {
     expect(widgetStatusText(w({ enabled: true, all: true }), 'Achaea')).toBe('On in all worlds');
     expect(widgetStatusText(w({ suggested: true }), 'Achaea')).toBe('Off. Suggested: the game sends Char.Vitals');
     expect(widgetStatusText(w({ suggested: true, why: 'this is a diku game' }), 'Achaea')).toBe('Off. Suggested: this is a diku game');
-    expect(widgetStatusText(w({ online: true, missing: 'the package x is not installed' }), 'Dune')).toBe('Not installed, click to install');
-    expect(widgetStatusText(w({ online: true, suggested: true, why: 'this is a diku game' }), 'Dune')).toBe('Not installed, click to install. Suggested: this is a diku game');
     expect(widgetStatusText(w({ held: 'it is not suggested for MUSH-type games' }), 'Dune')).toBe(
       'Off. Not suggested here: it is not suggested for MUSH-type games',
     );

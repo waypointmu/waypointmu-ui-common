@@ -9,18 +9,12 @@ const base = { enabled: false, loaded: false, all: false, suggested: false };
 const chat: UserWidget = {
   ...base, id: 'chat', name: 'Chat', icon: '✉', package: 'waypointmu/waypoint-chat', region: 'bottom', builtIn: true,
   when: { kind: 'oob', values: ['Comm.Channel'] }, never: null,
-  missing: 'the package waypointmu/waypoint-chat is not installed', online: true, install: 'waypointmu/waypoint-chat',
-  defaults: { source: 'builtin', hash: 'a', name: 'Chat', icon: '✉', region: 'bottom', when: { kind: 'oob', values: ['Comm.Channel'] }, never: null },
+  defaults: { source: 'manifest', hash: 'a', name: 'Chat', icon: '✉', region: 'bottom', when: { kind: 'oob', values: ['Comm.Channel'] }, never: null },
 };
 const map: UserWidget = {
   ...base, id: 'map', name: 'Map', icon: '◈', package: 'waypointmu/waypoint-mapper', region: 'right', builtIn: true,
   when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] },
-  defaults: { source: 'builtin', hash: 'b', name: 'Map', icon: '◈', region: 'right', when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] } },
-};
-const room: UserWidget = {
-  ...base, id: 'room', name: 'Room & Inventory', icon: '⌂', package: 'waypointmu/waypoint-room', region: 'right', builtIn: true,
-  when: { op: 'any', items: [{ kind: 'oob', values: ['Room.Info'] }, { kind: 'oob', values: ['Room.Players'] }, { kind: 'oob', values: ['Char.Items'] }] }, never: null,
-  missing: 'the package waypointmu/waypoint-room is not installed', unpublished: true,
+  defaults: { source: 'manifest', hash: 'b', name: 'Map', icon: '◈', region: 'right', when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] } },
 };
 const objectsFree: UserWidget = { ...base, id: 'party', name: 'Party', icon: '☺', script: '/x/party.js', region: 'left', when: { kind: 'text', values: ['party:'] }, never: null };
 
@@ -32,7 +26,6 @@ const engine = {
   userWidgetApplyDefaults: vi.fn(async () => undefined),
   userWidgetKeepMine: vi.fn(async () => undefined),
   userWidgetSetDefault: vi.fn(async () => ''),
-  userWidgetInstall: vi.fn(async () => 'ok'),
   listWorlds: vi.fn(async () => [{ id: 'w-1', name: 'Dune' }]),
   on: vi.fn(() => () => undefined),
 };
@@ -97,22 +90,24 @@ describe('Widget Manager', () => {
     await waitFor(() => expect(engine.userWidgetApplyDefaults).toHaveBeenCalledWith('map'));
   });
 
-  it('lists an unpublished package as not yet published, with no Install button', async () => {
-    data = { ...data, widgets: [...data.widgets, room] };
+  it('says what to do when nothing is installed, and opens the Package Manager', async () => {
+    data = { ...data, widgets: [] };
     render(<WidgetManager />);
-    await open('Room & Inventory');
-    expect(screen.getAllByText(/Not yet published/).length).toBeGreaterThan(1);
+    await screen.findByText('No widgets yet. Install a widget package from the Package Manager, or press New widget.');
     expect(screen.queryByRole('button', { name: /^Install/ })).toBeNull();
-    expect(engine.userWidgetInstall).not.toHaveBeenCalled();
+    expect(screen.queryByText(/available online|not yet published|click to install/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'New widget' })).toBeTruthy();
+    const openDialog = vi.spyOn(useUi.getState(), 'openDialog');
+    fireEvent.click(screen.getByRole('button', { name: 'Open the Package Manager' }));
+    expect(openDialog).toHaveBeenCalledWith('packages');
   });
 
-  it('offers a widget whose package is missing for install, and never installs by itself', async () => {
+  it('has no install path for a widget whose package is gone', async () => {
+    data = { ...data, widgets: [{ ...chat, package: 'me/chat', builtIn: false, missing: 'the package me/chat is not installed' }] };
     render(<WidgetManager />);
     await open('Chat');
-    expect(engine.userWidgetInstall).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/Not installed, click to install|is not installed yet/).length).toBeGreaterThan(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Install Chat' }));
-    await waitFor(() => expect(engine.userWidgetInstall).toHaveBeenCalledWith('dune', 'chat'));
+    expect(screen.queryByRole('button', { name: /^Install/ })).toBeNull();
+    expect(screen.getAllByText(/the package me\/chat is not installed/).length).toBeGreaterThan(0);
   });
 
   it('edits the rules in the builder, checks them before saving, and tests them', async () => {
@@ -156,7 +151,7 @@ describe('Widget Manager', () => {
 });
 
 describe('Widget Manager: on for', () => {
-  const removedHere: UserWidget = { ...chat, missing: undefined, online: false, install: undefined, enabled: false, all: true, activation: { known: true, active: false, byDefault: true, choice: 'off', removed: true } };
+  const removedHere: UserWidget = { ...chat, enabled: false, all: true, activation: { known: true, active: false, byDefault: true, choice: 'off', removed: true } };
   const setup = (): void => {
     data = { world: 'dune', widgets: [removedHere], packages: [], choices: [] };
     useUi.setState({ engine } as never);
