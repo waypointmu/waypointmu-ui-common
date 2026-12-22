@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { useSessions, useUi } from '../src/state/stores';
 import { useUserWidgets } from '../src/widgets/userWidgets';
 import { WidgetManager } from '../src/widgets/WidgetManager';
+import { usePkgNav } from '../src/components/dialogs/PackageDialogs';
 import type { UserWidget, UserWidgets } from '../src/api/types';
 
 const base = { enabled: false, loaded: false, all: false, suggested: false };
@@ -97,9 +98,17 @@ describe('Widget Manager', () => {
     expect(screen.queryByRole('button', { name: /^Install/ })).toBeNull();
     expect(screen.queryByText(/available online|not yet published|click to install/i)).toBeNull();
     expect(screen.getByRole('button', { name: 'New widget' })).toBeTruthy();
-    const openDialog = vi.spyOn(useUi.getState(), 'openDialog');
     fireEvent.click(screen.getByRole('button', { name: 'Open the Package Manager' }));
-    expect(openDialog).toHaveBeenCalledWith('packages');
+    expect(useUi.getState().dialog).toBe('packages');
+    expect(usePkgNav.getState().filter).toBe('widgets');
+  });
+
+  it('always links to the Package Manager, filtered to widget packages', async () => {
+    render(<WidgetManager />);
+    await screen.findByRole('button', { name: /^Chat/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Get more widgets: open Package Manager' }));
+    expect(useUi.getState().dialog).toBe('packages');
+    expect(usePkgNav.getState().filter).toBe('widgets');
   });
 
   it('has no install path for a widget whose package is gone', async () => {
