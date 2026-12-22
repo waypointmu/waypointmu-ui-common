@@ -171,11 +171,18 @@ body.ws-dragging iframe {
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* chat and the mapper: the root is the panel's full height, a column; the log (or the map) takes what the rest leaves and
+   scrolls inside itself, so the panel scrolls only when it is shorter than the widget's minimum */
 .ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),
 .ws-body > .ws-content > .mw-root:has(.mw-r-widget.mw-r-chat),
 .ws-body > .mw-root:has(.mw-r-widget.mw-r-mapper),
 .ws-body > .ws-content > .mw-root:has(.mw-r-widget.mw-r-mapper) {
-  overflow-y: hidden;
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-y: auto;
 }
 .ws-body > .gpf-content,
 .ws-body > .ws-content > .gpf-content {
