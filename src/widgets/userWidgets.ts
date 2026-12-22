@@ -74,3 +74,12 @@ export function frontWorld(): { id: string; name: string } {
 }
 
 export const titleOf = (w: UserWidget): string => w.name || w.id;
+
+/** One plain line saying why a widget is on, offered or off in a world. */
+export function widgetStatusText(w: UserWidget, worldName: string): string {
+  if (w.missing) return w.missing;
+  if (w.enabled) return w.all ? 'On in all worlds' : `On in ${worldName}`;
+  if (w.suggested) return `Off. This game sends ${(w.suggest ?? []).join(', ')}, so it suggests this`;
+  if (w.held) return `Off. Not suggested here: ${w.held}`;
+  return 'Off';
+}

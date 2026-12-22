@@ -12,7 +12,7 @@ const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @ty
 };
 import { useUi } from '../state/stores';
 import type { UserWidget, UserWidgetDef } from '../api/types';
-import { frontWorld, titleOf, useUserWidgets } from './userWidgets';
+import { frontWorld, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
 import { IconPicker } from './IconPicker';
 import './userWidgets.css';
 
@@ -186,7 +186,7 @@ export function WidgetManager() {
               </span>
               <span className="uw-name">
                 {titleOf(w)}
-                <small>{w.missing || (w.all && w.enabled ? 'On in all worlds' : w.enabled ? `On in ${world.name}` : w.suggested ? 'Off. This game suggests it' : 'Off')}</small>
+                <small>{widgetStatusText(w, world.name)}</small>
               </span>
             </button>
           ))}

@@ -767,6 +767,8 @@ export interface UserWidgetDef {
   script?: string;
   region?: string;
   suggest?: string[];
+  /** the game families the suggestion is limited to (empty: any game) */
+  families?: string[];
 }
 
 /** A widget as one world sees it. */
@@ -776,6 +778,8 @@ export interface UserWidget extends UserWidgetDef {
   loaded: boolean;
   all: boolean;
   suggested: boolean;
+  /** why the game's data is not offering it here (it suits other kinds of game) */
+  held?: string;
   missing?: string;
   /** the windows its script has open in the world */
   windows?: string[];
