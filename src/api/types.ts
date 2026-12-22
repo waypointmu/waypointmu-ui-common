@@ -926,6 +926,12 @@ export interface UserWidget extends UserWidgetDef {
   unpublished?: boolean;
   /** the registry name to install it by, when it is not installed */
   install?: string;
+  /** why it is on or off here: "rule" (a suggestion rule matched, nothing was chosen), "you", "default", "off" */
+  source?: 'rule' | 'you' | 'default' | 'off';
+  /** that in words: "On: matched rule ...", "On: you turned it on", "Off: you turned it off" */
+  label?: string;
+  /** on only because a rule matched (nothing saved) */
+  auto?: boolean;
   /** the author's values, and the overridden fields whose author value has changed */
   defaults?: WidgetAuthor;
   authorChanged?: string[];
