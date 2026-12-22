@@ -610,6 +610,35 @@ button.wse-name:focus-visible {
   height: 10px;
   background: radial-gradient(circle, var(--ui-text, var(--fg)) 1.2px, transparent 1.6px) 0 0 / 5px 5px;
 }
+.ws-input-float {
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius, 8px);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-shadow, #000) 35%, transparent);
+}
+.ws-input-float .ws-input-slot {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ws-input-float .ws-grip {
+  z-index: 4;
+}
+.ws-input-menu {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  z-index: 60;
+}
+.ws-input-float .ws-input-menu {
+  bottom: auto;
+  top: 30px;
+  right: 0;
+  left: auto;
+}
 .ws-bar-target.ws-bar-full:not(.on) {
   background: transparent;
 }

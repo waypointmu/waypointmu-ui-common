@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSessions, useUi } from '../state/stores';
 import { useWidgets } from './store';
 import { useOfferedWidgets } from './sources';
-import { defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
+import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
 import { Panel as GamePanel } from '../gplus/LayoutPanel';
 import './widgets.css';
@@ -57,10 +57,12 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
       <hr />
       {item('Lock layout', () => change(session, (x) => ({ ...x, locked: !x.locked })), 'menuitemcheckbox', a.locked)}
       <hr />
-      <div className="ws-menu-head">Input bar spans</div>
-      {item('Automatic', () => change(session, (x) => ({ ...x, input: 'auto' })), 'menuitemradio', a.input === 'auto')}
-      {item('Full width', () => change(session, (x) => ({ ...x, input: 'full' })), 'menuitemradio', a.input === 'full')}
-      {item('Between the docks', () => change(session, (x) => ({ ...x, input: 'text' })), 'menuitemradio', a.input === 'text')}
+      <div className="ws-menu-head">Input bar</div>
+      {INPUT_MODES.map((m) => (
+        <span key={m.mode} style={{ display: 'contents' }}>
+          {item(m.label, () => change(session, (x) => ({ ...x, input: m.mode })), 'menuitemradio', a.input === m.mode)}
+        </span>
+      ))}
       <hr />
       <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} disabled={closed.length === 0} title={closed.length === 0 ? 'No widgets are closed' : undefined} onClick={() => setSub((v) => !v)}>
         <span className="ws-check" aria-hidden="true" />
