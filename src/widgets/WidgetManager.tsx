@@ -209,7 +209,7 @@ export function WidgetManager() {
     </div>
   );
   const cur = list.find((w) => w.id === draft?.was);
-  const locked = !!cur?.install; // not installed: nothing to switch yet
+  const locked = !!cur?.install || !!cur?.unpublished; // not installed: nothing to switch yet
   const refresh = async (): Promise<void> => void (await useUserWidgets.getState().load(world.id));
   /** the switches act at once and always apply what was clicked, even on the option that is already lit */
   const here = async (on: boolean): Promise<void> => {
@@ -341,6 +341,11 @@ export function WidgetManager() {
                 <button type="button" disabled={!world.id} title={world.id ? undefined : 'Open a world first: packages are installed into a world'} onClick={() => void install()}>
                   Install {titleOf(cur)}
                 </button>
+              </div>
+            )}
+            {cur?.unpublished && (
+              <div className="uw-install" role="group" aria-label="Not yet published">
+                <p className="uw-note">Not yet published: the package {cur.package} is not in the package registry yet, so there is nothing to install.</p>
               </div>
             )}
             {!!cur?.authorChanged?.length && (

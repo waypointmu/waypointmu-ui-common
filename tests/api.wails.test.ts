@@ -178,4 +178,37 @@ describe('WailsEngine on the WaypointMU Client bindings', () => {
       ['model.update', { tree: 't', seq: 1, patches: [] }],
     ]);
   });
+
+  it('slots asks Slots for the session (the console is ""), a null answer is empty and a failure too', async () => {
+    const calls: unknown[][] = [];
+    const entry = { package: 'p', world: 'w', slot: 'input.above', id: 'x', order: 0 };
+    install(
+      {
+        Slots: (...a: unknown[]) => {
+          calls.push(a);
+          return Promise.resolve(a[0] === 's1' ? [entry] : a[0] === 'bad' ? Promise.reject(new Error('x')) : null);
+        },
+      },
+      new Map(),
+    );
+    const e = new WailsEngine();
+    expect(await e.slots('s1')).toEqual([entry]);
+    expect(await e.slots('console')).toEqual([]);
+    expect(await e.slots('bad')).toEqual([]);
+    expect(calls.map((c) => c[0])).toEqual(['s1', '', 'bad']);
+  });
+
+  it('forwards the slots event and a slot click goes out as an Activate on wpmu-slot', async () => {
+    const handlers = new Map<string, ((...d: unknown[]) => void)[]>();
+    const acts: unknown[][] = [];
+    install({ Activate: (...a: unknown[]) => (acts.push(a), Promise.resolve()) }, handlers);
+    const e = new WailsEngine();
+    const seen: unknown[] = [];
+    e.on('slots', (p) => seen.push(p));
+    fire(handlers, 'slots', { session: 's1', slots: [] });
+    expect(seen).toEqual([{ session: 's1', slots: [] }]);
+    const a = { tree: 'wpmu-slot', node: '', event: 'click', value: { package: 'p', slot: 'input.above', entry: 'x', item: 'n' } };
+    await e.activate('s1', a);
+    expect(acts).toEqual([['s1', a]]);
+  });
 });

@@ -866,6 +866,8 @@ export interface UserWidget extends UserWidgetDef {
   missing?: string;
   /** not installed, but a first-party widget that can be installed from the package registry */
   online?: boolean;
+  /** a first-party package that is not in the registry yet: nothing to install (and no install name) */
+  unpublished?: boolean;
   /** the registry name to install it by, when it is not installed */
   install?: string;
   /** the author's values, and the overridden fields whose author value has changed */
@@ -1742,6 +1744,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   clearHistory(sessionId: string): Promise<void>;
   /** Native file dialog (text/code filters, starts in the last folder). Resolves '' when cancelled. */
   pickFile(title: string): Promise<string>;
+  /** The slot entries of a world's window session now (the initial state; the "slots" event carries the changes). Absent in hosts without slots. */
+  slots?(session: string): Promise<SlotEntry[]>;
   /** The player's own widgets (widgets/userWidgets.ts). Absent in hosts that do not have them yet. */
   userWidgets?(world: string): Promise<UserWidgets>;
   userWidgetSave?(def: UserWidgetDef, replacing: string): Promise<void>;

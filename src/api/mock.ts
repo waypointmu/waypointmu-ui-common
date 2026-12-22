@@ -1640,7 +1640,12 @@ export class MockEngine implements EngineAPI {
   }
   /** Slot entries of a world's session (wpmu.ui.slot; tests): sends the "slots" event. */
   setSlots(session: string, slots: SlotEntry[]): void {
+    this.slotState.set(session, slots);
     this.emit('slots', { session, slots });
+  }
+  private readonly slotState = new Map<string, SlotEntry[]>();
+  async slots(session: string): Promise<SlotEntry[]> {
+    return this.slotState.get(session) ?? [];
   }
   async menuSections(): Promise<MenuSection[]> {
     return this.sections;
