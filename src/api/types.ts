@@ -340,7 +340,59 @@ export interface SlotEntry {
   items?: SlotItem[];
   layout?: SlotNode;
   bindings?: Record<string, string | number | boolean>;
+  /** The normalised address it is attached to (no scope): "shell:input.above", "window:textport", "window:pkg:x/y/z#feed". */
+  target?: string;
+  /** For an item on a window or region (wpmu.ui.target): the window key and the region. */
+  window?: string;
+  region?: string;
+  mode?: SlotMode;
+  anchor?: SlotAnchor;
+  size?: { w?: SlotLen; h?: SlotLen };
+  /** 0 to 1; the head draws an over item at 0.85 at most unless the player allows overlays to dim the text. */
+  opacity?: number;
+  /** An over item whose whole box takes clicks (default: click-through except its buttons and hit regions). */
+  interactive?: boolean;
+  canvas?: SlotCanvas;
+  /** The package is not the client's own. */
+  thirdParty?: boolean;
 }
+
+export type SlotMode = 'inline' | 'edge' | 'over';
+export type SlotAnchor = 'nw' | 'n' | 'ne' | 'w' | 'c' | 'e' | 'sw' | 's' | 'se' | 'fill';
+/** A length: pixels, or a percentage of the region. */
+export interface SlotLen {
+  px?: number;
+  pct?: number;
+}
+/** A gfx.sketch surface of the package shown scaled into the item's box; alt is required. */
+export interface SlotCanvas {
+  surface: number;
+  w: number;
+  h: number;
+  alt: string;
+  hit?: { id: string; x: number; y: number; w: number; h: number; label: string }[];
+}
+
+/** One recorded drawing command of a surface frame (gfx.Command as JSON): colours are 0xRRGGBBAA. */
+export interface GfxCommand {
+  op: string;
+  colour?: number;
+  str?: string;
+  nums?: number[];
+  subs?: { op: string; nums?: number[] }[];
+}
+
+/** The "surface" event: the latest frame of a canvas item's surface, or its end. */
+export interface SurfaceFrame {
+  session: string;
+  package: string;
+  surface: number;
+  clear?: boolean;
+  commands?: GfxCommand[];
+}
+
+/** The Activation.tree of the Package Manager's "On-screen items" switch; its value is {package, on}. */
+export const SCREEN_ITEMS_TREE = 'wpmu-screen-items';
 
 /** The slots the shell lays out for scripts. */
 export type SlotName = 'input.above' | 'input.below' | 'status.left' | 'status.right' | 'header.right';
@@ -409,6 +461,10 @@ export interface PermQuestion {
   wording?: string;
   /** offer "Allow in every world": a package you installed, active in several worlds */
   everyWorld?: boolean;
+  /** plain-words warning for a package that is not the client's own asking to affect the screen beyond its own windows */
+  warning?: string;
+  /** 1: a named target; 2: the blank form, any target (a much harder warning) */
+  warnLevel?: 0 | 1 | 2;
 }
 
 /**
@@ -1130,6 +1186,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   'menu-sections': MenuSection[];
   /** The slot entries of one world's window session changed (wpmu.ui.slot): all of them. */
   slots: { session: string; slots: SlotEntry[] };
+  /** The latest frame of a surface a canvas item shows (wpmu.ui.target, wpmu.gfx.sketch). */
+  surface: SurfaceFrame;
   /** A package or extension asks for a permission: one prompt at a time. */
   'perm-ask': PermQuestion;
   /** A permission question was answered (here or elsewhere): drop its prompt. */

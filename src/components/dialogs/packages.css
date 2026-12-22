@@ -216,3 +216,26 @@
 .wm-packages .pkg-row-acts button {
   margin: 1px 2px 1px 0;
 }
+
+/* a third-party package that can draw on the screen beyond its own windows; the blank (any target) form is stronger */
+.pkg-badge-screen {
+  border-color: var(--warn, #b26a00);
+  color: var(--warn, #b26a00);
+}
+.pkg-badge-screen-2 {
+  background: var(--warn, #b26a00);
+  color: var(--bg, #fff);
+  font-weight: 600;
+}
+.pkg-screen-warning-2 {
+  font-weight: 600;
+}
+.perm-warning {
+  border: 1px solid var(--warn, #b26a00);
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+.perm-warning-2 {
+  border-width: 2px;
+  background: color-mix(in srgb, var(--warn, #b26a00) 14%, transparent);
+}
