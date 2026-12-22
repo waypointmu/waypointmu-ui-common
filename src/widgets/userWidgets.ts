@@ -105,6 +105,8 @@ export const titleOf = (w: UserWidget): string => w.name || w.id;
 /** One plain line saying why a widget is on, offered, held back or off in a world. */
 export function widgetStatusText(w: UserWidget, worldName: string): string {
   const a = w.activation;
+  if (w.enabled && w.auto) return `${w.label ?? 'On: matched a rule'} in ${worldName}: it shows by itself; turn it off here to keep it away`;
+  if (w.source === 'off' && w.label && !a?.removed && !(a && w.all && a.choice === 'off')) return w.label;
   if (w.enabled) {
     if (!w.all) return `On in ${worldName}`;
     return a && !a.choice ? 'On in all worlds: it was installed to run everywhere (turn it off here, or in all worlds)' : 'On in all worlds';

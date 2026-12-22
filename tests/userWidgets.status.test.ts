@@ -34,4 +34,11 @@ describe('widgetStatusText', () => {
       'the package x is not installed',
     );
   });
+
+  it('says a rule match turned it on, and that an explicit off is the player\'s', () => {
+    const t = widgetStatusText(w({ enabled: true, auto: true, source: 'rule', label: 'On: matched rule suggested when the game sends Room.Info (the game sends Room.Info)' }), 'trek');
+    expect(t).toContain('On: matched rule');
+    expect(t).toContain('shows by itself');
+    expect(widgetStatusText(w({ source: 'off', label: 'Off: you turned it off' }), 'trek')).toBe('Off: you turned it off');
+  });
 });
