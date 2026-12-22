@@ -1815,7 +1815,7 @@ export class MockEngine implements EngineAPI {
   ];
   private widgetScripts = new Map<string, string>();
   async userWidgets(world: string): Promise<UserWidgets> {
-    return { world, widgets: this.widgetDefs.map((w) => ({ ...w })), packages: ['example/map', 'example/chat'] };
+    return { world, widgets: this.widgetDefs.map((w) => ({ ...w })), packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', group: 'kind' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', group: 'tf' }] };
   }
   async userWidgetSave(def: UserWidgetDef, replacing: string): Promise<void> {
     if (!replacing && this.widgetDefs.some((w) => w.id === def.id)) throw new Error(`there is a widget "${def.id}" already`);
@@ -1827,6 +1827,19 @@ export class MockEngine implements EngineAPI {
   async userWidgetDelete(id: string): Promise<void> {
     this.widgetDefs = this.widgetDefs.filter((w) => w.id !== id);
     this.emit('widgets-changed', {});
+  }
+  async userWidgetApplyDefaults(id: string): Promise<void> {
+    this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, mine: [], overridden: false } : w));
+    this.emit('widgets-changed', {});
+  }
+  async userWidgetKeepMine(id: string): Promise<void> {
+    this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, authorChanged: [] } : w));
+    this.emit('widgets-changed', {});
+  }
+  async userWidgetInstall(_world: string, id: string): Promise<string> {
+    this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, missing: undefined, online: false } : w));
+    this.emit('widgets-changed', {});
+    return `${id} installed.`;
   }
   async userWidgetSwitch(_world: string, id: string, on: boolean, all: boolean): Promise<string> {
     this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, enabled: on, loaded: on, all: on && all, suggested: false } : w));

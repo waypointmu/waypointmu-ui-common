@@ -766,9 +766,49 @@ export interface UserWidgetDef {
   package?: string;
   script?: string;
   region?: string;
+  /** old files: GMCP message names (the same as oob rules); the engine reports them as rules */
   suggest?: string[];
-  /** the game families the suggestion is limited to (empty: any game) */
+  /** when the widget is suggested: any rule that matches suggests it */
+  rules?: WidgetRule[];
+  /** do not suggest in games of these kinds, families or TinyFugue world types (unless a rule names the game more specifically) */
+  notIn?: string[];
+  /** the game families the suggestion is limited to (old files; the engine reports the rest as notIn) */
   families?: string[];
+  /** the fields (name, icon, region, rules, notIn) the player changed; the rest follow the widget's author */
+  mine?: string[];
+  layered?: boolean;
+  /** a first-party widget the player changed */
+  overridden?: boolean;
+}
+
+/** One reason to suggest a widget. */
+export interface WidgetRule {
+  kind: 'oob' | 'game' | 'world' | 'text';
+  /** oob: a message name; game: a kind, family or TinyFugue world type; world: a world id; text: text or a pattern */
+  value: string;
+  /** world: the name it had when chosen */
+  label?: string;
+  /** text: value is a regular expression */
+  regex?: boolean;
+}
+
+/** What the widget's author supplies (the layer under the player's changes). */
+export interface WidgetAuthor {
+  source: 'builtin' | 'header' | 'manifest' | 'probe';
+  hash: string;
+  name?: string;
+  icon?: string;
+  region?: string;
+  rules?: WidgetRule[];
+  notIn?: string[];
+  notice?: string[];
+}
+
+/** A game type a rule can name. */
+export interface WidgetChoice {
+  value: string;
+  label: string;
+  group: 'kind' | 'family' | 'tf';
 }
 
 /** A widget as one world sees it. */
@@ -780,7 +820,16 @@ export interface UserWidget extends UserWidgetDef {
   suggested: boolean;
   /** why the game's data is not offering it here (it suits other kinds of game) */
   held?: string;
+  /** what makes it suggested, in plain words */
+  why?: string;
   missing?: string;
+  /** not installed, but a first-party widget that can be installed from the package registry */
+  online?: boolean;
+  /** the registry name to install it by, when it is not installed */
+  install?: string;
+  /** the author's values, and the overridden fields whose author value has changed */
+  defaults?: WidgetAuthor;
+  authorChanged?: string[];
   /** the windows its script has open in the world */
   windows?: string[];
   /** the window it opens once its data arrives (the browser build's compiled-in packages): shown as "waiting for data" until then */
@@ -792,6 +841,10 @@ export interface UserWidgets {
   widgets: UserWidget[];
   /** installed packages a new widget could load */
   packages: string[];
+  /** the game types a rule can name */
+  choices?: WidgetChoice[];
+  /** the front end whose widgets these are (gui, tui, web) */
+  front?: string;
 }
 
 /** Result of `readTextFile` (the /upload command). Failures are reported inside the result. */
@@ -1647,6 +1700,12 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   userWidgets?(world: string): Promise<UserWidgets>;
   userWidgetSave?(def: UserWidgetDef, replacing: string): Promise<void>;
   userWidgetDelete?(id: string): Promise<void>;
+  /** Drops every change of a widget: the author's defaults again. */
+  userWidgetApplyDefaults?(id: string): Promise<void>;
+  /** Keeps the player's values when the author's defaults changed. */
+  userWidgetKeepMine?(id: string): Promise<void>;
+  /** Installs the package of a widget from the registry (the player is asked first). */
+  userWidgetInstall?(world: string, id: string): Promise<string>;
   userWidgetSwitch?(world: string, id: string, on: boolean, all: boolean): Promise<string>;
   userWidgetNewScript?(id: string, lang: 'js' | 'lua'): Promise<string>;
   userWidgetScriptRead?(path: string): Promise<string>;
