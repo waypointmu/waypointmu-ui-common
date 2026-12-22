@@ -484,7 +484,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 10px 6px 10px 12px;
+  scrollbar-gutter: stable;
   border-radius: 12px;
   background: var(--p-card);
   box-shadow: inset 0 0 0 1px var(--p-border);
@@ -500,8 +501,8 @@
 }
 .mw-part-time {
   flex: none;
-  width: 34px;
-  font-size: 11px;
+  width: 30px;
+  font-size: 10.5px;
   color: var(--p-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -756,5 +757,21 @@
   scrollbar-width: none;
 }
 .mw-root .mw-r-widget.mw-r-chat [data-node$=':tosug'] > * {
+  flex: none;
+}
+
+/* the All view's "Say on" row: one compact row, its choices one scrolling row */
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':sayrow'],
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':saychoices'] {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px !important;
+  min-height: 26px;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':saychoices'] {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':saychoices'] > * {
   flex: none;
 }
