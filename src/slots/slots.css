@@ -133,3 +133,7 @@
   left: 0;
   right: 0;
 }
+/* the input bar's grip sits in the top left corner of the box: the row starts after it */
+.ws-input:not(.ws-input-float) > .slot-input-above {
+  padding-left: 24px;
+}
