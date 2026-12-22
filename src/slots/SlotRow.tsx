@@ -6,6 +6,8 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { SLOT_TREE, type SlotEntry, type SlotNode } from '../api/types';
 import { useUi } from '../state/stores';
 import { useSlotEntries, useSlots } from './store';
+import { useOverlays } from '../surfaces/store';
+import { CanvasItem } from '../surfaces/CanvasItem';
 import './slots.css';
 
 type Bindings = Record<string, string | number | boolean> | undefined;
@@ -32,7 +34,7 @@ export function useSlotClick(session: string): (e: SlotEntry, item: string) => v
   const engine = useUi((s) => s.engine);
   return (e, item) => {
     void engine
-      ?.activate(session, { tree: SLOT_TREE, node: '', event: 'click', value: { package: e.package, slot: e.slot, entry: e.id, item } })
+      ?.activate(session, { tree: SLOT_TREE, node: '', event: 'click', value: { package: e.package, slot: e.slot || e.target || '', entry: e.id, item } })
       .catch(() => undefined);
   };
 }
@@ -106,7 +108,8 @@ function Node({ n, entry, click }: { n: SlotNode; entry: SlotEntry; click: (e: S
   }
 }
 
-function Entry({ e, click }: { e: SlotEntry; click: (e: SlotEntry, item: string) => void }) {
+/** One entry as it is drawn anywhere: buttons, a layout fragment or a canvas. */
+export function Entry({ e, click, session = e.world }: { e: SlotEntry; click: (e: SlotEntry, item: string) => void; session?: string }) {
   return (
     <span className="slot-entry" role="group" aria-label={e.title || undefined}>
       {e.title && <span className="slot-title">{e.title}</span>}
@@ -129,6 +132,7 @@ function Entry({ e, click }: { e: SlotEntry; click: (e: SlotEntry, item: string)
         </button>
       ))}
       {e.layout && <Node n={e.layout} entry={e} click={click} />}
+      {e.canvas && <CanvasItem session={session} e={e} click={click} />}
     </span>
   );
 }
@@ -142,11 +146,12 @@ export function SlotRow({ session, slot, toolbar = false, label, className = '' 
   const entries = useSlotEntries(session, slot);
   const shown = useSlots((s) => !s.hidden[session]);
   const click = useSlotClick(session);
-  if (!session || entries.length === 0 || (toolbar && !shown)) return null;
+  const hiddenAll = useOverlays((s) => s.hiddenAll);
+  if (!session || entries.length === 0 || (toolbar && !shown) || hiddenAll) return null;
   return (
     <div className={`slot-row slot-${slot.replace('.', '-')} ${className}`.trim()} role={toolbar ? 'toolbar' : 'group'} aria-label={label ?? (toolbar ? (slot === 'input.below' ? 'Quick actions below the input line' : 'Quick actions') : slot)}>
       {entries.map((e) => (
-        <Entry key={`${e.package}/${e.id}`} e={e} click={click} />
+        <Entry key={`${e.package}/${e.id}`} e={e} click={click} session={session} />
       ))}
     </div>
   );

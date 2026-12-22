@@ -18,6 +18,7 @@ import { useWidgetsOwned } from '../widgets/owned';
 import { containable } from '../widgets/sources';
 import { NodeView, themeProps, type Activate } from '../../packages/model-view/src';
 import { AppHost } from './appHost';
+import { WindowItems } from '../surfaces/WindowItems';
 import {
   EDGES,
   HANDLES,
@@ -334,9 +335,12 @@ export function DockFrame({
         {menu && focus === place && <PanelMenu session={session} window={p.window} title={title} />}
         <div className="mw-body">
           <div {...themed} className="mw-root">
-            <AppHost>
-              <NodeView node={t.root} tree={tid} window={p.window} session={session} activate={activate} />
-            </AppHost>
+            {/* items scripts attach to this window (wpmu.ui.target): inside the body, never over the title strip or its buttons */}
+            <WindowItems session={session} windowKey={pv?.key ?? ''}>
+              <AppHost>
+                <NodeView node={t.root} tree={tid} window={p.window} session={session} activate={activate} />
+              </AppHost>
+            </WindowItems>
           </div>
         </div>
         {fl &&

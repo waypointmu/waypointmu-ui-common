@@ -183,6 +183,10 @@ export interface LibraryItem {
   note?: string;
   /** the Client-reach capabilities its manifest declares (perm.ClientCaps), for the client-level prompt */
   clientCaps?: CapLine[];
+  /** a package that is not the client's own and holds a screen permission reaching beyond its own windows */
+  screen?: { level: 1 | 2; label: string; warning: string; caps: string[] };
+  /** the player's "On-screen items" switch for it (on unless switched off) */
+  screenItems?: boolean;
 }
 
 /** One declared setting of a package with its value in force (mpkg.SettingField, 25 5.1 phase H). */

@@ -36,6 +36,10 @@ export function describeCap(cap: string): string {
         ? 'add to the GMCP packages the client supports'
         : `read and send GMCP ${arg}`;
     case 'ui':
+      if (arg.startsWith('slot') || arg.startsWith('bar')) return arg.includes(':') ? `put things in the ${arg.split(':')[1]} place on your screen` : 'put things anywhere on your screen';
+      if (arg === 'overlay.cover') return 'draw over your game text';
+      if (arg.startsWith('overlay.other')) return arg.includes(':') ? `draw over the window ${arg.slice(arg.indexOf(':') + 1)} of another package` : 'draw over any window of any other package';
+      if (arg === 'overlay') return 'put items on its own windows';
       return arg === 'client'
         ? 'add menus, toolbars and panes to the client'
         : 'open its own full-screen workspaces';
@@ -171,6 +175,13 @@ export function PermissionPromptHost() {
         asks to{' '}
         <strong>{q.wording || describeCap(q.cap)}</strong>.
       </p>
+      {q.warning && (
+        // a package that is not the client's own asking to affect the screen beyond its own windows (perm.Warning)
+        <p role="alert" className={`perm-warning perm-warning-${q.warnLevel ?? 1}`} data-testid="perm-warning">
+          <strong>{q.warnLevel === 2 ? 'Warning: this is a broad permission. ' : 'Warning. '}</strong>
+          {q.warning}
+        </p>
+      )}
       <dl className="perm-facts">
         <dt>World</dt>
         <dd>{q.world ? worldName(q.world) : 'all of them'}</dd>

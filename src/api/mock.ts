@@ -1643,6 +1643,10 @@ export class MockEngine implements EngineAPI {
     this.slotState.set(session, slots);
     this.emit('slots', { session, slots });
   }
+  /** The latest frame of a canvas item's surface (wpmu.ui.target; tests): sends the "surface" event. */
+  setSurface(f: SurfaceFrame): void {
+    this.emit('surface', f);
+  }
   private readonly slotState = new Map<string, SlotEntry[]>();
   async slots(session: string): Promise<SlotEntry[]> {
     return this.slotState.get(session) ?? [];

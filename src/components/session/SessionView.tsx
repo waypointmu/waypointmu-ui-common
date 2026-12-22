@@ -7,6 +7,7 @@ import { GfxPane, useGfxPortStore } from '../../gfx/GfxHost';
 import { canType } from '../../lib/tfcontrol';
 import { useUi } from '../../state/stores';
 import { InputLine } from '../input/InputLine';
+import { WindowItems } from '../../surfaces/WindowItems';
 import { OutputPane } from '../output/OutputPane';
 import { SearchBar } from '../search/SearchBar';
 import { EndedBanner } from '../tabs/EndedBanner';
@@ -64,7 +65,10 @@ export function SessionOutput({ session }: { session: SessionInfo }) {
         // under the review pane the visual output is out of reach (it is kept, so it keeps its size and its place)
         {...(review ? { inert: '', 'aria-hidden': true } : {})}
       >
-        <OutputPane key={session.id} sessionId={session.id} />
+        {/* items scripts attach to the text area (window:textport): inside this rectangle only, so the input line below is never under one */}
+        <WindowItems session={session.id} windowKey="textport">
+          <OutputPane key={session.id} sessionId={session.id} />
+        </WindowItems>
       </div>
       {review && <ReviewPane key={`review:${session.id}`} sessionId={session.id} />}
     </div>

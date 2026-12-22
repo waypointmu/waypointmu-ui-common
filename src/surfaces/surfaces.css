@@ -1,0 +1,146 @@
+/* Items scripts attach to windows and regions (wpmu.ui.target). */
+.ov-frame,
+.ov-frame:not(.ov-on) .ov-mid,
+.ov-frame:not(.ov-on) .ov-edge,
+.ov-frame:not(.ov-on) .ov-content {
+  display: contents;
+}
+.ov-on {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.ov-on .ov-mid {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+.ov-on .ov-edge {
+  display: flex;
+}
+.ov-on .ov-edge-top,
+.ov-on .ov-edge-bottom {
+  flex: 0 0 auto;
+}
+.ov-on .ov-edge-left,
+.ov-on .ov-edge-right {
+  flex: 0 0 auto;
+}
+.ov-on .ov-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+.ov-on .ov-content > :not(.ov-layer) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.ov-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  background: var(--bg);
+  color: var(--ui-text, var(--fg));
+}
+.ov-strip-left,
+.ov-strip-right {
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* over items: a layer clipped to the content rectangle; the pointer goes through to what is beneath */
+.ov-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.ov-region {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ov-item {
+  pointer-events: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--bg);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--ui-text, var(--fg));
+}
+.ov-item .slot-btn,
+.ov-item .ov-hit,
+.ov-item .ov-badge,
+.ov-int {
+  pointer-events: auto;
+}
+.ov-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+  opacity: 0.8;
+  background: var(--bg);
+  border-radius: 0 6px 0 6px;
+}
+.ov-from {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ov-badge:hover .ov-from,
+.ov-badge:focus .ov-from {
+  max-width: 24ch;
+}
+.ov-canvas {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.ov-canvas canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ov-hit {
+  position: absolute;
+  padding: 0;
+  border: 1px dashed transparent;
+  background: transparent;
+  cursor: pointer;
+}
+.ov-hit:hover,
+.ov-hit:focus-visible {
+  border-color: var(--accent, currentColor);
+}
+.ov-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 60;
+  font-size: 12px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ui-text, var(--fg));
+}
+.ov-notice:empty {
+  display: none;
+}
