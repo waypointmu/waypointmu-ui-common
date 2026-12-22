@@ -1,0 +1,135 @@
+/* The shell's slots for scripts: action bar above/below the input line, status and header items. */
+.slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 12px;
+  color: var(--ui-text, var(--fg));
+}
+.slot-input-above,
+.slot-input-below {
+  padding: 3px 6px;
+  background: var(--bg);
+}
+.slot-entry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.slot-title {
+  opacity: 0.7;
+  margin-right: 2px;
+}
+.slot-btn {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  padding: 2px 8px;
+  color: var(--ui-text, var(--fg));
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius, 8px) * 0.6);
+  cursor: pointer;
+}
+.slot-btn:hover:not(:disabled) {
+  border-color: var(--ui-accent);
+}
+.slot-btn:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.slot-btn.primary {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text, #fff);
+  border-color: var(--ui-accent);
+}
+.slot-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.slot-icon {
+  margin-right: 4px;
+}
+.slot-hbox,
+.slot-vbox {
+  display: inline-flex;
+  min-width: 0;
+}
+.slot-vbox {
+  flex-direction: column;
+}
+.slot-label {
+  white-space: nowrap;
+}
+.slot-gauge {
+  position: relative;
+  display: inline-block;
+  min-width: 60px;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  background: var(--ui-panel);
+  vertical-align: middle;
+}
+.slot-gauge i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ui-accent);
+}
+.slot-gauge em {
+  position: relative;
+  padding: 0 6px;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 12px;
+  mix-blend-mode: normal;
+}
+.slot-good i,
+.slot-btn.slot-good {
+  background: var(--ui-ok, #3a3);
+}
+.slot-warn i,
+.slot-btn.slot-warn {
+  background: var(--ui-warn, #c90);
+}
+.slot-bad i,
+.slot-btn.slot-bad {
+  background: var(--ui-danger, #c33);
+}
+.slot-label.slot-good { color: var(--ui-ok, #3a3); }
+.slot-label.slot-warn { color: var(--ui-warn, #c90); }
+.slot-label.slot-bad { color: var(--ui-danger, #c33); }
+.slot-image {
+  max-height: 24px;
+  vertical-align: middle;
+}
+.slot-spacer {
+  display: inline-block;
+  width: 8px;
+}
+/* small items in the status bar and the top bar sit inline, no wrapping row of their own */
+.slot-status-left,
+.slot-status-right,
+.slot-header-right {
+  flex-wrap: nowrap;
+  padding: 0 6px;
+  font-size: inherit;
+}
+.slot-status-right {
+  margin-left: auto;
+}
+/* the action bar above a floating input bar attaches to its top edge */
+.slot-input-above.slot-float {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+}

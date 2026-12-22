@@ -56,6 +56,7 @@ import type {
   ConnectTarget,
   WorldField,
   MenuSection,
+  SlotEntry,
   ThemeSet,
   DiagReport,
   BugReportFile,
@@ -1636,6 +1637,10 @@ export class MockEngine implements EngineAPI {
   setMenuSections(s: MenuSection[]): void {
     this.sections = s;
     this.emit('menu-sections', s);
+  }
+  /** Slot entries of a world's session (wpmu.ui.slot; tests): sends the "slots" event. */
+  setSlots(session: string, slots: SlotEntry[]): void {
+    this.emit('slots', { session, slots });
   }
   async menuSections(): Promise<MenuSection[]> {
     return this.sections;

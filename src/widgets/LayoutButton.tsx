@@ -8,6 +8,7 @@ import { switchWidget, turnedOffHere, useUserWidgets } from './userWidgets';
 import { useOfferedWidgets } from './sources';
 import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
+import { useSlots } from '../slots/store';
 import { Panel as GamePanel } from '../gplus/LayoutPanel';
 import './widgets.css';
 
@@ -25,6 +26,7 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
   const [game, setGame] = useState(false);
   const model = useGplus((s) => s.by[session]?.model);
   const change = useWidgets.getState().change;
+  const barShown = useSlots((s) => !s.hidden[session]);
   const closed = offered.filter((w) => a.closed.includes(w.id));
   // widgets turned off in this world (their panel closed, or switched off): one click brings them back
   const off = useUserWidgets((u) => u.by[session]?.widgets)?.filter(turnedOffHere) ?? [];
@@ -70,6 +72,7 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
           {item(m.label, () => change(session, (x) => ({ ...x, input: m.mode })), 'menuitemradio', a.input === m.mode)}
         </span>
       ))}
+      {item('Show action bar', () => useSlots.getState().setShown(session, !barShown), 'menuitemcheckbox', barShown)}
       <hr />
       <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} disabled={total === 0} title={total === 0 ? 'No widgets are closed' : undefined} onClick={() => setSub((v) => !v)}>
         <span className="ws-check" aria-hidden="true" />

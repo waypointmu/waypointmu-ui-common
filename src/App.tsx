@@ -32,6 +32,7 @@ import { getOutput } from './components/output/handle';
 import { ConsoleView } from './components/console/ConsoleView';
 import { SessionView } from './components/session/SessionView';
 import { StatusBar } from './components/statusbar/StatusBar';
+import { SlotsFeed } from './slots/SlotsFeed';
 import { AddonCommandsBar } from './components/AddonCommandsBar';
 import { TabBar } from './components/tabs/TabBar';
 import { useMenuShortcuts } from './components/menu/worldMenus';
@@ -466,6 +467,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           {/* kept mounted so a screen keeps what it holds while the terminal shows */}
           {!a11yOn && <ScreenHost engine={engine} />}
           <AddonCommandsBar />
+          <SlotsFeed />
           <StatusBar />
             </>
           )}

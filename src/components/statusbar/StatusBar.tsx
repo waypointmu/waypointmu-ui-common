@@ -1,3 +1,4 @@
+import { SlotRow } from '../../slots/SlotRow';
 import { useSessions, useSettings, useUi } from '../../state/stores';
 import { WorldMuteButton } from '../SoundButtons';
 import { formatClock, formatElapsed } from '../../lib/humanize';
@@ -72,6 +73,7 @@ function FullStatusBar() {
   return (
     <footer className="statusbar" role="contentinfo" aria-label="Status">
       <span className="seg world">{cur ? cur.name : 'Home'}</span>
+      {cur && <SlotRow session={cur.id} slot="status.left" />}
       {cur && (
         <span className={`seg state ${cur.state}`}>
           {cur.state === 'connecting' ? (
@@ -127,6 +129,7 @@ function FullStatusBar() {
         </span>
       ))}
       <span className="grow" />
+      {cur && <SlotRow session={cur.id} slot="status.right" />}
       <button
         type="button"
         className={`seg tsbtn${timestamps ? ' on' : ''}`}
