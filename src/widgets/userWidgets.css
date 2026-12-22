@@ -288,3 +288,56 @@
   font-size: 14px;
   padding: 4px 8px;
 }
+
+/* Widget Manager: rules, changed markers, install */
+.uw-rule-list {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.uw-rule-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius, 8px) * 0.75);
+  overflow-wrap: anywhere;
+}
+.uw-rule-list li.uw-note {
+  border-style: dashed;
+}
+.uw-changed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+.uw-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--ui-accent);
+  border-radius: 999px;
+}
+.uw-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius, 8px);
+  margin-bottom: 8px;
+}
+.uw-install p {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.uw-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
