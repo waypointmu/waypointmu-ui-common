@@ -615,3 +615,75 @@
   width: auto !important;
   height: auto !important;
 }
+
+/* a room: exits wrap in rows, the lists of things are full width rows, everything top down and scrolling with the panel */
+.mw-root .mw-r-widget .mw-r-section {
+  min-width: 0;
+}
+.mw-root .mw-r-widget .mw-r-actions > button.mw-r-quiet {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mw-root .mw-r-widget [data-node$=':things'],
+.mw-root .mw-r-widget [data-node$=':inv'] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mw-root .mw-r-widget [data-node$=':things'] > button.mw-r-quiet,
+.mw-root .mw-r-widget [data-node$=':inv'] > button.mw-r-quiet {
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mw-root .mw-r-widget button.mw-r-quiet:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* focus rings and touch size for the widgets' buttons and inputs */
+.mw-root .mw-r-widget button.mw-r-quiet:focus-visible,
+.mw-root .mw-r-widget button.mw-r-tab:focus-visible,
+.mw-root .mw-r-widget .mw-r-tab button:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 1px;
+}
+.mw-root .mw-r-widget input.mw-r-say:focus-visible,
+.mw-root .mw-r-widget .mw-r-say input:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 1px;
+}
+.mw-root .mw-r-widget .mw-r-section > .mw-r-dim:only-child {
+  padding: 2px 2px 4px;
+}
+
+/* high contrast and forced colours: borders instead of tints */
+@media (prefers-contrast: more) {
+  .mw-root .mw-r-widget {
+    --p-border: var(--mw-text, var(--mwd-text));
+  }
+  .mw-part-time,
+  .mw-root .mw-r-widget .mw-r-dim {
+    color: var(--p-text);
+  }
+}
+@media (forced-colors: active) {
+  .mw-root .mw-r-widget .mw-r-tab,
+  .mw-root .mw-r-widget button.mw-r-quiet,
+  .mw-root .mw-part-messages {
+    border: 1px solid CanvasText;
+  }
+  .mw-root .mw-r-widget .mw-r-tab.mw-r-on {
+    border-color: Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw-root .mw-r-widget .mw-r-tab:not(.mw-w-button) {
+    transition: none;
+  }
+}

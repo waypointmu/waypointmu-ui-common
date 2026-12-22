@@ -32,4 +32,14 @@ describe('a declared widget in its panel', () => {
   it('the channel picker list scrolls inside the panel', () => {
     expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node$=':plist'] {")).toContain('overflow-y: auto');
   });
+  it('room lists are full width rows and exits wrap (the actions row)', () => {
+    expect(block(parts, ".mw-root .mw-r-widget [data-node$=':things'] > button.mw-r-quiet,")).toContain('width: 100%');
+    expect(block(parts, '.mw-root .mw-r-widget .mw-r-tabs,')).toContain('flex-wrap: wrap');
+  });
+  it('has focus rings, high contrast and reduced motion rules', () => {
+    expect(parts).toContain('button.mw-r-quiet:focus-visible');
+    expect(parts).toContain('@media (prefers-contrast: more)');
+    expect(parts).toContain('@media (forced-colors: active)');
+    expect(parts).toContain('@media (prefers-reduced-motion: reduce)');
+  });
 });
