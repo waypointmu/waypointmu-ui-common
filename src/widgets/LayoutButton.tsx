@@ -7,6 +7,7 @@ import { useWidgets } from './store';
 import { useOfferedWidgets } from './sources';
 import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
+import { useSlots } from '../slots/store';
 import { Panel as GamePanel } from '../gplus/LayoutPanel';
 import './widgets.css';
 
@@ -24,6 +25,7 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
   const [game, setGame] = useState(false);
   const model = useGplus((s) => s.by[session]?.model);
   const change = useWidgets.getState().change;
+  const barShown = useSlots((s) => !s.hidden[session]);
   const closed = offered.filter((w) => a.closed.includes(w.id));
   const ids = offered.map((w) => w.id);
   const item = (label: string, run: () => void, role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio' = 'menuitem', checked?: boolean): ReactNode => (
@@ -63,6 +65,7 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
           {item(m.label, () => change(session, (x) => ({ ...x, input: m.mode })), 'menuitemradio', a.input === m.mode)}
         </span>
       ))}
+      {item('Show action bar', () => useSlots.getState().setShown(session, !barShown), 'menuitemcheckbox', barShown)}
       <hr />
       <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} disabled={closed.length === 0} title={closed.length === 0 ? 'No widgets are closed' : undefined} onClick={() => setSub((v) => !v)}>
         <span className="ws-check" aria-hidden="true" />
