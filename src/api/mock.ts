@@ -4,7 +4,7 @@ import { ansiSpans } from './ansi';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
-import type { UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo } from './types';
+import type { SurfaceFrame, UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo } from './types';
 import type {
   LibraryItem,
   LibraryOp,
