@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { ClientTheme, EngineAPI } from '../api/types';
 import { clientTheme, findTheme, useThemeVersion } from '../themes';
+import { worldOf } from '../lib/worldof';
 import { useSessions, useSettings, useUi } from './stores';
 
 /** Keep the worlds' packages told which theme they are shown in: the All worlds theme, or their world's own. */
@@ -10,7 +11,7 @@ export function usePublishTheme(engine: EngineAPI): void {
   const worlds = useUi((s) => s.worlds);
   // the tabs and their worlds, as one string: other session changes (unread, lines) don't republish
   const tabs = useSessions((s) =>
-    JSON.stringify(Object.values(s.sessions).map((x) => [x.id, x.worldId ?? ''])),
+    JSON.stringify(Object.values(s.sessions).map((x) => [x.id, worldOf(x)])),
   );
   useEffect(() => {
     const by: Record<string, ClientTheme> = {};

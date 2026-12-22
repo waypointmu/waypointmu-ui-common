@@ -5,7 +5,7 @@ keywords: overview, welcome, index, start, contents, help, waypointmu
 aliases: help, overview, index, contents, welcome
 ---
 
-Welcome to the **WaypointMU Client**, a graphical client for MUDs, MUSHes and other MU* games. It remembers your worlds, keeps full-colour scrollback, and lets you automate things with TinyFugue-compatible commands, Lua or JavaScript. It runs on the same engine as **wpmu**, the WaypointMU terminal client, and shares its worlds, libraries and scripts.
+Welcome to the **WaypointMU Client**, a graphical client for MUDs, MUSHes and other MU* games. Its commands and scripting are fully compatible with TinyFugue and feel like it, so a TinyFugue user is at home at once; on top of that it has the modern day: remote relays that keep you connected, real menus, panels and a mouse, 256 and true colour, and modern game protocols. It remembers your worlds, keeps full-colour scrollback, and lets you automate things with TinyFugue macros, Lua or JavaScript. It runs on the same engine as **wpmu**, the WaypointMU terminal client, and shares its scripts and, on the desktop, its worlds and libraries.
 
 This help is installed with the app as the help package, so it works offline, updates through the package system, and everything in it is searchable.
 
@@ -24,12 +24,13 @@ This help is installed with the app as the help package, so it works offline, up
 - [The world manager](help:worlds-window): saved worlds, encryption, logins, passwords, disconnects.
 - [Using the client](help:using): output, scrollback, the command window, history, tabs, themes, colours, links.
 - [Keyboard shortcuts](help:keys)
-- [Preferences](help:settings)
+- [Preferences](help:settings), [Accessibility mode](help:accessibility)
+- [Relays](help:squatter): keep your games connected while you are away, and attach from this window.
 - [Commands in the window](help:window-commands): what the window adds, and the [Command reference](help:command-reference): every command, each with its own page.
 - [The scripting language](help:lang-overview): macros, triggers, expressions, hooks, startup files; [Functions](help:fn-index) and [the TinyFugue library](help:lib-overview).
 - [Lua scripting](help:lua) and [JavaScript scripting](help:javascript): the `wpmu` functions for larger scripts.
 - [TinyFugue compatibility](help:compat): how the scripting language compares with TinyFugue.
-- [What's new](help:whats-new), [Troubleshooting](help:troubleshooting), [Diagnostics](help:diagnostics), [Glossary](help:glossary)
+- [What's new](help:whats-new), [Troubleshooting](help:troubleshooting), [Troubleshooting the window](help:troubleshooting-window), [Reporting a bug](help:bugreport-window), [Diagnostics](help:diagnostics), [Glossary](help:glossary)
 - [Security and permissions](help:security), [Copyright and licence](help:copyright)
 - [About and credits](help:about)
 
@@ -37,7 +38,7 @@ This help is installed with the app as the help package, so it works offline, up
 
 | To do this             | Do this                                                                                                                     |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Open help              | type `/help`, press F1 (Cmd-? on macOS), or choose Help in the menu; help opens in a window of its own                      |
+| Open help              | type `/help`, press F1 (Cmd-? on macOS), or choose Help in the menu                                                         |
 | Open a topic           | `/help def`, `/help keys`, `/help lua` (a leading `/` is fine: `/help /def`)                                                |
 | Search                 | type in the search box, or `/help some words`                                                                               |
 | Move around            | click the topic tree, follow links, or press Alt-Left and Alt-Right for back and forward                                    |
@@ -45,6 +46,8 @@ This help is installed with the app as the help package, so it works offline, up
 | Close                  | press Escape                                                                                                                |
 | Try an example         | every code block has **Copy** and **Insert into input** buttons; Insert puts the text on your input line without sending it |
 
-The help window can stay open beside the game while you play; **Insert into input** puts an example on the main window's input line.
+<!-- gui -->
+On the desktop the help opens in a window of its own. It can stay open beside the game while you play; **Insert into input** puts an example on the main window's input line.
+<!-- end -->
 
 These pages are WaypointMU's own help, the same as wpmu's `/help`: the topics under the sections below the window's own pages (Start here, Commands, Scripting language, Functions, Library, Lua and JavaScript, Console protocol, Reference, About) are shared by both clients.

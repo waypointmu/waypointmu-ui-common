@@ -5,6 +5,10 @@ keywords: remote, remote control, inspect, claude, mcp, screenshot, debugging
 aliases: /remote, remote control
 ---
 
+<!-- web -->
+Remote control is a feature of the desktop client; the web client does not have it.
+<!-- end -->
+
 A tool on this computer, such as Claude Code, can look into the running window when you allow it. It is off by default and off again at the next start.
 
 | Command            | Meaning                                                                |

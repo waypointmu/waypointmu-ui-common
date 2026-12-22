@@ -66,6 +66,12 @@ function missing(why: string): { topicsFile: HelpTopicsFile; indexFile: SearchIn
   };
 }
 
+/** The help package's front end for this app: desktop = gui, web = web, phone = mobile. */
+export function helpFrontEnd(): 'gui' | 'web' | 'mobile' {
+  const k = appKind();
+  return k === 'desktop' ? 'gui' : k === 'phone' ? 'mobile' : 'web';
+}
+
 /** Build the help from a package and install it; a missing package or a build problem installs the "not installed" page. */
 export function installHelp(pkg: HelpPackage | undefined, extraAuthored: [string, string][] = []): boolean {
   if (!pkg?.found || !pkg.topics) {
@@ -83,7 +89,7 @@ export function installHelp(pkg: HelpPackage | undefined, extraAuthored: [string
       sharedFiles: Object.entries(pkg.topics),
       extra,
       clientVersion: pkg.client,
-      frontEnd: appKind() !== 'desktop' ? 'web' : 'gui',
+      frontEnd: helpFrontEnd(),
     });
     setHelpData(out.topicsFile as HelpTopicsFile, out.indexFile as SearchIndexFile);
     return true;

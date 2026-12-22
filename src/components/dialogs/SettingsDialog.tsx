@@ -19,6 +19,7 @@ import { buildTabs, withLimit } from './prefs/tabs';
 import type { PrefsCtx, Scope } from './prefs/tabs';
 import { applyWebProfile } from './prefs/webProfile';
 import { applyHiddenFeatures } from './prefs/features';
+import { worldOf } from '../../lib/worldof';
 
 /** How long Undo stays offered after a change. */
 const UNDO_MS = 10_000;
@@ -85,7 +86,7 @@ export function SettingsDialog() {
   const settings = useSettings((s) => s.settings);
   const worlds = useUi((s) => s.worlds);
   const fg = useSessions((s) => s.fg);
-  const fgWorldId = useSessions((s) => (s.fg ? s.sessions[s.fg]?.worldId : undefined));
+  const fgWorldId = useSessions((s) => (s.fg ? worldOf(s.sessions[s.fg]) || undefined : undefined));
   const fgWorld = worlds.find((w) => w.id === fgWorldId) ?? null;
   const target = useUi((s) => s.prefsTarget);
 

@@ -41,7 +41,8 @@ export interface Picture {
 /** Pictures from games: auto (https, and http from the game's own site), https only, or off. */
 export type ImageMode = 'auto' | 'https' | 'off';
 
-export type LineKind = 'game' | 'echo' | 'system';
+/** 'history-gap' is a client-only line (never stored, never sent to a relay): a divider with its text where history is missing or cannot be read. */
+export type LineKind = 'game' | 'echo' | 'system' | 'history-gap';
 
 /**
  * What a TinyFugue trigger or hook said about a line for the screen reader (/a11y, docs/accessibility-tf-hooks.md). The window
@@ -108,6 +109,24 @@ export interface SessionInfo {
   link?: SessionLink;
   /** Id of the world this session was opened from (absent for quick connects). */
   worldId?: string;
+  /**
+   * A relay tab only (desktop client): the local world the tab is linked to, for per-world data on this
+   * computer (theme, echo, extensions, pictures, TLS pin, login). `worldId` stays empty on a relay tab;
+   * read the world through `worldOf` (lib/worldof.ts), never one of the two alone.
+   */
+  localWorldId?: string;
+  /** A relay tab: the relay's own record id of the world (an identity on that relay and nothing else). */
+  relayWorldId?: string;
+  /** A relay tab: the relay made the record for this connection only. */
+  temp?: boolean;
+  /** A relay tab: the relay's holder id. */
+  holder?: string;
+  /**
+   * A relay tab: what the tab's persistent state (layouts, tab order) hangs on; it survives a reconnect
+   * that gives the session a new id. The ids it replaced are in `tabAliases`. Read it through `tabKeyOf`.
+   */
+  tabKey?: string;
+  tabAliases?: string[];
   endedAt?: number;
   endReason?: string;
   endDetail?: string;
@@ -444,6 +463,106 @@ export interface RelayWorld {
   session?: string;
 }
 
+/** The relay history kept on this computer (the desktop's spool). */
+export interface SpoolSettings {
+  enabled: boolean;
+  /** lines a tab keeps in memory */
+  tailLines: number;
+  /** most lines a tab keeps on disk */
+  maxLines: number;
+  /** bytes per tab, and in all */
+  maxBytesPerWorld: number;
+  maxBytesTotal: number;
+  /** lines older than this are dropped (0: kept until a cap drops them) */
+  retentionDays: number;
+}
+
+/** A game the data layer holds history for (api.my_history). */
+export interface HeldHistory {
+  session: string;
+  relay?: string;
+  world: string;
+  address: string;
+  keep: boolean;
+  lost: boolean;
+  bytes: number;
+  /** ISO times; null when not set */
+  opened_at?: string | null;
+  closed_at?: string | null;
+  expires_at?: string | null;
+  /** this device holds the key the history was sealed with */
+  hasKey: boolean;
+  /** the row in words (what a screen reader says) */
+  text: string;
+}
+
+/** The state of a link between a local world and a relay's record (App.RelayLinks). Nothing is deleted by any state. */
+export type LinkState = 'linked' | 'broken' | 'broken-offline';
+
+export interface RelayLink {
+  localWorldId: string;
+  holder: string;
+  recordId: string;
+  /** The relay's id on this device ('' when no paired relay has that holder id), and its name. */
+  relay?: string;
+  relayName?: string;
+  state: LinkState;
+  /** Why a link is broken (relay forgotten, record deleted, record not found). */
+  reason?: string;
+}
+
+/** A session of a relay's record that could be linked to a local world (the `relay-link-offer` event); nothing is linked yet. */
+export interface RelayLinkOffer {
+  localWorldId: string;
+  holder: string;
+  recordId: string;
+  name: string;
+  temp?: boolean;
+  session: string;
+}
+
+/**
+ * Who controls a relay session (the desktop client's `control` event and ControlState calls; waypointmu docs/design/38).
+ * `text` is the status segment (" CONTROL: another client ", "" while the relay controls), `say` the same state as a sentence.
+ * Nothing names a device: a relay's own name is the only label.
+ */
+export interface ControlView {
+  session: string;
+  /** False for a relay that does not share control: nothing to show, nothing to take. */
+  supported: boolean;
+  who: 'you' | 'relay' | 'client' | 'admin';
+  /** This device's standing: its role, or `controller` while it holds the session. */
+  level: 'viewer' | 'operator' | 'admin' | 'controller';
+  lease: 'none' | 'held' | 'other' | 'grace';
+  leaseMs: number;
+  graceMs?: number;
+  canTake: boolean;
+  canRelease: boolean;
+  canType: boolean;
+  observersType: boolean;
+  viewers?: number;
+  seq: number;
+  since?: number;
+  text: string;
+  say: string;
+  /** Opaque ids of the clients that asked for control while this window holds it. */
+  pending?: string[];
+}
+
+/** A control call's answer: the new state and the sentence for the person (also written into the tab as a `%` line). */
+export interface ControlOutcome {
+  view: ControlView;
+  text: string;
+}
+
+/** Another client of the player asks for control this window holds (the `control.request` event). */
+export interface ControlRequest {
+  session: string;
+  from: string;
+  relay: string;
+  text: string;
+}
+
 /** A relay's worlds as its group in the World manager shows them, live (the `relay-worlds` event). */
 export interface RelayBook {
   relay: string;
@@ -553,6 +672,8 @@ export interface Settings {
   warnUnbalanced: boolean;
   /** Bring a lost link to a squatter back by itself (laptop sleep, network drop). */
   autoReconnectSquatters: boolean;
+  /** Offer relays per-message DEFLATE compression (wire feature zlink); off by default, applies at the next connect. */
+  relayCompression: boolean;
   /** TinyFugue squatters: show lines TinyFugue's /gag hid (they are marked, not removed). */
   showGagged: boolean;
   /** Show what you type in the output (off by default). A world can override it; /kecho (TinyFugue's kecho) changes it everywhere. */
@@ -982,10 +1103,26 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   'relay-worlds': RelayBook;
   /** A relay renamed one of its worlds (its tab follows by session; local shortcuts follow too). */
   'relay-world-renamed': { relay: string; from: string; to: string };
+  /** A relay session could be linked to the local world it was opened from: ask, never link unasked. */
+  'relay-link-offer': RelayLinkOffer;
+  /** A relay tab's local world changed (linked, unlinked, relinked): the tab's key may have changed too. */
+  'session-local-world': { session: string; localWorldId: string; holder?: string; recordId?: string; tabKey?: string };
+  /** A relay's saved record came back (its holder was paired again): the tab follows it. */
+  'relay-relinked': { id: string; from: string; name: string };
+  /** A relay session's control changed or was announced (desktop client). */
+  control: ControlView;
+  /** Another client asks for control of a session this window holds: ask the person. */
+  'control.request': ControlRequest;
+  /** That request no longer matters (control moved). */
+  'control.request.closed': { session: string };
+  /** The relay lost this session's game (it stopped with the game open); `frame` is its `lost` frame (state/lost.ts). */
+  lost: { session: string; frame?: import('../state/lost').LostFrame };
   /** /suspend detached the squatter sessions (true) or Resume re-attached them (false). */
   suspend: { suspended: boolean };
   /** Sessions with unread output after (re)attaching to a squatter. */
   away: { sessions: AwayItem[] };
+  /** a relay tab's history changed behind the window's back (the data layer's lines arrived): reload its scrollback */
+  history: { session: string };
   /** TinyFugue asks its user (squat_takeover=ask) whether this device may take control. */
   'control-pending': { session: string; axis: 'input' | 'automation'; mode: string; deviceName?: string };
   /** Another device changed TinyFugue's world records: reload the list. */
@@ -1388,6 +1525,47 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   notify(title: string, body: string, session: string): Promise<void>;
   saveTheme(id: string, json: string): Promise<void>;
   deleteTheme(id: string): Promise<void>;
+  /** Desktop client: link a local world to a relay's record (holder: the relay's holder id or its id here). One world per record. */
+  linkWorld?(localWorldId: string, holder: string, recordId: string): Promise<void>;
+  /** Desktop client: clear a world's link; no data moves and the world keeps its route. */
+  unlinkWorld?(localWorldId: string): Promise<void>;
+  /** Desktop client: open another connection of a saved world through its relay, even when one is live. */
+  connectAnother?(worldId: string): Promise<SessionInfo>;
+  /** Desktop client: every link with its state. */
+  relayLinks?(): Promise<RelayLink[]>;
+  /** Desktop client: who controls each relay session (docs/design/38). Absent where there is no relay control. */
+  controlStates?(): Promise<ControlView[]>;
+  controlState?(session: string): Promise<ControlView>;
+  /** Take control of a relay tab's session (/assume); a session another client holds asks that client. */
+  controlAssume?(session: string): Promise<ControlOutcome>;
+  /** Give control back to the relay (/release). */
+  controlRelease?(session: string): Promise<ControlOutcome>;
+  controlTake?(session: string, force: boolean): Promise<ControlOutcome>;
+  /** May other operators type while this window controls the session? */
+  controlObservers?(session: string, on: boolean): Promise<ControlOutcome>;
+  /** Answer a `control.request`: accept hands control to the asking client. */
+  controlAnswer?(session: string, from: string, accept: boolean): Promise<ControlOutcome>;
+  /** Desktop client: the relay history spool's settings (on this computer). */
+  relayHistorySettings?(): Promise<SpoolSettings>;
+  /** Desktop client: save the settings and apply them at once; turning history off keeps what is kept (clearRelayHistory deletes). */
+  setRelayHistorySettings?(s: SpoolSettings): Promise<void>;
+  /** Desktop client: forget the kept history of a world (its id, a relay record id, an address or a tab key), or all of it ("all"); resolves to how many tabs it cleared. */
+  clearRelayHistory?(world: string): Promise<number>;
+  /**
+   * Capability flag the host provides: the platform's stored history ('My history', keep/forget,
+   * 'Log out and keep files') is offered. Absent or false: none of it is shown and none of the four
+   * calls below is made. The desktop leaves it off (it has no platform sign-in; hidden until the cloud
+   * services); the web client, which signs in to the platform, sets it true.
+   */
+  cloudHistory?: boolean;
+  /** The games whose history the platform holds for the signed-in account (empty signed out). */
+  myHistory?(): Promise<HeldHistory[]>;
+  /** Keep (or stop keeping) a game's stored history past its expiry. */
+  keepHistory?(session: string, keep: boolean): Promise<void>;
+  /** Delete a game's stored history. */
+  forgetHistory?(session: string): Promise<void>;
+  /** The log-out choice: keep every game's stored history (true: 'Log out and keep files') or delete it (false: 'Log out'); resolves to how many games. Does not sign out. */
+  signOutHistory?(keep: boolean): Promise<number>;
   /** Link a session to a saved world (after saving a quick connect as a world). */
   setSessionWorld(sessionId: string, worldId: string): Promise<void>;
   /** /suspend: detach squatter sessions (they keep running) and minimise; returns how many were detached. */
@@ -1632,6 +1810,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historyMax: 20000,
   warnUnbalanced: true,
   autoReconnectSquatters: true,
+  relayCompression: false,
   showGagged: false,
   localEcho: false,
   tfHideQueries: true,

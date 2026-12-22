@@ -5,20 +5,24 @@ keywords: relay, relays, squatter, squatterd, daemon, persistent, session, remot
 aliases: relays, squatter, squatters, squatterd, daemon, persistent, pairing, pair, attach, headless, suspend, resume, detach, relay, while you were away
 ---
 
-A **relay** is a wpmu that holds your game connections for you, usually `wpmu --headless` on a server or on this computer (wpmu's own help calls it the squatter). The games never see you leave: the connections stay up while this window is closed, asleep or on another network, and the relay keeps recording what happens. This window **attaches** to it: each session the relay holds opens here as a tab, with its text, its screens and its layout, and what you type goes to the game through the relay.
+<!-- web -->
+Pairing with your own relay is a feature of the desktop client. The web client connects to games through the WaypointMU relay of the site it runs on and has no Relays dialog, Suspend or Resume. This page describes the desktop client.
+<!-- end -->
+
+A **relay** is a wpmu that holds your game connections for you, usually `wpmu --headless` on a server or on this computer. It serves one person: you. (Older wpmu versions and their help call it the squatter; its settings are still named `squatter_*`.) The games never see you leave: the connections stay up while this window is closed, asleep or on another network, and the relay keeps recording what happens. This window **attaches** to it: each session the relay holds opens here as a tab, with its text, its screens and its layout, and what you type goes to the game through the relay.
 
 ## Pairing a relay
 
-1. On the relay's machine, run wpmu with `/set squatter=on` in its startup file (`wpmu --headless` for one with no terminal).
-2. Make a one-time pairing code there: in a wpmu terminal type `/pair`; for a headless wpmu run `wpmu --pair` in a shell on that machine. It prints the code, the **TLS fingerprint** and the address.
-3. Here, open the **World manager** and choose **New group...**, then **Relay** (the cloud button at the right of the tab bar and Session > Relays... open it there too; File on Windows and Linux). Choose **wpmu**, give it a name, the host (`localhost` for this computer), port **10328** unless `squatter_port` was changed, and the code. Choose **Pair**.
+1. On the relay's machine, start the relay in wpmu: type `/relay on`, or put `/set squatter=on` in its startup file (`wpmu --headless` for one with no terminal).
+2. Make a one-time pairing code there: in a wpmu terminal type `/relay pair`; for a headless wpmu run `wpmu --pair` in a shell on that machine. It prints the code, the **TLS fingerprint** and the address.
+3. Here, open the **World manager** and choose **New group...**, then **Relay**. **Session > Relays...** on macOS and **File > Waypoint Relay...** on Windows and Linux open the same place. Choose the type **wpmu**, give it a name, the host (`localhost` for this computer), port **10328** unless `squatter_port` was changed, and the code. Choose **Pair**.
 4. The window shows the fingerprint the relay presented. Compare it with the one wpmu printed: only if they are identical choose **Trust and pair**. Otherwise choose **Reject**: someone may be between you and the relay.
 
 The sessions the relay holds open as tabs at once, and the relay is a **group** in the World manager: it lists the worlds defined on the relay, in the relay's own groups, live. The relay stays paired: next time the app starts it attaches by itself.
 
 ## A relay's group in the World manager
 
-Choose the relay's name in the World manager's list to see its settings: where it is, its certificate, this device's **role** there, **Open new worlds on** (a plain `/connect` and Quick connect open worlds on that relay instead of this computer), **Pair again...** (a new code, address or name; the relay keeps its place), **Reconnect**, and **Forget this relay** (the relay keeps its sessions; unpair the device there with `/squatter unpair`). The settings every relay shares (reconnecting by itself, TinyFugue's gagged lines) are there too.
+Choose the relay's name in the World manager's list to see its settings: where it is, its certificate, this device's **role** there, **Open new worlds on** (a plain `/connect` and Quick connect open worlds on that relay instead of this computer), **Pair again...** (a new code, address or name; the relay keeps its place), **Reconnect**, and **Forget this relay** (the relay keeps its sessions; unpair the device there with `/relay unpair`). The settings every relay shares (reconnecting by itself, TinyFugue's gagged lines) are there too.
 
 Its worlds are the relay's own records: one source of truth, edited from both sides. A device paired as the relay's **admin** adds, changes, renames (live: a connected world keeps its connection) and deletes them there, and can drag one to another of the relay's groups; every window paired with the relay sees the change at once, and so does the relay's terminal. Changes made on the relay (`/addworld`, its world form, `/renameworld`, `/unworld`) show here at once too, and a rename renames the world's tab. Without the admin role a relay's worlds are read-only: you can still connect them. **Connect** (or a double-click) shows the world's tab when the relay holds it connected, and otherwise asks the relay to connect it. A local group may hold a **shortcut** to a relay's world (Add a shortcut, or drag the world onto a local group): it opens the world on the relay, and follows a rename there. Packages you install for a relay's world stay on this computer, filed under its address (`host:port @relay`), so a rename never loses them.
 
@@ -54,7 +58,7 @@ When a relay's world ends, **Reconnect** in its strip asks the relay to connect 
 
 ## Suspend and Resume
 
-**Suspend** (Session menu, Cmd-Shift-D; File on Windows and Linux, Ctrl-Shift-D) detaches every session from this window and minimises it. The sessions keep running in the relay, recording everything. **Resume** (Cmd-Shift-R, or Resume in the status bar) attaches them again: what you missed is replayed from the relay's scrollback, nothing twice and nothing lost.
+**Suspend** (Session > Suspend (detach from relays), Cmd-Shift-D; File menu on Windows and Linux, Ctrl-Shift-D) detaches every session from this window and minimises it. The sessions keep running in the relay, recording everything. **Resume** (Cmd-Shift-R, or Resume in the status bar) attaches them again: what you missed is replayed from the relay's scrollback, nothing twice and nothing lost.
 
 ## While you were away
 
@@ -63,5 +67,9 @@ After a resume, or when a lost link comes back, the **While you were away** wind
 ## Security
 
 The connection is TLS with the relay's certificate pinned by the fingerprint you confirmed: if it ever changes, the window refuses to connect (pair again if it was replaced on purpose). This device has its own key, kept in the system keychain; it signs every connect and never leaves the machine. A pairing code works once and expires after ten minutes. When a game turns echo off for a password, what you type goes to the relay marked secret: it is never recorded, echoed or logged there.
+
+## Relay commands on the relay's side
+
+These run in the wpmu that is the relay: `/relay on` and `/relay off`, `/relay pair`, `/relay list` (connected clients and paired devices), `/relay who` (the displays attached to its sessions), `/relay kick`, `/relay unpair`, `/relay fingerprint`, and `/relay port`, `/relay bind` and `/relay name` for its settings. `/relay` alone shows its state.
 
 See also [Relays and routing](help:squatter/routing) and [TinyFugue on a relay](help:squatter/tinyfugue).

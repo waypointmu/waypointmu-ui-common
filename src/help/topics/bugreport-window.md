@@ -5,6 +5,10 @@ keywords: bug, bug report, report, issue, github, screenshot, crop, black out, r
 aliases: report a bug, bug report, report bug, screenshot, report a problem from the window
 ---
 
+<!-- web -->
+The web client has no Report a Bug window. Report web problems in the issue form of the repository linked below, and describe your browser. This page is about the desktop client.
+<!-- end -->
+
 **Tools > Report a Bug...** collects a bug report into a zip and opens the issue form for the WaypointMU Client on GitHub, with the
 version and your system filled in. The client sends nothing by itself: you look at everything first, the zip is saved in your
 Downloads folder, and you drag it into the form in your browser and submit it.

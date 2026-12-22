@@ -93,6 +93,33 @@ Focus the bar above the input (Tab to it), then:
 | Ctrl-, and Cmd-,          | Preferences (macOS: WaypointMU menu, Settings...)         |
 | Cmd-W, Ctrl-Shift-W       | close the session                                                         |
 | Cmd-I, Alt-Enter          | settings of this connection (macOS menu: Session; Windows, Linux: File)   |
+| Cmd-E, Ctrl-E             | switch between the game and the Object Editor (MU* worlds; Ctrl-E in the input line still means end of line) |
+<!-- gui -->
+| Cmd-Shift-D, Ctrl-Shift-D | Suspend: detach from relays (see [Relays](help:squatter))                 |
+| Cmd-Shift-R, Ctrl-Shift-R | Resume: attach to the relays again                                        |
+| Cmd-Alt-I, Ctrl-Alt-I, F12 | Developer Tools                                                          |
+| Cmd or Ctrl with the backtick key | the app's next window (add Shift for the previous)         |
+<!-- end -->
+
+<!-- web -->
+In a browser, the browser keeps some keys for itself (Ctrl-N, Ctrl-W, Ctrl-Tab, F12 and others, depending on the browser). The web client does not use F12 or Ctrl-Alt-I; Suspend and Resume do not exist there. **Ctrl-K** (Cmd-K on a Mac) opens the quick search for commands and worlds.
+<!-- end -->
+
+## Panels
+
+Ctrl-O and the Ctrl-X keys move between the panels around the game (a map, a widget, Developer Tools). They run TinyFugue's own bindings when you have bound them, and built-in ones otherwise. Press Escape twice to go back to the world.
+
+| Key                | Action                                         |
+| ------------------ | ---------------------------------------------- |
+| Ctrl-X o, Ctrl-X n | next panel                                     |
+| Ctrl-X O, Ctrl-X p | previous panel                                 |
+| Ctrl-X 0           | close the panel                                |
+| Ctrl-X x, Ctrl-X Ctrl-X | back to the world                         |
+| Ctrl-X w           | arrange the panel (move and size it)           |
+| Ctrl-X /           | show the panel numbers; then press a digit     |
+| Ctrl-X m           | the panel menu                                 |
+
+A Ctrl-X chord that nothing knows is dropped, never typed. The same moves are in **View**: Next Panel, Previous Panel, Back to World, Close Panel and Arrange Panel. `/winnav` does them from the input line and `/hints` shows the hint strip.
 
 ## Output and search
 
@@ -101,6 +128,10 @@ Focus the bar above the input (Tab to it), then:
 | PageUp, PageDown     | scroll the output (pauses live output); with `/more on`, Page Down, Space and Tab (empty input) page forward |
 | End (output focused) | jump to live output                                      |
 | Cmd-F, Ctrl-Shift-F  | search the scrollback (Ctrl-F when the output has focus) |
+
+## Accessibility
+
+Alt+Shift with a letter (Option+Shift on a Mac) runs the accessibility keys; Alt+Shift+A turns Accessibility mode on or off. See [Accessibility mode](help:accessibility).
 
 ## Help
 

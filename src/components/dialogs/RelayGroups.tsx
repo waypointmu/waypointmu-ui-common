@@ -207,12 +207,12 @@ export function RelayPairForm({
 // ---------------------------------------------------------------- the relay group's editor
 
 /** A setting every relay shares (kept in Preferences' settings file), shown in each relay group. */
-function SharedCheck({
+export function SharedCheck({
   name,
   label,
   hint,
 }: {
-  name: 'autoReconnectSquatters' | 'showGagged' | 'tfHideQueries';
+  name: 'autoReconnectSquatters' | 'relayCompression' | 'showGagged' | 'tfHideQueries';
   label: string;
   hint: string;
 }) {
@@ -324,6 +324,11 @@ export function RelayGroupEditor({
           name="autoReconnectSquatters"
           label="Reconnect to relays automatically"
           hint="After sleep or a network drop."
+        />
+        <SharedCheck
+          name="relayCompression"
+          label="Compress the link to relays"
+          hint="Offer each relay per-message compression (zlink) to save bandwidth on slow links. A relay that does not support it is unaffected. Off by default; it applies the next time a link connects."
         />
       </fieldset>
       {ask && (

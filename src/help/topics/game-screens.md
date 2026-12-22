@@ -5,7 +5,7 @@ keywords: gmcp+, gmcp plus, screens, widgets, immersive, layout button, packages
 aliases: /widget, widget, widgets, game screens, gmcp+, layout settings
 ---
 
-A game that speaks **GMCP+** can offer a package with screens and widgets. You are asked before one is installed. Your game text and input line are drawn where the screen places them; they are never hidden. A screen with no place for them gets them beside or under it. **Tools > Layout Settings** can put them left, right or below instead.
+A game that speaks **GMCP+** can offer a package with screens and widgets. You are asked before one is installed. Your game text and input line are drawn where the screen places them; they are never hidden. A screen with no place for them gets them beside or under it. **Layout Settings** (Preferences > Display > GMCP+, or `/widget settings`) can put them left, right or below instead.
 
 ## Your text and input line
 
@@ -45,4 +45,4 @@ Drag a widget by its title to an edge to dock it, or into the middle to float it
 
 ## Developer mode
 
-**Settings > Scripting > Package development** lets unsigned package files and folders run, after a warning. It is for people writing packages.
+**Preferences > Scripting > Package development** lets unsigned package files and folders run, after a warning. It is for people writing packages.

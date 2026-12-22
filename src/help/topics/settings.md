@@ -5,7 +5,11 @@ keywords: history size, editor, settings, preferences, font, theme, scrollback, 
 aliases: settings, preferences, options, config
 ---
 
-Open **Preferences** with Ctrl-, (Cmd-, on macOS) or from the menu. Changes apply immediately and are kept in the client's settings file, `client.json`, in the data folder (`~/.wpmu`; on Windows `%APPDATA%\WaypointMU`).
+Open **Preferences** with Ctrl-, (Cmd-, on macOS) or from the menu (Settings... in the application menu on macOS and in File on Windows and Linux; **Preferences** in the web client's main menu). Changes apply immediately and are kept in the client's settings file, `client.json`, in the data folder (`~/.wpmu`; on Windows `%APPDATA%\WaypointMU`).
+
+<!-- web -->
+In the web client, settings are kept in this browser. Preferences opens with the common settings as large rows; **All settings** opens the full window described here. A few tabs and rows are missing on the web: the Extensions tab, Start-up, Diagnostics, Speech and Development, folders, title bar and Mudlet rows. **Reset browser data** in the main menu clears them.
+<!-- end -->
 
 The window has a search box and twelve tabs in four groups. At the top you can switch between **All worlds** and **This world**: a choice made for this world overrides the general one.
 
@@ -13,17 +17,17 @@ The window has a search box and twelve tabs in four groups. At the top you can s
 
 | Group  | Tab             | What is there                                                                                                     |
 | ------ | --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Basics | General         | desktop notifications, the unread count on the Dock icon or taskbar button, taskbar flashing, diagnostics, about this build |
-| Basics | Appearance      | theme, themes folder, font family and size, bold uses bright colours, timestamps, clickable bare URLs, layout      |
-| Basics | Display         | scrollback lines in memory, pause output when scrolled up                                                          |
-| Basics | Input & editor  | _Show what I type_, command history size and the current world's history, editor mode options, keys               |
-| Play   | Connection      | defaults for new worlds, MXP, Pueblo and pictures                                                                   |
+| Basics | General         | desktop notifications, the unread count on the Dock icon or taskbar button, taskbar flashing, **Updates** (the desktop client updates itself from the releases page), diagnostics and the diagnostics log level, about this build |
+| Basics | Appearance      | theme, title bar (Integrated, Themed or System), themes folder, font family and size, bold uses bright colours, timestamps, clickable bare URLs |
+| Basics | Display         | scrollback lines in memory, where long lines wrap, pause output when scrolled up, **Layout Settings...** for GMCP+ games |
+| Basics | Input & editor  | _Show what I type_, command history size and the current world's history, editor mode options, speech input (desktop), keys |
+| Play   | Connection      | defaults for new worlds (text encoding), MXP, Pueblo and pictures                                                  |
 | Play   | Sound & media   | volume, a volume per category, test sound, game media                               |
 | Code   | Scripting       | scripts folder, extra library folders, Lua and JavaScript on or off, the Lua dialect, **script limits**, script errors, the installed libraries |
 | Code   | Packages        | installed packages, sources and updates                                                                            |
 | Code   | Extensions      | the client extensions: on or off per world, reload, updates, developer mode                     |
 | Safety | Security        | **granted permissions** (revoke them here), code the game sends, signatures and keys, disabled packages             |
-| Safety | Accessibility   | screen reader mode, motion, minimum contrast                                                                       |
+| Safety | Accessibility   | Accessibility mode and everything it speaks, motion, minimum contrast; see [Accessibility mode](help:accessibility) |
 | Safety | Advanced        | local development game                                                                                             |
 
 ## Show what I type
@@ -40,7 +44,7 @@ When a script or package asks for more than its world allows (a network address,
 
 ## Languages
 
-Scripting > Languages switches **Lua** and **JavaScript** on or off, in every world or (This world) in one. A language that is off does not run at all there: no Lua state, or no JavaScript realm and so no client extension. **TinyFugue** is always on. `/scripts off` stops Lua and JavaScript at once for the session; see [Commands](help:command-reference). **Lua dialect** (wpmu's `lua_mode`) is per world: _Native_ is the WaypointMU Lua API, _Mudlet_ runs Mudlet's Lua API for Mudlet scripts and packages.
+Preferences > Scripting > Languages switches **Lua** and **JavaScript** on or off, in every world or (This world) in one. A language that is off does not run at all there: no Lua state, or no JavaScript realm and so no client extension. **TinyFugue** is always on. `/scripts off` stops Lua and JavaScript at once for the session; see [Commands](help:command-reference). **Lua dialect** (wpmu's `lua_mode`) is per world: _Native_ is the WaypointMU Lua API, _Mudlet_ runs Mudlet's Lua API for Mudlet scripts and packages.
 
 ## Script limits
 

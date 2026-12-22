@@ -32,6 +32,7 @@ import type { EditorPrefs, InputDraft } from '../../lib/drafts';
 import { HISTORY_USE_EVENT, TOGGLE_EDITOR_EVENT } from '../../lib/inputevents';
 import type { HistoryUseDetail } from '../../lib/inputevents';
 import { worldKey } from '../../lib/worldkey';
+import { worldOf } from '../../lib/worldof';
 import { LineProvenance, wasEntered } from '../../lib/provenance';
 import { getHistory, recordHistory, seedHistory } from '../../state/history';
 import { CONSOLE_ID, useSessions, useSettings, useUi } from '../../state/stores';
@@ -206,7 +207,7 @@ export function InputLine({
   );
   const key = session ? worldKey(session) : sessionId;
   const worlds = useUi((s) => s.worlds);
-  const world = session?.worldId ? worlds.find((w) => w.id === session.worldId) : undefined;
+  const world = worldOf(session) ? worlds.find((w) => w.id === worldOf(session)) : undefined;
   const flags = emojiFlags(settings, world, session);
   // this input bar is the one in front (the talk key belongs to it)
   const fg = useSessions((s) => s.fg);

@@ -7,17 +7,21 @@ aliases: window problems, window troubleshooting, errors
 
 Find the symptom, try the steps in order.
 
+<!-- web -->
+On the web, a game that will not connect may be one the site's relay cannot reach: check the address and port, and **TLS to game**. There is no keychain, certificate setting or startup file here; the sections about them are for the desktop client. If the page itself misbehaves, **Reset browser data** in the main menu starts again (it removes your worlds, settings and history from this browser).
+<!-- end -->
+
 ## Cannot connect
 
 1. Check the **Host** and **Port** in the world. A typing mistake is the usual cause.
 2. Try the other setting for **Use TLS**. A game that offers encryption on one port and plain text on another gives an error or silence on the wrong one.
-3. If you see a certificate error and you trust the game, tick **Skip certificate verification** for that world. See [Connecting and worlds](help:worlds-window#encryption-tls).
+3. If you see a certificate error and you trust the game, set the world's **Certificate** to **pin** (remember the first certificate) or, last of all, **insecure**. See [Connecting and worlds](help:worlds-window#encryption-tls).
 4. If a world that needs a password fails at once, your operating system keychain may be locked. Unlock it and try again.
 5. A tab that says **Disconnected** shows why the connection ended. Press **Reconnect**, or type `/connect` in that tab. See [When a connection ends](help:worlds-window#when-a-connection-ends).
 
 ## TinyFugue commands are missing
 
-The libraries were not downloaded yet (the Home tab says so). Choose **Tools > Libraries** or type `/fetch_libs`. See [The libraries](help:getting-started#the-libraries).
+The libraries were not downloaded yet (the Home tab says so). Choose **Tools > Libraries...** or type `/fetch_libs`. See [The libraries](help:getting-started#the-libraries).
 
 ## My ~/.tfrc is not loaded
 
@@ -38,7 +42,7 @@ The game is probably sending an older charset it does not announce. Set the worl
 ## A script stopped working
 
 - `/scripts on` turns Lua and JavaScript back on if they were switched off (also `/scripts on -w world`).
-- A script that keeps going over its time or memory limits is switched off; the output says so. The limits are in Preferences > Advanced.
+- A script that keeps going over its time or memory limits is switched off; the output says so. The limits are in Preferences > Scripting > Script limits.
 - A script that was denied a permission stays denied for that world until you revoke the answer in Preferences > Security.
 
 ## Password lines

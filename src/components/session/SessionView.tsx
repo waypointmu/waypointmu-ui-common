@@ -12,6 +12,10 @@ import { SearchBar } from '../search/SearchBar';
 import { EndedBanner } from '../tabs/EndedBanner';
 import { EndedNote } from '../tabs/EndedNote';
 import { ScreensBanner } from '../tabs/ScreensBanner';
+import { LinkOfferPrompt } from './LinkOfferPrompt';
+import { ControlRequestPrompt } from './ControlRequestPrompt';
+import { ControlStrip } from './ControlStrip';
+import { LostGameLine } from './LostGameLine';
 
 /** The game's output, with its search bar and a scene's text port. */
 export function SessionOutput({ session }: { session: SessionInfo }) {
@@ -48,6 +52,10 @@ export function SessionOutput({ session }: { session: SessionInfo }) {
       {ended && !a11y && <EndedBanner key={`strip:${session.id}`} session={session} />}
       {ended && <EndedNote key={`note:${session.id}`} session={session} />}
       <ScreensBanner sessionId={session.id} />
+      <LinkOfferPrompt sessionId={session.id} />
+      <ControlRequestPrompt sessionId={session.id} />
+      <ControlStrip sessionId={session.id} />
+      <LostGameLine sessionId={session.id} />
       {!a11y && <GfxPane sessionId={session.id} />}
       <div
         className={ended ? 'lay-output ended' : 'lay-output'}

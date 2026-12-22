@@ -3,6 +3,7 @@
 // it. Everything from a frame is taken as untrusted: who spoke is told by the frame's window, never
 // by the message, and a frame may only name the worlds that offer its screen.
 import { appKind } from '../lib/caps';
+import { worldOf } from '../lib/worldof';
 import { useEffect, useRef, useState } from 'react';
 import type { EngineAPI, ScreenInfo, SessionInfo } from '../api/types';
 import { Dialog } from '../components/dialogs/Dialog';
@@ -147,8 +148,8 @@ export function ScreenHost({ engine }: { engine: EngineAPI | null }) {
       type: 'state',
       platform: appKind() !== 'desktop' ? ('web' as const) : ('desktop' as const),
       worlds: screenWorlds(ref, s.offers, x.order, x.sessions).map(
-        ({ id, name, host, port, tls, state, worldId, gameType, gameFamily, gameTypeName, via }) => ({
-          id, name, host, port, tls, state, worldId, gameType, gameFamily, gameTypeName, via,
+        ({ id, name, host, port, tls, state, worldId, localWorldId, gameType, gameFamily, gameTypeName, via }) => ({
+          id, name, host, port, tls, state, worldId: worldOf({ worldId, localWorldId }) || undefined, gameType, gameFamily, gameTypeName, via,
           startedAt: 0, firstSeq: 0, lastSeq: 0, unread: 0, attached: 1, remoteEcho: false,
         }),
       ),

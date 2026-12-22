@@ -11,13 +11,14 @@ import { useSessions, useUi } from '../../../state/stores';
 import type { SectionDef } from './model';
 import type { PrefsCtx } from './tabs';
 import './scripting.css';
+import { worldOf } from '../../../lib/worldof';
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/^Error: /, '');
 
 /** The world the page reports running state for: the scope's world, else the foreground saved world. */
 function useInfoWorld(scopeWorld: WorldConfig | null): WorldConfig | null {
   const worlds = useUi((s) => s.worlds);
-  const fgId = useSessions((s) => (s.fg ? s.sessions[s.fg]?.worldId : undefined));
+  const fgId = useSessions((s) => (s.fg ? worldOf(s.sessions[s.fg]) || undefined : undefined));
   return scopeWorld ?? worlds.find((w) => w.id === fgId) ?? null;
 }
 

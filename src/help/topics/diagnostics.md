@@ -5,7 +5,11 @@ keywords: diagnostics, report, platform, system information, support, bug report
 aliases: diagnostics, diagnostic, system info, system information, bug report, support report
 ---
 
-**Help > Diagnostics** shows a plain-text report about your computer and this copy of the WaypointMU Client. If something looks wrong, for example lines in the output that do not wrap, copy the report and send it to whoever is helping you. It lets them see what your machine does without asking you a string of questions.
+<!-- web -->
+The web client has no Diagnostics window. This page is about the desktop client.
+<!-- end -->
+
+**Help > Diagnostics...** (also in Preferences > General) shows a plain-text report about your computer and this copy of the WaypointMU Client. If something looks wrong, for example lines in the output that do not wrap, copy the report and send it to whoever is helping you. It lets them see what your machine does without asking you a string of questions.
 
 ## Using it
 

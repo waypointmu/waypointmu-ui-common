@@ -48,6 +48,9 @@ import type { RelayWorld } from '../../api/types';
 import { ENCODING_HINT } from '../../lib/charsets';
 import { EncodingSelect } from './EncodingSelect';
 import { IMAGES_HINT } from '../../lib/pictures';
+import { RelayLinkBadge, RelayLinkSection } from './RelayLinkNote';
+import { refreshLinks, useRelayLinks } from '../../state/relayLinks';
+import { worldOf } from '../../lib/worldof';
 
 /** What the right side shows besides a local world: a relay group, one of its worlds (name null: a new one), or pairing a relay. */
 type RelaySel =
@@ -260,7 +263,7 @@ const PROTO = [
 
 /** The live (not ended) session of a saved world, if any. */
 const liveSession = (sessions: Record<string, SessionInfo>, worldId: string): SessionInfo | undefined =>
-  Object.values(sessions).find((s) => s.worldId === worldId && s.state !== 'ended');
+  Object.values(sessions).find((s) => worldOf(s) === worldId && s.state !== 'ended');
 
 /** The game type menu's first entry: "Detect automatically: CobraMUSH (MSSP, 95%)" for a connected world. */
 export function detectedLabel(s: SessionInfo | undefined): string {
@@ -370,6 +373,11 @@ export function WorldManager() {
   const [pin, setPin] = useState<WorldPin | null>(null);
   const [extFields, setExtFields] = useState<WorldField[]>([]);
   const editingId = draft?.id ?? null;
+  // the worlds' link states (linked, broken, broken-offline), read again when the window opens
+  const hasLink = useRelayLinks((s) => !!editingId && s.links.some((l) => l.localWorldId === editingId));
+  useEffect(() => {
+    if (engine) void refreshLinks(engine);
+  }, [engine]);
   const editingName = useRef('');
   editingName.current = draft?.name ?? '';
   useEffect(() => {
@@ -582,7 +590,7 @@ export function WorldManager() {
           return;
         }
       } else setNote(`Saved ${saved.name}.`);
-      const openAt = Object.values(sessions).find((x) => !x.worldId && x.state !== 'ended' && x.via === 'direct' && x.host === saved.host && x.port === saved.port && x.name !== saved.name);
+      const openAt = Object.values(sessions).find((x) => !worldOf(x) && x.state !== 'ended' && x.via === 'direct' && x.host === saved.host && x.port === saved.port && x.name !== saved.name);
       setNameOpen(openAt && !orig ? { id: openAt.id, from: openAt.name, to: saved.name } : null);
       if (thenConnect) await connect(saved);
     } catch (x) {
@@ -1055,6 +1063,12 @@ export function WorldManager() {
                   </p>
                 )}
               </Section>
+
+              {draft.id && hasLink && (
+                <Section title="Relay link">
+                  <RelayLinkSection worldId={draft.id} />
+                </Section>
+              )}
 
               <Section title="Packages">
                 {draft.id ? (
@@ -1812,6 +1826,7 @@ export function WorldManager() {
                           )}
                         </span>
                         {kind && <span className="wm-kind">{kind}</span>}
+                        <RelayLinkBadge worldId={w.id} />
                       </button>
                     </li>
                   );

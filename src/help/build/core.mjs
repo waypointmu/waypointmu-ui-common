@@ -13,17 +13,63 @@ const fail = (msg) => {
   throw new Error(`help: ${msg}`);
 };
 
-/** This client's front end and name in the help package's front-end key (only:, <!-- gui -->) and since:/until:. */
+/**
+ * The four front ends of the help package (only:, <!-- gui -->, ...) and the client name each uses in since:/until:. The app sets
+ * its front end: desktop = 'gui', web = 'web', mobile = 'mobile'; the terminal client's 'tui' is never built here. The web does not
+ * borrow the desktop's pages: a topic or block for 'gui' is not shown on the web (write `only: gui, web` or a block for each).
+ */
+export const FRONT_ENDS = ['tui', 'gui', 'web', 'mobile'];
+export const CLIENT_NAMES = {
+  tui: 'wpmu',
+  gui: 'waypointmu-client',
+  web: 'waypointmu-web',
+  mobile: 'waypointmu-mobile',
+};
+/** The desktop defaults: buildHelp's frontEnd parameter overrides them. */
 export const FRONT_END = 'gui';
-export const CLIENT_NAME = 'waypointmu-client';
+export const CLIENT_NAME = CLIENT_NAMES.gui;
 
-/** Keep the parts of a body for one front end: text outside <!-- tui -->/<!-- gui --> blocks and that front end's blocks. */
+const BLOCK = /^\s*<!--\s*(tui|gui|web|mobile|end)\s*-->\s*$/i;
+
+/** Read an only: value (one front end or a comma list) as a canonical array in FRONT_ENDS order; fails on an unknown name. */
+export function parseOnly(v, where = 'only') {
+  const have = new Set();
+  for (const f of String(v).toLowerCase().split(',')) {
+    const n = f.trim();
+    if (!n) continue;
+    if (!FRONT_ENDS.includes(n)) fail(`${where}: only: "${n}" is not tui, gui, web or mobile`);
+    have.add(n);
+  }
+  if (!have.size) fail(`${where}: only: is empty (name tui, gui, web or mobile, comma separated)`);
+  return FRONT_ENDS.filter((f) => have.has(f));
+}
+
+/** since:/until: value -> client name -> version; fails on an unknown client or a version that is not "client version". */
+function parseVersions(v, where) {
+  const out = {};
+  for (const part of String(v ?? '').split(',')) {
+    const f = part.trim().split(/\s+/).filter(Boolean);
+    if (!f.length) continue;
+    if (f.length !== 2) fail(`${where}: "${part.trim()}" is not "client version"`);
+    if (!Object.values(CLIENT_NAMES).includes(f[0])) fail(`${where}: unknown client "${f[0]}"`);
+    if (!versionParts(f[1])) fail(`${where}: version "${f[1]}" is not numbers with dots`);
+    out[f[0]] = f[1];
+  }
+  return out;
+}
+
+/** Whether a topic's only: (absent: every front end) includes the front end. */
+export function onlyIncludes(only, frontEnd, where = 'only') {
+  return !only || parseOnly(only, where).includes(frontEnd);
+}
+
+/** Keep the parts of a body for one front end: text outside the <!-- tui|gui|web|mobile --> blocks and that front end's blocks. */
 export function filterFrontEnd(body, frontEnd) {
   if (!body.includes('<!--')) return body;
   const out = [];
   let cur = '';
   for (const ln of body.split('\n')) {
-    const m = /^\s*<!--\s*(tui|gui|web|end)\s*-->\s*$/i.exec(ln);
+    const m = BLOCK.exec(ln);
     if (m) {
       cur = m[1].toLowerCase() === 'end' ? '' : m[1].toLowerCase();
       continue;
@@ -52,14 +98,17 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** A topic is for this client when it is not only: tui and since <= version < until for this client's name. */
-function forThisClient(meta, clientVersion, frontEnd) {
-  if (meta.only && meta.only.toLowerCase() !== frontEnd) return false;
+/** A topic is for this client when its only: includes the front end and since <= version < until for this client's name. */
+function forThisClient(meta, clientVersion, frontEnd, where = 'topic') {
+  if (!onlyIncludes(meta.only, frontEnd, where)) return false;
+  parseVersions(meta.since, `${where}: since`);
+  parseVersions(meta.until, `${where}: until`);
+  const clientName = CLIENT_NAMES[frontEnd] ?? CLIENT_NAME;
   if (!clientVersion || !versionParts(clientVersion)) return true; // a development build shows every version's topics
   const mine = (v) => {
     for (const part of (v ?? '').split(',')) {
       const [name, ver] = part.trim().split(/\s+/);
-      if (name === CLIENT_NAME && ver) return ver;
+      if (name === clientName && ver) return ver;
     }
     return '';
   };
@@ -233,7 +282,7 @@ function parseShared(file, text, clientVersion, frontEnd) {
   if (!meta.title) fail(`shared/${file}: title is required`);
   if (!meta.section) fail(`shared/${file}: section is required`);
   if (meta.help && /^(no|false|off|0)$/i.test(meta.help)) return null;
-  if (!forThisClient(meta, clientVersion, frontEnd)) return null;
+  if (!forThisClient(meta, clientVersion, frontEnd, `shared/${file}`)) return null;
   const body = filterFrontEnd(raw, frontEnd);
   // the body starts with "# Title": the window shows the title itself
   const lines = body.replace(/^\n+/, '').split('\n');
@@ -299,6 +348,8 @@ export function buildHelp({ authoredFiles, sharedFiles, extra = {}, clientVersio
     if (!meta.title) fail(`${f}: title is required`);
     if (/^# /m.test(body.replace(/```[\s\S]*?```/g, '')))
       fail(`${f}: do not use a level-1 heading; the title comes from front matter`);
+    // only: limits a whole authored topic to some front ends, as in the help package
+    if (!onlyIncludes(meta.only, frontEnd, f)) continue;
     topics.push({
       id,
       title: meta.title,

@@ -37,6 +37,27 @@ describe('WailsEngine on the WaypointMU Client bindings', () => {
     expect(hasWails()).toBe(true);
   });
 
+  it('cloud history is off unless the host binds CloudHistory, and its calls never reach App', async () => {
+    const seen: string[] = [];
+    const app = new Proxy({} as Record<string, Fn>, {
+      get: (_t, name: string) => () => {
+        seen.push(name);
+        return Promise.resolve([]);
+      },
+    });
+    install(app, new Map());
+    const e = new WailsEngine();
+    expect(e.cloudHistory).toBe(false);
+    await expect(e.myHistory()).rejects.toThrow(/not enabled/);
+    await expect(e.signOutHistory(true)).rejects.toThrow(/not enabled/);
+    expect(seen).toEqual([]);
+    (window as unknown as { go: { main: Record<string, unknown> } }).go.main.CloudHistory = {
+      MyHistory: () => Promise.resolve(null),
+    };
+    expect(e.cloudHistory).toBe(true);
+    expect(await e.myHistory()).toEqual([]);
+  });
+
   it('calls window.go.main.App.<Name> with positional arguments', async () => {
     const calls: [string, unknown[]][] = [];
     const app = new Proxy({} as Record<string, Fn>, {

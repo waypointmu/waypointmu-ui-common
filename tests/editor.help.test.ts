@@ -14,7 +14,10 @@ describe('editor help', () => {
       expect(r.kind === 'topic' ? r.id : r.kind, q).toBe('editing');
     }
   });
-  it('says the Object Editor is not available yet', () => {
-    expect(getTopic('editing')!.body).toMatch(/not available in the WaypointMU Client yet/);
+  it('says the Object Editor is a package for MU* games and how to open it', () => {
+    const body = getTopic('editing')!.body;
+    expect(body).toContain('object-editor-client');
+    expect(body).toContain('/objedit');
+    expect(body).not.toMatch(/not available in the WaypointMU Client yet/);
   });
 });

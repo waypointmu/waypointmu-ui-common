@@ -4,7 +4,11 @@ import type { SessionInfo } from '../../api/types';
 import { useUi, useSessions } from '../../state/stores';
 import { setWorldMuted, useSoundMute } from '../../state/soundMute';
 import { useControllerRef } from '../../state/controller-context';
+import { showConnected } from '../../state/controller';
+import { acceptOffer, linkOf, offerFor, refreshLinks, useRelayLinks } from '../../state/relayLinks';
 import { reconnectTarget, replaceEnded } from './reconnect';
+import { worldOf } from '../../lib/worldof';
+import { CONTROL_USAGE, controlActions, runControl, useControl } from '../../state/control';
 
 export interface TabMenuProps {
   session: SessionInfo;
@@ -17,6 +21,7 @@ export interface TabMenuProps {
 interface Item {
   label: string;
   run(): void;
+  title?: string;
 }
 
 /** The menu of a session tab (right-click, or Shift-F10 / the Menu key on the tab). */
@@ -32,6 +37,49 @@ export function TabMenu({ session: s, x, y, onClose, onCloseSession }: TabMenuPr
       ui.toast('error', String(e).replace(/^Error: /, '')),
     );
   };
+  const links = useRelayLinks.getState();
+  const world = worldOf(s);
+  const offer = offerFor(links.offers, s.id);
+  const engine = ui.engine;
+  const relayItems: Item[] = [
+    ...(offer && engine?.linkWorld
+      ? [{ label: `Link ${offer.name} to this relay world`, run: () => void acceptOffer(engine, offer, ui.toast) }]
+      : []),
+    ...(world && linkOf(links.links, world) && engine?.unlinkWorld
+      ? [
+          {
+            label: 'Unlink from relay world',
+            run: () =>
+              void engine
+                .unlinkWorld?.(world)
+                .then(() => refreshLinks(engine))
+                .then(() => ui.toast('info', 'Unlinked. The world and its data are kept.'))
+                .catch((e) => ui.toast('error', String(e).replace(/^Error: /, ''))),
+          },
+        ]
+      : []),
+    ...(world && s.holder && !ended && engine?.connectAnother
+      ? [
+          {
+            label: 'Connect another',
+            run: () =>
+              void engine
+                .connectAnother?.(world)
+                .then((fresh) => showConnected(engine, fresh))
+                .catch((e) => ui.toast('error', String(e).replace(/^Error: /, ''))),
+          },
+        ]
+      : []),
+  ];
+  const act = controlActions(useControl.getState().views[s.id]);
+  const controlItems: Item[] = [
+    ...(act.take && engine?.controlAssume
+      ? [{ label: 'Take control of this session', run: () => void runControl(engine, (e) => e.controlAssume?.(s.id), ui.toast), title: CONTROL_USAGE.assume }]
+      : []),
+    ...(act.release && engine?.controlRelease
+      ? [{ label: 'Release control', run: () => void runControl(engine, (e) => e.controlRelease?.(s.id), ui.toast), title: CONTROL_USAGE.release }]
+      : []),
+  ];
   const items: (Item | 'sep')[] = [
     ...(ended ? [{ label: 'Reconnect', run: reconnect }, 'sep' as const] : []),
     { label: 'Connection settings...', run: () => ui.openSessionSettings(s.id) },
@@ -39,17 +87,19 @@ export function TabMenu({ session: s, x, y, onClose, onCloseSession }: TabMenuPr
       label: 'Rename...',
       run: () => ui.openRename(s.id),
     },
-    ...(s.worldId
+    ...(worldOf(s)
       ? [
           {
             label: 'Edit world...',
             run: () => {
-              ui.setEditWorld(s.worldId ?? null);
+              ui.setEditWorld(worldOf(s) || null);
               ui.openDialog('worlds');
             },
           },
         ]
       : [{ label: 'Save as world...', run: () => ui.openSessionSettings(s.id) }]),
+    ...relayItems,
+    ...controlItems,
     {
       label: useSoundMute.getState().by[s.id] === 'world' ? 'Unmute sound for this world' : 'Mute sound for this world',
       run: () => void setWorldMuted(ui.engine, s.id, useSoundMute.getState().by[s.id] !== 'world', (m) => ui.toast('error', m)),
@@ -106,6 +156,7 @@ export function TabMenu({ session: s, x, y, onClose, onCloseSession }: TabMenuPr
             key={it.label}
             type="button"
             role="menuitem"
+            title={it.title}
             onClick={() => {
               onClose();
               it.run();

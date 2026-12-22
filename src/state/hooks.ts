@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { worldOf } from '../lib/worldof';
 import { findTheme, useThemeVersion } from '../themes';
 import type { Theme } from '../themes';
 import type { RenderOptions, RenderTheme } from '../lib/runs';
@@ -8,7 +9,7 @@ import { useA11y } from '../a11y/store';
 export function useTheme(): Theme {
   const all = useSettings((s) => s.settings.theme);
   // the world in front may have a theme of its own (Preferences > This world)
-  const worldId = useSessions((s) => (s.fg ? s.sessions[s.fg]?.worldId : undefined));
+  const worldId = useSessions((s) => (s.fg ? worldOf(s.sessions[s.fg]) || undefined : undefined));
   const own = useUi((s) => s.worlds.find((w) => w.id === worldId)?.theme);
   const id = own || all;
   const version = useThemeVersion((s) => s.version);

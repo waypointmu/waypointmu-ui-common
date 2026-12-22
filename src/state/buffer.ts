@@ -20,6 +20,10 @@ export class LineBuffer {
   get first(): number {
     return this.lines.length ? this.lines[0].seq : 0;
   }
+  /** The smallest number held (earlier history is numbered below zero), 0 when it holds nothing. */
+  get lowest(): number {
+    return this.lines.length ? Math.min(0, this.lines[0].seq) : 0;
+  }
   get last(): number {
     return this.lines.length ? this.lines[this.lines.length - 1].seq : 0;
   }

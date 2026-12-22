@@ -42,6 +42,11 @@ import type {
   Line,
   PermAnswer,
   PermQuestion,
+  RelayLink,
+  ControlOutcome,
+  ControlView,
+  SpoolSettings,
+  HeldHistory,
   ScriptFolders,
   SearchHit,
   SessionData,
@@ -92,7 +97,7 @@ interface WailsRuntime {
   BrowserOpenURL?(url: string): void;
 }
 interface WailsWindow {
-  go?: { main?: { App?: WailsApp } };
+  go?: { main?: { App?: WailsApp; CloudHistory?: WailsApp } };
   runtime?: WailsRuntime;
 }
 
@@ -133,6 +138,13 @@ const settingsView = (v: PkgSettingsView): PkgSettingsView => ({ ...v, fields: v
 function call<T>(method: string, ...args: unknown[]): Promise<T> {
   const fn = w().go?.main?.App?.[method];
   if (!fn) return Promise.reject(new Error(`${NOT_YET} (App.${method})`));
+  return fn(...args) as Promise<T>;
+}
+
+/** Calls a cloud-history binding (window.go.main.CloudHistory.*): bound by the host only when cloud features are on. */
+function callCloud<T>(method: string, ...args: unknown[]): Promise<T> {
+  const fn = w().go?.main?.CloudHistory?.[method];
+  if (!fn) return Promise.reject(new Error(`Cloud history is not enabled (${method})`));
   return fn(...args) as Promise<T>;
 }
 
@@ -515,6 +527,28 @@ export class WailsEngine implements EngineAPI {
     call<void>('SetClientThemes', def, bySession);
   saveTheme = (id: string, json: string) => call<void>('SaveTheme', id, json);
   deleteTheme = (id: string) => call<void>('DeleteTheme', id);
+  linkWorld = (w: string, holder: string, rec: string) => call<void>('LinkWorld', w, holder, rec);
+  unlinkWorld = (w: string) => call<void>('UnlinkWorld', w);
+  connectAnother = (w: string) => call<SessionInfo>('ConnectAnother', w);
+  relayLinks = () => list(call<RelayLink[] | null>('RelayLinks'));
+  controlStates = () => list(call<ControlView[] | null>('ControlStates'));
+  controlState = (id: string) => call<ControlView>('ControlState', id);
+  controlAssume = (id: string) => call<ControlOutcome>('ControlAssume', id);
+  controlRelease = (id: string) => call<ControlOutcome>('ControlRelease', id);
+  controlTake = (id: string, force: boolean) => call<ControlOutcome>('ControlTake', id, force);
+  controlObservers = (id: string, on: boolean) => call<ControlOutcome>('ControlObservers', id, on);
+  controlAnswer = (id: string, from: string, accept: boolean) => call<ControlOutcome>('ControlAnswer', id, from, accept);
+  relayHistorySettings = () => call<SpoolSettings>('RelayHistorySettings');
+  setRelayHistorySettings = (s: SpoolSettings) => call<void>('SetRelayHistorySettings', s);
+  clearRelayHistory = (world: string) => call<number>('ClearRelayHistory', world);
+  /** The host binds CloudHistory only with cloud features on; without it nothing cloud-facing is shown. */
+  get cloudHistory(): boolean {
+    return !!w().go?.main?.CloudHistory;
+  }
+  myHistory = () => list(callCloud<HeldHistory[] | null>('MyHistory'));
+  keepHistory = (session: string, keep: boolean) => callCloud<void>('KeepHistory', session, keep);
+  forgetHistory = (session: string) => callCloud<void>('ForgetHistory', session);
+  signOutHistory = (keep: boolean) => callCloud<number>('SignOutHistory', keep);
   setSessionWorld = (id: string, worldId: string) => call<void>('SetSessionWorld', sid(id), worldId);
   saveTextFile = (..._a: unknown[]) => notYet<string>();
   deleteHistory = (id: string, entry: number) => call<void>('DeleteHistory', sid(id), entry);

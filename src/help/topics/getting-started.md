@@ -5,7 +5,7 @@ keywords: first launch, quick connect, startrekkin, tutorial, begin, new user, l
 aliases: install, installing, start, quickstart, quick connect, first
 ---
 
-This page takes you from a fresh install to your first connection.
+This page takes you from a fresh install to your first connection. It is written for the desktop client; where the web client differs it says so.
 
 ## First launch
 
@@ -13,22 +13,31 @@ The window opens on the **Home** tab, the client's own command window. You can t
 
 ## The libraries
 
+<!-- web -->
+The web client has its libraries built into the page: nothing is downloaded at the first visit. **Libraries** in the main menu shows what is there.
+<!-- end -->
+
 The client's script libraries are not built into the program. On the first start the **Libraries** dialog offers to download them; they are shared with wpmu, so if wpmu already fetched them you are not asked.
 
 | Library    | What it gives you                                                 |
 | ---------- | ----------------------------------------------------------------- |
+| cairn-tf   | WaypointMU's own TinyFugue-style library: the client's start-up   |
 | tf-lib     | TinyFugue's standard library                                      |
-| mudlet-lua | Mudlet's Lua library, for Mudlet-style Lua scripts                |
+| mudlet-lua | Mudlet's Lua library, for Mudlet-style Lua scripts (offered when a Mudlet package chooses it) |
 
 The dialog shows each library's version, size, licence and source. It asks your consent to download; it is not a licence agreement.
 
 - **Download** fetches them into `~/.wpmu/libs`. Each one is signed and its checksum (sha256) is checked before it is installed, and it is used at once: TinyFugue's library loads.
 - **Not now** is remembered (in `~/.wpmu/libs.declined`, shared with wpmu), so you are not asked at every start.
-- Later, choose **Tools > Libraries** or type `/fetch_libs` to download what is missing.
+- Later, choose **Tools > Libraries...** or type `/fetch_libs` to download what is missing.
 
 Without tf-lib, TinyFugue compatibility is limited and the Home tab says so.
 
 ## Quick connect
+
+<!-- web -->
+In the web client, open **Worlds** (the main menu, or the Worlds button): **Quick Connect** is at the top, for an address you do not want to save. The steps below are the same, except that the TLS box is called **TLS to game** and the game is reached through the site's relay.
+<!-- end -->
 
 1. Click **Quick connect** (or press Cmd-N on macOS, Ctrl-Shift-N elsewhere).
 2. Enter the **Host** and **Port**. A good game to try is `startrekkin.net` on port `1701`.

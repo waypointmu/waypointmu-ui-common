@@ -49,6 +49,7 @@ import { BugReportDialog } from './components/dialogs/BugReportDialog';
 import { ScriptLogDialog } from './components/dialogs/ScriptLogDialog';
 import { LibrariesDialog, checkLibrariesAtStart } from './components/dialogs/LibrariesDialog';
 import { RenameDialog } from './components/dialogs/RenameDialog';
+import { RelayHistoryDialog } from './components/dialogs/RelayHistoryDialog';
 import { AwayDialog } from './components/dialogs/AwayDialog';
 import HistoryBrowser from './components/history/HistoryBrowser';
 import { UploadHost } from './components/upload/UploadDialog';
@@ -113,6 +114,8 @@ function Dialogs() {
       );
     case 'away':
       return <AwayDialog />;
+    case 'relayhistory':
+      return <RelayHistoryDialog />;
     case 'history':
       return <HistoryBrowser />;
     case 'session':

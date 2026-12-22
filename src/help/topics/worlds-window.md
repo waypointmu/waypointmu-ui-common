@@ -13,6 +13,10 @@ The world list is `worlds.tf` in the client's data folder (`~/.wpmu`; on Windows
 
 Passwords are not in either file: the client keeps them in your operating system's keychain.
 
+<!-- web -->
+In the web client, your worlds are kept in this browser, in the same file format, and a signed-in account can sync them between devices. Passwords are kept in that file too (a world's password field says so), not in a keychain. **Reset browser data** in the main menu removes them. Everything below that mentions the keychain, `~/.wpmu`, a relay group or **Connect via** is for the desktop client.
+<!-- end -->
+
 ## World fields
 
 The editor has sections. Everything marked "follow" uses the matching setting in Preferences unless you choose something for this world.
@@ -41,10 +45,12 @@ The editor has sections. Everything marked "follow" uses the matching setting in
 | | Mudlet interfaces from the game, New panels from the game | what happens when the game offers an interface or a new panel |
 | | Macro file | the TinyFugue file kept with the world (`/addworld`'s file); a `CONNECT` hook can `/load` it |
 | | Script limits | this world's limits for Lua and JavaScript; blank follows Preferences |
-| Packages | | where you will choose which packages run in this world (coming in a later version) |
+| Packages | | the world's packages in order (move, turn on or off, remove), packages added to every world, client extensions with **Exclude this world**, and **Add a package** from the library |
 | Notes | Notes | free text for yourself; shown when you point at the world in the list |
 
 **Duplicate** copies a world (without its password); **Delete** asks first. If you pick another world with unsaved changes, the editor asks before it drops them.
+
+Some fields are for the desktop client only. The web client has no Certificate, Connect via, Lua mode, Macro file or Local development game fields: it reaches every game through the site's relay, and Quick connect there says **TLS to game** where the desktop says **Use TLS**.
 
 ## Game type
 
@@ -69,7 +75,7 @@ With a character and password and no template, the client logs in the TinyFugue 
 
 ## Passwords and the keychain
 
-Game passwords are saved in the operating system keychain (macOS Keychain, Windows Credential Manager, or the Secret Service on Linux), never in `worlds.tf` or `client.json`. If wpmu stored a password in `worlds.tf`, the client keeps it there and uses it. If the keychain cannot be reached, connecting to a world that needs a password fails with an error instead of sending an empty password.
+In the desktop client, game passwords are saved in the operating system keychain (macOS Keychain, Windows Credential Manager, or the Secret Service on Linux), never in `worlds.tf` or `client.json`. If wpmu stored a password in `worlds.tf`, the client keeps it there and uses it. If the keychain cannot be reached, connecting to a world that needs a password fails with an error instead of sending an empty password.
 
 Lines that look like logins or password changes are never saved in history; see [Passwords](help:using#passwords).
 

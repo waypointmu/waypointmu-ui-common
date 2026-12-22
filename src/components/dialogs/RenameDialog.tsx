@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { worldOf } from '../../lib/worldof';
 import type { FormEvent } from 'react';
 import { useSessions, useUi } from '../../state/stores';
 import { Dialog, Field } from './Dialog';
@@ -38,7 +39,7 @@ export function RenameDialog() {
             ? 'This connection was opened by address. Naming it makes it a world in TinyFugue (kept after the connection closes) and a world in your list, and the tab follows.'
             : s.tf
               ? 'Renames the world in TinyFugue too. The tab, and a world of yours routed through TinyFugue, follow.'
-              : s.worldId
+              : worldOf(s)
                 ? 'Renames the saved world and this connection.'
                 : 'Renames this tab only. Use Save as world to keep the connection in your list.'}
         </p>

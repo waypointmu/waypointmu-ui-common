@@ -24,6 +24,9 @@ import type {
   HintSettings,
   PoppedPanel,
   RelayBook,
+  RelayLink,
+  SpoolSettings,
+  HeldHistory,
   RelayWorld,
   RelayWorldChange,
   RelayWorldPut,
@@ -61,6 +64,8 @@ import type {
   DiagLevel,
   EngineAPI,
   EngineEventName,
+  ControlOutcome,
+  ControlView,
   EngineEvents,
   FileResult,
   ScriptFolders,
@@ -1438,6 +1443,79 @@ export class MockEngine implements EngineAPI {
   }
   async nudgeSquatters(): Promise<number> {
     return 0;
+  }
+  private links = new Map<string, RelayLink>();
+  async linkWorld(localWorldId: string, holder: string, recordId: string): Promise<void> {
+    for (const l of this.links.values())
+      if (l.holder === holder && l.recordId === recordId && l.localWorldId !== localWorldId)
+        throw new Error('that record is already linked to another world');
+    this.links.set(localWorldId, { localWorldId, holder, recordId, state: 'linked' });
+  }
+  async unlinkWorld(localWorldId: string): Promise<void> {
+    this.links.delete(localWorldId);
+  }
+  async connectAnother(worldId: string): Promise<SessionInfo> {
+    return this.connect({ worldId });
+  }
+  // relay control (docs/design/38): the demo's relay always controls; a call that would change it answers as an old relay does
+  async controlStates(): Promise<ControlView[]> {
+    return [];
+  }
+  async controlState(session: string): Promise<ControlView> {
+    return { session, supported: false, who: 'relay', level: 'operator', lease: 'none', leaseMs: 45000, canTake: false, canRelease: false,
+      canType: true, observersType: true, seq: 0, text: '', say: 'This relay does not share control: it runs this session\'s scripts.' };
+  }
+  async controlAssume(_session: string): Promise<ControlOutcome> {
+    throw new Error('this relay is older than control sharing: there is nothing to take or release');
+  }
+  async controlRelease(_session: string): Promise<ControlOutcome> {
+    throw new Error('this relay is older than control sharing: there is nothing to take or release');
+  }
+  async controlTake(_session: string, _force: boolean): Promise<ControlOutcome> {
+    throw new Error('this relay is older than control sharing: there is nothing to take or release');
+  }
+  async controlObservers(_session: string, _on: boolean): Promise<ControlOutcome> {
+    throw new Error('this relay is older than control sharing: there is nothing to take or release');
+  }
+  async controlAnswer(_session: string, _from: string, _accept: boolean): Promise<ControlOutcome> {
+    throw new Error('that request is gone');
+  }
+  async relayLinks(): Promise<RelayLink[]> {
+    return [...this.links.values()].map((l) => ({ ...l }));
+  }
+  // ---- relay history: the spool's settings and the data layer's list, kept in memory
+  spool: SpoolSettings = { enabled: true, tailLines: 5000, maxLines: 100000, maxBytesPerWorld: 10 << 20, maxBytesTotal: 100 << 20, retentionDays: 30 };
+  held: HeldHistory[] = [];
+  /** Test hook: what clearRelayHistory was asked to clear, and the sign-out choices made. */
+  historyCalls: string[] = [];
+  async relayHistorySettings(): Promise<SpoolSettings> {
+    return { ...this.spool };
+  }
+  async setRelayHistorySettings(s: SpoolSettings): Promise<void> {
+    this.spool = { ...s };
+  }
+  async clearRelayHistory(world: string): Promise<number> {
+    this.historyCalls.push(`clear ${world}`);
+    return 1;
+  }
+  /** Test hook: the host's cloud-history capability (off by default, as on the desktop). */
+  cloudHistory = false;
+  async myHistory(): Promise<HeldHistory[]> {
+    return this.held.map((h) => ({ ...h }));
+  }
+  async keepHistory(session: string, keep: boolean): Promise<void> {
+    this.historyCalls.push(`keep ${session} ${keep}`);
+    this.held = this.held.map((h) => (h.session === session ? { ...h, keep } : h));
+  }
+  async forgetHistory(session: string): Promise<void> {
+    this.historyCalls.push(`forget ${session}`);
+    this.held = this.held.filter((h) => h.session !== session);
+  }
+  async signOutHistory(keep: boolean): Promise<number> {
+    this.historyCalls.push(`signout ${keep}`);
+    const n = this.held.length;
+    if (!keep) this.held = [];
+    return n;
   }
   async setSessionWorld(id: string, worldId: string): Promise<void> {
     const sd = this.sessions.get(id);

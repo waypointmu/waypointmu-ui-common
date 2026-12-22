@@ -14,6 +14,7 @@ import { listeningAnywhere, useSpeech } from '../../state/speech';
 import { hostSupport } from '../../lib/host';
 import { CloseIcon, HomeMark, PlusIcon } from '../icons';
 import { useA11yOn } from '../../a11y/store';
+import { controlBadge, shownControl, useControl } from '../../state/control';
 import { AccessibleTabs, TABPANEL_ID, tabId, tabName } from '../../a11y/AccessibleTabs';
 
 /** The hover text of a tab: the world, its address and where it lives (this computer, or the relay that holds it). */
@@ -36,6 +37,7 @@ export function TabBar({ variant }: { variant?: 'header' } = {}) {
 function WorldTabs({ variant }: { variant?: 'header' } = {}) {
   const order = useSessions((s) => s.order);
   const sessions = useSessions((s) => s.sessions);
+  const controls = useControl((s) => s.views);
   const fg = useSessions((s) => s.fg);
   const editorOffered = useEditorOffered();
   const engine = useUi((s) => s.engine);
@@ -114,7 +116,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
               id={tabId(id)}
               aria-selected={active}
               aria-controls={TABPANEL_ID}
-              aria-label={tabName(s, active) + (s.tf ? ', through TinyFugue' : '')}
+              aria-label={tabName(s, active, controls[id]) + (s.tf ? ', through TinyFugue' : '')}
               tabIndex={stop(id)}
               className="tabmain"
               title={tabTitle(s, i, squatters)}
@@ -156,6 +158,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
                   {s.tf.automation === 'client' ? ' ⚙' : ''}
                 </span>
               )}
+              <ControlBadge session={id} />
               {s.state === 'ended' && <span className="badge ended">ended</span>}
               {s.state !== 'ended' && s.link && s.link !== 'attached' && (
                 <span className={`badge link ${s.link}`} title={`Relay link: ${s.link}`}>
@@ -254,5 +257,16 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
         </>
       )}
     </div>
+  );
+}
+
+/** A relay tab's small control indicator: only while the relay does not control the session. Its name is text, never colour alone. */
+function ControlBadge({ session }: { session: string }) {
+  const v = useControl((s) => shownControl(s.views[session]));
+  if (!v) return null;
+  return (
+    <span role="img" className={`badge control ${v.who}`} title={v.say} aria-label={`Control: ${controlBadge(v)}`} data-testid={`controlbadge-${session}`}>
+      {controlBadge(v)}
+    </span>
   );
 }

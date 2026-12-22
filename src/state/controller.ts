@@ -22,6 +22,10 @@ import { setThemes } from '../themes';
 import { lineText } from '../lib/runs';
 import { SHOW_MUDLET } from '../lib/features';
 import { parts } from '../parts';
+import { applyLocalWorld, refreshLinks, useRelayLinks } from './relayLinks';
+import { applyLostEvent, useLost } from './lost';
+import { applyControl, applyControlRequest, refreshControl, useControl } from './control';
+import { placeEarlier } from './earlier';
 
 /** A world the engine brought to the front before the window knew of it, and when. */
 let pendingFg: { id: string; at: number } | null = null;
@@ -170,10 +174,11 @@ export async function startController(
     // clear (Pueblo's <xch_page clear=text>) just removed
     pending.delete(id);
     dropBuffer(id);
-    const lines = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
+    const page = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
     const b = getBuffer(id);
+    const { lines, earlier } = placeEarlier(page, b.lowest);
     b.merge(lines);
-    if (lines.length < INITIAL_LOAD) b.exhausted = true;
+    if (earlier || lines.length < INITIAL_LOAD) b.exhausted = true;
     useSessions.getState().bump([id]);
   };
 
@@ -262,7 +267,35 @@ export async function startController(
       renameBuffer(from, to);
       useSessions.getState().rename(from, to);
     }),
+    // a relay tab's world changed (linked, unlinked): its local world id and tab key follow; the link list is read again
+    engine.on('session-local-world', (e) => {
+      applyLocalWorld(e);
+      void refreshLinks(engine);
+    }),
+    // a world on a relay may be linked to the saved world it was opened from: ask in the tab, never link unasked
+    engine.on('relay-link-offer', (o) => {
+      if (!useRelayLinks.getState().offer(o)) return;
+      useUi.getState().toast('info', `${o.name} can be linked to its relay world: see the strip above the output, or the tab's menu.`);
+    }),
+    // the relay's record came back after the relay was paired again: a notice, the tab follows by itself
+    engine.on('relay-relinked', ({ id, name }) => {
+      const text = `${name} is connected to its relay again.`;
+      if (useSessions.getState().sessions[id]) {
+        getBuffer(id).addLocal(id, text);
+        useSessions.getState().bump([id]);
+      }
+      useUi.getState().toast('info', text);
+      void refreshLinks(engine);
+    }),
+    // who controls a relay session (docs/design/38): the status segment, the tab badge and the request prompt follow
+    engine.on('control', (v) => applyControl(v)),
+    engine.on('control.request', (r) => applyControlRequest(r)),
+    engine.on('control.request.closed', ({ session }) => useControl.getState().closeRequests(session)),
+    engine.on('lost', (e) => applyLostEvent(e)),
     engine.on('session-removed', ({ id }) => {
+      useControl.getState().remove(id);
+      useLost.getState().dismiss(id);
+      useRelayLinks.getState().dropSession(id);
       dropBuffer(id);
       useSessions.getState().remove(id);
     }),
@@ -280,6 +313,7 @@ export async function startController(
     // which the engine tells with the worlds event, and the tab follows its session's new name
     engine.on('relay-worlds', (b) => useUi.getState().setRelayBook(b)),
     engine.on('worlds', () => {
+      void refreshLinks(engine);
       // the world list changed behind the UI's back (TinyFugue renamed a world): reload it
       void engine.listWorlds().then((w) => useUi.getState().setWorlds(w));
     }),
@@ -295,6 +329,10 @@ export async function startController(
       if (ids.length === 0) return;
       useUi.getState().setAway(ids);
       useUi.getState().openDialog('away');
+    }),
+    // the data layer's lines for a relay tab arrived after the tab was shown: take them in
+    engine.on('history', ({ session }) => {
+      if (useSessions.getState().sessions[session]) void reloadSession(session);
     }),
     engine.on('foreground', ({ session }) => {
       pendingFg = null;
@@ -365,6 +403,8 @@ export async function startController(
   // a window that reloads while its squatter sessions are suspended keeps showing Resume
   if (squatters.some((q) => q.suspended)) ui.setSuspended(true);
   useSessions.getState().setAll(sessions);
+  void refreshLinks(engine);
+  void refreshControl(engine);
 
   const away = awaySessions(sessions);
   const connected = sessions.find((s) => s.state === 'connected') ?? sessions[0];
@@ -381,12 +421,13 @@ export async function startController(
 
   await Promise.all(
     sessions.map(async (s) => {
-      const lines = await engine.scrollback(s.id, {
+      const page = await engine.scrollback(s.id, {
         limit: Math.min(INITIAL_LOAD, settings.scrollbackLines),
       });
       const b = getBuffer(s.id);
+      const { lines, earlier } = placeEarlier(page, b.lowest);
       b.merge(lines);
-      if (lines.length < Math.min(INITIAL_LOAD, settings.scrollbackLines)) b.exhausted = true;
+      if (earlier || lines.length < Math.min(INITIAL_LOAD, settings.scrollbackLines)) b.exhausted = true;
     }),
   );
   useSessions.getState().bump(sessions.map((s) => s.id));
@@ -466,9 +507,11 @@ export async function startController(
         b.exhausted = true;
         return 0;
       }
-      const lines = await engine.scrollback(id, { beforeSeq: Math.ceil(b.first), limit });
+      const page = await engine.scrollback(id, { beforeSeq: Math.ceil(b.first), limit });
+      const { lines, earlier } = placeEarlier(page, b.lowest);
       const added = b.merge(lines);
-      if (lines.length < limit) b.exhausted = true;
+      // the earlier-history block is the start of the history: nothing older can be asked for
+      if (earlier || lines.length < limit) b.exhausted = true;
       if (added) useSessions.getState().bump([id]);
       return added;
     },
@@ -560,6 +603,9 @@ export function handleMenuAction(action: string, controller: Controller): void {
       break;
     case 'diaglog':
       u.openDialog('diaglog');
+      break;
+    case 'relay-history':
+      u.openDialog('relayhistory');
       break;
     case 'libraries':
       u.openDialog('libraries');

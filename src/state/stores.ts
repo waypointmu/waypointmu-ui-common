@@ -173,6 +173,7 @@ export type DialogId =
   | 'settings'
   | 'help'
   | 'away'
+  | 'relayhistory' // Relay history: the history kept on this computer, and, where the host enables cloud history, the account's stored history
   | 'history'
   | 'session'
   | 'about'

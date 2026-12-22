@@ -10,6 +10,7 @@ import type { RelayBook, WorldConfig } from '../../api/types';
 import { isGameTypeChoice } from '../../api/types';
 import { detectedLabel } from './WorldManager';
 import { useGplus } from '../../gplus/store';
+import { worldOf } from '../../lib/worldof';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="sset-row">
@@ -62,7 +63,7 @@ export function SessionSettings() {
     const q = squatters.find((x) => x.id === via);
     return q ? squatterLabel(q) : `Waypoint Relay: ${via}`;
   };
-  const world = s.worldId ? worlds.find((w) => w.id === s.worldId) : undefined;
+  const world = worldOf(s) ? worlds.find((w) => w.id === worldOf(s)) : undefined;
   const fail = (e: unknown): void => setMsg(e instanceof Error ? e.message : String(e));
   const record = book?.worlds.find((w) => w.host === s.host && w.port === String(s.port));
   const relayName = squatters.find((x) => x.id === via)?.name ?? via;
@@ -103,8 +104,8 @@ export function SessionSettings() {
 
   const reconnect = async (): Promise<void> => {
     try {
-      const info = s.worldId
-        ? await engine.connect({ worldId: s.worldId, via: route }) // the route chosen here, not the world's saved one
+      const info = worldOf(s)
+        ? await engine.connect({ worldId: worldOf(s), via: route }) // the route chosen here, not the world's saved one
         : await engine.reconnect(s.id); // as the world it was: its character logs in again
       close();
       showConnected(engine, info);
@@ -141,7 +142,7 @@ export function SessionSettings() {
             {charsetStatus(s) || (s.encoding === 'latin1' ? 'Latin-1' : !s.encoding || s.encoding === 'auto' ? 'Auto-detect' : s.encoding)}
           </Row>
           <Row label="Route">
-            {live || s.worldId ? (
+            {live || worldOf(s) ? (
               routeName(s.via || 'direct')
             ) : (
               <select aria-label="Route" value={route} onChange={(e) => setRoute(e.target.value)}>
@@ -157,10 +158,10 @@ export function SessionSettings() {
           {live ? (
             <p className="dim">
               The connection is fixed while it is open, including how it reaches the game (direct or through a
-              relay). To change it, {s.worldId ? 'edit the world' : 'save it as a world'} and reconnect, or
+              relay). To change it, {worldOf(s) ? 'edit the world' : 'save it as a world'} and reconnect, or
               disconnect this tab first.
             </p>
-          ) : s.worldId ? (
+          ) : worldOf(s) ? (
             <p className="dim">This connection belongs to a world: its route is part of the world.</p>
           ) : (
             <p className="dim">This connection has ended. Pick a route and reconnect.</p>
@@ -223,7 +224,7 @@ export function SessionSettings() {
           </p>
         )}
 
-        {!s.worldId && !record && (
+        {!worldOf(s) && !record && (
           <form onSubmit={(e) => void saveAsWorld(e)}>
             <fieldset>
               <legend>Save as world</legend>

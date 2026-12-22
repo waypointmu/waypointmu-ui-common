@@ -3,7 +3,8 @@ import type { KeyboardEvent } from 'react';
 import { CONSOLE_ID, useSessions, useUi } from '../state/stores';
 import { useControllerRef } from '../state/controller-context';
 import { TabMenu } from '../components/tabs/TabMenu';
-import type { SessionInfo } from '../api/types';
+import type { ControlView, SessionInfo } from '../api/types';
+import { controlSegment, useControl } from '../state/control';
 import { openHelp } from '../help/command';
 
 export const TABPANEL_ID = 'wpmu-tabpanel';
@@ -12,8 +13,14 @@ export const tabId = (id: string): string => `wpmu-tab-${id}`;
 const STATE: Record<SessionInfo['state'], string> = { connecting: 'connecting', connected: 'connected', ended: 'disconnected' };
 
 /** The spoken name of a world's tab: the world, its state, and what is unread ("Cairn, connected, 3 unread"). */
-export const tabName = (s: SessionInfo, active: boolean): string =>
-  [s.name, STATE[s.state], !active && s.unread > 0 ? `${s.unread} unread` : '', s.link && s.link !== 'attached' ? `link ${s.link}` : '']
+export const tabName = (s: SessionInfo, active: boolean, control?: ControlView): string =>
+  [
+    s.name,
+    STATE[s.state],
+    !active && s.unread > 0 ? `${s.unread} unread` : '',
+    s.link && s.link !== 'attached' ? `link ${s.link}` : '',
+    controlSegment(control).toLowerCase(),
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -26,6 +33,7 @@ export const tabName = (s: SessionInfo, active: boolean): string =>
 export function AccessibleTabs({ variant }: { variant?: 'header' }) {
   const order = useSessions((s) => s.order);
   const sessions = useSessions((s) => s.sessions);
+  const controls = useControl((s) => s.views);
   const fg = useSessions((s) => s.fg);
   const consoleOpen = useUi((s) => s.consoleOpen);
   const engine = useUi((s) => s.engine);
@@ -79,7 +87,7 @@ export function AccessibleTabs({ variant }: { variant?: 'header' }) {
               role="tab"
               aria-selected={on}
               aria-controls={TABPANEL_ID}
-              aria-label={s ? tabName(s, on) : 'Home'}
+              aria-label={s ? tabName(s, on, controls[s.id]) : 'Home'}
               tabIndex={id === (ids.includes(roving ?? '') ? roving : active) ? 0 : -1}
               className={`tab tabmain${on ? ' active' : ''}${s ? ` ${s.state}` : ' home'}`}
               data-testid={id === CONSOLE_ID ? 'console-tab' : undefined}

@@ -36,9 +36,26 @@ function cutRuns<T extends { text: string }>(runs: readonly T[], cuts: readonly 
   return out;
 }
 
+/**
+ * The client's own divider where history is missing or cannot be read: its text is on the screen
+ * and in the page, so a screen reader says it where it stands. Never styled by the game's colours.
+ */
+function HistoryGap({ line }: { line: Line }) {
+  const text = line.spans.map((s) => s.s).join('');
+  return (
+    // a note, not a separator: a separator's text is not read
+    <span className="text history-gap" role="note" data-testid="history-gap">
+      <span className="history-gap-rule" aria-hidden="true" />
+      <span className="history-gap-text">{text}</span>
+      <span className="history-gap-rule" aria-hidden="true" />
+    </span>
+  );
+}
+
 export const LineRow = memo(function LineRow({ line, theme, opts, timestamps, highlights, zoom, ruleCols }: LineRowProps) {
   const runs = useMemo(() => spansToRuns(line.spans, theme, opts), [line.spans, theme, opts]);
   const shown = useMemo(() => (highlights ? applyHighlights(runs, highlights) : runs), [runs, highlights]);
+  if (line.kind === 'history-gap') return <HistoryGap line={line} />;
   return (
     <>
       {timestamps && (

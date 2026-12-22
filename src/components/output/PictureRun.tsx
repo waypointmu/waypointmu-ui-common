@@ -4,12 +4,13 @@ import type { Run } from '../../lib/runs';
 import { loadPicture, peekFailure, peekPicture } from '../../lib/pictures';
 import { useSessions, useSettings, useUi } from '../../state/stores';
 import { useA11yOn } from '../../a11y/store';
+import { worldOf } from '../../lib/worldof';
 
 /** The picture mode in force for a session's world: the world's own choice, else the global one, else auto. */
 export function useImageMode(session: string | undefined): ImageMode {
   const global = useSettings((s) => s.settings.images);
   const worldMode = useUi((s) => {
-    const id = session ? useSessions.getState().sessions[session]?.worldId : undefined;
+    const id = session ? worldOf(useSessions.getState().sessions[session]) || undefined : undefined;
     return id ? s.worlds.find((w) => w.id === id)?.images : undefined;
   });
   // Accessibility mode shows a picture's alternative text, never the picture (MXP and Pueblo images included)

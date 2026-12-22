@@ -6,6 +6,7 @@ import { BeaconLoader, StatusGlyph } from '../brand/Brand';
 import { useA11yOn } from '../../a11y/store';
 import { sayAt } from '../../a11y/strings';
 import { useLevel } from '../../a11y/words';
+import { controlSegment, controlSpeech, shownControl, useControl } from '../../state/control';
 
 const STATE_LABEL = { connecting: 'Connecting', connected: 'Connected', ended: 'Ended' } as const;
 const LINK_LABEL = {
@@ -26,11 +27,13 @@ function SummaryStatus() {
   const cur = fg && !consoleOpen ? sessions[fg] : undefined;
   const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
   const level = useLevel();
+  const ctl = useControl((s) => (cur ? shownControl(s.views[cur.id]) : undefined));
   // the name leads; the normal state (connected) is said only at Detailed, as is the long form of the rest
   const parts = [
     cur ? cur.name : 'Home',
     cur && (level === 'detailed' || cur.state !== 'connected') ? (cur.state === 'ended' ? 'disconnected' : STATE_LABEL[cur.state]) : '',
     cur?.link && cur.link !== 'attached' ? `link ${LINK_LABEL[cur.link].toLowerCase()}` : '',
+    ctl ? controlSpeech(ctl) : '',
     paused?.paused ? sayAt(level, 'foot.paused', { n: paused.unread }) ?? '' : '',
     activity > 0 ? sayAt(level, 'foot.active', { n: activity, worlds: activity === 1 ? 'world' : 'worlds', have: activity === 1 ? 'has' : 'have' }) ?? '' : '',
   ].filter(Boolean);
@@ -64,6 +67,7 @@ function FullStatusBar() {
     void engine?.saveSettings(next).catch((e: unknown) => useUi.getState().toast('error', String(e instanceof Error ? e.message : e)));
   };
   const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
+  const ctl = useControl((s) => (cur ? shownControl(s.views[cur.id]) : undefined));
 
   return (
     <footer className="statusbar" role="contentinfo" aria-label="Status">
@@ -94,6 +98,11 @@ function FullStatusBar() {
           {squatters.find((q) => q.id === cur.via)
             ? ` ${cur.link === 'attached' ? 'to' : 'from'} ${squatters.find((q) => q.id === cur.via)?.name}`
             : ''}
+        </span>
+      )}
+      {ctl && (
+        <span className={`seg control ${ctl.who}`} title={ctl.say} data-testid="control-state">
+          {controlSegment(ctl)}
         </span>
       )}
       {suspended && (

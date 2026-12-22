@@ -6,6 +6,10 @@ keywords: routing, connect via, direct, relay, relays, multiple relays, squatter
 aliases: routing, connect via, via, direct
 ---
 
+<!-- web -->
+The web client has no **Connect via** setting: every world connects through the relay of the site. This page is about the desktop client.
+<!-- end -->
+
 A world's **Connect via** setting (in the world editor) says where its connection runs:
 
 - **Direct**: from this computer, ending when the app closes.

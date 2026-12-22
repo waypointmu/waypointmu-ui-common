@@ -8,6 +8,9 @@ aliases: client, the client, output, scrollback, input, tabs, status, statusbar,
 ## The window
 
 - **Tab bar**: **Home** first, then one tab per world, plus buttons for worlds, quick connect, search, preferences and help.
+<!-- web -->
+  In the web client the buttons are in a bar with a menu button (**WaypointMU**, top left), a quick search for commands and worlds (Ctrl-K, Cmd-K on a Mac) and a **⋯** menu on a narrow screen.
+<!-- end -->
 - **Output pane**: what the game says, plus your own typed lines (if _Show what I type_ is on) and messages from the client, which start with `%`.
 - **Command window**: the input line where you type. Lines starting with `/` are commands, anything else is sent to the game.
 - **Status bar**: connection state, activity in other tabs, the pause marker, any fields your scripts add, and the clock.
@@ -139,7 +142,7 @@ The client shows UTF-8 text with xterm-256 and 24-bit truecolour.
 
 ## Accessibility
 
-Dialogs trap keyboard focus and close with Escape, controls have labels, and _Screen-reader mode_ announces new lines to assistive technology. A "Skip to input" link is the first thing a keyboard user reaches.
+Dialogs trap keyboard focus and close with Escape, controls have labels, and a "Skip to input" link is the first thing a keyboard user reaches. For a screen reader, **Accessibility mode** (Alt+Shift+A) gives a simpler layout that reads new lines as they arrive; see [Accessibility mode](help:accessibility).
 
 ## What next
 

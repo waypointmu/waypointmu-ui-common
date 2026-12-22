@@ -5,6 +5,10 @@ keywords: diagnostics log, send log, logging, diaglog, crash, log level
 aliases: send diagnostics log, diagnostics log, log file, bug report log, diaglog
 ---
 
+<!-- web -->
+The web client keeps no diagnostics log and has no Send Diagnostics Log window. This page is about the desktop client.
+<!-- end -->
+
 The WaypointMU Client keeps a **diagnostics log** on your computer: errors and warnings (script errors with their stacks), crashes,
 connections, library installs and updates, and each start. It helps with a problem that happened earlier, or one you cannot make
 happen again. Nothing is sent anywhere by the client.
@@ -36,7 +40,7 @@ before you send it to anyone.
 
 ## Sending it
 
-**Help > Send Diagnostics Log...** shows the files and their sizes, lets you read the log (with a search), clear it or turn it off,
+**Help > Send Diagnostics Log...** (the menu item is there only in a build that has the log) shows the files and their sizes, lets you read the log (with a search), clear it or turn it off,
 and walks you through sending it:
 
 1. **What's included**: your log files (or today's only), the build and system, and a note if you write one.
