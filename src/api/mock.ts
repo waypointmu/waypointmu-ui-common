@@ -1832,6 +1832,11 @@ export class MockEngine implements EngineAPI {
     this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, mine: [], overridden: false } : w));
     this.emit('widgets-changed', {});
   }
+  async userWidgetSetDefault(id: string, on: boolean): Promise<string> {
+    this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, all: on } : w));
+    this.emit('widgets-changed', {});
+    return `${id} default ${on ? 'on' : 'off'}.`;
+  }
   async userWidgetKeepMine(id: string): Promise<void> {
     this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, authorChanged: [] } : w));
     this.emit('widgets-changed', {});

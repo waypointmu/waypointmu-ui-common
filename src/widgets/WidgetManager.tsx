@@ -17,7 +17,7 @@ const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @ty
 import { useUi } from '../state/stores';
 import type { UserWidget, UserWidgetDef } from '../api/types';
 import type { ExprNode } from '../components/expr/types';
-import { frontWorld, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
+import { frontWorld, setWidgetDefault, switchWidget, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
 import { IconPicker } from './IconPicker';
 import type { WorldFact } from './ruleKinds';
 import { RulesEditor, rulesProblem } from './RulesEditor';
@@ -158,7 +158,6 @@ export function WidgetManager() {
     if (!draft || !engine?.userWidgetSave || !engine.userWidgetSwitch) return;
     const id = draft.was || draft.id || idFrom(draft.name);
     if (!id) return setError('Give the widget a name.');
-    const cur = list.find((w) => w.id === draft.was);
     const bad = rulesProblem(draft.when, draft.never, data?.choices ?? [], saved);
     if (bad) return setError(bad);
     const def: UserWidgetDef = {
@@ -173,13 +172,11 @@ export function WidgetManager() {
     try {
       if (code && code.text !== code.saved && engine.userWidgetScriptSave) await engine.userWidgetScriptSave(code.path, code.text);
       await engine.userWidgetSave(def, draft.was);
-      const before = cur;
-      const was = before ? scopeOf(before) : 'off';
-      if (draft.scope !== was && !cur?.install) {
-        if (was === 'all') await engine.userWidgetSwitch(world.id, id, false, true);
+      // a widget that is new takes its On-for choice when it is created; an existing one has live
+      // switches (below) that act at once
+      if (!draft.was) {
         if (draft.scope === 'all') await engine.userWidgetSwitch(world.id, id, true, true);
         else if (draft.scope === 'world') await engine.userWidgetSwitch(world.id, id, true, false);
-        else if (was === 'world') await engine.userWidgetSwitch(world.id, id, false, false);
       }
       await useUserWidgets.getState().load(world.id);
       setDraft(null);
@@ -212,6 +209,52 @@ export function WidgetManager() {
     </div>
   );
   const cur = list.find((w) => w.id === draft?.was);
+  const locked = !!cur?.install; // not installed: nothing to switch yet
+  const refresh = async (): Promise<void> => void (await useUserWidgets.getState().load(world.id));
+  /** the switches act at once and always apply what was clicked, even on the option that is already lit */
+  const here = async (on: boolean): Promise<void> => {
+    if (!draft?.was) return;
+    await switchWidget(world.id, draft.was, on, false);
+    await refresh();
+  };
+  const everywhere = async (on: boolean): Promise<void> => {
+    if (!draft?.was) return;
+    await setWidgetDefault(world.id, draft.was, on);
+    await refresh();
+  };
+  const OnFor = () => {
+    const wname = world.name || 'this world';
+    const pair = (label: string, on: boolean, run: (v: boolean) => Promise<void>, disabled: boolean) => (
+      <div className="uw-row" role="group" aria-label={label}>
+        <span className="uw-label">{label}</span>
+        <div className="uw-seg" role="group">
+          <button type="button" aria-pressed={on} disabled={disabled} aria-label={`${label}: On`} onClick={() => void run(true)}>
+            On
+          </button>
+          <button type="button" aria-pressed={!on} disabled={disabled} aria-label={`${label}: Off`} onClick={() => void run(false)}>
+            Off
+          </button>
+        </div>
+      </div>
+    );
+    return (
+      <div className="uw-field" role="group" aria-label="On for">
+        <span className="uw-label">On for</span>
+        {cur && world.id && (
+          <>
+            {pair(`This world (${wname})`, !!cur.enabled, here, locked)}
+            {!cur.enabled && !locked && (
+              <button type="button" className="primary" onClick={() => void here(true)}>
+                Turn on in {wname}
+              </button>
+            )}
+          </>
+        )}
+        {cur && pair('All other worlds (default)', !!cur.all, everywhere, locked)}
+        {cur && <p className="uw-note">{widgetStatusText(cur, wname)}. The default is for worlds that did not choose for themselves; a world's own choice is kept.</p>}
+      </div>
+    );
+  };
   const changed = (f: Field): boolean => !!draft && !!cur?.defaults && !sameField(f, draft, cur);
   const resetField = (f: Field): void => {
     const a = cur?.defaults;
@@ -391,15 +434,18 @@ export function WidgetManager() {
                 (region) => set({ region }),
               )}
             </div>
-            <div className="uw-field">
-              <span className="uw-label">On for</span>
-              {seg<Scope>(
-                draft.scope,
-                [['off', 'Off'], ...(world.id ? ([['world', `This world (${world.name})`]] as const) : []), ['all', 'All worlds']],
-                (scope) => set({ scope }),
-                !!cur?.install,
-              )}
-            </div>
+            {!draft.was ? (
+              <div className="uw-field">
+                <span className="uw-label">On for</span>
+                {seg<Scope>(
+                  draft.scope,
+                  [['off', 'Off'], ...(world.id ? ([['world', `This world (${world.name})`]] as const) : []), ['all', 'All worlds']],
+                  (scope) => set({ scope }),
+                )}
+              </div>
+            ) : (
+              OnFor()
+            )}
             <div className="uw-field">
               <span className="uw-label">Suggest this widget when</span>
               {mark('when')}

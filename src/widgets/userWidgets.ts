@@ -61,6 +61,21 @@ export async function switchWidget(world: string, id: string, on: boolean, all: 
   await useUserWidgets.getState().load(world);
 }
 
+/** On or off in every world that made no choice of its own. */
+export async function setWidgetDefault(world: string, id: string, on: boolean): Promise<void> {
+  const e = useUi.getState().engine;
+  if (!e?.userWidgetSetDefault) return;
+  try {
+    await e.userWidgetSetDefault(id, on);
+  } catch (err) {
+    say(err);
+  }
+  await useUserWidgets.getState().load(world);
+}
+
+/** Widgets turned off in this world that can be turned on again with one click. */
+export const turnedOffHere = (w: UserWidget): boolean => !w.enabled && !w.missing && !w.install && (!!w.activation?.removed || w.activation?.choice === 'off');
+
 /** Installs the package of a widget that is not installed (the player is asked first, as for any install). */
 export async function installWidget(world: string, id: string): Promise<void> {
   const e = useUi.getState().engine;
@@ -89,7 +104,13 @@ export const titleOf = (w: UserWidget): string => w.name || w.id;
 
 /** One plain line saying why a widget is on, offered, held back or off in a world. */
 export function widgetStatusText(w: UserWidget, worldName: string): string {
-  if (w.enabled) return w.all ? 'On in all worlds' : `On in ${worldName}`;
+  const a = w.activation;
+  if (w.enabled) {
+    if (!w.all) return `On in ${worldName}`;
+    return a && !a.choice ? 'On in all worlds: it was installed to run everywhere (turn it off here, or in all worlds)' : 'On in all worlds';
+  }
+  if (a?.removed) return `Turned off in ${worldName} (closed here)${w.all ? '; on in the other worlds' : ''}`;
+  if (a && w.all && a.choice === 'off') return `Off in ${worldName}; on in the other worlds`;
   const base = w.online ? 'Available online, not installed' : w.missing;
   if (w.suggested) return `${base ?? 'Off'}. Suggested: ${w.why ?? `the game sends ${(w.suggest ?? []).join(', ')}`}`;
   if (base) return base;

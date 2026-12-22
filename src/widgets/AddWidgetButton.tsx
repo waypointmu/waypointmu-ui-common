@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSessions, useUi } from '../state/stores';
 import type { UserWidget } from '../api/types';
-import { installWidget, switchWidget, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
+import { installWidget, switchWidget, titleOf, turnedOffHere, useUserWidgets, widgetStatusText } from './userWidgets';
 import './widgets.css';
 import './userWidgets.css';
 
@@ -36,7 +36,7 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
       </span>
       <span className="uw-name">
         {titleOf(w)}
-        {w.missing ? <small>{widgetStatusText(w, name)}</small> : w.held && !w.enabled ? <small>{widgetStatusText(w, name)}</small> : null}
+        {w.missing ? <small>{widgetStatusText(w, name)}</small> : (w.held && !w.enabled) || turnedOffHere(w) ? <small>{widgetStatusText(w, name)}</small> : null}
       </span>
       <span className={`uw-switch${w.enabled ? ' on' : ''}`} aria-hidden="true" />
     </button>
