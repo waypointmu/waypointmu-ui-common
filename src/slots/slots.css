@@ -47,7 +47,7 @@
 }
 .slot-btn.primary {
   background: var(--ui-accent);
-  color: var(--ui-accent-text, #fff);
+  color: var(--ui-accent-text);
   border-color: var(--ui-accent);
 }
 .slot-btn:disabled {
@@ -94,19 +94,19 @@
 }
 .slot-good i,
 .slot-btn.slot-good {
-  background: var(--ui-ok, #3a3);
+  background: var(--ui-ok);
 }
 .slot-warn i,
 .slot-btn.slot-warn {
-  background: var(--ui-warn, #c90);
+  background: var(--ui-warn);
 }
 .slot-bad i,
 .slot-btn.slot-bad {
-  background: var(--ui-danger, #c33);
+  background: var(--ui-danger);
 }
-.slot-label.slot-good { color: var(--ui-ok, #3a3); }
-.slot-label.slot-warn { color: var(--ui-warn, #c90); }
-.slot-label.slot-bad { color: var(--ui-danger, #c33); }
+.slot-label.slot-good { color: var(--ui-ok); }
+.slot-label.slot-warn { color: var(--ui-warn); }
+.slot-label.slot-bad { color: var(--ui-danger); }
 .slot-image {
   max-height: 24px;
   vertical-align: middle;
