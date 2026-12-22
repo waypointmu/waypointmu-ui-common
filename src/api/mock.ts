@@ -4,7 +4,7 @@ import { ansiSpans } from './ansi';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
-import type { UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo } from './types';
+import type { SurfaceFrame, UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo } from './types';
 import type {
   LibraryItem,
   LibraryOp,
@@ -1642,6 +1642,10 @@ export class MockEngine implements EngineAPI {
   setSlots(session: string, slots: SlotEntry[]): void {
     this.slotState.set(session, slots);
     this.emit('slots', { session, slots });
+  }
+  /** The latest frame of a canvas item's surface (wpmu.ui.target; tests): sends the "surface" event. */
+  setSurface(f: SurfaceFrame): void {
+    this.emit('surface', f);
   }
   private readonly slotState = new Map<string, SlotEntry[]>();
   async slots(session: string): Promise<SlotEntry[]> {

@@ -27,6 +27,7 @@ import './packages.css';
 import { PackageSettingsSection } from './PackageSettings';
 import { BatchOffersDialog, batchOffers, useOfferBatch } from './BatchOffers';
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
+import { SCREEN_ITEMS_TREE } from '../../api/types';
 
 // ---------------------------------------------------------------- the install question
 
@@ -463,7 +464,39 @@ function Badges({ p }: { p: LibraryItem }) {
       {p.builtin && <span className="pkg-badge">built-in</span>}
       {p.trust === 'game' && <span className="pkg-badge">game</span>}
       {p.linked && <span className="pkg-badge">linked</span>}
+      {p.screen && (
+        // a package that is not the client's own, holding a screen permission beyond its own windows, until it is revoked
+        <span className={`pkg-badge pkg-badge-screen pkg-badge-screen-${p.screen.level}`} title={p.screen.warning}>
+          {p.screen.label}
+        </span>
+      )}
     </>
+  );
+}
+
+/** The player's say over everything a package puts on screen (wpmu.ui.target, wpmu.ui.slot, wpmu.ui.bar): on unless switched off here. */
+function OnScreenItems({ p }: { p: LibraryItem }) {
+  const engine = useUi((s) => s.engine);
+  const fg = useSessions((s) => s.fg ?? '');
+  const [on, setOn] = useState(p.screenItems !== false);
+  useEffect(() => setOn(p.screenItems !== false), [p.screenItems, p.id]);
+  if (p.screenItems === undefined && !p.screen) return null;
+  const set = (v: boolean): void => {
+    setOn(v);
+    void engine?.activate(fg, { tree: SCREEN_ITEMS_TREE, node: '', event: 'set', value: { package: p.id, on: v } }).catch(() => undefined);
+  };
+  return (
+    <section aria-label="On-screen items" className="pkg-sec">
+      <h3>On-screen items</h3>
+      <label>
+        <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> Allow this package to put items on the screen
+      </label>
+      {p.screen && (
+        <p className={`hint pkg-screen-warning pkg-screen-warning-${p.screen.level}`}>
+          <strong>{p.screen.label}.</strong> {p.screen.warning} Revoke its permission in Preferences, Security, to remove this label.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -1111,6 +1144,7 @@ function PackageDetails({
           onWorldInstead={() => setPrompt(false)}
         />
       )}
+      <OnScreenItems p={p} />
       <section aria-label="Overview" className="pkg-sec">
         <h3>Overview</h3>
         <dl className="pkg-facts">

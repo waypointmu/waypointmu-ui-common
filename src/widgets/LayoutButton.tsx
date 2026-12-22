@@ -9,6 +9,7 @@ import { useOfferedWidgets } from './sources';
 import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
 import { useSlots } from '../slots/store';
+import { useOverlays } from '../surfaces/store';
 import { Panel as GamePanel } from '../gplus/LayoutPanel';
 import './widgets.css';
 
@@ -27,6 +28,8 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
   const model = useGplus((s) => s.by[session]?.model);
   const change = useWidgets.getState().change;
   const barShown = useSlots((s) => !s.hidden[session]);
+  const overlaysShown = useOverlays((s) => !s.off[session] && !s.hiddenAll);
+  const allowDim = useOverlays((s) => s.allowDim);
   const closed = offered.filter((w) => a.closed.includes(w.id));
   // widgets turned off in this world (their panel closed, or switched off): one click brings them back
   const off = useUserWidgets((u) => u.by[session]?.widgets)?.filter(turnedOffHere) ?? [];
@@ -73,6 +76,8 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
         </span>
       ))}
       {item('Show action bar', () => useSlots.getState().setShown(session, !barShown), 'menuitemcheckbox', barShown)}
+      {item('Show overlays', () => (overlaysShown ? useOverlays.getState().setShown(session, false) : (useOverlays.getState().showAll(), useOverlays.getState().setShown(session, true))), 'menuitemcheckbox', overlaysShown)}
+      {item('Allow overlays to dim the text', () => useOverlays.getState().setAllowDim(!allowDim), 'menuitemcheckbox', allowDim)}
       <hr />
       <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} disabled={total === 0} title={total === 0 ? 'No widgets are closed' : undefined} onClick={() => setSub((v) => !v)}>
         <span className="ws-check" aria-hidden="true" />

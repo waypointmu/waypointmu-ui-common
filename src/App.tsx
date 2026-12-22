@@ -33,6 +33,7 @@ import { ConsoleView } from './components/console/ConsoleView';
 import { SessionView } from './components/session/SessionView';
 import { StatusBar } from './components/statusbar/StatusBar';
 import { SlotsFeed } from './slots/SlotsFeed';
+import { SurfacesFeed } from './surfaces/SurfacesFeed';
 import { AddonCommandsBar } from './components/AddonCommandsBar';
 import { TabBar } from './components/tabs/TabBar';
 import { useMenuShortcuts } from './components/menu/worldMenus';
@@ -468,6 +469,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           {!a11yOn && <ScreenHost engine={engine} />}
           <AddonCommandsBar />
           <SlotsFeed />
+          <SurfacesFeed />
           <StatusBar />
             </>
           )}

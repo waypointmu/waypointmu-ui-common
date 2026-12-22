@@ -1,6 +1,7 @@
 // What packages put in the shell's slots (wpmu.ui.slot, wpmu.ui.bar), per world's window session,
 // and whether the player turned the action bar off for a world. The engine sends every entry of a
 // session in one "slots" event (state: a tab opened later is sent the newest).
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { SlotEntry } from '../api/types';
 
@@ -52,4 +53,26 @@ export function useSlotEntries(session: string, slot: string): SlotEntry[] {
     const mine = all.filter((e) => e.slot === slot);
     return mine.length ? mine : NONE;
   });
+}
+
+const NO_ITEMS: SlotEntry[] = [];
+
+/** The owner of a window key: "pkg:waypointmu/chat" for "pkg:waypointmu/chat/messages" ("" for textport). */
+export function windowOwner(key: string): string {
+  const i = key.lastIndexOf('/');
+  return i < 0 ? '' : key.slice(0, i);
+}
+
+/**
+ * The items attached to a window of a world (wpmu.ui.target "window:<key>"), in the order the engine
+ * sorted them. With `ownerOnly` the key is an owner ("pkg:waypointmu/chat") and every window that
+ * owner has matches: a widget body stands for its package's windows.
+ */
+export function useWindowEntries(session: string, key: string, ownerOnly = false): SlotEntry[] {
+  const all = useSlots((s) => s.by[session]);
+  return useMemo(() => {
+    if (!key) return NO_ITEMS;
+    const mine = (all ?? NO_ITEMS).filter((e) => !!e.window && (ownerOnly ? windowOwner(e.window) === key : e.window === key));
+    return mine.length ? mine : NO_ITEMS;
+  }, [all, key, ownerOnly]);
 }
