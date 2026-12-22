@@ -674,6 +674,7 @@ const rest: Rest = {
   userWidgetDelete: no,
   userWidgetApplyDefaults: no,
   userWidgetKeepMine: no,
+  userWidgetSetDefault: no,
   userWidgetInstall: no,
   userWidgetSwitch: no,
   userWidgetNewScript: no,

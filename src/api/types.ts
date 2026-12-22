@@ -779,6 +779,19 @@ export interface UserWidgetDef {
   overridden?: boolean;
 }
 
+/** A package's switches in one world (waypointmu mpkg.Activation). */
+export interface WidgetActivation {
+  known: boolean;
+  active: boolean;
+  /** active in every world that made no choice: it was installed to run everywhere */
+  byDefault: boolean;
+  /** the world's own choice; absent when it made none */
+  choice?: 'on' | 'off';
+  removed?: boolean;
+  clientWide?: boolean;
+  suspended?: boolean;
+}
+
 /** What the widget's author supplies (the layer under the player's changes). */
 export interface WidgetAuthor {
   source: 'builtin' | 'header' | 'manifest' | 'probe';
@@ -821,6 +834,8 @@ export interface UserWidget extends UserWidgetDef {
   /** the author's values, and the overridden fields whose author value has changed */
   defaults?: WidgetAuthor;
   authorChanged?: string[];
+  /** a package widget's real switches: the Package Manager's record, the one source of truth */
+  activation?: WidgetActivation;
   /** the windows its script has open in the world */
   windows?: string[];
   /** the window it opens once its data arrives (the browser build's compiled-in packages): shown as "waiting for data" until then */
@@ -1696,6 +1711,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   userWidgetApplyDefaults?(id: string): Promise<void>;
   /** Keeps the player's values when the author's defaults changed. */
   userWidgetKeepMine?(id: string): Promise<void>;
+  /** On or off in every world that made no choice of its own (never changes a world's own choice). */
+  userWidgetSetDefault?(id: string, on: boolean): Promise<string>;
   /** Installs the package of a widget from the registry (the player is asked first). */
   userWidgetInstall?(world: string, id: string): Promise<string>;
   userWidgetSwitch?(world: string, id: string, on: boolean, all: boolean): Promise<string>;

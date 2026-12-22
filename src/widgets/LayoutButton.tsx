@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSessions, useUi } from '../state/stores';
 import { useWidgets } from './store';
+import { switchWidget, turnedOffHere, useUserWidgets } from './userWidgets';
 import { useOfferedWidgets } from './sources';
 import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
@@ -25,6 +26,12 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
   const model = useGplus((s) => s.by[session]?.model);
   const change = useWidgets.getState().change;
   const closed = offered.filter((w) => a.closed.includes(w.id));
+  // widgets turned off in this world (their panel closed, or switched off): one click brings them back
+  const off = useUserWidgets((u) => u.by[session]?.widgets)?.filter(turnedOffHere) ?? [];
+  useEffect(() => {
+    void useUserWidgets.getState().load(session);
+  }, [session]);
+  const total = closed.length + off.length;
   const ids = offered.map((w) => w.id);
   const item = (label: string, run: () => void, role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio' = 'menuitem', checked?: boolean): ReactNode => (
     <button
@@ -64,9 +71,9 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
         </span>
       ))}
       <hr />
-      <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} disabled={closed.length === 0} title={closed.length === 0 ? 'No widgets are closed' : undefined} onClick={() => setSub((v) => !v)}>
+      <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} disabled={total === 0} title={total === 0 ? 'No widgets are closed' : undefined} onClick={() => setSub((v) => !v)}>
         <span className="ws-check" aria-hidden="true" />
-        {closed.length > 0 ? `Show widget (${closed.length} closed)` : 'Show widget'}
+        {total > 0 ? `Show widget (${total} closed)` : 'Show widget'}
         <span className="ws-more" aria-hidden="true">
           {sub ? '▾' : '▸'}
         </span>
@@ -85,6 +92,20 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
             >
               <span className="ws-check" aria-hidden="true" />
               {w.title}
+            </button>
+          ))}
+          {off.map((w) => (
+            <button
+              key={`off-${w.id}`}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                void switchWidget(session, w.id, true, false);
+              }}
+            >
+              <span className="ws-check" aria-hidden="true" />
+              {w.name || w.id} (turned off in this world: turn on)
             </button>
           ))}
         </div>

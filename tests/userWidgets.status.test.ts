@@ -24,6 +24,12 @@ describe('widgetStatusText', () => {
       'Off. Not suggested here: it is not suggested for MUSH-type games',
     );
     expect(widgetStatusText(w({}), 'Dune')).toBe('Off');
+    const act = (p: Partial<NonNullable<UserWidget['activation']>>): UserWidget['activation'] => ({ known: true, active: false, byDefault: false, ...p });
+    expect(widgetStatusText(w({ enabled: true, all: true, activation: act({ active: true, byDefault: true }) }), 'Dune')).toContain('installed to run everywhere');
+    expect(widgetStatusText(w({ enabled: true, all: true, activation: act({ active: true, byDefault: true, choice: 'on' }) }), 'Dune')).toBe('On in all worlds');
+    expect(widgetStatusText(w({ enabled: false, all: true, activation: act({ byDefault: true, choice: 'off' }) }), 'Dune')).toBe('Off in Dune; on in the other worlds');
+    expect(widgetStatusText(w({ enabled: true, activation: act({ active: true, choice: 'on' }) }), 'Dune')).toBe('On in Dune');
+    expect(widgetStatusText(w({ all: true, activation: act({ removed: true, choice: 'off', byDefault: true }) }), 'Dune')).toBe('Turned off in Dune (closed here); on in the other worlds');
     expect(widgetStatusText(w({ missing: 'the package x is not installed' }), 'Dune')).toBe(
       'the package x is not installed',
     );
