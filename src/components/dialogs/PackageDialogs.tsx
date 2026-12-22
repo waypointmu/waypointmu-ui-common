@@ -374,22 +374,25 @@ export async function installDroppedPackage(file: File): Promise<void> {
 interface PkgNav {
   world: string;
   selected: string;
-  /** Opens the Package Manager on a world (its filter) or a package's page. */
-  open(world?: string, selected?: string): void;
-  set(p: Partial<Pick<PkgNav, 'world' | 'selected'>>): void;
+  /** a list filter to open on: 'widgets' shows the packages that are widgets */
+  filter: '' | 'widgets';
+  /** Opens the Package Manager on a world (its filter) or a package's page, or on the widget packages. */
+  open(world?: string, selected?: string, filter?: '' | 'widgets'): void;
+  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter'>>): void;
 }
 
 export const usePkgNav = create<PkgNav>((set) => ({
   world: '',
   selected: '',
-  open: (world = '', selected = '') => {
-    set({ world, selected });
+  filter: '',
+  open: (world = '', selected = '', filter = '') => {
+    set({ world, selected, filter });
     useUi.getState().openDialog('packages');
   },
   set: (p) => set(p),
 }));
 
-type Show = 'all' | 'client' | 'world' | 'problems';
+type Show = 'all' | 'client' | 'world' | 'widgets' | 'problems';
 
 const problem = (p: LibraryItem): boolean =>
   p.state === 'broken' ||
@@ -513,10 +516,10 @@ export function PackageManager() {
   const nav = usePkgNav();
   const { items, worlds, err: loadErr, reload } = useLibrary();
   const [q, setQ] = useState('');
-  const [show, setShow] = useState<Show>(nav.world ? 'world' : 'all');
+  const [show, setShow] = useState<Show>(nav.world ? 'world' : nav.filter === 'widgets' ? 'widgets' : 'all');
   const [world, setWorld] = useState(nav.world || fg);
   const close = (): void => {
-    usePkgNav.getState().set({ world: '', selected: '' });
+    usePkgNav.getState().set({ world: '', selected: '', filter: '' });
     useUi.getState().openDialog(null);
   };
   useEffect(() => {
@@ -525,6 +528,9 @@ export function PackageManager() {
       setShow('world');
     }
   }, [nav.world]);
+  useEffect(() => {
+    if (nav.filter === 'widgets') setShow('widgets');
+  }, [nav.filter]);
   const sel = nav.selected;
   const select = (id: string): void => usePkgNav.getState().set({ selected: id });
   const problems = (items ?? []).filter(problem).length;
@@ -542,6 +548,8 @@ export function PackageManager() {
             (!!p.global?.on && !p.global.excluded?.includes(world)) ||
             !!p.global?.included?.includes(world)
           );
+        case 'widgets':
+          return !!p.widget;
         case 'problems':
           return problem(p);
       }
@@ -549,6 +557,13 @@ export function PackageManager() {
     });
   }, [items, q, show, world]);
   const cur = items?.find((p) => p.id === sel);
+  if (cur?.restorable && engine) {
+    return (
+      <Dialog title={`Package Manager › ${cur.title}`} onClose={close} wide>
+        <RestoreCard p={cur} reload={reload} back={() => select('')} />
+      </Dialog>
+    );
+  }
   if (cur && engine) {
     return (
       <Dialog title={`Package Manager › ${cur.title}`} onClose={close} wide>
@@ -604,6 +619,10 @@ export function PackageManager() {
               </option>
             ))}
           </select>
+          <label>
+            <input type="radio" name="pkg-show" checked={show === 'widgets'} onChange={() => setShow('widgets')} />{' '}
+            Widgets
+          </label>
           <label>
             <input
               type="radio"
@@ -685,6 +704,42 @@ export function PackageManager() {
   );
 }
 
+/** A package that comes with WaypointMU and is not installed: Restore puts the app's own copy back (no network, no question). */
+function RestoreCard({ p, reload, back }: { p: LibraryItem; reload(): void; back(): void }) {
+  const engine = useUi((s) => s.engine);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const restore = async (): Promise<void> => {
+    if (!engine) return;
+    setBusy(true);
+    setErr('');
+    try {
+      setMsg(await engine.libraryOp({ op: 'restore', id: p.id }));
+      reload();
+    } catch (e) {
+      setErr(errText(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="pkg-details" data-testid="pkg-restore">
+      <button type="button" onClick={back}>
+        ‹ Back
+      </button>
+      <h3>{p.title}</h3>
+      <p>{p.stateText}. {p.description}</p>
+      <p className="hint">{p.note}</p>
+      <div className="actions">
+        <button type="button" disabled={busy} onClick={() => void restore()}>
+          Restore
+        </button>
+      </div>
+      <Status busy={busy ? 'restoring' : ''} msg={msg} err={err} />
+    </div>
+  );
+}
+
 /** Install from a file, a URL, Mudlet's repository or a linked folder, into a world chosen here: always on this computer. */
 function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: string; after(): void }) {
   const wl = useWorldLabel();
@@ -711,6 +766,7 @@ function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: str
     if (p) await run('link', () => engine.packageLink(world, p));
   };
   const none = !world;
+  const offWhy = busy ? 'Another package action is running' : none ? 'Open a world first: packages are installed into a world' : undefined;
   return (
     <section className="pkg-install" aria-label="Install">
       <div className="pkg-install-where">
@@ -733,7 +789,7 @@ function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: str
       </div>
       <div className="actions">
         {!hostHidesPackageAction('install-file') && (
-          <button type="button" disabled={!!busy || none} onClick={() => void fromFile()}>
+          <button type="button" disabled={!!busy || none} title={offWhy} onClick={() => void fromFile()}>
             Install from file…
           </button>
         )}
@@ -753,7 +809,7 @@ function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: str
         <button
           type="button"
           disabled={!!busy || none}
-          title="Run a package from a folder on this computer, unsigned, for development. Choose the folder that holds mudpackage.json (your build's dist folder) or a Mudlet package. Developer mode must be on."
+          title={offWhy || "Run a package from a folder on this computer, unsigned, for development. Choose the folder that holds mudpackage.json (your build's dist folder) or a Mudlet package. Developer mode must be on."}
           onClick={() => void link()}
         >
           Link a folder…
@@ -778,7 +834,7 @@ function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: str
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />
-        <button type="submit" disabled={!!busy || none || !url.trim()}>
+        <button type="submit" disabled={!!busy || none || !url.trim()} title={offWhy || (url.trim() ? undefined : 'Type a URL or a package name first')}>
           Install
         </button>
       </form>
@@ -1388,13 +1444,15 @@ function PackageDetails({
                                 disabled={!!busy}
                                 onClick={() =>
                                   setAsk({
-                                    text: `Remove ${p.title} from ${w} only? Its data there goes; other worlds keep it.`,
-                                    yes: `Remove from ${w}`,
+                                    text: p.shipped
+                                      ? `Disable ${p.title} in ${w}? It comes with WaypointMU, so it stays in the Package Manager and its data is kept; Enable switches it on again.`
+                                      : `Remove ${p.title} from ${w} only? Its data there goes; other worlds keep it.`,
+                                    yes: p.shipped ? `Disable in ${w}` : `Remove from ${w}`,
                                     run: () => void op({ op: 'remove', id: p.id, world: w }),
                                   })
                                 }
                               >
-                                Remove from {w}
+                                {p.shipped ? `Disable in ${w}` : `Remove from ${w}`}
                               </button>
                             </>
                           )}
@@ -1498,7 +1556,7 @@ function PackageDetails({
         </section>
       )}
 
-      {!ext && !lib && (
+      {!ext && !lib && !p.shipped && (
         <section aria-label="Uninstall" className="pkg-sec">
           <div className="actions">
             <button type="button" className="danger" disabled={!!busy} onClick={uninstall}>

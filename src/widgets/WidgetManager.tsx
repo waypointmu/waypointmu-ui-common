@@ -16,6 +16,7 @@ const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @ty
   return C ? <C {...p} /> : <textarea value={p.value} rows={9} aria-label={p.ariaLabel} spellCheck={false} onChange={(e) => p.onChange(e.target.value)} />;
 };
 import { useUi } from '../state/stores';
+import { usePkgNav } from '../components/dialogs/PackageDialogs';
 import type { UserWidget, UserWidgetDef } from '../api/types';
 import type { ExprNode } from '../components/expr/types';
 import { frontWorld, setWidgetDefault, switchWidget, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
@@ -316,13 +317,18 @@ export function WidgetManager() {
               </span>
             </button>
           ))}
+          {list.length > 0 && (
+            <button type="button" className="uw-more" onClick={() => usePkgNav.getState().open('', '', 'widgets')}>
+              Get more widgets: open Package Manager
+            </button>
+          )}
         </div>
         {!draft ? (
           <div className="uw-empty">
             {list.length === 0 ? (
               <>
                 <p>No widgets yet. Install a widget package from the Package Manager, or press New widget.</p>
-                <button type="button" onClick={() => useUi.getState().openDialog('packages')}>
+                <button type="button" onClick={() => usePkgNav.getState().open('', '', 'widgets')}>
                   Open the Package Manager
                 </button>
               </>

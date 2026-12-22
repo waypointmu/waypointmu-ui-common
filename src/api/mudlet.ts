@@ -142,6 +142,10 @@ export interface LibAutoAdd {
 export interface LibraryItem {
   /** the package declares it is a widget (attributes.widget): the Widget Manager lists it */
   widget?: boolean;
+  /** it comes with WaypointMU and is not installed: Restore installs the app's own copy */
+  restorable?: boolean;
+  /** it comes with WaypointMU: never removed, only disabled and enabled */
+  shipped?: boolean;
   id: string;
   title: string;
   /** mudlet, wpk, lib (a library) or extension (a client extension) */
@@ -253,7 +257,8 @@ export interface LibraryOp {
     | 'reload'
     | 'update'
     | 'pin'
-    | 'rollback';
+    | 'rollback'
+    | 'restore';
   id: string;
   world?: string;
   arg?: string;
