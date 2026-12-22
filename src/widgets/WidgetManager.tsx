@@ -1,6 +1,10 @@
 // Widget Manager: the player's widget definitions. A list on the left; New, Edit and Delete on the
 // right, with what the widget loads (a script file, a package, or a new script written here), the
-// region it opens in, the worlds it is on for and the GMCP messages that suggest it.
+// region it opens in, the worlds it is on for and the rules that suggest it (a game's message, a
+// game type, an exact world, text on ordinary lines). Every field of a built-in widget can be edited:
+// what the player changed is marked, each field can go back to the author's value, and Apply defaults
+// drops all changes. A widget whose package is not installed is listed as available online, with an
+// Install button (the same install as the Package Manager's "Install from URL or name").
 import { useEffect, useState } from 'react';
 import { Dialog } from '../components/dialogs/Dialog';
 import { parts } from '../parts';
@@ -11,9 +15,10 @@ const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @ty
   return C ? <C {...p} /> : <textarea value={p.value} rows={9} aria-label={p.ariaLabel} spellCheck={false} onChange={(e) => p.onChange(e.target.value)} />;
 };
 import { useUi } from '../state/stores';
-import type { UserWidget, UserWidgetDef } from '../api/types';
+import type { UserWidget, UserWidgetDef, WidgetRule } from '../api/types';
 import { frontWorld, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
 import { IconPicker } from './IconPicker';
+import { RulesEditor } from './RulesEditor';
 import './userWidgets.css';
 
 type Loads = 'script' | 'package' | 'new';
@@ -31,9 +36,31 @@ interface Draft {
   pkg: string;
   lang: 'js' | 'lua';
   region: string;
-  suggest: string;
+  rules: WidgetRule[];
+  notIn: string[];
   scope: Scope;
 }
+
+/** The fields the author supplies and the player may change. */
+type Field = 'name' | 'icon' | 'region' | 'rules' | 'notIn';
+const FIELD_NAMES: Record<Field, string> = { name: 'Name', icon: 'Icon', region: 'Show in', rules: 'Suggestion rules', notIn: 'Do not suggest in' };
+
+const sameField = (f: Field, d: Draft, w: UserWidget | undefined): boolean => {
+  const a = w?.defaults;
+  if (!a) return true;
+  switch (f) {
+    case 'name':
+      return d.name.trim() === (a.name ?? '');
+    case 'icon':
+      return d.icon.trim() === (a.icon ?? '');
+    case 'region':
+      return d.region === (a.region ?? '');
+    case 'rules':
+      return JSON.stringify(d.rules.map((r) => [r.kind, r.value, !!r.regex])) === JSON.stringify((a.rules ?? []).map((r) => [r.kind, r.value, !!r.regex]));
+    case 'notIn':
+      return JSON.stringify(d.notIn) === JSON.stringify(a.notIn ?? []);
+  }
+};
 
 const scopeOf = (w: UserWidget): Scope => (w.all ? 'all' : w.enabled ? 'world' : 'off');
 const draftOf = (w?: UserWidget): Draft => ({
@@ -47,7 +74,8 @@ const draftOf = (w?: UserWidget): Draft => ({
   pkg: w?.package ?? '',
   lang: 'js',
   region: w?.region || 'right',
-  suggest: (w?.suggest ?? []).join(', '),
+  rules: (w?.rules ?? []).map((r) => ({ ...r })),
+  notIn: [...(w?.notIn ?? [])],
   scope: w ? scopeOf(w) : 'world',
 });
 
@@ -69,6 +97,14 @@ export function WidgetManager() {
   const [code, setCode] = useState<{ path: string; text: string; saved: string } | null>(null);
   const [error, setError] = useState('');
   const [sure, setSure] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void engine?.listWorlds?.().then((l) => live && setSaved(l.map((w) => ({ id: w.id, name: w.name }))), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [engine]);
   useEffect(() => {
     const load = (): void => void useUserWidgets.getState().load(world.id);
     load();
@@ -119,23 +155,22 @@ export function WidgetManager() {
     if (!draft || !engine?.userWidgetSave || !engine.userWidgetSwitch) return;
     const id = draft.was || draft.id || idFrom(draft.name);
     if (!id) return setError('Give the widget a name.');
+    const cur = list.find((w) => w.id === draft.was);
     const def: UserWidgetDef = {
       id,
       name: draft.name.trim() || undefined,
       icon: draft.icon.trim() || undefined,
       region: draft.region,
-      suggest: draft.suggest
-        .split(/[\s,]+/)
-        .map((s) => s.trim())
-        .filter(Boolean),
+      rules: draft.rules,
+      notIn: draft.notIn,
       ...(draft.loads === 'package' ? { package: draft.pkg } : { script: draft.script }),
     };
     try {
       if (code && code.text !== code.saved && engine.userWidgetScriptSave) await engine.userWidgetScriptSave(code.path, code.text);
-      if (!draft.builtIn) await engine.userWidgetSave(def, draft.was);
-      const before = list.find((w) => w.id === draft.was);
+      await engine.userWidgetSave(def, draft.was);
+      const before = cur;
       const was = before ? scopeOf(before) : 'off';
-      if (draft.scope !== was) {
+      if (draft.scope !== was && !cur?.install) {
         if (was === 'all') await engine.userWidgetSwitch(world.id, id, false, true);
         if (draft.scope === 'all') await engine.userWidgetSwitch(world.id, id, true, true);
         else if (draft.scope === 'world') await engine.userWidgetSwitch(world.id, id, true, false);
@@ -171,7 +206,59 @@ export function WidgetManager() {
       ))}
     </div>
   );
-  const fixed = !!draft?.builtIn;
+  const cur = list.find((w) => w.id === draft?.was);
+  const changed = (f: Field): boolean => !!draft && !!cur?.defaults && !sameField(f, draft, cur);
+  const resetField = (f: Field): void => {
+    const a = cur?.defaults;
+    if (!a) return;
+    if (f === 'name') set({ name: a.name ?? '' });
+    if (f === 'icon') set({ icon: a.icon ?? '' });
+    if (f === 'region') set({ region: a.region ?? '' });
+    if (f === 'rules') set({ rules: (a.rules ?? []).map((r) => ({ ...r })) });
+    if (f === 'notIn') set({ notIn: [...(a.notIn ?? [])] });
+  };
+  /** the marker and the per-field reset beside a field the player changed */
+  const mark = (f: Field) =>
+    changed(f) ? (
+      <span className="uw-changed">
+        <span className="uw-badge">Changed from the author's</span>
+        <button type="button" aria-label={`Reset ${FIELD_NAMES[f]} to the author's value`} onClick={() => resetField(f)}>
+          Reset
+        </button>
+      </span>
+    ) : null;
+  const anyChanged = (['name', 'icon', 'region', 'rules', 'notIn'] as Field[]).some(changed) || !!cur?.overridden;
+  const applyDefaults = async (): Promise<void> => {
+    if (!draft?.was || !engine?.userWidgetApplyDefaults) return;
+    try {
+      await engine.userWidgetApplyDefaults(draft.was);
+      await useUserWidgets.getState().load(world.id);
+      const fresh = useUserWidgets.getState().by[world.id]?.widgets.find((w) => w.id === draft.was);
+      setDraft(fresh ? draftOf(fresh) : null);
+      setError('');
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const keepMine = async (): Promise<void> => {
+    if (!draft?.was || !engine?.userWidgetKeepMine) return;
+    try {
+      await engine.userWidgetKeepMine(draft.was);
+      await useUserWidgets.getState().load(world.id);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const install = async (): Promise<void> => {
+    if (!draft?.was || !engine?.userWidgetInstall || !world.id) return;
+    try {
+      await engine.userWidgetInstall(world.id, draft.was);
+      await useUserWidgets.getState().load(world.id);
+      setError('');
+    } catch (e) {
+      fail(e);
+    }
+  };
   return (
     <Dialog title="Widget Manager" onClose={close} wide>
       <div className="uw-manager">
@@ -197,14 +284,36 @@ export function WidgetManager() {
             <p>Nothing of it is loaded until you switch it on.</p>
           </div>
         ) : (
-          <div className="uw-form">
+          <div className="uw-form" key={draft.was || 'new'}>
+            {cur?.install && (
+              <div className="uw-install" role="group" aria-label="Not installed">
+                <p className="uw-note">
+                  {cur.online ? 'Available online: ' : ''}the package {cur.install} is not installed. It is checked and you are asked before anything is installed.
+                </p>
+                <button type="button" disabled={!world.id} title={world.id ? undefined : 'Open a world first: packages are installed into a world'} onClick={() => void install()}>
+                  Install {titleOf(cur)}
+                </button>
+              </div>
+            )}
+            {!!cur?.authorChanged?.length && (
+              <div className="uw-install" role="group" aria-label="The author's defaults changed">
+                <p className="uw-note">
+                  The author's defaults changed for: {cur.authorChanged.map((f) => FIELD_NAMES[f as Field] ?? f).join(', ')}. You changed {cur.authorChanged.length === 1 ? 'it' : 'them'}, so your value is kept. Use Reset beside a field to take the author's new value.
+                </p>
+                <button type="button" onClick={() => void keepMine()}>
+                  Keep mine
+                </button>
+              </div>
+            )}
             <div className="uw-field">
               <label htmlFor="uw-name">Name</label>
-              <input id="uw-name" type="text" value={draft.name} placeholder={draft.was || 'Party health'} disabled={fixed} onChange={(e) => set({ name: e.target.value })} />
+              {mark('name')}
+              <input id="uw-name" type="text" value={draft.name} placeholder={draft.was || 'Party health'} onChange={(e) => set({ name: e.target.value })} />
             </div>
             <div className="uw-field">
               <label htmlFor="uw-icon">Icon</label>
-              <IconPicker id="uw-icon" value={draft.icon} fallback={(draft.name || draft.id || '?').slice(0, 1).toUpperCase()} disabled={fixed} onChange={(icon) => set({ icon })} />
+              {mark('icon')}
+              <IconPicker id="uw-icon" value={draft.icon} fallback={(draft.name || draft.id || '?').slice(0, 1).toUpperCase()} onChange={(icon) => set({ icon })} />
             </div>
             <div className="uw-field">
               <span className="uw-label">Loads</span>
@@ -219,7 +328,6 @@ export function WidgetManager() {
                   set({ loads });
                   setCode(null);
                 },
-                fixed,
               )}
               {draft.loads === 'script' && (
                 <>
@@ -237,7 +345,7 @@ export function WidgetManager() {
               )}
               {draft.loads === 'package' && (
                 <>
-                  <select aria-label="Package" value={draft.pkg} disabled={fixed} onChange={(e) => set({ pkg: e.target.value })}>
+                  <select aria-label="Package" value={draft.pkg} onChange={(e) => set({ pkg: e.target.value })}>
                     <option value="">Choose an installed package</option>
                     {[...new Set([...(data?.packages ?? []), ...(draft.pkg ? [draft.pkg] : [])])].map((p) => (
                       <option key={p} value={p}>
@@ -271,11 +379,11 @@ export function WidgetManager() {
             </div>
             <div className="uw-field">
               <span className="uw-label">Show in</span>
+              {mark('region')}
               {seg<string>(
                 draft.region,
                 REGIONS.map((r) => [r, cap(r)] as const),
                 (region) => set({ region }),
-                fixed,
               )}
             </div>
             <div className="uw-field">
@@ -284,12 +392,14 @@ export function WidgetManager() {
                 draft.scope,
                 [['off', 'Off'], ...(world.id ? ([['world', `This world (${world.name})`]] as const) : []), ['all', 'All worlds']],
                 (scope) => set({ scope }),
+                !!cur?.install,
               )}
             </div>
             <div className="uw-field">
-              <label htmlFor="uw-suggest">Suggest when the game sends</label>
-              <input id="uw-suggest" type="text" value={draft.suggest} placeholder="Room.Info, Char.Vitals" disabled={fixed} onChange={(e) => set({ suggest: e.target.value })} />
-              <p className="uw-note">A game can only suggest the widget. It is never switched on for you.</p>
+              <span className="uw-label">Suggest this widget when</span>
+              {mark('rules')}
+              {mark('notIn')}
+              <RulesEditor rules={draft.rules} notIn={draft.notIn} choices={data?.choices ?? []} worlds={saved} onRules={(rules) => set({ rules })} onNotIn={(notIn) => set({ notIn })} />
             </div>
             {error && (
               <p className="uw-note" role="alert">
@@ -310,7 +420,12 @@ export function WidgetManager() {
               >
                 Cancel
               </button>
-              {draft.was && !fixed && (
+              {draft.was && cur?.defaults && (
+                <button type="button" disabled={!anyChanged} onClick={() => void applyDefaults()}>
+                  Apply defaults
+                </button>
+              )}
+              {draft.was && !draft.builtIn && (
                 <button type="button" onClick={() => void remove()}>
                   {sure ? 'Click again to delete' : 'Delete'}
                 </button>

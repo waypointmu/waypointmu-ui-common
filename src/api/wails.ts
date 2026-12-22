@@ -221,6 +221,9 @@ export class WailsEngine implements EngineAPI {
   userWidgets = (world: string) => call<UserWidgets>('UserWidgets', world);
   userWidgetSave = (def: UserWidgetDef, replacing: string) => call<void>('UserWidgetSave', def, replacing);
   userWidgetDelete = (id: string) => call<void>('UserWidgetDelete', id);
+  userWidgetApplyDefaults = (id: string) => call<void>('UserWidgetApplyDefaults', id);
+  userWidgetKeepMine = (id: string) => call<void>('UserWidgetKeepMine', id);
+  userWidgetInstall = (world: string, id: string) => call<string>('UserWidgetInstall', world, id);
   userWidgetSwitch = (world: string, id: string, on: boolean, all: boolean) => call<string>('UserWidgetSwitch', world, id, on, all);
   userWidgetNewScript = (id: string, lang: 'js' | 'lua') => call<string>('UserWidgetNewScript', id, lang);
   userWidgetScriptRead = (path: string) => call<string>('UserWidgetScriptRead', path);
