@@ -15,13 +15,13 @@ const block = (css: string, selector: string): string => {
 
 describe('a declared widget in its panel', () => {
   it('is top aligned and fills the box, never centred', () => {
-    const b = block(widgets, '.ws-body > .mw-root:has(.mw-r-widget),');
+    const b = block(widgets, '.ws-body .mw-root:has(.mw-r-widget) {');
     expect(b).toContain('justify-content: flex-start');
     expect(b).toContain('flex: 1 1 auto');
     expect(b).toContain('overflow-y: auto');
   });
   it('chat and mapper keep their own scrolling (the log and the map) so the panel does not', () => {
-    const b = block(widgets, '.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),');
+    const b = block(widgets, '.ws-body .mw-root:has(.mw-r-widget.mw-r-chat),');
     expect(b).toContain('flex-direction: column');
     expect(b).toContain('overflow-y: auto');
   });
@@ -49,10 +49,16 @@ describe('a declared widget in its panel', () => {
     expect(b).toContain('flex: 1 1 0 !important');
     expect(b).toContain('min-height: 0 !important');
     expect(b).toContain('flex-direction: column !important');
-    expect(block(widgets, '.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),')).toContain('height: 100%');
+    expect(block(widgets, '.ws-body .mw-root:has(.mw-r-widget.mw-r-chat),')).toContain('height: 100%');
     expect(block(parts, '.mw-root .mw-part-messages {')).toContain('min-height: 4.8em');
   });
   it('More stays visible at the end of the strip', () => {
     expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node$=':morepill'],")).toContain('position: sticky');
+  });
+  it('the wrappers between the body and the root are full-height columns for chat', () => {
+    const b = block(widgets, '.ws-body:has(.mw-r-widget.mw-r-chat) :is(.ws-content, .ov-frame, .ov-content),');
+    expect(b).toContain('flex-direction: column');
+    expect(b).toContain('height: 100%');
+    expect(b).toContain('justify-content: flex-start');
   });
 });

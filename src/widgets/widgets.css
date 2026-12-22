@@ -162,8 +162,7 @@ body.ws-dragging iframe {
 }
 /* a declared widget (chat, room, vitals, mapper) is laid out top down and fills the box: never centred, so no blank
    band above it; what does not fit scrolls inside the panel */
-.ws-body > .mw-root:has(.mw-r-widget),
-.ws-body > .ws-content > .mw-root:has(.mw-r-widget) {
+.ws-body .mw-root:has(.mw-r-widget) {
   flex: 1 1 auto;
   justify-content: flex-start;
   min-height: 0;
@@ -173,10 +172,8 @@ body.ws-dragging iframe {
 }
 /* chat and the mapper: the root is the panel's full height, a column; the log (or the map) takes what the rest leaves and
    scrolls inside itself, so the panel scrolls only when it is shorter than the widget's minimum */
-.ws-body > .mw-root:has(.mw-r-widget.mw-r-chat),
-.ws-body > .ws-content > .mw-root:has(.mw-r-widget.mw-r-chat),
-.ws-body > .mw-root:has(.mw-r-widget.mw-r-mapper),
-.ws-body > .ws-content > .mw-root:has(.mw-r-widget.mw-r-mapper) {
+.ws-body .mw-root:has(.mw-r-widget.mw-r-chat),
+.ws-body .mw-root:has(.mw-r-widget.mw-r-mapper) {
   flex: 1 1 0;
   height: 100%;
   display: flex;
@@ -725,4 +722,28 @@ button.wse-name:focus-visible {
 .ws-frame.ws-bare > .ws-title:hover,
 .ws-frame.ws-bare > .ws-title:focus-within {
   opacity: 1;
+}
+
+/* between the body and the root a window has wrappers (ws-content, ov-frame, ov-mid, ov-content: display: contents until an
+   item is attached); for chat and the mapper each is a full-height column, so the widget gets the panel's height at any depth */
+.ws-body:has(.mw-r-widget.mw-r-chat),
+.ws-body:has(.mw-r-widget.mw-r-mapper) {
+  justify-content: flex-start;
+}
+.ws-body:has(.mw-r-widget.mw-r-chat) :is(.ws-content, .ov-frame, .ov-content),
+.ws-body:has(.mw-r-widget.mw-r-mapper) :is(.ws-content, .ov-frame, .ov-content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.ws-body:has(.mw-r-widget.mw-r-chat) .ov-mid,
+.ws-body:has(.mw-r-widget.mw-r-mapper) .ov-mid {
+  flex: 1 1 0;
+  min-height: 0;
 }
