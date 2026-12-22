@@ -95,7 +95,7 @@ function drawRuns(runs: MessageRun[], host: ModelHost): ReactNode {
   });
 }
 
-/** A log with the role "messages": rows {time, tag, tagHue, before, who, whoHue, text, runs?}. */
+/** A log with the role "messages": rows {time, tag, tagHue, before, title?, who, whoHue, text, runs?, unparsed?}. */
 function Messages({ p, base }: WidgetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
@@ -117,11 +117,12 @@ function Messages({ p, base }: WidgetProps) {
       }}
     >
       {rows.map((m, i) => (
-        <div key={i} className="mw-part-message">
+        <div key={i} className={`mw-part-message${m.unparsed === true ? ' mw-unparsed' : ''}`} title={m.unparsed === true ? 'Shown as the game sent it' : undefined}>
           <time className="mw-part-time">{text(m.time)}</time>
           <span className="mw-part-said">
             {text(m.tag) && <span className={`mw-part-tag ${hue(m.tagHue)}`}>{text(m.tag)}</span>}
             {text(m.before)}
+            {text(m.title) && <span className="mw-part-ctitle">{text(m.title)}</span>}
             {text(m.who) && <span className={`mw-part-who ${hue(m.whoHue)}`}>{text(m.who)}</span>}
             {(() => {
               const runs = messageRuns(m.runs, text(m.text));
