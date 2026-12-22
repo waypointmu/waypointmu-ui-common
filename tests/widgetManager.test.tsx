@@ -101,7 +101,7 @@ describe('Widget Manager', () => {
     data = { ...data, widgets: [...data.widgets, room] };
     render(<WidgetManager />);
     await open('Room & Inventory');
-    expect(screen.getByText(/Not yet published/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Not yet published/).length).toBeGreaterThan(1);
     expect(screen.queryByRole('button', { name: /^Install/ })).toBeNull();
     expect(engine.userWidgetInstall).not.toHaveBeenCalled();
   });
