@@ -19,6 +19,8 @@ export interface ThemeChrome {
   tertiary?: string;
   quaternary?: string;
   headerAccent?: string;
+  /** The surface behind a row of buttons (the bar above the input line). */
+  rowSurface?: string;
 }
 
 /** Schema v2, all optional: how things are shaped. A theme without it looks as the client always has. */
@@ -28,6 +30,8 @@ export interface ThemeShape {
   spacing?: number;
   font?: string;
   mono?: string;
+  /** The look of a row of buttons that asks for no variant. */
+  buttonRow?: 'blocks' | 'pills';
 }
 /** A "#rrggbb" colour, or the name of one of the theme's own colours ("panel", "accent", "bg"...). */
 type Paint = string;
@@ -68,6 +72,7 @@ const CHROME_OPTIONAL = [
   'tertiary',
   'quaternary',
   'headerAccent',
+  'rowSurface',
 ] as const;
 
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
