@@ -1,5 +1,5 @@
 import { can } from '../../lib/caps';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PermAnswer, PermQuestion } from '../../api/types';
 import { useUi } from '../../state/stores';
 import { Dialog } from './Dialog';
@@ -58,7 +58,7 @@ function worldName(world: string): string {
 /**
  * The permission prompt (docs/design/06 "How a grant is asked"): one question at a time, naming
  * the world, the package or extension, its signer or "unsigned", the permission and why. Questions
- * queue; one answered elsewhere (another window, /grant) is dropped. Questions already waiting
+ * queue; one answered elsewhere (another window) is dropped. Questions already waiting
  * when the window loads are fetched with pendingPermissions.
  */
 export function PermissionPromptHost() {
@@ -84,20 +84,54 @@ export function PermissionPromptHost() {
   }, [engine]);
 
   const q = queue[0];
+  // an answer on its way, and what went wrong with the last one: both shown INSIDE the dialog (a toast would sit under it)
+  const [sending, setSending] = useState<PermAnswer | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [failed, setFailed] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    // a new question starts clean
+    setSending(null);
+    setSlow(false);
+    setFailed('');
+  }, [q?.id]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   if (!q) return null;
 
   const answer = (a: PermAnswer): void => {
-    void engine
-      ?.answerPermission(q.id, a)
-      .then(() => setQueue((cur) => cur.filter((x) => x.id !== q.id)))
+    if (sending && !slow) return; // one answer at a time; after a few seconds without a reply the buttons work again
+    const id = q.id;
+    setSending(a);
+    setSlow(false);
+    setFailed('');
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSlow(true), 6000);
+    const done = (): void => {
+      if (timer.current) clearTimeout(timer.current);
+      setSending(null);
+    };
+    void Promise.resolve(engine?.answerPermission(id, a))
+      .then(() => {
+        done();
+        setQueue((cur) => cur.filter((x) => x.id !== id));
+      })
       .catch((e: unknown) => {
-        // already answered or gone: drop it rather than ask again
-        useUi
-          .getState()
-          .toast('warn', `Permission answer failed: ${e instanceof Error ? e.message : String(e)}`);
-        setQueue((cur) => cur.filter((x) => x.id !== q.id));
+        done();
+        const msg = e instanceof Error ? e.message : String(e);
+        if (/already answered|no permission question/i.test(msg)) {
+          // answered elsewhere (another window): nothing to ask any more
+          setQueue((cur) => cur.filter((x) => x.id !== id));
+          return;
+        }
+        setFailed(msg); // stays open: the player can try again or answer another way
       });
   };
+  const busy = !!sending && !slow;
 
   const what = q.kind === 'extension' ? 'extension' : 'package';
   return (
@@ -107,17 +141,17 @@ export function PermissionPromptHost() {
       onClose={() => answer('deny')}
       footer={
         <>
-          <button type="button" data-autofocus onClick={() => answer('deny')}>
+          <button type="button" data-autofocus disabled={busy} onClick={() => answer('deny')}>
             Deny
           </button>
-          <button type="button" onClick={() => answer('once')}>
+          <button type="button" disabled={busy} onClick={() => answer('once')}>
             Allow once
           </button>
-          <button type="button" className="primary" onClick={() => answer('always')}>
+          <button type="button" className="primary" disabled={busy} onClick={() => answer('always')}>
             {q.world ? 'Always allow in this world' : 'Always allow'}
           </button>
           {q.everyWorld && (
-            <button type="button" onClick={() => answer('everyworld')}>
+            <button type="button" disabled={busy} onClick={() => answer('everyworld')}>
               Allow in every world
             </button>
           )}
@@ -155,10 +189,17 @@ export function PermissionPromptHost() {
           </>
         )}
       </dl>
+      {(failed || slow) && (
+        <p role="alert" className="perm-error">
+          {failed
+            ? `The answer was not accepted: ${failed}. Try again.`
+            : 'The client has not confirmed the answer yet. Try again.'}
+        </p>
+      )}
       <p className="hint">
         Allow once: until it stops. Always: remembered{q.world ? ' for this world and' : ' for'} this signer (revoke it in
         Preferences, Security). Deny: for this session; it may ask once more next time.
-        {queue.length > 1 ? ` ${queue.length - 1} more waiting.` : ''}
+        {queue.length > 1 ? ` ${queue.length - 1} more waiting: they come one after another, after this one.` : ''}
       </p>
     </Dialog>
   );
