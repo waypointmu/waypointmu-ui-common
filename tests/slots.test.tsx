@@ -170,4 +170,16 @@ describe('slots', () => {
     act(() => engine.setSlots('s9', []));
     expect(screen.queryByRole('toolbar')).toBeNull();
   });
+
+  it('asks for the slots a session already has when the window starts after them', async () => {
+    engine.setSlots('s7', [buttons('input.above')]);
+    engine.listSessions = async () => [{ id: 's7' } as never];
+    render(
+      <>
+        <SlotsFeed />
+        <SlotRow session="s7" slot="input.above" toolbar />
+      </>,
+    );
+    expect(await screen.findByRole('button', { name: 'North' })).toBeInTheDocument();
+  });
 });

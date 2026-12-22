@@ -637,6 +637,7 @@ const rest: Rest = {
   setLuaVar: no,
 
   // menus, commands and questions from scripts
+  slots: empty,
   menuSections: empty,
   runMenuSection: no,
   runMenuItem: no,
