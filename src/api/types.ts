@@ -866,6 +866,8 @@ export interface UserWidget extends UserWidgetDef {
   missing?: string;
   /** not installed, but a first-party widget that can be installed from the package registry */
   online?: boolean;
+  /** a first-party package that is not in the registry yet: nothing to install (and no install name) */
+  unpublished?: boolean;
   /** the registry name to install it by, when it is not installed */
   install?: string;
   /** the author's values, and the overridden fields whose author value has changed */

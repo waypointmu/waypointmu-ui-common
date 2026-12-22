@@ -111,7 +111,7 @@ export function widgetStatusText(w: UserWidget, worldName: string): string {
   }
   if (a?.removed) return `Turned off in ${worldName} (closed here)${w.all ? '; on in the other worlds' : ''}`;
   if (a && w.all && a.choice === 'off') return `Off in ${worldName}; on in the other worlds`;
-  const base = w.online ? 'Available online, not installed' : w.missing;
+  const base = w.unpublished ? 'Not yet published' : w.online ? 'Available online, not installed' : w.missing;
   if (w.suggested) return `${base ?? 'Off'}. Suggested: ${w.why ?? `the game sends ${(w.suggest ?? []).join(', ')}`}`;
   if (base) return base;
   if (w.held) return `Off. Not suggested here: ${w.held}`;

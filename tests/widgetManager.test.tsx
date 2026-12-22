@@ -17,6 +17,11 @@ const map: UserWidget = {
   when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] },
   defaults: { source: 'builtin', hash: 'b', name: 'Map', icon: '◈', region: 'right', when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] } },
 };
+const room: UserWidget = {
+  ...base, id: 'room', name: 'Room & Inventory', icon: '⌂', package: 'waypointmu/waypoint-room', region: 'right', builtIn: true,
+  when: { op: 'any', items: [{ kind: 'oob', values: ['Room.Info'] }, { kind: 'oob', values: ['Room.Players'] }, { kind: 'oob', values: ['Char.Items'] }] }, never: null,
+  missing: 'the package waypointmu/waypoint-room is not installed', unpublished: true,
+};
 const objectsFree: UserWidget = { ...base, id: 'party', name: 'Party', icon: '☺', script: '/x/party.js', region: 'left', when: { kind: 'text', values: ['party:'] }, never: null };
 
 let data: UserWidgets;
@@ -90,6 +95,15 @@ describe('Widget Manager', () => {
     expect(screen.queryByText("Changed from the author's")).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Apply defaults' }));
     await waitFor(() => expect(engine.userWidgetApplyDefaults).toHaveBeenCalledWith('map'));
+  });
+
+  it('lists an unpublished package as not yet published, with no Install button', async () => {
+    data = { ...data, widgets: [...data.widgets, room] };
+    render(<WidgetManager />);
+    await open('Room & Inventory');
+    expect(screen.getByText(/Not yet published/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Install/ })).toBeNull();
+    expect(engine.userWidgetInstall).not.toHaveBeenCalled();
   });
 
   it('offers a widget whose package is missing for install, and never installs by itself', async () => {
