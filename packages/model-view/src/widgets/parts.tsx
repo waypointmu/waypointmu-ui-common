@@ -2,7 +2,8 @@
 // layout names roles ("card danger", "health low", "badge", "members"); how they look is here and
 // in parts.css, so every widget that uses them looks the same. The terminal's counterpart is
 // waypointmu front/tui/parts.go.
-import { useLayoutEffect, useRef, type ComponentType } from 'react';
+import { useContext, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { HostContext, type ModelHost } from '../host';
 import type { WidgetProps } from '../NodeView';
 import type { Node } from '../types';
 import { clamp, isObj, list, num, text } from '../values';
@@ -18,10 +19,87 @@ export const PART_ROLES = new Set([
 /** A numbered hue: a channel or a speaker. parts.css draws each in a theme colour. */
 const hue = (v: unknown): string => `mw-r-hue${Math.abs(Math.trunc(num(v, 0))) % 6}`;
 
-/** A log with the role "messages": rows {time, tag, tagHue, before, who, whoHue, text}. */
+/** Limits on a messages row's runs: more than this is drawn as its plain text. */
+export const MAX_MESSAGE_RUNS = 256;
+export const MAX_MESSAGE_TEXT = 8192;
+
+interface MessageRun {
+  text: string;
+  fg?: number | string;
+  bg?: number | string;
+  bold: boolean;
+  dim: boolean;
+  italic: boolean;
+  underline: boolean;
+  inverse: boolean;
+}
+
+const colourOf = (v: unknown): number | string | undefined => {
+  if (typeof v === 'number' && Number.isFinite(v)) return clamp(Math.trunc(v), 0, 255);
+  return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+};
+
+/**
+ * A messages row's optional runs [{text, fg?, bg?, bold?, dim?, italic?, underline?, inverse?}], or undefined
+ * (draw `plain`) unless they are a non-empty list of at most MAX_MESSAGE_RUNS objects with a string text whose
+ * concatenation is exactly `plain`. Unknown fields are ignored and a colour that is neither a palette index nor
+ * "#rrggbb" is left to the part's own.
+ */
+export function messageRuns(v: unknown, plain: string): MessageRun[] | undefined {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_MESSAGE_RUNS || plain.length > MAX_MESSAGE_TEXT) return undefined;
+  const out: MessageRun[] = [];
+  let joined = '';
+  for (const r of v) {
+    if (!isObj(r) || typeof r.text !== 'string') return undefined;
+    joined += r.text;
+    if (joined.length > plain.length) return undefined;
+    out.push({
+      text: r.text,
+      fg: colourOf(r.fg),
+      bg: colourOf(r.bg),
+      bold: r.bold === true,
+      dim: r.dim === true,
+      italic: r.italic === true,
+      underline: r.underline === true,
+      inverse: r.inverse === true,
+    });
+  }
+  return joined === plain ? out : undefined;
+}
+
+/** The runs as spans (React text nodes only), colours through the host's game-colour resolver. */
+function drawRuns(runs: MessageRun[], host: ModelHost): ReactNode {
+  return runs.map((r, i) => {
+    const st: CSSProperties = {};
+    let bold = r.bold;
+    if (host.gameStyle) {
+      const c = host.gameStyle({ fg: r.fg, bg: r.bg, b: r.bold, rev: r.inverse });
+      if (c.fg) st.color = c.fg;
+      if (c.bg) st.backgroundColor = c.bg;
+      bold = !!c.b;
+    } else {
+      if (typeof r.fg === 'string') st.color = r.fg;
+      if (typeof r.bg === 'string') st.backgroundColor = r.bg;
+    }
+    if (bold) st.fontWeight = 700;
+    if (r.dim) st.opacity = 0.65;
+    if (r.italic) st.fontStyle = 'italic';
+    if (r.underline) st.textDecorationLine = 'underline';
+    return Object.keys(st).length ? (
+      <span key={i} style={st}>
+        {r.text}
+      </span>
+    ) : (
+      r.text
+    );
+  });
+}
+
+/** A log with the role "messages": rows {time, tag, tagHue, before, who, whoHue, text, runs?}. */
 function Messages({ p, base }: WidgetProps) {
   const ref = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
+  const host = useContext(HostContext);
   const rows = list(p.rows).filter(isObj);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -45,7 +123,10 @@ function Messages({ p, base }: WidgetProps) {
             {text(m.tag) && <span className={`mw-part-tag ${hue(m.tagHue)}`}>{text(m.tag)}</span>}
             {text(m.before)}
             {text(m.who) && <span className={`mw-part-who ${hue(m.whoHue)}`}>{text(m.who)}</span>}
-            {text(m.text)}
+            {(() => {
+              const runs = messageRuns(m.runs, text(m.text));
+              return runs ? drawRuns(runs, host) : text(m.text);
+            })()}
           </span>
         </div>
       ))}

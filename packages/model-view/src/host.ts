@@ -16,6 +16,15 @@ export interface ModelHost {
   /** A link in console or label runs that is not a web address (Mudlet's "mudlet:<n>"). Return
    * false to have it raised as the node's "link" event instead. */
   runLink?(session: string, link: string): boolean;
+  /** Game colours for a messages row's runs, the way the main output turns a span's colours into
+   * CSS: fg and bg are an ANSI palette index 0-255 or "#rrggbb"; the answer is "#rrggbb" through
+   * the theme's ANSI table, bold-as-bright, inverse, and the readable-colours and minimum-contrast
+   * settings. Without it only "#rrggbb" colours are drawn, as given. */
+  gameStyle?(s: { fg?: number | string; bg?: number | string; b?: boolean; rev?: boolean }): {
+    fg?: string;
+    bg?: string;
+    b?: boolean;
+  };
   /** Draws a widget instead of the renderer (a code editor, a widget of its own, the game text for
    * textport). Return undefined to keep the built-in drawing. Spread base on the outer element so
    * layout, selection (data-node) and theming still work. */
