@@ -219,23 +219,23 @@
 
 /* a third-party package that can draw on the screen beyond its own windows; the blank (any target) form is stronger */
 .pkg-badge-screen {
-  border-color: var(--warn, #b26a00);
-  color: var(--warn, #b26a00);
+  border-color: var(--warn);
+  color: var(--warn);
 }
 .pkg-badge-screen-2 {
-  background: var(--warn, #b26a00);
-  color: var(--bg, #fff);
+  background: var(--warn);
+  color: var(--bg);
   font-weight: 600;
 }
 .pkg-screen-warning-2 {
   font-weight: 600;
 }
 .perm-warning {
-  border: 1px solid var(--warn, #b26a00);
+  border: 1px solid var(--warn);
   border-radius: 4px;
   padding: 6px 8px;
 }
 .perm-warning-2 {
   border-width: 2px;
-  background: color-mix(in srgb, var(--warn, #b26a00) 14%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
