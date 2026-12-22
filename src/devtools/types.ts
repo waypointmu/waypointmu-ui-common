@@ -45,6 +45,8 @@ export interface Frame {
   on?: boolean;
   redacted?: boolean;
   len?: number;
+  /** The relay this frame was seen through: this client's own view of a relay's world, not raw telnet bytes. */
+  via?: string;
 }
 export interface EventEntry {
   seq: number;
