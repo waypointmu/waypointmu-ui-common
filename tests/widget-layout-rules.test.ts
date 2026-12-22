@@ -53,12 +53,15 @@ describe('a declared widget in its panel', () => {
     expect(block(parts, '.mw-root .mw-part-messages {')).toContain('min-height: 4.8em');
   });
   it('More stays visible at the end of the strip', () => {
-    expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node$=':morepill'],")).toContain('position: sticky');
+    expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node='morepill'],")).toContain('position: sticky');
   });
   it('the wrappers between the body and the root are full-height columns for chat', () => {
     const b = block(widgets, '.ws-body:has(.mw-r-widget.mw-r-chat) :is(.ws-content, .ov-frame, .ov-content),');
     expect(b).toContain('flex-direction: column');
     expect(b).toContain('height: 100%');
     expect(b).toContain('justify-content: flex-start');
+  });
+  it('the recipient row is one row that does not wrap', () => {
+    expect(block(parts, ".mw-root .mw-r-widget.mw-r-chat [data-node$=':torow'] {")).toContain('flex-wrap: nowrap');
   });
 });
