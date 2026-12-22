@@ -311,6 +311,43 @@ export interface MenuSection {
   footer: MenuSectionItem[];
 }
 
+/** One button of a slot entry (wpmu.ui.slot, wpmu.ui.bar). */
+export interface SlotItem {
+  id: string;
+  label: string;
+  hint?: string;
+  icon?: string;
+  primary?: boolean;
+  disabled?: boolean;
+}
+
+/** One element of a checked layout fragment: hbox, vbox, label, button, gauge, bar, image, spacer. */
+export interface SlotNode {
+  t: string;
+  a?: Record<string, string>;
+  text?: string;
+  c?: SlotNode[];
+}
+
+/** A package's entry in a shell slot of a world: buttons (items) or a layout with bindings. */
+export interface SlotEntry {
+  package: string;
+  world: string;
+  slot: string;
+  id: string;
+  title?: string;
+  order: number;
+  items?: SlotItem[];
+  layout?: SlotNode;
+  bindings?: Record<string, string | number | boolean>;
+}
+
+/** The slots the shell lays out for scripts. */
+export type SlotName = 'input.above' | 'input.below' | 'status.left' | 'status.right' | 'header.right';
+
+/** The Activation.tree of a click on a slot button; its value is {package, slot, entry, item}. */
+export const SLOT_TREE = 'wpmu-slot';
+
 /** A field a client-level extension adds to the world dialog (wpmu.worlds.fields.register). */
 export interface WorldField {
   /** the registering package */
@@ -1089,6 +1126,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   /** The world menus changed, or another world came to the front: the new model. */
   menus: MenuModel;
   'menu-sections': MenuSection[];
+  /** The slot entries of one world's window session changed (wpmu.ui.slot): all of them. */
+  slots: { session: string; slots: SlotEntry[] };
   /** A package or extension asks for a permission: one prompt at a time. */
   'perm-ask': PermQuestion;
   /** A permission question was answered (here or elsewhere): drop its prompt. */
