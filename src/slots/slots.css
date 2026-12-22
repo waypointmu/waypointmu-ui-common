@@ -134,3 +134,292 @@
   right: 0;
 }
 /* the input bar's layout icon sits in a left gutter at the bottom of the box (see widgets.css): rows need no offset */
+
+/* ---- rich rows: groups, dividers, roles, hues, overflow (RichRow.tsx). Colours: the theme's --ui-row-* tokens only. ---- */
+/* the bar above (or below) the input line is a surface of its own: told apart from the text area above and the input
+   below by its fill and two hairlines, spanning the input box's width, and gone (zero height) when empty */
+.slot-row.has-rich {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 6px 8px;
+  background: var(--ui-row-surface, var(--ui-panel-alt, var(--bg)));
+  border-top: 1px solid var(--ui-row-edge, var(--ui-border));
+  border-bottom: 1px solid var(--ui-row-edge, var(--ui-border));
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 13px;
+  color: var(--ui-row-text, var(--ui-text, var(--fg)));
+}
+.slot-row.has-rich > .slot-entry {
+  flex: 1 1 auto;
+  display: flex;
+}
+.slot-rich {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.slot-rline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.slot-rtitle {
+  align-self: center;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ui-row-dim, var(--ui-text-dim));
+}
+.slot-rtrack {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 1px;
+}
+.slot-rtrack::-webkit-scrollbar {
+  display: none;
+}
+.slot-rtrack.fade-r {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.slot-rtrack.fade-l {
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+.slot-rtrack.fade-l.fade-r {
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.slot-rich.is-wrap .slot-rtrack {
+  flex-wrap: wrap;
+  overflow: visible;
+  mask-image: none;
+}
+.slot-rgroup {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.slot-rich.is-fill .slot-rgroup {
+  flex: var(--n, 1) 1 auto;
+}
+.slot-rich.is-fill .slot-rgroup > .slot-rbtn {
+  flex: 1 1 0;
+}
+.slot-rgap {
+  flex: 1 1 0;
+}
+/* a divider: a hairline with a soft glow, never a gap that looks like a mistake */
+.slot-rdiv {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: linear-gradient(to bottom, transparent, var(--ui-row-edge, var(--ui-border)) 22%, var(--ui-row-edge, var(--ui-border)) 78%, transparent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ui-row-edge, var(--ui-border)) 60%, transparent);
+}
+.slot-rcap {
+  font-size: 11px;
+  font-family: var(--mono, monospace);
+  color: var(--ui-row-dim, var(--ui-text-dim));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+.slot-rmore {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+/* one button; --h-* are set by the hue (neutral when there is none) */
+.slot-rbtn {
+  --h-ink: var(--ui-row-text, var(--ui-text));
+  --h-tint: var(--ui-row-bg, var(--ui-panel));
+  --h-tint-hover: var(--ui-row-bg-hover, var(--ui-panel-alt));
+  --h-edge: var(--ui-row-edge, var(--ui-border));
+  --h-fill: var(--ui-accent);
+  --h-fill2: var(--ui-accent);
+  --h-on: var(--ui-accent-text);
+  --h-glow: color-mix(in srgb, var(--ui-accent) 55%, transparent);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--h-ink);
+  background: var(--h-tint);
+  border: 1px solid var(--h-edge);
+  border-radius: calc(var(--ui-radius, 8px) * 1.25);
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 160ms ease,
+    transform 80ms ease;
+}
+.slot-rbtn.h-accent { --h-ink: var(--ui-row-accent-ink); --h-tint: var(--ui-row-accent-tint); --h-tint-hover: var(--ui-row-accent-tint-hover); --h-edge: var(--ui-row-accent-edge); --h-fill: var(--ui-row-accent-fill); --h-fill2: var(--ui-row-accent-fill2); --h-on: var(--ui-row-accent-on); --h-glow: var(--ui-row-accent-glow); }
+.slot-rbtn.h-tertiary { --h-ink: var(--ui-row-tertiary-ink); --h-tint: var(--ui-row-tertiary-tint); --h-tint-hover: var(--ui-row-tertiary-tint-hover); --h-edge: var(--ui-row-tertiary-edge); --h-fill: var(--ui-row-tertiary-fill); --h-fill2: var(--ui-row-tertiary-fill2); --h-on: var(--ui-row-tertiary-on); --h-glow: var(--ui-row-tertiary-glow); }
+.slot-rbtn.h-quaternary { --h-ink: var(--ui-row-quaternary-ink); --h-tint: var(--ui-row-quaternary-tint); --h-tint-hover: var(--ui-row-quaternary-tint-hover); --h-edge: var(--ui-row-quaternary-edge); --h-fill: var(--ui-row-quaternary-fill); --h-fill2: var(--ui-row-quaternary-fill2); --h-on: var(--ui-row-quaternary-on); --h-glow: var(--ui-row-quaternary-glow); }
+.slot-rbtn.h-ok { --h-ink: var(--ui-row-ok-ink); --h-tint: var(--ui-row-ok-tint); --h-tint-hover: var(--ui-row-ok-tint-hover); --h-edge: var(--ui-row-ok-edge); --h-fill: var(--ui-row-ok-fill); --h-fill2: var(--ui-row-ok-fill2); --h-on: var(--ui-row-ok-on); --h-glow: var(--ui-row-ok-glow); }
+.slot-rbtn.h-warn { --h-ink: var(--ui-row-warn-ink); --h-tint: var(--ui-row-warn-tint); --h-tint-hover: var(--ui-row-warn-tint-hover); --h-edge: var(--ui-row-warn-edge); --h-fill: var(--ui-row-warn-fill); --h-fill2: var(--ui-row-warn-fill2); --h-on: var(--ui-row-warn-on); --h-glow: var(--ui-row-warn-glow); }
+.slot-rbtn.h-danger,
+.slot-rbtn.r-danger { --h-ink: var(--ui-row-danger-ink); --h-tint: var(--ui-row-danger-tint); --h-tint-hover: var(--ui-row-danger-tint-hover); --h-edge: var(--ui-row-danger-edge); --h-fill: var(--ui-row-danger-fill); --h-fill2: var(--ui-row-danger-fill2); --h-on: var(--ui-row-danger-on); --h-glow: var(--ui-row-danger-glow); }
+
+.slot-rbtn:hover:not(:disabled) {
+  background: var(--h-tint-hover);
+  border-color: var(--h-ink);
+}
+.slot-rbtn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+.slot-rbtn:focus-visible {
+  outline: 2px solid var(--focus, var(--ui-accent));
+  outline-offset: 2px;
+}
+/* ghost: a hairline outline and no fill */
+.slot-rbtn.r-ghost {
+  background: transparent;
+}
+.slot-rbtn.r-ghost:hover:not(:disabled) {
+  background: var(--h-tint);
+}
+/* primary and the active item: the hue's gradient fill with a soft glow and dark (or light) text that holds 4.5:1 */
+.slot-rbtn.r-primary,
+.slot-rbtn.is-active {
+  color: var(--h-on);
+  background: linear-gradient(180deg, var(--h-fill), var(--h-fill2));
+  border-color: var(--h-fill);
+  box-shadow: 0 0 0 1px var(--h-fill), 0 3px 14px var(--h-glow);
+}
+.slot-rbtn.r-primary:hover:not(:disabled),
+.slot-rbtn.is-active:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--h-fill), var(--h-fill2));
+  border-color: var(--h-on);
+  box-shadow: 0 0 0 1px var(--h-fill), 0 4px 18px var(--h-glow);
+}
+/* an active item also has a shape cue: a bar under its label (colour is never the only signal) */
+.slot-rbtn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.8;
+}
+.slot-rbtn:disabled {
+  opacity: 1;
+  color: var(--ui-row-dim, var(--ui-text-dim));
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--ui-row-edge, var(--ui-border));
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.slot-ricon {
+  font-size: 1.15em;
+  line-height: 1;
+}
+.slot-rbtn.is-more {
+  padding: 0 10px;
+  color: var(--ui-row-dim, var(--ui-text-dim));
+}
+/* pills: fully rounded, wide letter-spaced small labels; the inactive ones are a hairline outline */
+.slot-v-pills .slot-rbtn {
+  border-radius: 999px;
+  padding: 0 18px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.slot-v-pills .slot-rbtn:not(.r-primary):not(.is-active) {
+  background: transparent;
+}
+.slot-v-pills .slot-rbtn:not(.r-primary):not(.is-active):hover:not(:disabled) {
+  background: var(--h-tint);
+}
+/* narrow: a button with an icon keeps the icon and hides its label (still its accessible name) */
+.slot-rbtn.is-compact .slot-rlabel,
+.slot-rich.is-compact .slot-rbtn.is-compact .slot-rlabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.slot-rich.is-compact .slot-rtitle {
+  display: none;
+}
+.slot-rich.is-compact .slot-rbtn {
+  padding: 0 10px;
+}
+.slot-rmenu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--ui-row-surface, var(--ui-panel));
+  border: 1px solid var(--ui-row-btn-edge, var(--ui-border));
+  border-radius: calc(var(--ui-radius, 8px) * 1.25);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--ui-shadow) 45%, transparent);
+}
+.slot-rmenu .slot-rbtn {
+  justify-content: flex-start;
+}
+.slot-rmenu .slot-rlabel {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+/* a pointer that is a finger: bigger targets */
+@media (pointer: coarse) {
+  .slot-rbtn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-rbtn {
+    transition: none;
+  }
+  .slot-rbtn:active:not(:disabled) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .slot-rbtn {
+    border-color: ButtonText;
+  }
+  .slot-rbtn.is-active {
+    outline: 2px solid Highlight;
+  }
+}

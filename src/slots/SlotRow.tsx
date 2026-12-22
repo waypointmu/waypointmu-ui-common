@@ -8,6 +8,7 @@ import { useUi } from '../state/stores';
 import { useSlotEntries, useSlots } from './store';
 import { useOverlays } from '../surfaces/store';
 import { CanvasItem } from '../surfaces/CanvasItem';
+import { RichEntry, isRich } from './RichRow';
 import './slots.css';
 
 type Bindings = Record<string, string | number | boolean> | undefined;
@@ -110,6 +111,7 @@ function Node({ n, entry, click }: { n: SlotNode; entry: SlotEntry; click: (e: S
 
 /** One entry as it is drawn anywhere: buttons, a layout fragment or a canvas. */
 export function Entry({ e, click, session = e.world }: { e: SlotEntry; click: (e: SlotEntry, item: string) => void; session?: string }) {
+  if (e.items && isRich(e)) return <RichEntry e={e} click={click} />;
   return (
     <span className="slot-entry" role="group" aria-label={e.title || undefined}>
       {e.title && <span className="slot-title">{e.title}</span>}
@@ -149,7 +151,7 @@ export function SlotRow({ session, slot, toolbar = false, label, className = '' 
   const hiddenAll = useOverlays((s) => s.hiddenAll);
   if (!session || entries.length === 0 || (toolbar && !shown) || hiddenAll) return null;
   return (
-    <div className={`slot-row slot-${slot.replace('.', '-')} ${className}`.trim()} role={toolbar ? 'toolbar' : 'group'} aria-label={label ?? (toolbar ? (slot === 'input.below' ? 'Quick actions below the input line' : 'Quick actions') : slot)}>
+    <div className={`slot-row slot-${slot.replace('.', '-')}${entries.some(isRich) ? ' has-rich' : ''} ${className}`.trim()} role={toolbar ? 'toolbar' : 'group'} aria-label={label ?? (toolbar ? (slot === 'input.below' ? 'Quick actions below the input line' : 'Quick actions') : slot)}>
       {entries.map((e) => (
         <Entry key={`${e.package}/${e.id}`} e={e} click={click} session={session} />
       ))}

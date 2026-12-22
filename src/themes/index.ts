@@ -4,6 +4,7 @@ import { fallbackTheme } from './fallback';
 import type { Theme } from './schema';
 import type { ClientTheme } from '../api/types';
 import { ensureContrast, readableOn, contrastRatio } from './contrast';
+import { rowTokens } from './rows';
 
 export * from './schema';
 export { fallbackTheme } from './fallback';
@@ -108,6 +109,7 @@ export function themeTokens(theme: Theme): Record<string, string> {
     '--ui-selection': theme.selection,
     '--font-ui': 'var(--ui-font)',
   };
+  Object.assign(out, rowTokens(theme, { accent, tertiary: out['--ui-tertiary']!, quaternary: out['--ui-quaternary']!, ok, warn, danger }));
   theme.ansi.forEach((a, i) => (out[`--ansi-${i}`] = a));
   Object.assign(out, shapeTokens(theme));
   return out;
@@ -175,6 +177,7 @@ export function applyTheme(theme: Theme, el: HTMLElement = document.documentElem
   for (const k of OPTIONAL_TOKENS) el.style.removeProperty(k);
   for (const [k, v] of Object.entries(themeTokens(theme))) el.style.setProperty(k, v);
   el.dataset.theme = theme.id;
+  el.dataset.rowVariant = theme.shape?.buttonRow === 'pills' ? 'pills' : 'blocks';
   el.dataset.themeKind = theme.kind; // the brand art and marks follow it (components/brand/brand.css)
   el.style.colorScheme = theme.kind;
 }

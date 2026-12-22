@@ -314,12 +314,29 @@ export interface MenuSection {
 /** One button of a slot entry (wpmu.ui.slot, wpmu.ui.bar). */
 export interface SlotItem {
   id: string;
-  label: string;
+  /** Always set on a button; a divider or spacer has none. */
+  label?: string;
   hint?: string;
   icon?: string;
   primary?: boolean;
   disabled?: boolean;
+  /** "divider" (a hairline between groups) or "spacer" (a flexible gap); default a button. */
+  kind?: 'button' | 'divider' | 'spacer';
+  /** Items of one group sit together and fold as one. */
+  group?: string;
+  /** The weight of a button: primary (accent fill), secondary (raised, default), ghost (outline), danger. */
+  role?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** The theme colour family. */
+  hue?: SlotHue;
+  /** The current or hot item. */
+  active?: boolean;
+  /** Only in the overflow menu. */
+  menu?: boolean;
+  /** Moves into the overflow menu when the row is narrow. */
+  fold?: boolean;
 }
+
+export type SlotHue = 'accent' | 'tertiary' | 'quaternary' | 'ok' | 'warn' | 'danger';
 
 /** One element of a checked layout fragment: hbox, vbox, label, button, gauge, bar, image, spacer. */
 export interface SlotNode {
@@ -338,6 +355,14 @@ export interface SlotEntry {
   title?: string;
   order: number;
   items?: SlotItem[];
+  /** The look of a row of items: equal-width rounded blocks or pills (default: the theme's). */
+  variant?: 'blocks' | 'pills';
+  /** A quiet line of text under the row. */
+  caption?: string;
+  /** The row spans the whole width. */
+  fill?: boolean;
+  /** A long row takes a second line instead of scrolling. */
+  wrap?: boolean;
   layout?: SlotNode;
   bindings?: Record<string, string | number | boolean>;
   /** The normalised address it is attached to (no scope): "shell:input.above", "window:textport", "window:pkg:x/y/z#feed". */
