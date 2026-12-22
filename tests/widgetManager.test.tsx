@@ -26,6 +26,7 @@ const engine = {
   userWidgetSwitch: vi.fn(async () => ''),
   userWidgetApplyDefaults: vi.fn(async () => undefined),
   userWidgetKeepMine: vi.fn(async () => undefined),
+  userWidgetSetDefault: vi.fn(async () => ''),
   userWidgetInstall: vi.fn(async () => 'ok'),
   listWorlds: vi.fn(async () => [{ id: 'w-1', name: 'Dune' }]),
   on: vi.fn(() => () => undefined),
@@ -137,5 +138,38 @@ describe('Widget Manager', () => {
     await waitFor(() => expect(screen.getByRole('option', { name: 'World: Dune' })).toBeTruthy());
     fireEvent.change(screen.getByLabelText('Test with'), { target: { value: 'w-1' } });
     expect(screen.getByRole('status', { name: 'Test result' }).textContent).toContain('a world you named matched');
+  });
+});
+
+describe('Widget Manager: on for', () => {
+  const removedHere: UserWidget = { ...chat, missing: undefined, online: false, install: undefined, enabled: false, all: true, activation: { known: true, active: false, byDefault: true, choice: 'off', removed: true } };
+  const setup = (): void => {
+    data = { world: 'dune', widgets: [removedHere], packages: [], choices: [] };
+    useUi.setState({ engine } as never);
+  };
+  it('removed here with the default on: Turn on in this world works, and the lit option still acts', async () => {
+    setup();
+    render(<WidgetManager />);
+    await open('Chat');
+    expect(screen.getAllByText(/Turned off in Dune/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'All other worlds (default): On' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'This world (Dune): Off' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on in Dune' }));
+    await waitFor(() => expect(engine.userWidgetSwitch).toHaveBeenCalledWith('dune', 'chat', true, false));
+    // the already-highlighted default option is applied again, and it never touches this world
+    fireEvent.click(screen.getByRole('button', { name: 'All other worlds (default): On' }));
+    await waitFor(() => expect(engine.userWidgetSetDefault).toHaveBeenCalledWith('chat', true));
+    expect(engine.userWidgetSwitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('two controls: this world off and the default off are separate calls', async () => {
+    setup();
+    data.widgets = [{ ...removedHere, enabled: true, activation: { known: true, active: true, byDefault: true, choice: 'on' } }];
+    render(<WidgetManager />);
+    await open('Chat');
+    fireEvent.click(screen.getByRole('button', { name: 'This world (Dune): Off' }));
+    await waitFor(() => expect(engine.userWidgetSwitch).toHaveBeenCalledWith('dune', 'chat', false, false));
+    fireEvent.click(screen.getByRole('button', { name: 'All other worlds (default): Off' }));
+    await waitFor(() => expect(engine.userWidgetSetDefault).toHaveBeenCalledWith('chat', false));
   });
 });
