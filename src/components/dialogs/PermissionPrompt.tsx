@@ -114,7 +114,7 @@ export function PermissionPromptHost() {
             Allow once
           </button>
           <button type="button" className="primary" onClick={() => answer('always')}>
-            Always allow in this world
+            {q.world ? 'Always allow in this world' : 'Always allow'}
           </button>
           {q.everyWorld && (
             <button type="button" onClick={() => answer('everyworld')}>
@@ -125,12 +125,21 @@ export function PermissionPromptHost() {
       }
     >
       <p>
-        The {what} <strong>{q.subject}</strong> in <strong>{worldName(q.world)}</strong> asks to{' '}
+        The {what} <strong>{q.subject}</strong>
+        {q.world ? (
+          <>
+            {' '}
+            in <strong>{worldName(q.world)}</strong>
+          </>
+        ) : (
+          ' (for the whole client)'
+        )}{' '}
+        asks to{' '}
         <strong>{q.wording || describeCap(q.cap)}</strong>.
       </p>
       <dl className="perm-facts">
         <dt>World</dt>
-        <dd>{worldName(q.world)}</dd>
+        <dd>{q.world ? worldName(q.world) : 'all of them'}</dd>
         <dt>{what === 'extension' ? 'Extension' : 'Package'}</dt>
         <dd>{q.subject}</dd>
         <dt>Signed by</dt>
@@ -147,7 +156,7 @@ export function PermissionPromptHost() {
         )}
       </dl>
       <p className="hint">
-        Allow once: until it stops. Always: remembered for this world and this signer (revoke it in
+        Allow once: until it stops. Always: remembered{q.world ? ' for this world and' : ' for'} this signer (revoke it in
         Preferences, Security). Deny: for this session; it may ask once more next time.
         {queue.length > 1 ? ` ${queue.length - 1} more waiting.` : ''}
       </p>
