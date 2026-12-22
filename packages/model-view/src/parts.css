@@ -775,3 +775,22 @@
 .mw-root .mw-r-widget.mw-r-chat [data-node$=':saychoices'] > * {
   flex: none;
 }
+
+/* a speaker's chantitle: muted small text before the name, in its own part so a theme can colour it (--w-chantitle) */
+.mw-part-ctitle {
+  margin-right: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-chantitle, var(--p-dim));
+}
+.mw-part-ctitle::before {
+  content: '[';
+}
+.mw-part-ctitle::after {
+  content: ']';
+}
+/* a line that could not be told apart is shown whole, with a quiet mark */
+.mw-part-message.mw-unparsed .mw-part-said {
+  font-style: italic;
+  opacity: 0.9;
+}

@@ -49,4 +49,18 @@ describe('declared widget parts', () => {
     expect(items[0].textContent).toContain('190/620');
     expect(items[1].classList.contains('mw-away')).toBe(true);
   });
+
+  it('draws a speaker title as its own part and marks an unparsed row', () => {
+    const rows = [
+      { time: '10:00', tag: 'Director', who: 'Nveid', title: 'Cmdr', text: ' says, "x"' },
+      { time: '10:01', tag: 'Staff', text: '=== BOARD === raw', unparsed: true },
+    ];
+    const { container } = render(
+      <TreeView activate={() => {}} tree={tree([{ id: 'log', widget: 'log', props: { role: 'messages', rows } }])} />,
+    );
+    expect(container.querySelector('.mw-part-ctitle')!.textContent).toBe('Cmdr');
+    const lines = container.querySelectorAll('.mw-part-message');
+    expect(lines[0].classList.contains('mw-unparsed')).toBe(false);
+    expect(lines[1].classList.contains('mw-unparsed')).toBe(true);
+  });
 });
