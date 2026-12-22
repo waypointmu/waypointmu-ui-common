@@ -1,6 +1,7 @@
 // Keyboard for a declared widget's tab strip (the chat's channels and people). Ctrl/Cmd+1..9 picks a tab, Alt+Left/Right
 // the previous or next one, Left/Right/Home/End move between tabs while one has focus, and "/" outside a text box opens
-// the strip's More picker. It presses the tab buttons the widget drew, so the package's own click handlers run.
+// the strip's More picker. Ctrl/Cmd+R fills the page recipient with the last sender (the Reply button), Up/Down in the To box
+// walk the recent partners and Esc closes an open picker. It presses the tab buttons the widget drew, so the package's own click handlers run.
 import type { KeyboardEvent } from 'react';
 
 const TABS = '.mw-r-widget .mw-r-tabs';
@@ -23,18 +24,31 @@ export function widgetKeys(e: KeyboardEvent<HTMLElement>): void {
     e.preventDefault();
     b.click();
   };
+  if (mod && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+    const reply = root.querySelector<HTMLButtonElement>('[data-node$=":reply"]');
+    if (reply) return go(reply);
+  }
+  if (e.key === 'Escape') {
+    const open = root.querySelector<HTMLButtonElement>('[data-node="more"][aria-pressed="true"], [data-node="thrmore"][aria-pressed="true"]');
+    if (open) return go(open);
+  }
+  if (t.matches('[data-node$=":toin"] input') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    const people = [...root.querySelectorAll<HTMLButtonElement>('[data-node^="thr:"]')];
+    const at = people.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    return go(people[(at + (e.key === 'ArrowDown' ? 1 : -1) + people.length) % people.length]);
+  }
   if (mod && !e.altKey && /^[1-9]$/.test(e.key)) {
-    const real = strip(root, null).filter((b) => !b.matches('[data-node$=":more"]') && !b.matches('[data-node$=":thrmore"]'));
+    const real = strip(root, null).filter((b) => !b.matches('[data-node="more"]') && !b.matches('[data-node="thrmore"]'));
     return go(real[Number(e.key) - 1]);
   }
   if (e.altKey && !mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-    const all = strip(root, null).filter((b) => !b.matches('[data-node$=":more"]'));
+    const all = strip(root, null).filter((b) => !b.matches('[data-node="more"]'));
     const at = all.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
     const next = all[(at + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
     return go(next);
   }
   if (!typing && e.key === '/' && !mod && !e.altKey) {
-    const more = root.querySelector<HTMLButtonElement>('[data-node$=":more"]');
+    const more = root.querySelector<HTMLButtonElement>('[data-node="more"]');
     if (more) {
       e.preventDefault();
       more.click();

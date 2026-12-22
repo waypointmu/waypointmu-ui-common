@@ -17,7 +17,7 @@ function strip(clicks: string[]) {
           {btn('tab:*', false)}
           {btn('tab:tell', true)}
           {btn('tab:Space', false)}
-          {btn('chat:more', false)}
+          {btn('more', false)}
         </div>
         <input data-testid="say" />
       </div>
@@ -45,7 +45,7 @@ describe('the tab strip keys', () => {
     fireEvent.keyDown(getByTestId('say'), { key: '/' });
     expect(clicks).toEqual([]);
     fireEvent.keyDown(getByText('tab:tell'), { key: '/' });
-    expect(clicks).toEqual(['chat:more']);
+    expect(clicks).toEqual(['more']);
   });
   it('arrows move focus along the strip', () => {
     const { getByText } = strip([]);
@@ -53,5 +53,35 @@ describe('the tab strip keys', () => {
     a.focus();
     fireEvent.keyDown(a, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(getByText('tab:Space'));
+  });
+  it('Ctrl+R presses Reply, Up/Down in To walk the people, Esc closes the picker', () => {
+    const clicks: string[] = [];
+    const b = (id: string, pressed = false) => (
+      <button data-node={id} className="mw-r-tab mw-w-button" aria-pressed={pressed} onClick={() => clicks.push(id)}>
+        {id}
+      </button>
+    );
+    const { getByText, getByTestId } = render(
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys bubble from the controls
+      <div className="mw-root" onKeyDown={widgetKeys}>
+        <div className="mw-r-widget">
+          <div className="mw-r-tabs">
+            {b('thr:a', true)}
+            {b('thr:b')}
+            {b('more', true)}
+          </div>
+          <span data-node="chat:toin">
+            <input data-testid="to" />
+          </span>
+          <button data-node="chat:reply" onClick={() => clicks.push('reply')}>
+            r
+          </button>
+        </div>
+      </div>,
+    );
+    fireEvent.keyDown(getByText('thr:a'), { key: 'r', ctrlKey: true });
+    fireEvent.keyDown(getByTestId('to'), { key: 'ArrowDown' });
+    fireEvent.keyDown(getByTestId('to'), { key: 'Escape' });
+    expect(clicks).toEqual(['reply', 'thr:b', 'more']);
   });
 });

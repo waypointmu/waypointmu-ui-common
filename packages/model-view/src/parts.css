@@ -712,8 +712,8 @@
 .mw-root .mw-r-widget.mw-r-chat .mw-r-tab button {
   height: 26px;
 }
-.mw-root .mw-r-widget.mw-r-chat [data-node$=':morepill'],
-.mw-root .mw-r-widget.mw-r-chat [data-node$=':thrmorepill'] {
+.mw-root .mw-r-widget.mw-r-chat [data-node='morepill'],
+.mw-root .mw-r-widget.mw-r-chat [data-node='thrmorepill'] {
   position: sticky;
   right: 0;
   margin-left: auto;
@@ -727,4 +727,34 @@
 .mw-root .mw-r-widget.mw-r-chat .mw-r-actions > button.mw-r-quiet {
   min-width: 26px;
   padding: 2px 8px;
+}
+
+/* the page recipient row: To:, the chosen names as chips, the box; one row that never wraps or grows the composer */
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':torow'] {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px !important;
+  min-height: 28px;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':tochips'] {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  gap: 4px !important;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':toin'] {
+  flex: 1 1 6em;
+  min-width: 5em;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':toin'] input {
+  height: 28px;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':tosug'] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mw-root .mw-r-widget.mw-r-chat [data-node$=':tosug'] > * {
+  flex: none;
 }
