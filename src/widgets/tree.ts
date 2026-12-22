@@ -45,11 +45,13 @@ export interface Arrangement {
   closed: string[];
   collapsed: string[];
   /**
-   * where the input bar is: 'full' across the whole bottom (the side columns end above it), 'text'
-   * under the game text's column only (the side columns run down beside it), or 'auto' (the default):
-   * full width unless a widget is in the bottom slot of a side column, then it narrows to avoid it.
+   * how the input bar sits: 'full' pinned to the bottom across the whole window (the side columns end
+   * above it; the default), 'text' beside the text (docked under the game text's column, the side
+   * columns run full height next to it), or 'float' its own movable, resizable box over the window.
    */
-  input: 'text' | 'full' | 'auto';
+  input: 'text' | 'full' | 'float';
+  /** the floating input bar's box, as fractions of the space (see clampInputFloat); only used while input is 'float' */
+  inputBox?: Box;
   /** how the player has each widget look: text size, opacity, title bar, lock */
   look?: Record<string, Look>;
   /** GMCP+ widgets whose placement from the old choices file has been taken over (migrate.ts) */
@@ -86,6 +88,13 @@ function parseLooks(v: unknown): Record<string, Look> {
   }
   return out;
 }
+
+/** The input bar's three behaviours, in menu order (the corner menu and the Layout menu share them). */
+export const INPUT_MODES: readonly { mode: Arrangement['input']; label: string; hint: string }[] = [
+  { mode: 'full', label: 'Pinned to the bottom', hint: 'Across the whole window; side docks end above it' },
+  { mode: 'text', label: 'Beside the text', hint: 'Under the game text only; side docks run full height next to it' },
+  { mode: 'float', label: 'Floating', hint: 'Its own box: move and resize it anywhere in the window' },
+];
 
 export type Edge = 'left' | 'right' | 'top' | 'bottom';
 
@@ -179,7 +188,7 @@ function sized(n: TreeNode, edge: Edge, share: number): TreeNode {
 }
 
 export function defaultArrangement(): Arrangement {
-  return { v: 1, mode: 'snap', locked: false, root: themed(defaultRoot()), floats: {}, closed: [], collapsed: [], input: themeDefaults.input === 'full' ? 'full' : 'auto' };
+  return { v: 1, mode: 'snap', locked: false, root: themed(defaultRoot()), floats: {}, closed: [], collapsed: [], input: themeDefaults.input === 'text' ? 'text' : 'full' };
 }
 
 export function leaves(n: TreeNode): Leaf[] {
@@ -279,29 +288,30 @@ export function heldOpen(_a: Arrangement, _has: (r: Region) => boolean): Set<str
   return new Set<string>();
 }
 
-/**
- * The regions that are the bottom slot of a side column: the last kid of a column of two or more
- * (the right's bottom) in a part of the tree that holds no game text. The left, a single region, and
- * a lone region in the right column are not bottom slots.
- */
-export function bottomSlots(root: TreeNode): Region[] {
-  const out: Region[] = [];
-  const walk = (n: TreeNode, side: boolean): void => {
-    if (n.kind !== 'split') return;
-    n.kids.forEach((k, i) => {
-      const kidSide = side || (n.dir === 'row' && !hasText(k) && hasText(n));
-      if (k.kind === 'region' && n.dir === 'col' && !hasText(n) && kidSide && i === n.kids.length - 1 && n.kids.length > 1) out.push(k);
-      else walk(k, kidSide);
-    });
-  };
-  walk(root, false);
-  return out;
+/** The floating input bar's smallest size, in pixels, and the part of it that must stay inside the window. */
+export const INPUT_FLOAT_MIN = { w: 260, h: 64 };
+
+export function defaultInputBox(size: { w: number; h: number }): Box {
+  const w = Math.min(1, Math.max(INPUT_FLOAT_MIN.w, size.w * 0.6) / Math.max(1, size.w));
+  const h = Math.min(1, 96 / Math.max(1, size.h));
+  return { x: (1 - w) / 2, y: 1 - h - 0.04, w, h };
 }
 
-/** Whether the input bar runs the full width: as the player chose, or, on 'auto', when no widget is in a bottom side slot. */
-export function inputFull(a: Pick<Arrangement, 'input' | 'root'>, shown: (r: Region) => boolean): boolean {
-  if (a.input !== 'auto') return a.input === 'full';
-  return !bottomSlots(a.root).some(shown);
+/** Keeps a floating input bar's box (fractions of the space) entirely inside the window, and no smaller than its minimum. */
+export function clampInputFloat(b: Box, size: { w: number; h: number }): Box {
+  const fin = (n: number, d: number): number => (Number.isFinite(n) ? n : d);
+  const minW = Math.min(1, INPUT_FLOAT_MIN.w / Math.max(1, size.w));
+  const minH = Math.min(1, INPUT_FLOAT_MIN.h / Math.max(1, size.h));
+  const w = Math.min(1, Math.max(minW, fin(b.w, minW)));
+  const h = Math.min(1, Math.max(minH, fin(b.h, minH)));
+  return { x: Math.min(1 - w, Math.max(0, fin(b.x, 0))), y: Math.min(1 - h, Math.max(0, fin(b.y, 0))), w, h };
+}
+
+function parseInputBox(v: unknown): Box | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  if (![o.x, o.y, o.w, o.h].every((n) => typeof n === 'number' && Number.isFinite(n)) || (o.w as number) <= 0 || (o.h as number) <= 0) return undefined;
+  return { x: o.x as number, y: o.y as number, w: o.w as number, h: o.h as number };
 }
 
 /** After a drop the regions that were drawn are remembered (see heldOpen). A drop also ends a fill. */
@@ -621,7 +631,7 @@ export function parse(text: string): Arrangement {
     for (const [k, b] of Object.entries(o.floats ?? {})) {
       if (b && [b.x, b.y, b.w, b.h].every((n) => typeof n === 'number' && Number.isFinite(n))) floats[k] = { x: b.x, y: b.y, w: b.w, h: b.h };
     }
-    return { v: 1, mode: o.mode === 'free' ? 'free' : 'snap', locked: !!o.locked, root: normalize(o.root), floats, closed: strings(o.closed), collapsed: strings(o.collapsed), input: o.input === 'full' ? 'full' : o.input === 'auto' ? 'auto' : 'text', ...(Object.keys(parseLooks(o.look)).length ? { look: parseLooks(o.look) } : {}), ...(strings(o.migrated).length ? { migrated: strings(o.migrated) } : {}), ...(strings(o.kept).length ? { kept: strings(o.kept) } : {}), ...(typeof o.fill === 'string' && o.fill ? { fill: o.fill } : {}) };
+    return { v: 1, mode: o.mode === 'free' ? 'free' : 'snap', locked: !!o.locked, root: normalize(o.root), floats, closed: strings(o.closed), collapsed: strings(o.collapsed), input: o.input === 'text' ? 'text' : o.input === 'float' ? 'float' : 'full', ...(parseInputBox(o.inputBox) ? { inputBox: parseInputBox(o.inputBox) } : {}), ...(Object.keys(parseLooks(o.look)).length ? { look: parseLooks(o.look) } : {}), ...(strings(o.migrated).length ? { migrated: strings(o.migrated) } : {}), ...(strings(o.kept).length ? { kept: strings(o.kept) } : {}), ...(typeof o.fill === 'string' && o.fill ? { fill: o.fill } : {}) };
   } catch {
     return d;
   }
