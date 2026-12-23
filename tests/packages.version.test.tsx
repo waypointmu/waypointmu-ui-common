@@ -105,7 +105,8 @@ describe('package version controls', () => {
     const all = vi.spyOn(engine, 'updateAllPackages');
     render(<PackageManager />);
     const row = await screen.findByTestId('pkg-row-mapper');
-    expect(row.textContent).toContain('2.0pinned');
+    expect(row.textContent).toContain('Pinned');
+    expect(row.textContent).toContain('2.0');
     await userEvent.click(button('Update all in mud'));
     expect(all).toHaveBeenCalledWith('mud');
     const out = await screen.findByRole('list', { name: 'Updates in mud' });

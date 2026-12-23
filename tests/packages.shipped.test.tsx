@@ -35,7 +35,7 @@ describe('packages that come with WaypointMU', () => {
     const row = await screen.findByTestId('pkg-row-waypointmu/waypoint-room');
     expect(row.textContent).toContain('Not installed: comes with WaypointMU');
     expect(screen.queryByTestId('pkg-row-me/tool')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /Waypoint Room/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Waypoint Room' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     expect(op).toHaveBeenCalledWith({ op: 'restore', id: 'waypointmu/waypoint-room' });
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('is installed'));
