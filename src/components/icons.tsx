@@ -91,3 +91,51 @@ export const HomeMark = (p: P) => (
     <rect x="7" y="7" width="10" height="10" rx="1.6" transform="rotate(45 12 12)" />
   </svg>
 );
+
+export const PackageIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z" />
+    <path d="M4 7.2l8 4.3 8-4.3" />
+    <path d="M12 11.5V21" />
+  </svg>
+);
+export const WidgetsIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <rect x="4" y="4" width="7" height="7" rx="1.5" />
+    <rect x="13" y="4" width="7" height="7" rx="1.5" />
+    <rect x="4" y="13" width="7" height="7" rx="1.5" />
+    <path d="M16.5 13v7M13 16.5h7" />
+  </svg>
+);
+export const LayoutIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <path d="M3.5 9.5h17M9.5 9.5v10" />
+  </svg>
+);
+export const FolderIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+  </svg>
+);
+export const MenuIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+export const ChevronsIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <path d="M6 7l5 5-5 5M13 7l5 5-5 5" />
+  </svg>
+);
+export const StarIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4L12 16.2 7.2 18.9l1-5.4-4-3.8 5.4-.7z" />
+  </svg>
+);
+export const MapIcon = (p: P) => (
+  <svg {...S} {...p}>
+    <path d="M9 5l-5 2v12l5-2 6 2 5-2V5l-5 2z" />
+    <path d="M9 5v12M15 7v12" />
+  </svg>
+);

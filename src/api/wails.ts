@@ -40,6 +40,8 @@ import type {
   PackagePrompt,
   WorldField,
   MenuSection,
+  ChromeCommandSet,
+  ChromeInfo,
   Line,
   PermAnswer,
   PermQuestion,
@@ -486,6 +488,9 @@ export class WailsEngine implements EngineAPI {
   slots = (id: string) => list(call<SlotEntry[] | null>('Slots', sid(id))).catch(() => [] as SlotEntry[]);
   menuSections = () => list(call<MenuSection[] | null>('MenuSections')).catch(() => [] as MenuSection[]);
   runMenuSection = (pkg: string, section: string, item: string) => call<void>('RunMenuSection', pkg, section, item);
+  chromeCommands = () => list(call<ChromeCommandSet[] | null>('ChromeCommands')).catch(() => [] as ChromeCommandSet[]);
+  runChromeCommand = (pkg: string, set: string, item: string) => call<void>('RunChromeCommand', pkg, set, item);
+  setChromeInfo = (info: ChromeInfo) => call<void>('SetChromeInfo', info).catch(() => undefined);
   listThemes = () => call<ThemeSet>('ListThemes').catch((): ThemeSet => ({ themes: [], problems: [] }));
   exportTheme = (id: string) => call<string>('ExportTheme', id);
   soundMuteState = (..._a: unknown[]): Promise<'' | 'global' | 'world'> => Promise.resolve('');

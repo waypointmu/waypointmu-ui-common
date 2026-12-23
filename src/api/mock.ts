@@ -57,6 +57,8 @@ import type {
   ConnectTarget,
   WorldField,
   MenuSection,
+  ChromeCommandSet,
+  ChromeInfo,
   SlotEntry,
   ThemeSet,
   DiagReport,
@@ -1657,6 +1659,22 @@ export class MockEngine implements EngineAPI {
   }
   async runMenuSection(pkg: string, section: string, item: string): Promise<void> {
     this.sectionRuns.push({ pkg, section, item });
+  }
+  private cmdSets: ChromeCommandSet[] = [];
+  readonly commandRuns: { pkg: string; set: string; item: string }[] = [];
+  chromeInfo: ChromeInfo | null = null;
+  setChromeCommands(s: ChromeCommandSet[]): void {
+    this.cmdSets = s;
+    this.emit('chrome-commands', s);
+  }
+  async chromeCommands(): Promise<ChromeCommandSet[]> {
+    return this.cmdSets;
+  }
+  async runChromeCommand(pkg: string, set: string, item: string): Promise<void> {
+    this.commandRuns.push({ pkg, set, item });
+  }
+  async setChromeInfo(info: ChromeInfo): Promise<void> {
+    this.chromeInfo = info;
   }
   async setGameType(id: string, t: string): Promise<void> {
     const sd = this.sessions.get(id);
