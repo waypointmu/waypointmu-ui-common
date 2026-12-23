@@ -123,7 +123,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
     <button key={`${s.package}/${s.id}/${it.id}`} type="button" className="lp-row" onClick={() => runItem(s, it)}>
       <span className="lp-ico">{it.checked ? '✓' : <IconFor name={it.icon ?? s.icon} width={16} height={16} />}</span>
       <span className="lp-name">{it.label}</span>
-      <span className="lp-meta">{it.hint ?? s.package}</span>
+      <span className="lp-meta">{it.hint ?? s.package.split('/').pop()}</span>
     </button>
   );
 

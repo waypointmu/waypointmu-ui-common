@@ -192,3 +192,9 @@
   width: 18px;
   height: 18px;
 }
+.lp-meta {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
