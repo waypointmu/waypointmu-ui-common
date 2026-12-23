@@ -1,4 +1,5 @@
 import type { SessionInfo } from '../api/types';
+import { displayWorldName } from '../lib/worldName';
 
 const STATE: Record<SessionInfo['state'], string> = { connecting: 'connecting', connected: 'connected', ended: 'disconnected' };
 
@@ -9,5 +10,5 @@ const STATE: Record<SessionInfo['state'], string> = { connecting: 'connecting', 
  */
 export function windowTitle(front: Pick<SessionInfo, 'name' | 'state'> | undefined, unreadElsewhere: number): string {
   const count = unreadElsewhere > 0 ? `(${unreadElsewhere}) ` : '';
-  return front ? `${count}${front.name} (${STATE[front.state]}) - WaypointMU` : `${count}WaypointMU`;
+  return front ? `${count}${displayWorldName(front.name)} (${STATE[front.state]}) - WaypointMU` : `${count}WaypointMU`;
 }

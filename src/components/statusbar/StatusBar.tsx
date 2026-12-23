@@ -8,6 +8,7 @@ import { useA11yOn } from '../../a11y/store';
 import { sayAt } from '../../a11y/strings';
 import { useLevel } from '../../a11y/words';
 import { controlSegment, controlSpeech, shownControl, useControl } from '../../state/control';
+import { displayWorldName } from '../../lib/worldName';
 
 const STATE_LABEL = { connecting: 'Connecting', connected: 'Connected', ended: 'Ended' } as const;
 const LINK_LABEL = {
@@ -31,7 +32,7 @@ function SummaryStatus() {
   const ctl = useControl((s) => (cur ? shownControl(s.views[cur.id]) : undefined));
   // the name leads; the normal state (connected) is said only at Detailed, as is the long form of the rest
   const parts = [
-    cur ? cur.name : 'Home',
+    cur ? displayWorldName(cur.name) : 'Home',
     cur && (level === 'detailed' || cur.state !== 'connected') ? (cur.state === 'ended' ? 'disconnected' : STATE_LABEL[cur.state]) : '',
     cur?.link && cur.link !== 'attached' ? `link ${LINK_LABEL[cur.link].toLowerCase()}` : '',
     ctl ? controlSpeech(ctl) : '',
@@ -72,7 +73,7 @@ function FullStatusBar() {
 
   return (
     <footer className="statusbar" role="contentinfo" aria-label="Status">
-      <span className="seg world">{cur ? cur.name : 'Home'}</span>
+      <span className="seg world">{cur ? displayWorldName(cur.name) : 'Home'}</span>
       {cur && <SlotRow session={cur.id} slot="status.left" />}
       {cur && (
         <span className={`seg state ${cur.state}`}>

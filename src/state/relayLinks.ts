@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import type { EngineAPI, EngineEvents, RelayLink, RelayLinkOffer } from '../api/types';
 import { useSessions } from './stores';
+import { displayWorldName } from '../lib/worldName';
 
 /** An offer's identity: the same world, relay and record is one offer however often the relay says it. */
 export const offerKey = (o: Pick<RelayLinkOffer, 'localWorldId' | 'holder' | 'recordId'>): string =>
@@ -67,11 +68,11 @@ export async function acceptOffer(
   try {
     await engine.linkWorld(o.localWorldId, o.holder, o.recordId);
   } catch (e) {
-    say('error', `Could not link ${o.name}: ${String(e).replace(/^Error: /, '')}`);
+    say('error', `Could not link ${displayWorldName(o.name)}: ${String(e).replace(/^Error: /, '')}`);
     return false;
   }
   useRelayLinks.getState().drop(offerKey(o));
-  say('info', `${o.name} is linked to its relay record.`);
+  say('info', `${displayWorldName(o.name)} is linked to its relay record.`);
   await refreshLinks(engine);
   return true;
 }

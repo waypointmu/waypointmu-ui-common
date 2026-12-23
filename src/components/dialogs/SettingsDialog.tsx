@@ -20,6 +20,7 @@ import type { PrefsCtx, Scope } from './prefs/tabs';
 import { applyWebProfile } from './prefs/webProfile';
 import { applyHiddenFeatures } from './prefs/features';
 import { worldOf } from '../../lib/worldof';
+import { displayWorldName } from '../../lib/worldName';
 
 /** How long Undo stays offered after a change. */
 const UNDO_MS = 10_000;
@@ -433,7 +434,7 @@ export function SettingsDialog() {
           {!shownTab && <p className="hint">No setting matches “{q}”.</p>}
           {effScope === 'world' && world && shownTab && (
             <p className="hint prefs-scope-note">
-              Showing {world.name}: rows marked Overridden differ from all worlds; dimmed rows are the same
+              Showing {displayWorldName(world.name)}: rows marked Overridden differ from all worlds; dimmed rows are the same
               everywhere.
             </p>
           )}

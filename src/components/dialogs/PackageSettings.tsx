@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { LibraryItem, PkgSettingField, PkgSettingsView } from '../../api/mudlet';
 import { useUi } from '../../state/stores';
+import { displayWorldName } from '../../lib/worldName';
 
 /** A value as the input shows it. */
 const shown = (v: PkgSettingField['value']): string => (v === undefined || v === null ? '' : String(v));
@@ -173,7 +174,7 @@ export function PackageSettingsSection({ p, worlds }: { p: LibraryItem; worlds: 
           <select aria-label="Settings for" value={world} onChange={(e) => setWorld(e.target.value)}>
             {places.map((w) => (
               <option key={w || '(client)'} value={w}>
-                {w === '' ? 'the whole client' : w}
+                {w === '' ? 'the whole client' : displayWorldName(w)}
               </option>
             ))}
           </select>
@@ -204,7 +205,7 @@ export function PackageSettingsSection({ p, worlds }: { p: LibraryItem; worlds: 
                       {range(f)}
                       {f.world !== undefined && global
                         ? f.world
-                          ? ` kept for ${f.world}`
+                          ? ` kept for ${displayWorldName(f.world)}`
                           : ' client-wide'
                         : ''}
                     </td>

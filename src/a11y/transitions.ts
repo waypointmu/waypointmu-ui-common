@@ -8,6 +8,7 @@ import { A11Y_KEYS } from './keys';
 /** How many times a world is reconnected by itself (Reconnect automatically: On). */
 export const AUTO_TRIES = 3;
 import type { Level } from './verbosity';
+import { displayWorldName } from '../lib/worldName';
 
 export interface SessionSnap {
   name: string;
@@ -49,7 +50,7 @@ export function transitions(prev: Snap, next: Snap, p: TransitionPrefs, mem: Mem
       const was = prev.sessions[id];
       const quiet = p.quiet?.has(s.name) ?? false;
       const say = (key: Parameters<typeof sayAt>[1], vars: Record<string, string | number> = {}): void => {
-        const t = sayAt(lv, key, { w: s.name, key: A11Y_KEYS.KeyK.label, n: AUTO_TRIES, ...vars });
+        const t = sayAt(lv, key, { w: displayWorldName(s.name), key: A11Y_KEYS.KeyK.label, n: AUTO_TRIES, ...vars });
         if (t) out.push(t);
       };
       if (!was) {

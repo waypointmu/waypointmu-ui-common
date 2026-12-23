@@ -17,6 +17,7 @@ import { levelOf } from './verbosity';
 import { useA11y } from './store';
 import { AUTO_TRIES } from './transitions';
 import type { Snap } from './transitions';
+import { displayWorldName } from '../lib/worldName';
 
 interface RState {
   /** sessions being reconnected now */
@@ -59,7 +60,7 @@ export async function reconnectWorld(session: SessionInfo, quietFail = false): P
   reconnecting.add(session.name);
   try {
     await replaceEnded(engine, controller, session, () => reconnectTarget(engine, session));
-    const t = say('rc.ok', { w: session.name });
+    const t = say('rc.ok', { w: displayWorldName(session.name) });
     if (t) announce(t);
     return true;
   } catch (e) {
@@ -122,12 +123,12 @@ export class AutoReconnector {
       setTimeout(() => {
         const cur = useSessions.getState().sessions[id];
         if (!cur || cur.state !== 'ended') return;
-        const t = say('rc.try', { w: cur.name, i: i + 1, n: AUTO_TRIES });
+        const t = say('rc.try', { w: displayWorldName(cur.name), i: i + 1, n: AUTO_TRIES });
         if (t) announce(t);
         void reconnectWorld(cur, true).then((ok) => {
           if (ok) return;
           if (i + 1 < AUTO_TRIES) return this.run(id, i + 1);
-          announce(say('rc.gaveup', { w: cur.name, why: useReconnectState.getState().why[id] || reasonShort(cur.endReason) }));
+          announce(say('rc.gaveup', { w: displayWorldName(cur.name), why: useReconnectState.getState().why[id] || reasonShort(cur.endReason) }));
         });
       }, WAITS_MS[i] ?? WAITS_MS[WAITS_MS.length - 1]),
     );

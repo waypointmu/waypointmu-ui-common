@@ -159,6 +159,14 @@ describe('launcher', () => {
     act(() => engine.setChromeCommands([{ package: 'waypointmu/x', id: 's', hide: ['recent'], items: [] }]));
     await waitFor(() => expect(screen.queryByText('RECENT')).toBeNull());
   });
+  it('shows world names with spaces in THIS WORLD and RECENT, keeping the stored name', async () => {
+    useSessions.setState({ fg: 's', order: ['s'], sessions: { s: { id: 's', name: 'Typhon_Accords', state: 'connected', unread: 0, worldId: 'w' } } } as never);
+    render(<Launcher onClose={() => undefined} />);
+    await screen.findByText('RECENT');
+    expect(screen.getAllByText('Typhon Accords').length).toBe(2); // the THIS WORLD card and the RECENT row
+    expect(screen.queryByText('Typhon_Accords')).toBeNull();
+    expect(useSessions.getState().sessions.s.name).toBe('Typhon_Accords');
+  });
   it('shows no package block when there are no sections', () => {
     render(<Launcher onClose={() => undefined} />);
     expect(screen.queryByTestId('launcher-packages')).toBeNull();

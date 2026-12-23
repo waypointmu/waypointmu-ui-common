@@ -11,6 +11,7 @@ import { isGameTypeChoice } from '../../api/types';
 import { detectedLabel } from './WorldManager';
 import { useGplus } from '../../gplus/store';
 import { worldOf } from '../../lib/worldof';
+import { displayWorldName } from '../../lib/worldName';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="sset-row">
@@ -123,7 +124,7 @@ export function SessionSettings() {
   return (
     <Dialog title="Connection settings" onClose={close}>
       <div className="sset">
-        <h3>{s.name}</h3>
+        <h3>{displayWorldName(s.name)}</h3>
         <fieldset>
           <legend>Connection {live && lock}</legend>
           <Row label="Host">
@@ -249,7 +250,7 @@ export function SessionSettings() {
                 useUi.getState().openDialog('worlds');
               }}
             >
-              Edit world {world.name}...
+              Edit world {displayWorldName(world.name)}...
             </button>
           </p>
         )}

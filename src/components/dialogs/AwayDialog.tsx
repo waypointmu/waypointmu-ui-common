@@ -2,6 +2,7 @@ import { useSessions, useUi } from '../../state/stores';
 import { useControllerRef } from '../../state/controller-context';
 import { humanizeReason, formatAgo } from '../../lib/humanize';
 import { Dialog } from './Dialog';
+import { displayWorldName } from '../../lib/worldName';
 
 export function AwayDialog() {
   const ids = useUi((s) => s.awayIds);
@@ -36,7 +37,7 @@ export function AwayDialog() {
           {list.map((s) => (
             <li key={s.id} className={`awayitem ${s.state}`}>
               <div>
-                <strong>{s.name}</strong>{' '}
+                <strong>{displayWorldName(s.name)}</strong>{' '}
                 {s.state === 'ended' ? (
                   <span className="badge ended">
                     ended: {humanizeReason(s.endReason)}
@@ -50,7 +51,7 @@ export function AwayDialog() {
               <div className="actions">
                 <button
                   type="button"
-                  aria-label={`Go to ${s.name}`}
+                  aria-label={`Go to ${displayWorldName(s.name)}`}
                   onClick={() => {
                     controller?.switchTo(s.id);
                     close();
@@ -59,7 +60,7 @@ export function AwayDialog() {
                   Go to
                 </button>
                 {s.state === 'ended' && (
-                  <button type="button" aria-label={`Dismiss ${s.name}`} onClick={() => void controller?.dismiss(s.id)}>
+                  <button type="button" aria-label={`Dismiss ${displayWorldName(s.name)}`} onClick={() => void controller?.dismiss(s.id)}>
                     Dismiss
                   </button>
                 )}
