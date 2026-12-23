@@ -8,13 +8,13 @@
   .fd-grid { grid-template-columns: 1fr 1fr; }
 }
 .fd-wide { grid-column: 1 / -1; }
-.fd-section { margin: 10px 0 0; padding-bottom: 3px; font-size: 0.95em; border-bottom: 1px solid var(--ui-border, rgba(128, 128, 128, 0.35)); }
+.fd-section { margin: 10px 0 0; padding-bottom: 3px; font-size: 0.95em; border-bottom: 1px solid var(--ui-border); }
 .fd-section:first-child { margin-top: 0; }
 .fd-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .fd-field > input[type='text'], .fd-field > input[type='password'], .fd-field > input[type='number'], .fd-field > select, .fd-field > textarea { width: 100%; box-sizing: border-box; }
 .fd-check > label { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
 .fd-hint { font-size: 0.8em; opacity: 0.7; line-height: 1.3; }
-.fd .error { font-size: 0.85em; color: var(--ui-bad, #d9534f); }
+.fd .error { font-size: 0.85em; color: var(--ui-danger); }
 .fd-range { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .fd-range > input[type='range'] { flex: 1 1 200px; min-width: 120px; }
 .fd-range-value { min-width: 9ch; font-variant-numeric: tabular-nums; }
@@ -22,4 +22,4 @@
 .fd-marks button { font-size: 0.8em; padding: 1px 8px; }
 .fd-marks button.on { font-weight: 600; outline: 1px solid currentColor; }
 .fd-preview { display: flex; flex-direction: column; gap: 3px; }
-.fd-preview-box { padding: 6px; border: 1px dashed var(--ui-border, rgba(128, 128, 128, 0.45)); border-radius: 6px; overflow: hidden; }
+.fd-preview-box { padding: 6px; border: 1px dashed var(--ui-border); border-radius: 6px; overflow: hidden; }
