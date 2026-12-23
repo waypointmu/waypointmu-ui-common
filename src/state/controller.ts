@@ -27,6 +27,7 @@ import { applyLostEvent, useLost } from './lost';
 import { applyControl, applyControlRequest, refreshControl, useControl } from './control';
 import { placeEarlier } from './earlier';
 import { displayWorldName } from '../lib/worldName';
+import { runLauncherCommand } from '../components/chrome/runCommand';
 
 /** A world the engine brought to the front before the window knew of it, and when. */
 let pendingFg: { id: string; at: number } | null = null;
@@ -368,6 +369,8 @@ export async function startController(
       if (all ? b.expireAll() : b.expire(name)) useSessions.getState().bump([session]);
     }),
     engine.on('menu', ({ action }) => handleMenuAction(action, controller)),
+    // a package's manifest launcher item chosen in a native menu: run what it names, as the launcher does
+    engine.on('launcher-command', ({ command }) => runLauncherCommand(command, controller)),
     // start-up's restore step (waypointmu docs/design/08): the worlds marked "connect at start"
     engine.on('boot-restore', () => void autoConnect(engine)),
     engine.on('emojitype', ({ on }) => {

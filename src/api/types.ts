@@ -1266,6 +1266,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   'chrome-commands': ChromeCommandSet[];
   /** The hidden launcher items changed: the new list. */
   'launcher-hidden': string[];
+  /** A manifest launcher item was chosen in a native menu: the command it names ("/name args" or an app action id). */
+  'launcher-command': { command: string };
   /** The slot entries of one world's window session changed (wpmu.ui.slot): all of them. */
   slots: { session: string; slots: SlotEntry[] };
   /** The latest frame of a surface a canvas item shows (wpmu.ui.target, wpmu.gfx.sketch). */
