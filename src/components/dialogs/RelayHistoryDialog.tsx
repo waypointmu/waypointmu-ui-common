@@ -120,6 +120,21 @@ export function SpoolSettingsSection() {
           is kept: use Clear history.
         </div>
       </div>
+      <div className="row-field">
+        <label>
+          <input
+            type="checkbox"
+            checked={!!set.keepOnClose}
+            onChange={(e) => upd({ keepOnClose: e.target.checked })}
+          />{" "}
+          Keep a world's history when I close it
+        </label>
+        <div className="hint">
+          Off (the default): closing a world clears its history from this
+          computer, so opening it again starts clean. Disconnecting a world, or
+          restarting the app, keeps it either way.
+        </div>
+      </div>
       <Field
         label="Lines kept in memory per tab"
         hint="The window's scrollback; the disk holds more."
