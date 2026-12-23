@@ -31,8 +31,6 @@ import { BatchOffersDialog, batchOffers, useOfferBatch } from './BatchOffers';
 import { RegistryBrowse, SourceBar, canBrowseRegistry, useRegistry } from './PackageBrowse';
 import { DetailPane, buildModel, type PaneActions, type PaneTab } from './PackageDetailPane';
 import { usePkgContrib } from './usePkgContrib';
-import { usePkgWidgets } from './usePkgWidgets';
-import { foldWidgets, widgetOnIn } from '../../lib/pkgWidgets';
 import { RemoveDialog } from './PackageRemove';
 import { rowMenu } from './PackageMenu';
 import { dependentsOf, orderUpdates, removalOrder, sameId } from '../../lib/pkgDeps';
@@ -570,9 +568,8 @@ export function PackageManager() {
   const fg = useWorld();
   const nav = usePkgNav();
   const { items: libItems, worlds, err: loadErr, reload } = useLibrary();
-  const widgetsOn = usePkgWidgets(useMemo(() => [...new Set([...worlds, fg].filter(Boolean))], [worlds, fg]));
-  // a widget that is on makes its package run: fold that into each row (the engine records no activation for it)
-  const items = useMemo(() => (libItems ? libItems.map((p) => foldWidgets(p, widgetsOn, wl)) : libItems), [libItems, widgetsOn, wl]);
+  // the engine records why a package is on (its manifest default, a game-type rule, the player's own switch) in defaultState and widgetOn
+  const items = libItems;
   const contribOfPkg = usePkgContrib();
   const [paneTabRaw, setPaneTab] = useState<{ id: string; tab: PaneTab }>({ id: '', tab: 'overview' });
   const [askClientWide, setAskClientWide] = useState('');
@@ -653,7 +650,7 @@ export function PackageManager() {
           case 'world':
             return (
               p.worlds.some((w) => w.world === world) ||
-              widgetOnIn(p, widgetsOn, world) ||
+              !!p.widgetOn?.includes(world) ||
               (!!p.global?.on && !p.global.excluded?.includes(world)) ||
               !!p.global?.included?.includes(world)
             );
@@ -663,7 +660,7 @@ export function PackageManager() {
         return true;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- match reads q
-    [items, q, show, world, widgetsOn],
+    [items, q, show, world],
   );
   const doneApply = (results: Outcome[], notTried: number, notTriedTitles?: string[]): void => {
     setDone({ results, notTried, notTriedTitles });
@@ -1607,6 +1604,15 @@ export function PackageDetails({
           <dd>{kindText(p.kind, p.lang)}</dd>
           <dt>State</dt>
           <dd data-testid="pkg-state">{p.stateText}</dd>
+          {p.defaultState?.declared || p.defaultState?.on ? (
+            <>
+              <dt>Default</dt>
+              <dd data-testid="pkg-default">
+                {p.defaultState.text}
+                {p.defaultState.reason ? `: ${p.defaultState.reason}` : ''}
+              </dd>
+            </>
+          ) : null}
           <dt>Active</dt>
           <dd data-testid="pkg-where-active">{p.where}</dd>
           <dt>Trust</dt>

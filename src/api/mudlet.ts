@@ -139,6 +139,16 @@ export interface LibAutoAdd {
 }
 
 /** One package of the library as the app-wide Package Manager lists it (engine.LibItem). */
+/** The engine's record of a package's resolved default (LibDefault). */
+export interface PkgDefaultState {
+  declared: boolean;
+  on: boolean;
+  /** "On by default", "On by a game type rule", "Off by default here" */
+  text: string;
+  reason?: string;
+  worlds: { world: string; on: boolean; source: string; text: string; reason?: string }[];
+}
+
 export interface LibraryItem {
   /** the package declares it is a widget (attributes.widget): the Widget Manager lists it */
   widget?: boolean;
@@ -198,8 +208,10 @@ export interface LibraryItem {
   /** ids of the installed packages that need it, where the package report has them */
   dependents?: string[];
   permissions?: PkgPermission[];
-  /** worlds where a widget of this package is on (filled in by the Package Manager from the widgets, not sent by the engine) */
+  /** worlds where a widget of this package is on (the engine's record) */
   widgetOn?: string[];
+  /** what the package's defaults resolved to, with the reason (manifest defaults, game-type rules, the player's settings): the engine's record */
+  defaultState?: PkgDefaultState;
 }
 
 /** One declared setting of a package with its value in force (mpkg.SettingField, 25 5.1 phase H). */

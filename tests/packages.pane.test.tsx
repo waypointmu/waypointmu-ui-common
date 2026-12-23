@@ -9,7 +9,6 @@ import type { LibraryItem } from '../src/api/mudlet';
 import { useSessions, useUi } from '../src/state/stores';
 import { PackageManager, usePkgNav } from '../src/components/dialogs/PackageDialogs';
 import { contribOf, chromeTier } from '../src/lib/pkgContrib';
-import { foldWidgets, widgetsOnFrom } from '../src/lib/pkgWidgets';
 
 const lib = (name: string, over: Partial<LibraryItem> = {}): LibraryItem =>
   ({
@@ -103,26 +102,29 @@ describe('detail pane tabs', () => {
   });
 });
 
-describe('a widget that is on', () => {
-  it('is Running, not "not active", and shows in the World filter', async () => {
-    setup([lib('chat', { title: 'Chat', activeIn: [], where: 'not active', state: 'installed', stateText: 'Installed, not active', widget: true, scope: 'world' })]);
-    vi.spyOn(engine, 'userWidgets').mockResolvedValue({ world: 'Nexus', packages: [], widgets: [{ id: 'chat', name: 'Chat', package: 'waypointmu/chat', enabled: true, loaded: true, all: true, suggested: false, suggest: [] }] } as never);
+describe('a package that is on by default or by a widget', () => {
+  it('shows the engine\'s recorded default state and reason, and lists in the World filter', async () => {
+    setup([
+      lib('chat', {
+        title: 'Chat',
+        activeIn: [],
+        where: 'on by default',
+        state: 'active',
+        stateText: 'On by default',
+        widget: true,
+        scope: 'world',
+        widgetOn: ['Nexus'],
+        defaultState: { declared: true, on: true, text: 'On by default', reason: 'Chat is how the game talks to you.', worlds: [{ world: 'Nexus', on: true, source: 'package', text: 'on (package default)' }] },
+      }),
+    ]);
     render(<PackageManager />);
     const row = await screen.findByTestId('pkg-row-waypointmu/chat');
-    await waitFor(() => expect(row.textContent).toContain('Running'));
-    expect(row.textContent).not.toContain('Installed, not active');
+    expect(row.textContent).toContain('On by default');
+    expect(row.textContent).not.toContain('not active');
+    await pick('pkg-row-waypointmu/chat');
+    expect((await screen.findByTestId('pkg-default')).textContent).toBe('On by default: Chat is how the game talks to you.');
     await userEvent.selectOptions(screen.getByLabelText('Show'), 'world');
     expect(screen.getByTestId('pkg-row-waypointmu/chat')).toBeTruthy();
-  });
-
-  it('foldWidgets leaves switched-off and broken packages alone', () => {
-    const on = widgetsOnFrom([{ world: 'W', widgets: [{ package: 'waypointmu/chat', enabled: true }] }]);
-    const off = lib('chat', { state: 'suspended', activeIn: [], where: 'not active' });
-    expect(foldWidgets(off, on, (w) => w)).toBe(off);
-    const idle = lib('chat', { state: 'installed', stateText: 'Installed, not active', activeIn: [], where: 'not active' });
-    const f = foldWidgets(idle, on, (w) => w);
-    expect(f.state).toBe('active');
-    expect(f.where).toBe('its widget is on in W');
   });
 });
 

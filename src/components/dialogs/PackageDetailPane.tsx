@@ -285,6 +285,12 @@ export function DetailPane({
         <section className="pkg-detail-sec" aria-label="Where it runs" id="pkg-where" tabIndex={-1}>
           <h4>Where it runs</h4>
           <p data-testid="pkg-where-text">{m.lib.where}</p>
+          {m.lib.defaultState && (m.lib.defaultState.declared || m.lib.defaultState.on) ? (
+            <p data-testid="pkg-default">
+              {m.lib.defaultState.text}
+              {m.lib.defaultState.reason ? `: ${m.lib.defaultState.reason}` : ''}
+            </p>
+          ) : null}
           {m.lib.worlds.length > 0 && (
             <ul className="pkg-detail-list" data-testid="pkg-where-list">
               {m.lib.worlds.map((w) => (
