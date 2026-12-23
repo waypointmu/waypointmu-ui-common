@@ -149,6 +149,9 @@ export function Input({ node, p, base, fire }: WidgetProps) {
           if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
           later.flush();
           fire('submit', e.currentTarget.value);
+          // the line goes to the script; the box then shows what the engine says (its value prop), which a script that took the
+          // line leaves empty and one that refused it sets back to the text: typed text is not kept for a line that was sent
+          setValue(text(p.value));
         }}
       />
     </label>
