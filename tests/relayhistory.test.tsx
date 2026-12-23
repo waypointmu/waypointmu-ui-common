@@ -128,6 +128,14 @@ describe("history settings", () => {
     await waitFor(() =>
       expect(engine.spool).toMatchObject({ enabled: false, retentionDays: 7 }),
     );
+    // closing a world clears its history unless the player asks to keep it
+    const keep = screen.getByRole("checkbox", { name: /keep a world's history when i close it/i });
+    expect((keep as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(keep);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save history settings" }),
+    );
+    await waitFor(() => expect(engine.spool.keepOnClose).toBe(true));
     fireEvent.click(
       screen.getByRole("button", { name: "Clear history of this tab" }),
     );
