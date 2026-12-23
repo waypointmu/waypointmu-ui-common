@@ -1,6 +1,8 @@
 import { standardThemes } from './mock-themes';
 import { parseThemeJson } from '../themes/schema';
 import { ansiSpans } from './ansi';
+import { DEMO_WIDGET_PACKAGES, DEMO_WORLD } from './mock-pmdemo';
+import type { PmDemoMode } from './mock-pmdemo';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
@@ -16,6 +18,7 @@ import type {
   PkgSettingsView,
   PackageWhere,
   RepoListing,
+  RegistryItem,
   RegistryListing,
   WorldPackages,
 } from './mudlet';
@@ -124,6 +127,8 @@ export interface MockOptions {
   scenario?: 'demo' | 'empty' | 'tf';
   /** Seed the demo worlds, squatters and their relay groups (default true; the web build turns it off). */
   demoWorlds?: boolean;
+  /** The Package Manager demo state (?pmdemo=): a full registry with a lived-in library. */
+  pmdemo?: PmDemoMode | null;
 }
 
 /** Canned text the mock returns for any path it has not been given (see MockEngine.setFile). */
@@ -168,7 +173,7 @@ export class MockEngine implements EngineAPI {
   /** Libraries, extensions and the Script log (Preferences > Scripting and Extensions). */
   readonly scripting = new MockScripting((id) => this.emit('extensions', { id }));
   /** Packages and Mudlet's repository (mock-mudlet.ts). */
-  readonly mudlet = new MockMudlet((e, p) => this.emit(e, p as EngineEvents[typeof e]));
+  readonly mudlet: MockMudlet;
   private sessions = new Map<string, SessionData>();
   private passwords = new Map<string, string>();
   private counter = 0;
@@ -180,13 +185,24 @@ export class MockEngine implements EngineAPI {
   private histories = new Map<string, { list: HistoryEntry[]; next: number }>();
 
   constructor(opts: MockOptions = {}) {
+    this.mudlet = new MockMudlet((e, p) => this.emit(e, p as EngineEvents[typeof e]), opts.pmdemo ?? null);
     this.opts = {
       stream: opts.stream ?? false,
       streamIntervalMs: opts.streamIntervalMs ?? 900,
       connectDelayMs: opts.connectDelayMs ?? 0,
       scenario: opts.scenario ?? 'demo',
       demoWorlds: opts.demoWorlds ?? true,
+      pmdemo: opts.pmdemo ?? null,
     };
+    if (opts.pmdemo && opts.pmdemo !== 'empty') {
+      // what the demo's packages add to the app's own menus (the platform chrome records each item's package)
+      this.sections = [
+        { package: 'waypointmu/waypoint-favlayouts', id: 'layouts', title: 'Layouts', group: 'Layouts', order: 20, icon: 'layout', items: [{ id: 'recent', label: 'Raid night', icon: 'layout' }, { id: 'manage', label: 'Layout manager...', icon: 'layout' }], footer: [{ id: 'save', label: 'Save layout...' }] },
+      ];
+      this.cmdSets = [
+        { package: 'waypointmu/waypoint-quickbar', id: 'bar', items: [{ id: 'bar', label: 'Quick bar', order: 70, where: ['toolbar', 'palette'] }], hide: [] },
+      ];
+    }
     this.worlds = [
       this.world('w-hogwarts', 'Hogwarts MUSH', 'mush.example.com', 4201, true, 'Fantasy'),
       this.world('w-moon', 'Moon Base Alpha', 'moon.example.org', 6250, false, 'Sci-Fi'),
@@ -1840,6 +1856,11 @@ export class MockEngine implements EngineAPI {
   async registryPackages(): Promise<RegistryListing> {
     return this.mudlet.registry();
   }
+  async registryItemDetail(id: string): Promise<RegistryItem> {
+    const i = this.mudlet.registry().items.find((x) => x.id === id);
+    if (!i) throw new Error(`the registry has no package ${id}`);
+    return i;
+  }
   async mudletRepoIcon(): Promise<string> {
     throw new Error('no icons in the mock');
   }
@@ -1851,7 +1872,9 @@ export class MockEngine implements EngineAPI {
   ];
   private widgetScripts = new Map<string, string>();
   async userWidgets(world: string): Promise<UserWidgets> {
-    return { world, widgets: this.widgetDefs.map((w) => ({ ...w })), packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', short: 'MUSH-type', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', short: 'CobraMUSH', group: 'kind', family: 'mush' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', short: 'TinyFugue tiny.mush', group: 'tf' }] };
+    // the Package Manager demo: Chat and the Quick Actions Bar run as widgets that are on (as in the real app)
+    const demo = this.opts.pmdemo && this.opts.pmdemo !== 'empty' && world === DEMO_WORLD ? DEMO_WIDGET_PACKAGES.map((id) => ({ id: id.split('/')[1], name: id.includes('chat') ? 'Chat' : 'Quick Actions Bar', package: id, region: 'bottom' as const, suggest: [], enabled: true, loaded: true, all: true, suggested: false })) : [];
+    return { world, widgets: [...demo, ...this.widgetDefs.map((w) => ({ ...w }))], packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', short: 'MUSH-type', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', short: 'CobraMUSH', group: 'kind', family: 'mush' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', short: 'TinyFugue tiny.mush', group: 'tf' }] };
   }
   async userWidgetSave(def: UserWidgetDef, replacing: string): Promise<void> {
     if (!replacing && this.widgetDefs.some((w) => w.id === def.id)) throw new Error(`there is a widget "${def.id}" already`);

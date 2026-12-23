@@ -20,7 +20,10 @@ import type {
   RepoListing,
   WorldPackages,
   WorldPkg,
+  PkgRequire,
 } from './mudlet';
+import { cmpVersion } from '../lib/pkgDeps';
+import { CATALOG, DEMO_WORLD, FAILS, seedsFor, type PmDemoMode } from './mock-pmdemo';
 
 type Emit = <E extends keyof MudletEvents>(event: E, payload: MudletEvents[E]) => void;
 
@@ -96,6 +99,13 @@ interface Entry {
   linked?: boolean;
   /** what an update would fetch */
   next?: string;
+  /** a package of the demo catalog: its own title, what it needs, how it failed */
+  title?: string;
+  description?: string;
+  widget?: boolean;
+  requires?: PkgRequire[];
+  broken?: string;
+  signer?: string;
 }
 
 const attached = (w: string): boolean => w.startsWith('@') && w.includes('/');
@@ -126,9 +136,80 @@ export class MockMudlet {
   /** Packages a relay runs for an attached world (read only): tests put them here. */
   readonly relay = new Map<string, PackageInfo[]>();
 
-  constructor(private readonly emit: Emit) {
-    this.lib.set('demo-ext', extension('demo-ext', '0.1.0', true));
-    this.lib.set('notes-ext', extension('notes-ext', '0.4.1', false));
+  /** the demo catalog (?pmdemo=): replaces the small fake registry */
+  private catalog: RegistryItem[] | null = null;
+  private demoMode: PmDemoMode | null = null;
+
+  constructor(
+    private readonly emit: Emit,
+    pmdemo: PmDemoMode | null = null,
+  ) {
+    if (pmdemo !== 'empty') {
+      this.lib.set('demo-ext', extension('demo-ext', '0.1.0', true));
+      this.lib.set('notes-ext', extension('notes-ext', '0.4.1', false));
+    }
+    if (pmdemo) this.startDemo(pmdemo);
+  }
+
+  private startDemo(mode: PmDemoMode): void {
+    this.demoMode = mode;
+    this.catalog = CATALOG.map((c) => ({ ...c }));
+    for (const sd of seedsFor(mode)) {
+      const item = CATALOG.find((c) => c.name === sd.name);
+      if (!item) continue;
+      const e = this.entryFor(item, sd.version, DEMO_WORLD);
+      e.broken = sd.broken;
+      e.suspended = !!sd.off;
+      e.pinned = sd.pinned ? sd.version : undefined;
+      if (sd.viaWidget) e.acts = [];
+      this.lib.set(e.id, e);
+    }
+  }
+
+  /** A library entry for a catalog item at a version. */
+  private entryFor(item: RegistryItem, version: string, world: string): Entry {
+    const lib = item.kind === 'library';
+    const ext = item.packageKind === 'extension';
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      widget: item.widget,
+      requires: item.requires,
+      signer: item.signer?.name,
+      kind: lib ? 'lib' : ext ? 'extension' : 'wpk',
+      lang: 'js',
+      version,
+      scope: lib || !ext ? 'world' : 'global',
+      scopes: ext ? ['global'] : ['world', 'global'],
+      trust: 'official',
+      origin: 'registry',
+      source: 'the WaypointMU registry',
+      originWorlds: [],
+      acts: lib || ext ? [] : [{ world, enabled: true }],
+      suspended: false,
+      global: ext ? { on: true, excluded: [], included: [] } : undefined,
+      starts: ext ? true : undefined,
+      installed: Date.now(),
+    };
+  }
+
+  /** The registry's own answer to an install of one of its items (the demo): no question, one entry. */
+  private installFromRegistry(world: string, item: RegistryItem): string {
+    const fail = FAILS[item.name];
+    if (fail) throw new Error(`${fail} Nothing was changed.`);
+    const had = this.lib.get(item.id);
+    if (had) {
+      if (had.version !== item.version) had.older = [...(had.older ?? []), had.version];
+      had.version = item.version;
+      had.broken = undefined;
+      had.requires = item.requires;
+      this.changed(world);
+      return `% ${item.title} ${item.version} installed.`;
+    }
+    this.lib.set(item.id, this.entryFor(item, item.version, world));
+    this.changed(world);
+    return `% ${item.title} ${item.version} installed.`;
   }
 
   private entry(id: string): Entry {
@@ -162,6 +243,11 @@ export class MockMudlet {
 
   async install(world: string, arg: string): Promise<string> {
     if (!world) throw new Error('open a world first: packages are installed into a world');
+    const item = this.catalog?.find((c) => c.id === arg);
+    if (item) {
+      await new Promise((r) => setTimeout(r, 350));
+      return this.installFromRegistry(world, item);
+    }
     const name = (arg.split(/[\\/]/).pop() ?? arg).replace(/\.(mpackage|zip|xml|wpk)$/i, '');
     if (!(await this.ask(world, name, arg, 1024))) return `% ${name} was not installed.`;
     let e = [...this.lib.values()].find((x) => x.id.toLowerCase() === name.toLowerCase());
@@ -417,11 +503,16 @@ export class MockMudlet {
         parts.push(
           `rule: ${e.autoAdd.all ? 'every world' : `every ${e.autoAdd.gameTypes.join(', ')} world`}`,
         );
-      const state = e.suspended ? 'suspended' : parts.length ? 'active' : 'installed';
+      const state = e.broken ? 'broken' : e.suspended ? 'suspended' : parts.length ? 'active' : 'installed';
       const waiting = lw.find((w) => w.state === 'waiting');
       out.push({
         id: e.id,
-        title: e.id,
+        title: e.title ?? e.id,
+        description: e.description,
+        widget: e.widget,
+        signer: e.signer,
+        requires: e.requires,
+        dependents: this.dependentIds(e),
         kind: e.kind,
         lang: e.lang,
         version: e.version,
@@ -432,8 +523,10 @@ export class MockMudlet {
         source: e.source,
         builtin: e.builtin,
         state,
-        stateText: e.suspended
-          ? 'Suspended (by you)'
+        stateText: e.broken
+          ? e.broken
+          : e.suspended
+          ? 'Switched off'
           : state === 'active'
             ? waiting
               ? `Waiting in ${waiting.world}: ${waiting.why ?? ''}`
@@ -456,6 +549,13 @@ export class MockMudlet {
       });
     }
     return out;
+  }
+
+  /** ids of the installed packages that need an entry (the package report's `dependents`) */
+  private dependentIds(e: Entry): string[] | undefined {
+    const bare = (x: string): string => x.split('/').pop() ?? x;
+    const out = [...this.lib.values()].filter((x) => x !== e && x.requires?.some((r) => bare(r.id) === bare(e.id))).map((x) => x.id);
+    return out.length ? out : undefined;
   }
 
   libraryOp(o: LibraryOp): string {
@@ -692,7 +792,23 @@ export class MockMudlet {
   }
 
   registry(): RegistryListing {
-    return { items: REGISTRY.map((r) => ({ ...r })) };
+    if (!this.catalog) return { items: REGISTRY.map((r) => ({ ...r })) };
+    if (this.demoMode === 'offline') {
+      return { items: this.registryItems(), fromCache: true, checkedAt: Date.now() - 2 * 86400000, error: 'dial tcp: lookup registry.waypointmu.net: no such host' };
+    }
+    return { items: this.registryItems() };
+  }
+
+  /** The demo catalog matched with what the library holds: installed, update, and who needs each item. */
+  private registryItems(): RegistryItem[] {
+    const have = [...this.lib.values()];
+    const bare = (x: string): string => x.split('/').pop() ?? x;
+    return (this.catalog ?? []).map((c) => {
+      const e = have.find((x) => x.id === c.id);
+      const users = have.filter((x) => x.id !== c.id && x.requires?.some((r) => bare(r.id) === c.name)).map((x) => x.id);
+      const old = !!e && cmpVersion(e.version, c.version) < 0;
+      return { ...c, installed: !!e, installedVersion: e?.version, update: e ? old : undefined, dependents: users.length ? users : undefined };
+    });
   }
 
   repo(world: string): RepoListing {

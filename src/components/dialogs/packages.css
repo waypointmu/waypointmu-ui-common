@@ -32,10 +32,6 @@
   gap: 10px;
   min-height: 0;
 }
-.pkg-table-wrap {
-  max-height: 40vh;
-  overflow: auto;
-}
 .pkg-table {
   width: 100%;
   border-collapse: collapse;
@@ -104,15 +100,6 @@
 }
 
 /* The app-wide Package Manager (waypointmu 25 5.1) and the World manager's Packages section (5.2). */
-.pkg-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-}
-.pkg-filter input[type='search'] {
-  flex: 1 1 14em;
-}
 .pkg-badge {
   display: inline-block;
   font-size: 0.8em;
@@ -239,3 +226,599 @@
   border-width: 2px;
   background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
+
+/* ---- The Package Manager (tabs, source bar, rows). One spacing scale (4/8/12/16/24), one control height (28px), one row (56px). */
+.dialog.fixed > .body:has(> .pkg-manager) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pkg-manager,
+.pkg-apply,
+.pkg-menu-list {
+  --pkg-s1: 4px;
+  --pkg-s2: 8px;
+  --pkg-s3: 12px;
+  --pkg-s4: 16px;
+  --pkg-s5: 24px;
+  --pkg-ctl: 28px;
+  --pkg-row: 56px;
+}
+.pkg-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: inline-size;
+  container-name: pkgm;
+}
+.pkg-manager button,
+.pkg-manager select,
+.pkg-manager input[type='search'],
+.pkg-apply select,
+.pkg-install button,
+.pkg-install select,
+.pkg-install input[type='text'] {
+  min-height: var(--pkg-ctl);
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* the button hierarchy: primary (accent), default, ghost (text only) */
+.pkg-manager button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ui-text-dim);
+}
+.pkg-manager button.ghost:hover:not(:disabled) {
+  color: var(--ui-text);
+  border-color: var(--ui-border);
+}
+.pkg-tabs {
+  display: flex;
+  gap: var(--pkg-s1);
+  border-bottom: 1px solid var(--ui-border);
+  flex: none;
+}
+.pkg-manager button.pkg-tab {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 var(--pkg-s3);
+  min-height: 36px;
+  color: var(--ui-text-dim);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pkg-manager button.pkg-tab.on {
+  color: var(--ui-text);
+  border-bottom-color: var(--ui-accent);
+}
+.pkg-count {
+  border-radius: 9px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  background: var(--ui-border);
+  color: var(--ui-text);
+}
+.pkg-count-update {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+}
+.pkg-count-warn {
+  background: var(--ui-warn);
+  color: var(--ui-warn-text);
+}
+.pkg-source {
+  display: flex;
+  align-items: center;
+  gap: var(--pkg-s3);
+  padding: var(--pkg-s2) var(--pkg-s3);
+  background: var(--ui-panel-alt);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 12px;
+  flex: none;
+}
+.pkg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-text-dim);
+  display: inline-block;
+}
+.pkg-dot.ok {
+  background: var(--ui-ok);
+}
+.pkg-dot.warn {
+  background: var(--ui-warn);
+}
+/* the list area scrolls; the footer (the three terms) is fixed below it and never overlaps it */
+.pkg-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.pkg-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--pkg-s3) var(--pkg-s3);
+}
+.pkg-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pkg-s2);
+}
+.pkg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pkg-s2);
+  padding: var(--pkg-s3) 0 var(--pkg-s1);
+}
+.pkg-toolbar input[type='search'] {
+  flex: 1 1 14em;
+  max-width: 28em;
+}
+.pkg-filter-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pkg-s1);
+  color: var(--ui-text-dim);
+}
+.pkg-group h3 {
+  margin: var(--pkg-s3) 0 var(--pkg-s1);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text-dim);
+}
+.pkg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pkg-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--pkg-s3);
+  height: var(--pkg-row);
+  padding: 0 var(--pkg-s2);
+  border-bottom: 1px solid var(--ui-border);
+  box-sizing: border-box;
+}
+.pkg-row.sel {
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--ui-accent);
+}
+.pkg-row:hover {
+  background: color-mix(in srgb, var(--ui-accent) 8%, transparent);
+}
+.pkg-tile {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--ui-panel-alt);
+  border: 1px solid var(--ui-border);
+  display: grid;
+  place-items: center;
+  color: var(--ui-accent);
+  font-weight: 700;
+}
+.pkg-tile-lib {
+  color: var(--ui-tertiary);
+}
+.pkg-row-mid {
+  flex: 1;
+  min-width: 0;
+}
+.pkg-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pkg-manager button.pkg-row-name,
+span.pkg-row-name {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  flex: 0 1 auto;
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the title is the row's select button and covers the whole row, so a click anywhere on the row selects it */
+.pkg-manager button.pkg-row-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.pkg-row-id {
+  color: var(--ui-text-dim);
+  font-size: 12px;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pkg-row-line {
+  color: var(--ui-text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pkg-row-ver {
+  flex: none;
+  width: 96px;
+  text-align: right;
+  color: var(--ui-text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pkg-row-act {
+  flex: none;
+  width: 84px;
+  display: flex;
+  justify-content: flex-end;
+  position: relative;
+  z-index: 1;
+}
+.pkg-row-act button {
+  min-width: 76px;
+}
+.pkg-row-more {
+  flex: none;
+  width: 60px;
+  position: relative;
+  z-index: 1;
+}
+.pkg-state-ok {
+  color: var(--ui-ok);
+  font-weight: 500;
+}
+.pkg-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text-dim);
+  white-space: nowrap;
+}
+.pkg-chip-update {
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.pkg-chip-ok {
+  color: var(--ui-ok);
+  border-color: color-mix(in srgb, var(--ui-ok) 50%, transparent);
+}
+.pkg-chip-warn {
+  color: var(--ui-warn);
+  border-color: color-mix(in srgb, var(--ui-warn) 50%, transparent);
+}
+.pkg-chip-bad {
+  color: var(--ui-danger);
+  border-color: color-mix(in srgb, var(--ui-danger) 50%, transparent);
+}
+.pkg-menu {
+  position: relative;
+}
+.pkg-menu-list {
+  position: fixed;
+  z-index: 50;
+  min-width: 14em;
+  max-width: 22em;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pkg-s1);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-shadow) 50%, transparent);
+}
+.pkg-menu-list button {
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  background: transparent;
+}
+.pkg-menu-list button:focus-visible,
+.pkg-menu-list button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+}
+.pkg-menu-list button.danger {
+  color: var(--ui-danger);
+}
+.pkg-menu-list button.pkg-menu-note {
+  color: var(--ui-text-dim);
+  font-size: 12px;
+  white-space: normal;
+  height: auto;
+}
+.pkg-menu-sep {
+  margin-top: var(--pkg-s1);
+  padding-top: var(--pkg-s1);
+  border-top: 1px solid var(--ui-border);
+}
+.pkg-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pkg-s3);
+  margin: var(--pkg-s2) var(--pkg-s3) 0;
+  padding: var(--pkg-s1) var(--pkg-s3);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  flex: none;
+}
+.pkg-banner p {
+  margin: 0;
+}
+.pkg-banner-update {
+  border-color: color-mix(in srgb, var(--ui-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--ui-accent) 8%, transparent);
+}
+.pkg-banner-warn {
+  margin: var(--pkg-s2) 0 0;
+  border-color: color-mix(in srgb, var(--ui-warn) 50%, transparent);
+  background: color-mix(in srgb, var(--ui-warn) 8%, transparent);
+}
+.pkg-empty {
+  text-align: center;
+  padding: var(--pkg-s5) 0;
+  color: var(--ui-text-dim);
+}
+.pkg-empty p {
+  margin: 0 0 var(--pkg-s2);
+}
+.pkg-skel-bar {
+  height: 10px;
+  border-radius: 4px;
+  background: var(--ui-border);
+  margin: 6px 0;
+  width: 40%;
+}
+.pkg-skel-short {
+  width: 25%;
+}
+.pkg-terms {
+  flex: none;
+  margin: 0;
+  padding: var(--pkg-s2) var(--pkg-s3);
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-panel-alt);
+}
+.pkg-results {
+  margin: var(--pkg-s2) 0;
+}
+.pkg-apply-list {
+  margin: 0 0 var(--pkg-s3);
+  padding-left: var(--pkg-s4);
+}
+
+/* "More": a visible button, the same height as the other controls */
+.pkg-manager .pkg-more {
+  width: 100%;
+  min-width: 56px;
+  padding: 0 var(--pkg-s1);
+  font-size: 12px;
+  color: var(--ui-text-dim);
+}
+.pkg-manager .pkg-more:hover:not(:disabled),
+.pkg-manager .pkg-more[aria-expanded='true'] {
+  color: var(--ui-text);
+}
+
+/* The detail pane: beside the list in a wide window, a slide-over when the window is narrow */
+.pkg-detail {
+  flex: none;
+  width: 340px;
+  min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--pkg-s3) var(--pkg-s4);
+  border-left: 1px solid var(--ui-border);
+  background: var(--ui-panel-alt);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pkg-s2);
+}
+.pkg-detail-empty {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.pkg-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pkg-s3);
+}
+.pkg-tile-big {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+.pkg-detail-title {
+  flex: 1;
+  min-width: 0;
+}
+.pkg-detail-title h3 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.pkg-detail-id {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.pkg-detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pkg-s1);
+}
+.pkg-detail-desc,
+.pkg-detail p {
+  margin: 0;
+}
+.pkg-detail-fail {
+  color: var(--ui-danger);
+}
+.pkg-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pkg-s2);
+}
+.pkg-detail-sec {
+  border-top: 1px solid var(--ui-border);
+  padding-top: var(--pkg-s2);
+}
+.pkg-detail-sec h4 {
+  margin: 0 0 var(--pkg-s1);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text-dim);
+}
+.pkg-detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pkg-s1);
+}
+.pkg-detail-log {
+  white-space: pre-wrap;
+}
+.pkg-detail .linkish {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  color: var(--ui-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pkg-detail code {
+  font-size: 12px;
+}
+@container pkgm (max-width: 899px) {
+  .pkg-detail {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(360px, 100%);
+    z-index: 4;
+    box-shadow: -8px 0 24px color-mix(in srgb, var(--ui-shadow) 50%, transparent);
+  }
+  .pkg-detail-empty {
+    display: none;
+  }
+}
+@container pkgm (min-width: 900px) {
+  .pkg-detail-close {
+    display: none;
+  }
+}
+
+/* the dependency checklist in the install dialog */
+.pkg-deps {
+  margin: 0 0 var(--pkg-s3);
+  padding: var(--pkg-s2) var(--pkg-s3);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+}
+.pkg-deps legend {
+  padding: 0 var(--pkg-s1);
+  font-weight: 600;
+}
+.pkg-deps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pkg-deps li {
+  padding: var(--pkg-s1) 0;
+}
+
+/* with the pane beside the list the list is narrower: the id (it is in the pane) gives way before the title does */
+@container pkgm (min-width: 900px) {
+  .pkg-row-id {
+    display: none;
+  }
+}
+.pkg-body.has-pane .pkg-row-id {
+  display: none;
+}
+.pkg-row-act button {
+  min-width: 72px;
+}
+.pkg-deps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--pkg-s1) var(--pkg-s2);
+}
+.pkg-deps li > span {
+  font-size: 12px;
+}
+.pkg-apply-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* the toolbar stays put while the list scrolls under it */
+.pkg-pane > .pkg-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ui-panel);
+}
+/* beside the pane only the state chips stay on a row; the kind is on the tile and in the pane */
+@container pkgm (min-width: 900px) {
+  .pkg-row-title .pkg-chip-neutral {
+    display: none;
+  }
+}
+.pkg-menu-list button {
+  min-height: var(--pkg-ctl);
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* the detail pane's tabs: the controls of the old Manage page, one part at a time */
+.pkg-detail > .pkg-tabs { margin: 8px 0 4px; flex-wrap: wrap; }
+.pkg-detail-tab { padding: 4px 0 12px; }
+.pkg-details-tab .pkg-sec { margin: 0 0 12px; }
+.pkg-details-tab .pkg-sec h3 { font-size: 13px; margin: 0 0 6px; }
+.pkg-details-tab .pkg-table { width: 100%; }
+.pkg-details-tab .pkg-row-acts { flex-wrap: wrap; }
+.pkg-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.pkg-inline-confirm { border: 1px solid var(--ui-danger); border-radius: 6px; padding: 10px; margin: 8px 0; }
+.pkg-inline-confirm .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.pkg-detail > .pkg-tabs { flex-wrap: wrap; gap: 0; }
+.pkg-manager .pkg-detail > .pkg-tabs button.pkg-tab { padding: 0 6px; font-size: 12px; white-space: nowrap; min-height: 32px; }

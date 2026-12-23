@@ -26,6 +26,7 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
       type="button"
       role="menuitemcheckbox"
       aria-checked={w.enabled}
+      aria-label={titleOf(w)}
       disabled={!!w.missing && !w.enabled}
       title={w.missing || (w.script ?? w.package)}
       onClick={() => void switchWidget(world, w.id, !w.enabled, false)}

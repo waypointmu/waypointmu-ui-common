@@ -77,7 +77,7 @@ afterEach(() => act(() => useUi.setState({ engine: null, dialog: null })));
 
 async function openBrowse(): Promise<void> {
   render(<PackageManager />);
-  await userEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+  await userEvent.click(await screen.findByRole("tab", { name: "Browse registry" }));
 }
 
 describe("Package Manager: Browse", () => {
@@ -95,27 +95,27 @@ describe("Package Manager: Browse", () => {
         "Layout core",
       ),
     ).toBeTruthy();
+    const chatRow = screen.getByTestId("browse-row-waypointmu/waypoint-chat");
+    expect(within(chatRow).getByText("Update available")).toBeTruthy();
+    expect(chatRow.textContent).toContain("0.2.2");
+    expect(chatRow.textContent).toContain("0.2.12");
     expect(
-      screen.getByTestId("browse-state-waypointmu/waypoint-chat").textContent,
-    ).toBe("Installed 0.2.2, update available: 0.2.12");
+      within(screen.getByTestId("browse-row-waypointmu/waypoint-quickbar")).queryByText(/Installed/),
+    ).toBeNull();
     expect(
-      screen.getByTestId("browse-state-waypointmu/waypoint-quickbar")
-        .textContent,
-    ).toBe("Not installed");
-    expect(
-      screen.getByTestId("browse-state-waypointmu/waypoint-favlayouts")
-        .textContent,
-    ).toBe("Installed 1.0.0");
+      within(screen.getByTestId("browse-row-waypointmu/waypoint-favlayouts")).getByText("Installed", { selector: ".pkg-chip" }),
+    ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Update Waypoint Chat" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Install Waypoint Quickbar" }),
     ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Reinstall Waypoint Layouts" }),
-    ).toBeTruthy();
-    expect(screen.getByText("comes with WaypointMU")).toBeTruthy();
+    // an installed one has no Install button; Reinstall is in its More menu
+    expect(screen.queryByRole("button", { name: "Reinstall Waypoint Layouts" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions for Waypoint Layouts" }));
+    expect(screen.getByRole("menuitem", { name: "Reinstall" })).toBeTruthy();
+    expect(screen.getByText("Comes with WaypointMU")).toBeTruthy();
   });
 
   it("Install asks the engine for the package by its id, in the chosen world, and reloads the list", async () => {
@@ -123,13 +123,16 @@ describe("Package Manager: Browse", () => {
       .spyOn(engine, "packageInstall")
       .mockResolvedValue("% waypointmu/waypoint-quickbar is installed.");
     await openBrowse();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Install Waypoint Quickbar" }),
+    );
+    // the world is asked in the install dialog, not kept in the source bar
+    expect(screen.queryByRole("combobox", { name: "Install into world" })).not.toBeNull();
     await userEvent.selectOptions(
-      await screen.findByRole("combobox", { name: "Install into world" }),
+      screen.getByRole("combobox", { name: "Install into world" }),
       "Dune",
     );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Install Waypoint Quickbar" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Install" }));
     expect(inst).toHaveBeenCalledWith(
       "Dune",
       "waypointmu/waypoint-quickbar",
@@ -151,6 +154,7 @@ describe("Package Manager: Browse", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Install Waypoint Quickbar" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Install" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
       "the download failed",
     );
@@ -179,7 +183,7 @@ describe("Package Manager: Browse", () => {
       screen.getByRole("searchbox", { name: "Search the registry" }),
       " zzz",
     );
-    expect(screen.getByText("No packages match.")).toBeTruthy();
+    expect(screen.getByText(/No packages match/)).toBeTruthy();
   });
 
   it("says plainly when the registry cannot be reached, and Refresh tries again", async () => {
@@ -194,7 +198,7 @@ describe("Package Manager: Browse", () => {
     );
     expect(screen.queryByText("Reading the registry…")).toBeNull();
     reg.mockResolvedValue(listing);
-    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Waypoint Quickbar")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -203,9 +207,10 @@ describe("Package Manager: Browse", () => {
     useSessions.setState({ fg: "" });
     vi.spyOn(engine, "packageWorlds").mockResolvedValue([]);
     await openBrowse();
-    const b = await screen.findByRole("button", {
-      name: "Install Waypoint Quickbar",
-    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Install Waypoint Quickbar" }),
+    );
+    const b = screen.getByRole("button", { name: "Install" });
     expect((b as HTMLButtonElement).disabled).toBe(true);
     expect(b.getAttribute("title")).toContain("Open a world first");
   });
@@ -230,6 +235,20 @@ describe("Package Manager: Browse", () => {
         },
       }),
     ).toHaveNoViolations();
+  });
+
+  it("keeps the last list, marks the registry offline and turns Install off with the reason", async () => {
+    const reg = vi.spyOn(engine, "registryPackages");
+    await openBrowse();
+    await screen.findByText("Waypoint Quickbar");
+    reg.mockRejectedValue(new Error("no route to host"));
+    await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("no route to host");
+    expect(screen.getByTestId("pkg-source-state").textContent).toBe("Offline");
+    expect(screen.getByTestId("pkg-offline").textContent).toContain("Showing the list read earlier");
+    const b = screen.getByRole("button", { name: "Install Waypoint Quickbar" }) as HTMLButtonElement;
+    expect(b.disabled).toBe(true);
+    expect(b.getAttribute("aria-describedby")).toBe("pkg-offline-why");
   });
 
   it("groups and states", () => {

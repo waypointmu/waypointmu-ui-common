@@ -1,18 +1,19 @@
-// The Package Manager's Browse view: everything the signed WaypointMU registry offers this client,
-// searchable, grouped (widgets, other packages, libraries), with what is installed here and an
-// Install button on each. The engine reads the registry's signed index and checks it the way an
-// install does (RegistryPackages); an unreachable registry is a plain message, never a wait with
-// nothing on the screen.
+// The Package Manager's Browse registry tab and the source bar every tab shows: everything the signed
+// WaypointMU registry offers this client, searchable, grouped (widgets, other packages, libraries), with
+// what is installed here and one action per row. The engine reads the registry's signed index and checks
+// it the way an install does (RegistryPackages); an unreachable registry is said in words, and the last
+// list that was read stays on screen (marked as old), never a wait with nothing to look at.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUi } from "../../state/stores";
-import { hostHidesPackageAction, packagesWhere } from "../../lib/host";
+import { hostHidesPackageAction } from "../../lib/host";
 import type { RegistryItem, RegistryListing } from "../../api/mudlet";
+import { Chip, PkgRow, SkeletonRows, type ChipSpec, type MenuItem } from "./PackageRow";
+import { fromRegistry, type ApplyEntry, type Verb } from "./PackageApply";
 
 const errText = (e: unknown): string =>
   String(e instanceof Error ? e.message : e).replace(/^Error: /, "");
-const clean = (m: string): string => m.replace(/^%\s*/, "");
 
-/** Browse is the desktop's: the web build installs nothing, so its Package Manager leaves the choice out. */
+/** Browse is the desktop's: the web build installs nothing, so its Package Manager leaves the tab out. */
 export const canBrowseRegistry = (): boolean =>
   !hostHidesPackageAction("browse");
 
@@ -44,7 +45,7 @@ export function groupRegistry(items: RegistryItem[]): Group[] {
   return g.filter((x) => x.items.length > 0);
 }
 
-/** The state line of one row: installed (and at which version), update available, not installed. */
+/** The state of one row in words: installed (and at which version), update available, not installed. */
 export function registryState(i: RegistryItem): string {
   if (!i.installed) return "Not installed";
   const v = i.installedVersion ? ` ${i.installedVersion}` : "";
@@ -53,46 +54,135 @@ export function registryState(i: RegistryItem): string {
     : `Installed${v}`;
 }
 
-export function RegistryBrowse({
-  worlds,
-  initialWorld,
-  worldLabel,
-  after,
-}: {
-  worlds: string[];
-  initialWorld: string;
-  worldLabel(id: string): string;
-  after(): void;
-}) {
+/** The registry as this window last read it. */
+export interface RegistryState {
+  list: RegistryListing | null;
+  err: string;
+  loading: boolean;
+  /** when the list was last read successfully (ms); null before the first read */
+  checkedAt: number | null;
+  reload(): void;
+}
+
+/** Reads the registry once when it is turned on, and again on reload (Check now, after an install). The last good list is kept when a read fails. */
+export function useRegistry(enabled: boolean): RegistryState {
   const engine = useUi((s) => s.engine);
   const [list, setList] = useState<RegistryListing | null>(null);
   const [err, setErr] = useState("");
-  const [q, setQ] = useState("");
-  const [world, setWorld] = useState(initialWorld);
-  const [busy, setBusy] = useState("");
-  const [msg, setMsg] = useState("");
-  const [instErr, setInstErr] = useState("");
-  useEffect(() => setWorld(initialWorld), [initialWorld]);
-  const load = useCallback((): (() => void) => {
+  const [loading, setLoading] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled || !engine) return;
     let dead = false;
-    if (!engine) return () => undefined;
+    setLoading(true);
     setErr("");
     void engine
       .registryPackages()
       .then((l) => {
-        if (!dead) setList(l);
+        if (dead) return;
+        setList(l);
+        if (l.fromCache) {
+          // the engine could not reach the registry and answered with its saved copy
+          setErr(l.error || 'Cannot reach the registry.');
+          setCheckedAt(l.checkedAt ?? null);
+        } else setCheckedAt(Date.now());
       })
       .catch((e: unknown) => {
-        if (!dead) {
-          setList(null);
-          setErr(errText(e));
-        }
+        if (!dead) setErr(errText(e));
+      })
+      .finally(() => {
+        if (!dead) setLoading(false);
       });
     return () => {
       dead = true;
     };
-  }, [engine]);
-  useEffect(() => load(), [load]);
+  }, [engine, enabled, n]);
+  const reload = useCallback(() => setN((x) => x + 1), []);
+  return { list, err, loading, checkedAt, reload };
+}
+
+/** "just now", "4 minutes ago", "2 hours ago". */
+export function ago(then: number, now: number): string {
+  const s = Math.max(0, Math.round((now - then) / 1000));
+  if (s < 45) return "just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} ${m === 1 ? "minute" : "minutes"} ago`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `${h} ${h === 1 ? "hour" : "hours"} ago`;
+  const d = Math.round(h / 24);
+  return `${d} days ago`;
+}
+
+function useNow(everyMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
+/**
+ * The source bar, the same on every tab: which registry this is, that it is signed, whether it can be reached
+ * (a word, not only a colour), when it was last read, and Check now. Only what the client knows is shown.
+ */
+export function SourceBar({ reg }: { reg: RegistryState }) {
+  const now = useNow(30000);
+  const offline = !!reg.err;
+  const state = reg.loading && !reg.list ? "Checking…" : offline ? "Offline" : "Online";
+  return (
+    <section className="pkg-source" aria-label="Registry" data-testid="pkg-source">
+      <span className={`pkg-dot ${reg.loading && !reg.list ? "" : offline ? "warn" : "ok"}`} aria-hidden="true" />
+      <strong>WaypointMU registry</strong>
+      <Chip text="Signed" tone="ok" title="Its index is signed, and each package is checked the way an install checks it" />
+      <span data-testid="pkg-source-state">{state}</span>
+      {reg.checkedAt !== null && (
+        <span className="dim" data-testid="pkg-source-checked">
+          {offline ? `last read ${ago(reg.checkedAt, now)}` : `checked ${ago(reg.checkedAt, now)}`}
+        </span>
+      )}
+      <span className="grow" />
+      <button type="button" className="ghost" disabled={reg.loading} onClick={reg.reload}>
+        {reg.loading ? "Checking…" : "Check now"}
+      </button>
+    </section>
+  );
+}
+
+const initial = (t: string): string => (t.trim().charAt(0) || "?").toUpperCase();
+
+/** The chips of a registry row: what it is, and (by colour and by word) what state it is in. */
+export function registryChips(i: RegistryItem): ChipSpec[] {
+  const c: ChipSpec[] = [];
+  if (i.installed)
+    c.push({ text: i.update ? "Update available" : "Installed", tone: i.update ? "update" : "ok" });
+  if (i.widget) c.push({ text: "Widget", title: "This package puts a window or panel on screen" });
+  if (i.scope === "global") c.push({ text: "Client-wide", title: "Installed once for every world" });
+  if (i.shipped) c.push({ text: "Comes with WaypointMU" });
+  return c;
+}
+
+export function RegistryBrowse({
+  reg,
+  onApply,
+  busy,
+  selected,
+  onSelect,
+  menuFor,
+}: {
+  reg: RegistryState;
+  onApply(entries: ApplyEntry[], verb: Verb): void;
+  /** another change is running */
+  busy: boolean;
+  /** the package the detail pane shows, and how a row picks one */
+  selected?: string;
+  onSelect?(id: string): void;
+  /** the row's right-click and More menu */
+  menuFor?(id: string): MenuItem[];
+}) {
+  const { list, err, loading } = reg;
+  const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     return (list?.items ?? []).filter((i) => {
@@ -102,72 +192,39 @@ export function RegistryBrowse({
     });
   }, [list, q]);
   const groups = useMemo(() => groupRegistry(shown), [shown]);
-  const none = !world;
-  const install = async (i: RegistryItem): Promise<void> => {
-    if (!engine) return;
-    setBusy(i.id);
-    setMsg("");
-    setInstErr("");
-    try {
-      setMsg(clean(await engine.packageInstall(world, i.id, "")));
-    } catch (e) {
-      setInstErr(errText(e));
-    } finally {
-      setBusy("");
-      after();
-      load();
-    }
-  };
-  const label = (i: RegistryItem): string =>
-    !i.installed ? "Install" : i.update ? "Update" : "Reinstall";
+  const offline = !!err;
+  const off = (why: string): string | undefined => (offline ? "Cannot reach the registry" : busy ? why : undefined);
   return (
-    <section
-      className="pkg-repo"
-      aria-label="Browse the registry"
-      data-testid="pkg-browse"
-    >
-      <div className="pkg-repo-bar">
+    <section className="pkg-pane" aria-label="Browse the registry" data-testid="pkg-browse">
+      <div className="pkg-toolbar">
         <input
           type="search"
           aria-label="Search the registry"
-          placeholder="Search the WaypointMU registry…"
+          placeholder={list ? `Search the registry (${list.items.length} packages)` : "Search the WaypointMU registry…"}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <label>
-          Install into{" "}
-          <select
-            aria-label="Install into world"
-            value={world}
-            onChange={(e) => setWorld(e.target.value)}
-          >
-            {!worlds.includes(world) && (
-              <option value={world}>
-                {(world && worldLabel(world)) || "(choose a world)"}
-              </option>
-            )}
-            {worlds.map((w) => (
-              <option key={w} value={w}>
-                {worldLabel(w)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" disabled={!!busy} onClick={() => load()}>
-          Refresh
-        </button>
       </div>
-      <p className="dim small">
-        Signed packages from the WaypointMU registry. Each asks before it
-        installs {packagesWhere()}; client-wide packages are installed once for
-        every world.
-      </p>
-      {none && <p className="hint">Open a world to install into it.</p>}
-      {!list && !err && <p aria-busy="true">Reading the registry…</p>}
-      {err && (
-        <p role="alert" className="err">
-          {err}
-        </p>
+      {offline && (
+        <div className="pkg-banner pkg-banner-warn" data-testid="pkg-offline">
+          <p id="pkg-offline-why">
+            {list
+              ? "Cannot reach the registry. Showing the list read earlier; installing and updating need a connection. Installed packages keep working."
+              : "Cannot reach the registry. Installed packages keep working; Install from a file still works."}
+          </p>
+          <p role="alert" className="err small">
+            {err}
+          </p>
+          <button type="button" onClick={reg.reload} disabled={loading}>
+            Try again
+          </button>
+        </div>
+      )}
+      {!list && !offline && (
+        <>
+          <p aria-busy="true">Reading the registry…</p>
+          <SkeletonRows label="Reading the registry" />
+        </>
       )}
       {list?.warnings?.map((w) => (
         <p key={w} className="hint">
@@ -175,80 +232,77 @@ export function RegistryBrowse({
         </p>
       ))}
       {list && shown.length === 0 && (
-        <p className="hint">
-          {list.items.length === 0
-            ? "The registry lists no packages for this client."
-            : "No packages match."}
-        </p>
+        <div className="pkg-empty">
+          {list.items.length === 0 ? (
+            <p>The registry lists no packages for this client.</p>
+          ) : (
+            <>
+              <p>No packages match “{q}”.</p>
+              <button type="button" onClick={() => setQ("")}>
+                Clear search
+              </button>
+            </>
+          )}
+        </div>
       )}
       {groups.map((g) => (
-        <div key={g.key} className="pkg-browse-group">
+        <div key={g.key} className="pkg-group">
           <h3 id={`pkg-browse-${g.key}`}>
             {g.title} ({g.items.length})
           </h3>
-          <ul className="pkg-repo-list" aria-labelledby={`pkg-browse-${g.key}`}>
-            {g.items.map((i) => (
-              <li
-                key={i.id}
-                className="pkg-repo-item"
-                data-testid={`browse-row-${i.id}`}
-              >
-                <div className="pkg-repo-text">
-                  <div>
-                    <strong>{i.title}</strong>{" "}
-                    <span className="dim">{i.id}</span>{" "}
-                    <span className="dim">{i.version}</span>{" "}
-                    {i.widget && <span className="pkg-badge">Widget</span>}
-                    {i.scope === "global" && (
-                      <span className="pkg-badge">client-wide</span>
-                    )}
-                    {i.shipped && (
-                      <span className="pkg-badge">comes with WaypointMU</span>
-                    )}
-                  </div>
-                  {i.description && (
-                    <div className="pkg-desc">{i.description}</div>
-                  )}
-                </div>
-                <div className="pkg-repo-act">
-                  <span
-                    className="dim small"
-                    data-testid={`browse-state-${i.id}`}
-                  >
-                    {registryState(i)}
-                  </span>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={none || !!busy}
-                    title={
-                      none
-                        ? "Open a world first: packages are installed into a world"
-                        : busy
-                          ? "Another install is running"
-                          : undefined
-                    }
-                    aria-label={`${label(i)} ${i.title}`}
-                    onClick={() => void install(i)}
-                  >
-                    {busy === i.id ? "Installing…" : label(i)}
-                  </button>
-                </div>
-              </li>
-            ))}
+          <ul className="pkg-list" aria-labelledby={`pkg-browse-${g.key}`}>
+            {g.items.map((i) => {
+              const verb: Verb = !i.installed ? "Install" : i.update ? "Update" : "Reinstall";
+              const entry = fromRegistry(i);
+              return (
+                <PkgRow
+                  key={i.id}
+                  testId={`browse-row-${i.id}`}
+                  icon={i.kind === "library" ? "▦" : initial(i.title)}
+                  lib={i.kind === "library"}
+                  title={i.title}
+                  id={i.id}
+                  chips={registryChips(i)}
+                  onSelect={onSelect ? () => onSelect(i.id) : undefined}
+                  selected={selected === i.id}
+                  line={i.description}
+                  version={
+                    i.update && i.installedVersion ? (
+                      <span title={registryState(i)}>
+                        {i.installedVersion} <span aria-hidden="true">→</span>
+                        <span className="sr-only"> to </span> {i.version}
+                      </span>
+                    ) : (
+                      <span title={registryState(i)}>{i.version}</span>
+                    )
+                  }
+                  action={
+                    i.installed && !i.update ? (
+                      <span className="pkg-state-ok">Installed</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={offline || busy}
+                        aria-describedby={offline ? "pkg-offline-why" : undefined}
+                        title={off("Another change is running")}
+                        aria-label={`${verb} ${i.title}`}
+                        onClick={() => onApply([entry], verb)}
+                      >
+                        {verb}
+                      </button>
+                    )
+                  }
+                  menuItems={menuFor ? menuFor(i.id) : undefined}
+                />
+              );
+            })}
           </ul>
         </div>
       ))}
       {list && (
-        <p className="dim small">
+        <p className="dim small" data-testid="pkg-browse-count">
           {shown.length} of {list.items.length} packages
-        </p>
-      )}
-      {busy && <p aria-busy="true">Working: installing…</p>}
-      {msg && <p role="status">{msg}</p>}
-      {instErr && (
-        <p role="alert" className="err">
-          {instErr}
         </p>
       )}
     </section>

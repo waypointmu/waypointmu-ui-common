@@ -193,6 +193,13 @@ export interface LibraryItem {
   screen?: { level: 1 | 2; label: string; warning: string; caps: string[] };
   /** the player's "On-screen items" switch for it (on unless switched off) */
   screenItems?: boolean;
+  /** what it needs, where the package report has it */
+  requires?: PkgRequire[];
+  /** ids of the installed packages that need it, where the package report has them */
+  dependents?: string[];
+  permissions?: PkgPermission[];
+  /** worlds where a widget of this package is on (filled in by the Package Manager from the widgets, not sent by the engine) */
+  widgetOn?: string[];
 }
 
 /** One declared setting of a package with its value in force (mpkg.SettingField, 25 5.1 phase H). */
@@ -315,6 +322,29 @@ export interface RepoListing {
   packages: RepoPackage[];
 }
 
+/** What a package needs: another package (usually a library) and the versions it accepts. */
+export interface PkgRequire {
+  id: string;
+  /** a version range such as ^0.1.4; absent: any version */
+  range?: string;
+  /** library, or optional for a package the player may leave out */
+  kind?: string;
+}
+
+/** What a package may do, with the reason it gives. */
+export interface PkgPermission {
+  name: string;
+  reason?: string;
+}
+
+/** Who signed a package. Released engines may not send it. */
+export interface PkgSigner {
+  keyId: string;
+  name?: string;
+  /** the signer's key is certified by the registry */
+  certified: boolean;
+}
+
 /** One package of the signed WaypointMU registry (engine.RegistryItem). */
 export interface RegistryItem {
   /** namespace/name: what an install is asked for */
@@ -341,12 +371,28 @@ export interface RegistryItem {
   installedVersion?: string;
   /** the registry has a newer version than the installed one */
   update?: boolean;
+  /** what it needs (the registry's release data); absent when the engine does not send it */
+  requires?: PkgRequire[];
+  signer?: PkgSigner;
+  permissions?: PkgPermission[];
+  /** what is new in this version (plain text, lines) */
+  changelog?: string;
+  /** ISO date of the release */
+  publishedAt?: string;
+  /** ids of the installed packages that need this one */
+  dependents?: string[];
 }
 
 /** The registry as the Package Manager's Browse view shows it (engine.RegistryListing). */
 export interface RegistryListing {
   items: RegistryItem[];
   warnings?: string[];
+  /** the registry could not be reached and this is the copy saved earlier (Phase 3 engines) */
+  fromCache?: boolean;
+  /** when the list was read (ms), with fromCache: when the saved copy was */
+  checkedAt?: number;
+  /** why the registry could not be reached, with fromCache */
+  error?: string;
 }
 
 export type PackageAction = 'enable' | 'disable' | 'reload' | 'uninstall' | 'update';
@@ -398,6 +444,8 @@ export interface MudletAPI {
    * registry cannot be reached or its index does not verify.
    */
   registryPackages(): Promise<RegistryListing>;
+  /** One registry package with what only its archive tells (permissions, changelog), read when its detail is opened. Optional: hosts without it show what the listing has. */
+  registryItemDetail?(id: string): Promise<RegistryItem>;
   /** Native file dialog for a package file; '' when cancelled. */
   pickPackageFile(): Promise<string>;
   /** Where a world's packages install and run (always this computer). */

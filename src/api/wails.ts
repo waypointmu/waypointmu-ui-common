@@ -77,6 +77,7 @@ import type {
   PkgSettingsView,
   PackageWhere,
   RepoListing,
+  RegistryItem,
   RegistryListing,
   WorldPackages,
 } from './mudlet';
@@ -222,7 +223,8 @@ export class WailsEngine implements EngineAPI {
     call<RepoListing>('MudletRepo', sid(world), refresh).then((r) => ({ ...r, packages: r.packages ?? [] }));
   mudletRepoIcon = (world: string, name: string) => call<string>('MudletRepoIcon', sid(world), name);
   registryPackages = () =>
-    call<RegistryListing>('RegistryPackages').then((r) => ({ ...r, items: r?.items ?? [] }));
+    call<RegistryListing>('RegistryPackages').then((r) => ({ ...r, items: (r?.items ?? []).map(tidyRegistryItem) }));
+  registryItemDetail = (id: string) => call<RegistryItem>('RegistryItemDetail', id).then(tidyRegistryItem);
   pickPackageFile = () => call<string>('PickPackageFile');
   userWidgets = (world: string) => call<UserWidgets>('UserWidgets', world);
   userWidgetSave = (def: UserWidgetDef, replacing: string) => call<void>('UserWidgetSave', def, replacing);
@@ -588,4 +590,16 @@ export class WailsEngine implements EngineAPI {
     }
     return rt.EventsOn(event, (...data: unknown[]) => cb(data[0] as EngineEvents[E]));
   }
+}
+
+/** The optional fields of a registry item (Go sends null for an empty list): absent when empty, so the UI hides the section. */
+function tidyRegistryItem(i: RegistryItem): RegistryItem {
+  const o = { ...i };
+  if (!o.requires?.length) delete o.requires;
+  if (!o.permissions?.length) delete o.permissions;
+  if (!o.dependents?.length) delete o.dependents;
+  if (!o.signer) delete o.signer;
+  if (!o.changelog) delete o.changelog;
+  if (!o.publishedAt) delete o.publishedAt;
+  return o;
 }
