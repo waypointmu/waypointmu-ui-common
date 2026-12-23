@@ -28,8 +28,13 @@ export function rowMenu(m: PaneModel, a: PaneActions, x: MenuCtx): MenuItem[] {
   if (m.installed && m.lib) out.push(m.off ? { label: 'Switch on', onClick: () => a.setOff(false), disabled: x.busy } : { label: 'Switch off', onClick: () => a.setOff(true), disabled: x.busy });
   if (m.installed && m.lib && !m.lib.linked) out.push({ label: m.pinned ? 'Unpin' : 'Pin', onClick: () => a.pin(!m.pinned), disabled: x.busy, title: m.pinned ? `Pinned at ${m.pinned}` : 'Updates leave it alone' });
   if (m.installed && m.reg) out.push({ label: 'Reinstall', onClick: () => a.apply('Reinstall'), disabled: !regOk, title: wait });
-  if (m.lib) out.push({ label: 'Settings and configuration…', onClick: a.manage });
-  if (m.lib?.canGlobal && m.lib.kind !== 'extension') out.push({ label: m.lib.global?.on ? 'Client-wide settings…' : 'Run client-wide…', onClick: a.manage, title: 'Opens its page, where you choose and confirm' });
+  if (m.lib && m.lib.kind !== 'lib') out.push({ label: 'Settings and configuration…', onClick: () => a.openTab('settings') });
+  if (m.lib?.canGlobal && m.lib.kind !== 'extension')
+    out.push(
+      m.lib.scope === 'global'
+        ? { label: 'Client-wide settings…', onClick: () => a.openTab('worlds'), title: 'Opens its Worlds tab' }
+        : { label: 'Run client-wide…', onClick: () => a.openTab('worlds', { clientWide: true }), title: 'Asks in its Worlds tab, where you confirm it' },
+    );
   if (m.lib) out.push({ label: 'Show where it runs', onClick: a.showWhere });
   out.push({ label: 'Copy id', onClick: a.copyId });
   if (m.installed) {

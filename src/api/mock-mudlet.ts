@@ -161,6 +161,7 @@ export class MockMudlet {
       e.broken = sd.broken;
       e.suspended = !!sd.off;
       e.pinned = sd.pinned ? sd.version : undefined;
+      if (sd.viaWidget) e.acts = [];
       this.lib.set(e.id, e);
     }
   }

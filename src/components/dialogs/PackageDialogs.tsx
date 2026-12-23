@@ -28,7 +28,10 @@ import './packages.css';
 import { PackageSettingsSection } from './PackageSettings';
 import { BatchOffersDialog, batchOffers, useOfferBatch } from './BatchOffers';
 import { RegistryBrowse, SourceBar, canBrowseRegistry, useRegistry } from './PackageBrowse';
-import { DetailPane, buildModel, type PaneActions } from './PackageDetailPane';
+import { DetailPane, buildModel, type PaneActions, type PaneTab } from './PackageDetailPane';
+import { usePkgContrib } from './usePkgContrib';
+import { usePkgWidgets } from './usePkgWidgets';
+import { foldWidgets, widgetOnIn } from '../../lib/pkgWidgets';
 import { RemoveDialog } from './PackageRemove';
 import { rowMenu } from './PackageMenu';
 import { dependentsOf, orderUpdates, removalOrder } from '../../lib/pkgDeps';
@@ -384,17 +387,20 @@ interface PkgNav {
   selected: string;
   /** a list filter to open on: 'widgets' shows the packages that are widgets */
   filter: '' | 'widgets';
+  /** a tab to open on ('updates': the update strip's Review) */
+  tab: '' | 'updates';
   /** Opens the Package Manager on a world (its filter) or a package's page, or on the widget packages. */
   open(world?: string, selected?: string, filter?: '' | 'widgets'): void;
-  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter'>>): void;
+  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter' | 'tab'>>): void;
 }
 
 export const usePkgNav = create<PkgNav>((set) => ({
   world: '',
   selected: '',
   filter: '',
+  tab: '',
   open: (world = '', selected = '', filter = '') => {
-    set({ world, selected, filter });
+    set({ world, selected, filter, tab: '' });
     useUi.getState().openDialog('packages');
   },
   set: (p) => set(p),
@@ -562,11 +568,17 @@ export function PackageManager() {
   const engine = useUi((s) => s.engine);
   const fg = useWorld();
   const nav = usePkgNav();
-  const { items, worlds, err: loadErr, reload } = useLibrary();
+  const { items: libItems, worlds, err: loadErr, reload } = useLibrary();
+  const widgetsOn = usePkgWidgets(useMemo(() => [...new Set([...worlds, fg].filter(Boolean))], [worlds, fg]));
+  // a widget that is on makes its package run: fold that into each row (the engine records no activation for it)
+  const items = useMemo(() => (libItems ? libItems.map((p) => foldWidgets(p, widgetsOn, wl)) : libItems), [libItems, widgetsOn, wl]);
+  const contribOfPkg = usePkgContrib();
+  const [paneTabRaw, setPaneTab] = useState<{ id: string; tab: PaneTab }>({ id: '', tab: 'overview' });
+  const [askClientWide, setAskClientWide] = useState('');
   const canBrowse = canBrowseRegistry();
   const reg = useRegistry(canBrowse);
   const [q, setQ] = useState('');
-  const [tab, setTab] = useState<Tab>('installed');
+  const [tab, setTab] = useState<Tab>(nav.tab === 'updates' ? 'updates' : 'installed');
   const [show, setShow] = useState<Show>(nav.world ? 'world' : nav.filter === 'widgets' ? 'widgets' : 'all');
   const [world, setWorld] = useState(nav.world || fg);
   const [apply, setApply] = useState<{ entries: ApplyEntry[]; verb: Verb } | null>(null);
@@ -578,7 +590,7 @@ export function PackageManager() {
   const [opBusy, setOpBusy] = useState(false);
   const tabsId = useId();
   const close = (): void => {
-    usePkgNav.getState().set({ world: '', selected: '', filter: '' });
+    usePkgNav.getState().set({ world: '', selected: '', filter: '', tab: '' });
     useUi.getState().openDialog(null);
   };
   useEffect(() => {
@@ -588,6 +600,12 @@ export function PackageManager() {
       setTab('installed');
     }
   }, [nav.world]);
+  useEffect(() => {
+    if (nav.tab === 'updates') {
+      setTab('updates');
+      usePkgNav.getState().set({ tab: '' });
+    }
+  }, [nav.tab]);
   useEffect(() => {
     if (nav.filter === 'widgets') {
       setShow('widgets');
@@ -623,6 +641,7 @@ export function PackageManager() {
           case 'world':
             return (
               p.worlds.some((w) => w.world === world) ||
+              widgetOnIn(p, widgetsOn, world) ||
               (!!p.global?.on && !p.global.excluded?.includes(world)) ||
               !!p.global?.included?.includes(world)
             );
@@ -632,7 +651,7 @@ export function PackageManager() {
         return true;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- match reads q
-    [items, q, show, world],
+    [items, q, show, world, widgetsOn],
   );
   const doneApply = (results: Outcome[], notTried: number, notTriedTitles?: string[]): void => {
     setDone({ results, notTried, notTriedTitles });
@@ -712,6 +731,7 @@ export function PackageManager() {
     );
   };
   const model = paneId ? buildModel(paneId, items, regItems) : null;
+  const paneTab: PaneTab = paneTabRaw.id === paneId ? paneTabRaw.tab : 'overview';
   const flash = (text: string, bad?: boolean): void => setPaneNote({ text, bad });
   const setOff = async (id: string, off: boolean): Promise<void> => {
     if (!engine) return;
@@ -745,8 +765,15 @@ export function PackageManager() {
     setOff: (off) => void setOff(m.id, off),
     pin: (on) => void pin(m.id, on),
     manage: () => select(m.id),
+    openTab: (t, o) => {
+      setPaneNote(undefined);
+      setPaneId(m.id);
+      setPaneTab({ id: m.id, tab: t });
+      setAskClientWide(o?.clientWide ? m.id : '');
+    },
     pick: (id) => {
       setPaneNote(undefined);
+      setAskClientWide('');
       setPaneId(id);
     },
     copyId: () => {
@@ -758,10 +785,13 @@ export function PackageManager() {
     },
     showWhere: () => {
       setPaneNote(undefined);
+      setPaneTab({ id: m.id, tab: 'overview' });
       setPaneId(m.id);
       setTimeout(() => document.getElementById('pkg-where')?.scrollIntoView?.({ block: 'start' }), 50);
     },
-    close: () => setPaneId(''),
+    close: () => {
+      setPaneId('');
+    },
   });
   const offlineNow = !!reg.err;
   const menuFor = (id: string): MenuItem[] => {
@@ -949,7 +979,34 @@ export function PackageManager() {
           {done && <Results results={done.results} notTried={done.notTried} notTriedTitles={done.notTriedTitles} />}
         </div>
         {model ? (
-          <DetailPane m={model} lib={items} reg={regItems} actions={paneActions(model)} busy={opBusy} offline={offlineNow} note={paneNote} />
+          <DetailPane
+            m={model}
+            lib={items}
+            reg={regItems}
+            actions={paneActions(model)}
+            busy={opBusy}
+            offline={offlineNow}
+            note={paneNote}
+            tab={paneTab}
+            onTab={(t) => {
+              setPaneTab({ id: model.id, tab: t });
+              setAskClientWide('');
+            }}
+            contrib={contribOfPkg(model.id)}
+            tabBody={
+              model.lib && !model.lib.restorable && paneTab !== 'overview' ? (
+                <PackageDetails
+                  key={`${model.id}-${paneTab}-${askClientWide}`}
+                  p={model.lib}
+                  worlds={worlds}
+                  reload={reload}
+                  back={() => setPaneId('')}
+                  part={paneTab}
+                  startClientWide={askClientWide === model.id}
+                />
+              ) : null
+            }
+          />
         ) : (
           <div className="pkg-detail pkg-detail-empty dim" data-testid="pkg-detail-empty">
             <p>Select a package to see what it is, what it needs and what it may do.</p>
@@ -1262,6 +1319,7 @@ export function ClientLevelPrompt({
   onCancel,
   onApprove,
   onWorldInstead,
+  inline,
 }: {
   p: Pick<
     LibraryItem,
@@ -1270,24 +1328,33 @@ export function ClientLevelPrompt({
   onCancel(): void;
   onApprove(): void;
   onWorldInstead?(): void;
+  /** shown in place, in the package's own tab, instead of over the window */
+  inline?: boolean;
 }) {
   const [ok, setOk] = useState(false);
   const tf = p.lang === 'tf';
-  return (
-    <Dialog
-      title="Run a CLIENT EXTENSION"
-      onClose={onCancel}
-      footer={
-        <>
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="danger" disabled={!ok} onClick={onApprove}>
-            Run client-wide
-          </button>
-        </>
-      }
-    >
+  const buttons = (
+    <>
+      <button type="button" onClick={onCancel}>
+        Cancel
+      </button>
+      <button type="button" className="danger" disabled={!ok} onClick={onApprove}>
+        Run client-wide
+      </button>
+    </>
+  );
+  const wrap = (children: ReactNode): ReactNode =>
+    inline ? (
+      <div className="pkg-inline-confirm" role="group" aria-label="Run client-wide?" data-testid="client-prompt-inline">
+        {children}
+        <div className="actions">{buttons}</div>
+      </div>
+    ) : (
+      <Dialog title="Run a CLIENT EXTENSION" onClose={onCancel} footer={buttons}>
+        {children}
+      </Dialog>
+    );
+  return wrap(
       <div className="pkg-client-prompt" data-testid="client-prompt">
         <p>
           <strong>
@@ -1324,8 +1391,7 @@ export function ClientLevelPrompt({
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> I understand this
           extension can read and act in all my worlds.
         </label>
-      </div>
-    </Dialog>
+      </div>,
   );
 }
 
@@ -1418,22 +1484,36 @@ export function stateLine(state: string, why?: string): string {
   return why ? `${s}: ${why}` : s;
 }
 
-/** A package's page: overview, activation per world (order, auto-add rule, scope), suspend, uninstall here or everywhere. */
-function PackageDetails({
+/** The parts of a package's page the detail pane shows as its own tabs; 'all' is the whole old page. */
+export type ManagePart = 'all' | 'settings' | 'worlds' | 'permissions' | 'versions';
+
+/**
+ * A package's page: overview, activation per world (order, auto-add rule, scope), suspend, uninstall here or everywhere.
+ * In the detail pane one tab shows one part of it (the same controls); the old full page shows them all.
+ */
+export function PackageDetails({
   p,
   worlds,
   reload,
   back,
+  part = 'all',
+  startClientWide,
 }: {
   p: LibraryItem;
   worlds: string[];
   reload(): void;
   back(): void;
+  part?: ManagePart;
+  /** open with the client-wide question already asked (the row menu's "Run client-wide…") */
+  startClientWide?: boolean;
 }) {
+  const all = part === 'all';
+  const inPane = !all;
+  const on = (...ps: ManagePart[]): boolean => all || ps.includes(part);
   const engine = useUi((s) => s.engine)!;
   const { busy, msg, err, run } = useRun(reload);
   const [ask, setAsk] = useState<Question | null>(null);
-  const [prompt, setPrompt] = useState(false);
+  const [prompt, setPrompt] = useState(!!startClientWide && p.scope !== 'global' && p.canGlobal);
   const [keep, setKeep] = useState(true);
   const op = (o: LibraryOp): Promise<boolean> => run(o.op, () => engine.libraryOp(o));
   const ext = p.kind === 'extension';
@@ -1475,28 +1555,39 @@ function PackageDetails({
     });
   };
   return (
-    <div className="pkg-details" data-testid="pkg-details">
-      <div className="pkg-details-head">
-        <button type="button" onClick={back}>
-          ‹ Back
-        </button>{' '}
-        <strong>
-          {p.title} {p.version ?? ''}
-        </strong>{' '}
-        <Badges p={p} />
-        {p.description && <span className="dim"> “{p.description}”</span>}
-        {p.author && <span className="dim"> by {p.author}</span>}
-      </div>
+    <div className={`pkg-details${inPane ? ' pkg-details-tab' : ''}`} data-testid={inPane ? `pkg-tab-${part}` : 'pkg-details'}>
+      {all && (
+        <div className="pkg-details-head">
+          <button type="button" onClick={back}>
+            ‹ Back
+          </button>{' '}
+          <strong>
+            {p.title} {p.version ?? ''}
+          </strong>{' '}
+          <Badges p={p} />
+          {p.description && <span className="dim"> “{p.description}”</span>}
+          {p.author && <span className="dim"> by {p.author}</span>}
+        </div>
+      )}
       {ask && <Ask q={ask} onNo={() => setAsk(null)} />}
       {prompt && (
         <ClientLevelPrompt
           p={p}
+          inline={inPane}
           onCancel={() => setPrompt(false)}
           onApprove={() => void approveGlobal()}
           onWorldInstead={() => setPrompt(false)}
         />
       )}
-      <OnScreenItems p={p} />
+      {on('permissions') && <OnScreenItems p={p} />}
+      {part === 'permissions' && (p.kind === 'extension' || p.clientCaps?.length) ? (
+        <section aria-label="Client reach" className="pkg-sec">
+          <h3>Client reach</h3>
+          <CapLines caps={p.clientCaps} />
+          {p.kind === 'extension' && <p className="hint">This extension can act on your whole client.</p>}
+        </section>
+      ) : null}
+      {all && (
       <section aria-label="Overview" className="pkg-sec">
         <h3>Overview</h3>
         <dl className="pkg-facts">
@@ -1548,17 +1639,18 @@ function PackageDetails({
         </dl>
         {p.note && <p className="hint">{p.note}</p>}
       </section>
+      )}
 
-      {!ext && !lib && <VersionSection p={p} run={run} busy={!!busy} />}
+      {on('versions') && !ext && !lib && <VersionSection p={p} run={run} busy={!!busy} />}
 
-      {lib && (
+      {on('worlds') && lib && (
         <section aria-label="Activation" className="pkg-sec">
           <h3>Activation</h3>
           <p>A library: the packages that need it load it. It is not activated by itself.</p>
         </section>
       )}
 
-      {ext && p.global && (
+      {on('worlds') && ext && p.global && (
         <section aria-label="Activation" className="pkg-sec">
           <h3>Activation</h3>
           <label>
@@ -1594,12 +1686,12 @@ function PackageDetails({
               );
             })}
           </ul>
-          <p className="hint">This extension can act on your whole client.</p>
-          <CapLines caps={p.clientCaps} />
+          {all && <p className="hint">This extension can act on your whole client.</p>}
+          {all && <CapLines caps={p.clientCaps} />}
         </section>
       )}
 
-      {!ext && !lib && (
+      {on('worlds') && !ext && !lib && (
         <section aria-label="Activation" className="pkg-sec">
           <h3>Activation</h3>
           <p>
@@ -1607,9 +1699,15 @@ function PackageDetails({
             {p.scope === 'global' ? '(one context for the whole client)' : '(one jailed copy per world)'}{' '}
             {p.scope !== 'global' &&
               (p.canGlobal ? (
-                <button type="button" disabled={!!busy} onClick={goGlobal}>
-                  Run client-wide…
-                </button>
+                inPane ? (
+                  <label className="pkg-toggle">
+                    <input type="checkbox" checked={prompt} disabled={!!busy} onChange={() => (prompt ? setPrompt(false) : goGlobal())} /> Run client-wide
+                  </label>
+                ) : (
+                  <button type="button" disabled={!!busy} onClick={goGlobal}>
+                    Run client-wide…
+                  </button>
+                )
               ) : (
                 <span className="dim">
                   {p.trust === 'game'
@@ -1833,9 +1931,9 @@ function PackageDetails({
         </section>
       )}
 
-      {!lib && <PackageSettingsSection key={p.id} p={p} worlds={allWorlds} />}
+      {on('settings') && !lib && <PackageSettingsSection key={p.id} p={p} worlds={allWorlds} />}
 
-      {!ext && !lib && p.worlds.some((w) => w.state !== 'inactive') && (
+      {on('worlds') && !ext && !lib && p.worlds.some((w) => w.state !== 'inactive') && (
         <section aria-label="Data" className="pkg-sec">
           <h3>Data</h3>
           <p className="hint">Each world keeps its own data for this package.</p>
@@ -1847,7 +1945,7 @@ function PackageDetails({
         </section>
       )}
 
-      {!ext && !lib && !p.shipped && (
+      {on('worlds') && !ext && !lib && !p.shipped && (
         <section aria-label="Uninstall" className="pkg-sec">
           <div className="actions">
             <button type="button" className="danger" disabled={!!busy} onClick={uninstall}>

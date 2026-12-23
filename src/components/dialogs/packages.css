@@ -809,3 +809,14 @@ span.pkg-row-name {
   padding-top: 0;
   padding-bottom: 0;
 }
+
+/* the detail pane's tabs: the controls of the old Manage page, one part at a time */
+.pkg-detail > .pkg-tabs { margin: 8px 0 4px; flex-wrap: wrap; }
+.pkg-detail-tab { padding: 4px 0 12px; }
+.pkg-details-tab .pkg-sec { margin: 0 0 12px; }
+.pkg-details-tab .pkg-sec h3 { font-size: 13px; margin: 0 0 6px; }
+.pkg-details-tab .pkg-table { width: 100%; }
+.pkg-details-tab .pkg-row-acts { flex-wrap: wrap; }
+.pkg-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.pkg-inline-confirm { border: 1px solid var(--ui-danger, #d46); border-radius: 6px; padding: 10px; margin: 8px 0; }
+.pkg-inline-confirm .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }

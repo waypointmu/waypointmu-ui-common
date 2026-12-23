@@ -1,10 +1,11 @@
 // The Package Manager's detail pane: what the selected package is, who signed it, what it needs, what needs it,
 // what it may do and what is new, with the actions for its state and one primary action. It sits beside the list
 // (a slide-over when the window is narrow). Every section is left out when the engine did not send its data.
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { LibraryItem, PkgPermission, PkgRequire, PkgSigner, RegistryItem } from '../../api/mudlet';
 import { bare, dependentsOf, installedVersions, satisfies, sameId } from '../../lib/pkgDeps';
-import { Chip, type ChipSpec } from './PackageRow';
+import { Chip, Tabs, panelIds, type ChipSpec, type TabSpec } from './PackageRow';
+import { chromeTier, hasContrib, type Contrib } from '../../lib/pkgContrib';
 import { noUninstall } from './PackageMenu';
 
 /** One package as the pane shows it: the registry's view and the library's, merged. */
@@ -121,6 +122,21 @@ const signedLine = (m: PaneModel): { chip: ChipSpec; text: string } | null => {
   return null;
 };
 
+/** The detail pane's tabs: Overview, then the parts of the old Manage page. */
+export type PaneTab = 'overview' | 'settings' | 'worlds' | 'permissions' | 'versions';
+
+/** Which tabs a package has: a library has only an overview and its permissions; an extension has no versions. */
+export function paneTabs(m: PaneModel): TabSpec[] {
+  const t: TabSpec[] = [{ key: 'overview', label: 'Overview' }];
+  const l = m.lib;
+  if (!l || l.restorable) return t;
+  if (l.kind !== 'lib') t.push({ key: 'settings', label: 'Settings' });
+  t.push({ key: 'worlds', label: l.kind === 'lib' ? 'Where it runs' : 'Worlds' });
+  t.push({ key: 'permissions', label: 'Permissions' });
+  if (l.kind !== 'lib' && l.kind !== 'extension') t.push({ key: 'versions', label: 'Versions' });
+  return t;
+}
+
 export interface PaneActions {
   /** Install, Update or Reinstall through the install dialog */
   apply(verb: 'Install' | 'Update' | 'Reinstall'): void;
@@ -129,6 +145,8 @@ export interface PaneActions {
   pin(on: boolean): void;
   /** the full page (worlds, settings, versions): only for a package in the library */
   manage(): void;
+  /** opens one of the pane's tabs; clientWide asks the client-wide question in it */
+  openTab(tab: PaneTab, opts?: { clientWide?: boolean }): void;
   /** select another package (a dependency or a dependent) */
   pick(id: string): void;
   copyId(): void;
@@ -145,6 +163,10 @@ export function DetailPane({
   busy,
   offline,
   note,
+  tab = 'overview',
+  onTab,
+  tabBody,
+  contrib,
 }: {
   m: PaneModel;
   lib: LibraryItem[] | null;
@@ -156,8 +178,18 @@ export function DetailPane({
   offline: boolean;
   /** what the last action said */
   note?: { text: string; bad?: boolean };
+  /** the tab on show (Overview unless the host says otherwise), and a way to change it */
+  tab?: PaneTab;
+  onTab?(t: PaneTab): void;
+  /** what the Settings, Worlds, Permissions and Versions tabs hold (the controls of the old Manage page) */
+  tabBody?: ReactNode;
+  /** what the package adds to the launcher, toolbar and menus */
+  contrib?: Contrib;
 }) {
   const head = useId();
+  const tabsId = useId();
+  const tabs = paneTabs(m);
+  const cur: PaneTab = tabs.some((t) => t.key === tab) ? tab : 'overview';
   const have = installedVersions(lib, reg);
   const signed = signedLine(m);
   const regOk = !offline && !busy;
@@ -242,10 +274,17 @@ export function DetailPane({
         </p>
       )}
 
+      {tabs.length > 1 && <Tabs tabs={tabs} active={cur} onPick={(k) => onTab?.(k as PaneTab)} label={`${m.title} details`} idBase={tabsId} />}
+      {cur !== 'overview' ? (
+        <div className="pkg-detail-tab" role="tabpanel" {...panelIds(tabsId, cur)} data-testid={`pkg-pane-${cur}`}>
+          {tabBody}
+        </div>
+      ) : (
+        <div role={tabs.length > 1 ? 'tabpanel' : undefined} {...(tabs.length > 1 ? panelIds(tabsId, cur) : {})} data-testid="pkg-pane-overview">
       {m.lib && (
         <section className="pkg-detail-sec" aria-label="Where it runs" id="pkg-where" tabIndex={-1}>
           <h4>Where it runs</h4>
-          <p>{m.lib.where}</p>
+          <p data-testid="pkg-where-text">{m.lib.where}</p>
           {m.lib.worlds.length > 0 && (
             <ul className="pkg-detail-list" data-testid="pkg-where-list">
               {m.lib.worlds.map((w) => (
@@ -257,6 +296,7 @@ export function DetailPane({
           )}
         </section>
       )}
+      {m.lib && contrib && hasContrib(contrib) && <ContribSection m={m} contrib={contrib} />}
       {signed && (
         <section className="pkg-detail-sec" aria-label="Source and trust">
           <h4>Source and trust</h4>
@@ -320,6 +360,34 @@ export function DetailPane({
           <p className="pkg-detail-log">{m.changelog}</p>
         </section>
       )}
+        </div>
+      )}
     </aside>
+  );
+}
+
+/** Used by / Where it runs, the app-chrome half: the launcher, toolbar and menu items a package contributes, and its chrome tier. */
+function ContribSection({ m, contrib }: { m: PaneModel; contrib: Contrib }) {
+  const tier = chromeTier(m.id, m.trust ?? m.lib?.trust, m.permissions);
+  return (
+    <section className="pkg-detail-sec" aria-label="In the app's menus" data-testid="pkg-contrib">
+      <h4>In the app&apos;s menus</h4>
+      <ul className="pkg-detail-list">
+        {contrib.launcher.map((l) => (
+          <li key={l.title}>
+            Launcher, {l.title}: <span className="dim">{l.items.join(', ') || 'no items yet'}</span>
+          </li>
+        ))}
+        {contrib.commands.map((c) => (
+          <li key={`${c.label}-${c.where}`}>
+            {c.label} <span className="dim">in the {c.where}</span>
+          </li>
+        ))}
+        {contrib.hides.length > 0 && <li>Hides or replaces built-in: <span className="dim">{contrib.hides.join(', ')}</span></li>}
+      </ul>
+      <p className="dim small" data-testid="pkg-chrome-tier">
+        <Chip text={tier.firstParty ? 'First-party' : 'Third-party'} tone={tier.firstParty ? 'ok' : 'neutral'} /> {tier.text}
+      </p>
+    </section>
   );
 }

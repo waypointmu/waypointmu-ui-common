@@ -89,6 +89,8 @@ export interface Seed {
   /** failed, with the message */
   broken?: string;
   pinned?: boolean;
+  /** runs as a widget that is on (a default-on widget): the engine records no activation for it, as in the real app */
+  viaWidget?: boolean;
 }
 
 const BASE: Seed[] = [
@@ -96,8 +98,8 @@ const BASE: Seed[] = [
   { name: 'waypoint-art-kit', version: '0.1.0' },
   { name: 'waypoint-contrib', version: '0.1.1' },
   { name: 'tf-lib', version: '5.0.8' },
-  { name: 'waypoint-chat', version: '0.2.2' },
-  { name: 'waypoint-quickbar', version: '0.1.5' },
+  { name: 'waypoint-chat', version: '0.2.2', viaWidget: true },
+  { name: 'waypoint-quickbar', version: '0.1.5', viaWidget: true },
   { name: 'waypoint-vitals', version: '0.1.2', off: true },
   { name: 'waypoint-mapper', version: '0.2.2', broken: 'Failed to start: it needs layout-core 0.1.4 or newer, and 0.1.3 is installed.' },
   { name: 'waypoint-favlayouts', version: '0.4.3', pinned: true },
@@ -129,3 +131,6 @@ export function seedsFor(mode: PmDemoMode): Seed[] {
 export const FAILS: Record<string, string> = {
   'object-editor-client': 'Could not download MUSH Object Editor (client) 1.2.1: the connection was reset.',
 };
+
+/** The widgets the demo has on in its world (the packages above that run as widgets). */
+export const DEMO_WIDGET_PACKAGES = ['waypoint-chat', 'waypoint-quickbar'].map((n) => `${NS}/${n}`);

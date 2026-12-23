@@ -198,6 +198,8 @@ export interface LibraryItem {
   /** ids of the installed packages that need it, where the package report has them */
   dependents?: string[];
   permissions?: PkgPermission[];
+  /** worlds where a widget of this package is on (filled in by the Package Manager from the widgets, not sent by the engine) */
+  widgetOn?: string[];
 }
 
 /** One declared setting of a package with its value in force (mpkg.SettingField, 25 5.1 phase H). */

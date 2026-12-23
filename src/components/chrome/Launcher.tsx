@@ -11,6 +11,7 @@ import { IconFor } from './IconFor';
 import { useRecentWorlds } from './recentWorlds';
 import type { RecentWorld } from './recentWorlds';
 import { runLauncherCommand } from './runCommand';
+import { usePkgNav } from '../dialogs/PackageDialogs';
 import './launcher.css';
 import './noscrollbar.css';
 
@@ -196,7 +197,14 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
       key: 'update',
       order: LAUNCHER_ORDER.update,
       node: (
-        <button type="button" className="lp-update" onClick={() => act('packages')}>
+        <button
+          type="button"
+          className="lp-update"
+          onClick={() => {
+            usePkgNav.getState().set({ tab: 'updates' });
+            act('packages');
+          }}
+        >
           <span>{updates === 1 ? '1 package update ready' : `${updates} package updates ready`}</span>
           <b>Review</b>
         </button>
