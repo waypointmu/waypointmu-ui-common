@@ -8,7 +8,7 @@ import type { PauseEvent, PauseState } from '../../lib/pause';
 import type { HighlightRange } from '../../lib/runs';
 import { LineRow } from './LineRow';
 import { registerOutput } from './handle';
-import { measureCells } from '../../lib/measure';
+import { measureCells, paneCells } from '../../lib/measure';
 import { blockAt, classify, MAX_COLS } from '../../lib/widelines';
 import { useSearchHighlights } from '../search/search-state';
 import { useControllerRef } from '../../state/controller-context';
@@ -394,11 +394,9 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     const ro = new ResizeObserver(() => {
       clearTimeout(t);
       t = setTimeout(() => {
-        const cs = getComputedStyle(el);
-        // the columns the TEXT can use: clientWidth includes the pane's side padding (8px each on the desktop), which
-        // is not text room; telling the game the padded width made it lay out ~2 columns wider than what shows
-        const inside = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-        const c = measureCells(el.clientWidth - inside, el.clientHeight, fontFamily, fontSize, lineHeight);
+        // the columns the TEXT can use: not the pane's side padding (8px each on the desktop), not a timestamp column,
+        // and in the font the browser applies, not the one the setting names (paneCells)
+        const c = paneCells(el, fontFamily, fontSize, lineHeight);
         // A phone never says it is narrower than 80: games lay their tables out for the width they are
         // told (a who list splits every player over two lines at 45), and wide blocks are scaled to fit here.
         const phone = document.documentElement.dataset.wpmuForm === 'phone';
