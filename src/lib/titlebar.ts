@@ -15,6 +15,8 @@ interface Info {
   os: string;
   buttons: 'left' | 'right';
   inset: number;
+  /** Linux: XDG_CURRENT_DESKTOP ("KDE", "ubuntu:GNOME"...); empty elsewhere */
+  desktop?: string;
 }
 interface TitleBarState extends Info {
   known: boolean;

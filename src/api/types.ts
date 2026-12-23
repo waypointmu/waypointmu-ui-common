@@ -301,6 +301,10 @@ export interface MenuSectionItem {
   label: string;
   checked?: boolean;
   hint?: string;
+  /** a token the host maps to a glyph ("layout", "star"...) */
+  icon?: string;
+  /** set on an item a manifest declares ("launcher"): "/name" is sent to the world in front, else an app action id */
+  command?: string;
 }
 
 /** A section of the brand menu owned by a client-level extension (wpmu.ui.menu.section.set). */
@@ -308,9 +312,45 @@ export interface MenuSection {
   package: string;
   id: string;
   title: string;
+  /** sections sort by order (lower first); sections of one group share a heading */
+  order?: number;
+  group?: string;
+  /** shown above the block only when the package sets it */
+  heading?: string;
+  icon?: string;
   items: MenuSectionItem[];
   /** fixed actions under a separator ("Save Layout...") */
   footer: MenuSectionItem[];
+}
+
+/** One command a package contributed to the toolbar, menus and Quick palette (wpmu.ui.commands). */
+export interface ChromeCommand {
+  id: string;
+  label: string;
+  icon?: string;
+  hint?: string;
+  order: number;
+  where: ('toolbar' | 'menu' | 'palette')[];
+  menu?: string;
+  /** a built-in command this one takes the place of (first-party packages only) */
+  replaces?: string;
+}
+
+/** The commands (and hidden built-in ids) of one package's set. */
+export interface ChromeCommandSet {
+  package: string;
+  id: string;
+  items: ChromeCommand[];
+  hide: string[];
+}
+
+/** What wpmu.ui.chrome.info tells packages about the window chrome. */
+export interface ChromeInfo {
+  platform: 'mac' | 'windows' | 'linux' | 'web';
+  titleBar: 'system' | 'themed' | 'integrated' | 'none';
+  menuStyle: 'menubar' | 'hamburger' | 'native';
+  widthClass: 'narrow' | 'medium' | 'wide';
+  launcher: boolean;
 }
 
 /** One button of a slot entry (wpmu.ui.slot, wpmu.ui.bar). */
@@ -1217,6 +1257,7 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   /** The world menus changed, or another world came to the front: the new model. */
   menus: MenuModel;
   'menu-sections': MenuSection[];
+  'chrome-commands': ChromeCommandSet[];
   /** The slot entries of one world's window session changed (wpmu.ui.slot): all of them. */
   slots: { session: string; slots: SlotEntry[] };
   /** The latest frame of a surface a canvas item shows (wpmu.ui.target, wpmu.gfx.sketch). */
@@ -1704,6 +1745,10 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   /** The brand-menu sections extensions own (also the "menu-sections" event) and running an entry. */
   menuSections(): Promise<MenuSection[]>;
   runMenuSection(pkg: string, section: string, item: string): Promise<void>;
+  /** The command sets packages registered (wpmu.ui.commands; also the "chrome-commands" event), running one, and telling the engine how the chrome looks (wpmu.ui.chrome.info). Optional: hosts without them have none. */
+  chromeCommands?(): Promise<ChromeCommandSet[]>;
+  runChromeCommand?(pkg: string, set: string, item: string): Promise<void>;
+  setChromeInfo?(info: ChromeInfo): Promise<void>;
   /** Lua variables (squat.var), shared with layouts both ways. */
   luaVars(): Promise<Record<string, unknown>>;
   setLuaVar(name: string, value: unknown): Promise<void>;
