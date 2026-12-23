@@ -643,6 +643,8 @@ const rest: Rest = {
   chromeCommands: empty,
   runChromeCommand: no,
   setChromeInfo: nothing,
+  launcherHidden: empty,
+  setLauncherHidden: nothing,
   runMenuItem: no,
   removeMenuItem: value(false),
   removePackageMenuItems: value(0),

@@ -142,6 +142,20 @@ describe('what a package adds to the app', () => {
     expect(screen.getByTestId('pkg-chrome-tier').textContent).toContain('First-party');
   });
 
+  it('shows a hidden launcher item as hidden with an Unhide action that clears it in the engine', async () => {
+    setup([lib('favlayouts', { title: 'Layouts' })]);
+    engine.hiddenLauncher = ['waypointmu/favlayouts/l/a'];
+    engine.setMenuSections([{ package: 'waypointmu/favlayouts', id: 'l', title: 'Layouts', items: [{ id: 'a', label: 'Raid night' }], footer: [{ id: 's', label: 'Save layout...' }] }]);
+    render(<PackageManager />);
+    await pick('pkg-row-waypointmu/favlayouts');
+    const c = await screen.findByTestId('pkg-contrib');
+    await waitFor(() => expect(c.textContent).toContain('Raid night (hidden)'));
+    expect(c.textContent).not.toContain('Save layout... (hidden)');
+    await userEvent.click(screen.getByRole('button', { name: 'Unhide Raid night in the launcher' }));
+    await waitFor(() => expect(engine.hiddenLauncher).toEqual([]));
+    await waitFor(() => expect(c.textContent).not.toContain('(hidden)'));
+  });
+
   it('contribOf matches by package and chromeTier reads ui:chrome.arrange', () => {
     expect(contribOf('a/b', [{ package: 'c/d', id: 'x', title: 'X', items: [], footer: [] }], [])).toEqual({ launcher: [], commands: [], hides: [] });
     expect(chromeTier('waypointmu/x', 'official', [{ name: 'waypointmu-engine/ui:chrome.arrange' }]).arrange).toBe(true);

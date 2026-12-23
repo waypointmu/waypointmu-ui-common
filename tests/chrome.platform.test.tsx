@@ -150,7 +150,26 @@ describe('launcher', () => {
     expect(screen.getByRole('menuitem', { name: 'Manage package' })).toBeTruthy();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Hide this item' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Plain item/ })).toBeNull());
-    localStorage.removeItem('wpmu.launcher.hidden');
+    expect(engine.hiddenLauncher).toEqual(['p/one/a/x']); // the engine keeps it, not the page
+    expect(localStorage.getItem('wpmu.launcher.hidden')).toBeNull();
+  });
+  it('reads the hidden ids from the engine and follows its launcher-hidden event', async () => {
+    engine.hiddenLauncher = ['p/one/a/x'];
+    engine.setMenuSections([{ package: 'p/one', id: 'a', title: 'A', items: [{ id: 'x', label: 'Plain item' }, { id: 'y', label: 'Other item' }], footer: [] }]);
+    render(<Launcher onClose={() => undefined} />);
+    await screen.findByRole('button', { name: /Other item/ });
+    expect(screen.queryByRole('button', { name: /Plain item/ })).toBeNull();
+    await act(() => engine.setLauncherHidden([])); // unhidden elsewhere (the Package Manager, another window)
+    await screen.findByRole('button', { name: /Plain item/ });
+  });
+  it('moves an old browser-side hidden list into the engine once', async () => {
+    localStorage.setItem('wpmu.launcher.hidden', JSON.stringify(['p/one/a/x']));
+    engine.setMenuSections([{ package: 'p/one', id: 'a', title: 'A', items: [{ id: 'x', label: 'Plain item' }, { id: 'y', label: 'Other item' }], footer: [] }]);
+    render(<Launcher onClose={() => undefined} />);
+    await screen.findByRole('button', { name: /Other item/ });
+    await waitFor(() => expect(engine.hiddenLauncher).toEqual(['p/one/a/x']));
+    expect(localStorage.getItem('wpmu.launcher.hidden')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Plain item/ })).toBeNull();
   });
   it('a privileged package hides the built-in RECENT block', async () => {
     useSessions.setState({ fg: 's', order: ['s'], sessions: { s: { id: 's', name: 'W', state: 'connected', unread: 0, worldId: 'w' } } } as never);

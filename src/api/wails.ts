@@ -493,6 +493,8 @@ export class WailsEngine implements EngineAPI {
   chromeCommands = () => list(call<ChromeCommandSet[] | null>('ChromeCommands')).catch(() => [] as ChromeCommandSet[]);
   runChromeCommand = (pkg: string, set: string, item: string) => call<void>('RunChromeCommand', pkg, set, item);
   setChromeInfo = (info: ChromeInfo) => call<void>('SetChromeInfo', info).catch(() => undefined);
+  launcherHidden = () => list(call<string[] | null>('LauncherHidden')).catch(() => [] as string[]);
+  setLauncherHidden = (ids: string[]) => call<void>('SetLauncherHidden', ids);
   listThemes = () => call<ThemeSet>('ListThemes').catch((): ThemeSet => ({ themes: [], problems: [] }));
   exportTheme = (id: string) => call<string>('ExportTheme', id);
   soundMuteState = (..._a: unknown[]): Promise<'' | 'global' | 'world'> => Promise.resolve('');

@@ -12,6 +12,7 @@ import { displayWorldName } from '../../lib/worldName';
 import { useRecentWorlds } from './recentWorlds';
 import type { RecentWorld } from './recentWorlds';
 import { runLauncherCommand } from './runCommand';
+import { launcherItemKey, useLauncherHidden } from './launcherHidden';
 import { usePkgNav } from '../dialogs/PackageDialogs';
 import './launcher.css';
 import './noscrollbar.css';
@@ -42,16 +43,7 @@ export function launcherGroups(sections: readonly MenuSection[]): { group: strin
   return out;
 }
 
-const HIDDEN_KEY = 'wpmu.launcher.hidden';
-const itemKey = (s: MenuSection, it: MenuSectionItem): string => `${s.package}/${s.id}/${it.id}`;
-function loadHidden(): string[] {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
+const itemKey = launcherItemKey;
 
 /** How many packages have a newer release (the update strip). 0 when the host cannot say. */
 function usePackageUpdates(active: boolean): number {
@@ -107,7 +99,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
   const line = useAppLine();
   const root = useRef<HTMLDivElement>(null);
   const hiddenBy = useChromeCommandSets().flatMap((x) => x.hide); // blocks a privileged package hides ("recent", "update")
-  const [hidden, setHidden] = useState<string[]>(loadHidden);
+  const { hidden, hide } = useLauncherHidden(); // the engine keeps it, so the native menus and every window agree
   const [ctx, setCtx] = useState<{ key: string; pkg: string; x: number; y: number } | null>(null);
   const groups = useMemo(
     () =>
@@ -276,13 +268,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
             type="button"
             role="menuitem"
             onClick={() => {
-              const next = [...hidden, ctx.key];
-              setHidden(next);
-              try {
-                localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
-              } catch {
-                /* storage refused: hidden until the window closes */
-              }
+              hide(ctx.key);
               setCtx(null);
             }}
           >

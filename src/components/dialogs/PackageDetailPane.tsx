@@ -1,6 +1,7 @@
 // The Package Manager's detail pane: what the selected package is, who signed it, what it needs, what needs it,
 // what it may do and what is new, with the actions for its state and one primary action. It sits beside the list
 // (a slide-over when the window is narrow). Every section is left out when the engine did not send its data.
+import { useLauncherHidden } from '../chrome/launcherHidden';
 import { useId, type ReactNode } from 'react';
 import type { LibraryItem, PkgPermission, PkgRequire, PkgSigner, RegistryItem } from '../../api/mudlet';
 import { bare, dependentsOf, installedVersions, satisfies, sameId } from '../../lib/pkgDeps';
@@ -376,13 +377,33 @@ export function DetailPane({
 /** Used by / Where it runs, the app-chrome half: the launcher, toolbar and menu items a package contributes, and its chrome tier. */
 function ContribSection({ m, contrib }: { m: PaneModel; contrib: Contrib }) {
   const tier = chromeTier(m.id, m.trust ?? m.lib?.trust, m.permissions);
+  const { hidden: hiddenIds, unhide } = useLauncherHidden(); // hidden in the launcher and the native menus alike
   return (
     <section className="pkg-detail-sec" aria-label="In the app's menus" data-testid="pkg-contrib">
       <h4>In the app&apos;s menus</h4>
       <ul className="pkg-detail-list">
         {contrib.launcher.map((l) => (
           <li key={l.title}>
-            Launcher, {l.title}: <span className="dim">{l.items.join(', ') || 'no items yet'}</span>
+            Launcher, {l.title}:{' '}
+            {l.entries.length === 0 ? (
+              <span className="dim">no items yet</span>
+            ) : (
+              l.entries.map((e, i) => (
+                <span key={e.key} data-testid="pkg-launcher-item">
+                  {i > 0 && ', '}
+                  {hiddenIds.includes(e.key) ? (
+                    <>
+                      <span className="dim">{e.label} (hidden)</span>{' '}
+                      <button type="button" className="linkish" aria-label={`Unhide ${e.label} in the launcher`} onClick={() => unhide(e.key)}>
+                        Unhide
+                      </button>
+                    </>
+                  ) : (
+                    <span className="dim">{e.label}</span>
+                  )}
+                </span>
+              ))
+            )}
           </li>
         ))}
         {contrib.commands.map((c) => (

@@ -1264,6 +1264,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   menus: MenuModel;
   'menu-sections': MenuSection[];
   'chrome-commands': ChromeCommandSet[];
+  /** The hidden launcher items changed: the new list. */
+  'launcher-hidden': string[];
   /** The slot entries of one world's window session changed (wpmu.ui.slot): all of them. */
   slots: { session: string; slots: SlotEntry[] };
   /** The latest frame of a surface a canvas item shows (wpmu.ui.target, wpmu.gfx.sketch). */
@@ -1755,6 +1757,9 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   chromeCommands?(): Promise<ChromeCommandSet[]>;
   runChromeCommand?(pkg: string, set: string, item: string): Promise<void>;
   setChromeInfo?(info: ChromeInfo): Promise<void>;
+  /** The launcher items the player hid (ids "<package>/<section>/<item>"), kept by the engine with the client settings (also the "launcher-hidden" event). Optional: hosts without it keep the list in local storage. */
+  launcherHidden?(): Promise<string[]>;
+  setLauncherHidden?(ids: string[]): Promise<void>;
   /** Lua variables (squat.var), shared with layouts both ways. */
   luaVars(): Promise<Record<string, unknown>>;
   setLuaVar(name: string, value: unknown): Promise<void>;

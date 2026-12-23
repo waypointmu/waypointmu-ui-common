@@ -15,6 +15,10 @@ The brand button opens it everywhere: app name, version and relay, THIS WORLD, C
 
 What packages contribute has no heading of its own: items look like built-in rows (no source name; the package is the tooltip), a section's `group` is the only heading, and built-in blocks (RECENT 10, the update strip 15) sort with them by `order`. It is programmable (tiers: `ui:client` adds a package's own block after the built-in ones; `ui:chrome.arrange` orders among and hides built-ins; waypointmu/*-signed packages also replace built-ins; see `waypointmu/docs/guide/abi/chrome.md`): `wpmu.ui.menu.section.set` (script) and the manifest `launcher` list (declarative); see `waypointmu/docs/guide/abi/chrome.md`.
 
+### Hidden items (`launcherHidden.ts`)
+
+"Hide this item" is an engine setting, not browser storage: `useLauncherHidden()` reads `Engine.launcherHidden()`, writes `setLauncherHidden(ids)` and follows the `launcher-hidden` event, so every window, the Package Manager's "In the app's menus" list (a hidden item shows as hidden with Unhide) and the native macOS Window menu agree. The id of an item is `<package>/<section>/<item>` (`launcherItemKey`). An older `wpmu.launcher.hidden` list in local storage is moved into the engine once and removed. Hosts whose engine lacks the methods (the browser build) keep the list in local storage. Contract: `waypointmu/docs/guide/abi/chrome.md`.
+
 ## World names display with spaces
 
 A saved world is often named with underscores because TinyFugue names cannot hold spaces (`Typhon_Accords`). Everywhere the UI shows a world name to the player it shows `Typhon Accords`: `displayWorldName` in `src/lib/worldName.ts` (underscores become spaces, repeats collapse, the ends are trimmed). It is display only. The stored name, the saved world's id, session keys, file names, `/connect` arguments, remote-control and package ABI values keep their underscores, and a search still matches the stored name. The native menus (Tools > world, the Window list) do the same in `internal/app/worldname.go` in the client. New UI that prints a world name should call the helper at the point of display; never pass its result back to the engine.

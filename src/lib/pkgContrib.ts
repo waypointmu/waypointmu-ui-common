@@ -6,7 +6,7 @@ import { sameId } from './pkgDeps';
 
 export interface Contrib {
   /** launcher sections the package fills, each with the labels of its items */
-  launcher: { title: string; items: string[] }[];
+  launcher: { title: string; items: string[]; entries: { key: string; label: string }[] }[];
   /** commands it registered, and the places they show */
   commands: { label: string; where: string }[];
   /** built-in command ids it hides or takes the place of */
@@ -19,7 +19,8 @@ export function contribOf(id: string, sections: readonly MenuSection[], sets: re
   const out: Contrib = { launcher: [], commands: [], hides: [] };
   for (const s of sections) {
     if (!sameId(s.package, id)) continue;
-    out.launcher.push({ title: s.heading || s.title || s.id, items: [...s.items, ...s.footer].map((i) => i.label) });
+    const all = [...s.items, ...s.footer];
+    out.launcher.push({ title: s.heading || s.title || s.id, items: all.map((i) => i.label), entries: all.map((i) => ({ key: `${s.package}/${s.id}/${i.id}`, label: i.label })) });
   }
   for (const set of sets) {
     if (!sameId(set.package, id)) continue;

@@ -1692,6 +1692,15 @@ export class MockEngine implements EngineAPI {
   async setChromeInfo(info: ChromeInfo): Promise<void> {
     this.chromeInfo = info;
   }
+  /** The hidden launcher ids the engine keeps (tests read it); setLauncherHidden sends the "launcher-hidden" event like the engine. */
+  hiddenLauncher: string[] = [];
+  async launcherHidden(): Promise<string[]> {
+    return [...this.hiddenLauncher];
+  }
+  async setLauncherHidden(ids: string[]): Promise<void> {
+    this.hiddenLauncher = [...new Set(ids.map((s) => s.trim()).filter(Boolean))].sort();
+    this.emit('launcher-hidden', [...this.hiddenLauncher]);
+  }
   async setGameType(id: string, t: string): Promise<void> {
     const sd = this.sessions.get(id);
     if (!sd) throw new Error(`no such session: ${id}`);
