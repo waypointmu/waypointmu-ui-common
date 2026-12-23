@@ -818,7 +818,7 @@ span.pkg-row-name {
 .pkg-details-tab .pkg-table { width: 100%; }
 .pkg-details-tab .pkg-row-acts { flex-wrap: wrap; }
 .pkg-toggle { display: inline-flex; align-items: center; gap: 6px; }
-.pkg-inline-confirm { border: 1px solid var(--ui-danger, #d46); border-radius: 6px; padding: 10px; margin: 8px 0; }
+.pkg-inline-confirm { border: 1px solid var(--ui-danger); border-radius: 6px; padding: 10px; margin: 8px 0; }
 .pkg-inline-confirm .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 .pkg-detail > .pkg-tabs { flex-wrap: wrap; gap: 0; }
 .pkg-manager .pkg-detail > .pkg-tabs button.pkg-tab { padding: 0 6px; font-size: 12px; white-space: nowrap; min-height: 32px; }
