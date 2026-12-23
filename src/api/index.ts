@@ -3,6 +3,7 @@ import { LocalEngine } from './local';
 import { MockEngine } from './mock';
 import { WailsEngine, hasWails } from './wails';
 import { host } from '../lib/host';
+import { pmdemoMode } from './mock-pmdemo';
 
 export * from './types';
 export { MockEngine } from './mock';
@@ -18,5 +19,5 @@ export function createEngine(search: string = window.location.search): EngineAPI
   if (!forceMock && h?.createEngine) return h.createEngine(LocalEngine);
   if (!forceMock && hasWails()) return new WailsEngine();
   const scenario = new URLSearchParams(search).get('scenario') === 'tf' ? 'tf' : 'demo';
-  return new MockEngine({ stream: true, streamIntervalMs: 1100, connectDelayMs: 500, scenario });
+  return new MockEngine({ stream: true, streamIntervalMs: 1100, connectDelayMs: 500, scenario, pmdemo: pmdemoMode(search) });
 }

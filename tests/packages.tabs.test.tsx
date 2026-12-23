@@ -63,7 +63,7 @@ describe('Package Manager: tabs', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Problems/ }));
     const list = screen.getByRole('list', { name: 'Packages with problems' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
-    expect(within(list).getByText('Needs attention')).toBeTruthy();
+    expect(within(list).getByText('Failed')).toBeTruthy();
   });
 
   it('the arrow keys move along the tabs and only the selected tab is a tab stop', async () => {
@@ -170,7 +170,7 @@ describe('Package Manager: updates', () => {
     await userEvent.click(within(banner).getByRole('button', { name: 'Update all' }));
     await userEvent.click(screen.getByRole('button', { name: 'Update 2 packages' }));
     expect((await screen.findByRole('alert')).textContent).toContain('the download failed');
-    expect(screen.getByTestId('pkg-results').textContent).toContain('1 more was not tried');
+    expect(screen.getByTestId('pkg-results').textContent).toContain('Not installed: Other');
     expect(engine.packageInstall).toHaveBeenCalledTimes(1);
   });
 

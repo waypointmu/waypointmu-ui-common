@@ -1,6 +1,7 @@
 import { standardThemes } from './mock-themes';
 import { parseThemeJson } from '../themes/schema';
 import { ansiSpans } from './ansi';
+import type { PmDemoMode } from './mock-pmdemo';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
@@ -122,6 +123,8 @@ export interface MockOptions {
   scenario?: 'demo' | 'empty' | 'tf';
   /** Seed the demo worlds, squatters and their relay groups (default true; the web build turns it off). */
   demoWorlds?: boolean;
+  /** The Package Manager demo state (?pmdemo=): a full registry with a lived-in library. */
+  pmdemo?: PmDemoMode | null;
 }
 
 /** Canned text the mock returns for any path it has not been given (see MockEngine.setFile). */
@@ -166,7 +169,7 @@ export class MockEngine implements EngineAPI {
   /** Libraries, extensions and the Script log (Preferences > Scripting and Extensions). */
   readonly scripting = new MockScripting((id) => this.emit('extensions', { id }));
   /** Packages and Mudlet's repository (mock-mudlet.ts). */
-  readonly mudlet = new MockMudlet((e, p) => this.emit(e, p as EngineEvents[typeof e]));
+  readonly mudlet: MockMudlet;
   private sessions = new Map<string, SessionData>();
   private passwords = new Map<string, string>();
   private counter = 0;
@@ -178,12 +181,14 @@ export class MockEngine implements EngineAPI {
   private histories = new Map<string, { list: HistoryEntry[]; next: number }>();
 
   constructor(opts: MockOptions = {}) {
+    this.mudlet = new MockMudlet((e, p) => this.emit(e, p as EngineEvents[typeof e]), opts.pmdemo ?? null);
     this.opts = {
       stream: opts.stream ?? false,
       streamIntervalMs: opts.streamIntervalMs ?? 900,
       connectDelayMs: opts.connectDelayMs ?? 0,
       scenario: opts.scenario ?? 'demo',
       demoWorlds: opts.demoWorlds ?? true,
+      pmdemo: opts.pmdemo ?? null,
     };
     this.worlds = [
       this.world('w-hogwarts', 'Hogwarts MUSH', 'mush.example.com', 4201, true, 'Fantasy'),

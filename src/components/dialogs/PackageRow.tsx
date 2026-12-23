@@ -2,8 +2,9 @@
 // small parts that go with it: chips coloured by meaning (always with a word, never colour alone), the
 // row's "More" menu, a loading skeleton and the tab strip. Colours come from the theme tokens in
 // packages.css; nothing here names a colour.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 /** What a chip means: update = a newer version is offered, ok = fine / installed / signed, warn = needs a look, bad = failed. */
 export type Tone = 'neutral' | 'update' | 'ok' | 'warn' | 'bad';
@@ -29,72 +30,113 @@ export interface MenuItem {
   onClick(): void;
   disabled?: boolean;
   title?: string;
+  /** a destructive item: last, set apart, in the danger colour */
+  danger?: boolean;
+  /** a line above it */
+  separator?: boolean;
+  /** a line of plain words (no action): why something is not offered */
+  note?: boolean;
 }
 
-/** A row's secondary actions: a button that opens a short menu (Up/Down move, Escape closes and gives the focus back). */
-export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null);
+/** Where a menu opens (viewport px). */
+export interface At {
+  x: number;
+  y: number;
+}
+
+/**
+ * The one menu of a row (ARIA menu pattern): Up/Down/Home/End move, Escape closes and gives the focus back, Tab and a click
+ * elsewhere close it. It opens at the pointer, or under the More button, and is kept inside the window.
+ */
+export function MenuList({ label, items, at, onClose, host }: { label: string; items: MenuItem[]; at: At; onClose(restoreFocus: boolean): void; host?: Element | null }) {
   const box = useRef<HTMLDivElement>(null);
-  const id = useId();
+  const [pos, setPos] = useState<At>(at);
   useEffect(() => {
-    if (!open) return;
-    box.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const el = box.current;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      setPos({ x: Math.max(4, Math.min(at.x, window.innerWidth - r.width - 4)), y: Math.max(4, Math.min(at.y, window.innerHeight - r.height - 4)) });
+    }
+    el?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
     const away = (e: MouseEvent): void => {
-      if (!box.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false);
+      if (!box.current?.contains(e.target as Node)) onClose(false);
     };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
-  }, [open]);
+  }, [at, onClose]);
   const key = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      setOpen(false);
-      btn.current?.focus();
+      e.preventDefault();
+      onClose(true);
+      return;
+    }
+    if (e.key === 'Tab') {
+      onClose(false);
       return;
     }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
     const all = [...(box.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
-    const at = all.indexOf(document.activeElement as HTMLButtonElement);
-    const to =
-      e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length;
+    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length;
     all[to]?.focus();
   };
+  // in the dialog (inside its focus trap), not in the row: the list scrolls and clips what is in it
+  return createPortal(
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the menu items inside hold the focus; their keys bubble here
+    <div ref={box} role="menu" aria-label={label} className="pkg-menu-list" style={{ left: pos.x, top: pos.y }} onKeyDown={key}>
+      {items.map((m) => (
+        <div key={m.label} role="none" className={m.separator ? 'pkg-menu-sep' : undefined}>
+          <button
+            type="button"
+            role="menuitem"
+            className={`${m.danger ? 'danger' : ''}${m.note ? ' pkg-menu-note' : ''}`}
+            disabled={m.disabled || m.note}
+            aria-disabled={m.disabled || m.note ? true : undefined}
+            title={m.title}
+            onClick={() => {
+              onClose(false);
+              m.onClick();
+            }}
+          >
+            {m.label}
+          </button>
+        </div>
+      ))}
+    </div>,
+    host ?? document.body,
+  );
+}
+
+/** The "More" button and its menu (a row that has no context menu of its own uses this alone). */
+export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
+  const [at, setAt] = useState<At | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const close = useCallback((back: boolean) => {
+    setAt(null);
+    if (back) btn.current?.focus();
+  }, []);
   return (
     <div className="pkg-menu">
       <button
         ref={btn}
         type="button"
-        className="ghost pkg-more"
+        className="pkg-more"
         aria-label={label}
+        title="More actions"
         aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
+        aria-expanded={!!at}
+        aria-controls={at ? id : undefined}
+        onClick={() => {
+          const r = btn.current?.getBoundingClientRect();
+          setAt(at ? null : { x: r ? r.right - 190 : 0, y: r ? r.bottom + 2 : 0 });
+        }}
       >
-        <span aria-hidden="true">…</span>
+        <span aria-hidden="true">More ▾</span>
       </button>
-      {open && (
-        // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the menu items inside hold the focus; their keys bubble here
-        <div ref={box} id={id} role="menu" aria-label={label} className="pkg-menu-list" onKeyDown={key}>
-          {items.map((m) => (
-            <button
-              key={m.label}
-              type="button"
-              role="menuitem"
-              disabled={m.disabled}
-              title={m.title}
-              onClick={() => {
-                setOpen(false);
-                m.onClick();
-              }}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {at && <MenuList label={label} items={items} at={at} onClose={close} host={btn.current?.closest('.dialog')} />}
     </div>
   );
 }
@@ -116,21 +158,51 @@ export interface RowProps {
   /** the row's one primary action (a button, or plain text for a state) */
   action?: ReactNode;
   menu?: ReactNode;
+  /** the row's actions: the More button and the right-click (or ContextMenu key, or Shift+F10) menu show these */
+  menuItems?: MenuItem[];
   /** the title is the row's select button (the whole row is its click target) */
   onSelect?(): void;
+  /** this row's package is the one the detail pane shows */
+  selected?: boolean;
 }
 
-/** One 56px row: tile, title with id and chips, one line, version, one action, a More menu. */
+/** One 56px row: tile, title with id and chips, one line, version, one action, a More menu (also on right-click). */
 export function PkgRow(p: RowProps) {
+  const [at, setAt] = useState<At | null>(null);
+  const li = useRef<HTMLLIElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const label = `Actions for ${p.title}`;
+  const items = p.menuItems;
+  const close = useCallback((back: boolean) => {
+    setAt(null);
+    if (back) (li.current?.querySelector<HTMLButtonElement>('button.pkg-row-name') ?? more.current)?.focus();
+  }, []);
+  const open = (e: { preventDefault(): void }, x: number, y: number): void => {
+    if (!items?.length) return;
+    e.preventDefault();
+    setAt({ x, y });
+  };
   return (
-    <li className="pkg-row" data-testid={p.testId}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the row's own buttons hold the focus; the menu keys and the right-click bubble up to the row
+    <li
+      ref={li}
+      className={`pkg-row${p.selected ? ' sel' : ''}`}
+      data-testid={p.testId}
+      onContextMenu={(e) => open(e, e.clientX, e.clientY)}
+      onKeyDown={(e) => {
+        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+          const r = (e.target as HTMLElement).getBoundingClientRect();
+          open(e, r.left + 8, r.bottom);
+        }
+      }}
+    >
       <span className={`pkg-tile${p.lib ? ' pkg-tile-lib' : ''}`} aria-hidden="true">
         {p.icon}
       </span>
       <div className="pkg-row-mid">
         <div className="pkg-row-title">
           {p.onSelect ? (
-            <button type="button" className="pkg-row-name" onClick={p.onSelect}>
+            <button type="button" className="pkg-row-name" aria-current={p.selected ? 'true' : undefined} onClick={p.onSelect}>
               {p.title}
             </button>
           ) : (
@@ -147,7 +219,30 @@ export function PkgRow(p: RowProps) {
       </div>
       <div className="pkg-row-ver">{p.version}</div>
       <div className="pkg-row-act">{p.action}</div>
-      <div className="pkg-row-more">{p.menu}</div>
+      <div className="pkg-row-more">
+        {items?.length ? (
+          <div className="pkg-menu">
+            <button
+              ref={more}
+              type="button"
+              className="pkg-more"
+              aria-label={`More actions for ${p.title}`}
+              title="More actions (or right-click the row)"
+              aria-haspopup="menu"
+              aria-expanded={!!at}
+              onClick={() => {
+                const r = more.current?.getBoundingClientRect();
+                setAt(at ? null : { x: r ? r.right - 200 : 0, y: r ? r.bottom + 2 : 0 });
+              }}
+            >
+              <span aria-hidden="true">More ▾</span>
+            </button>
+          </div>
+        ) : (
+          p.menu
+        )}
+        {at && items && <MenuList label={label} items={items} at={at} onClose={close} host={li.current?.closest('.dialog')} />}
+      </div>
     </li>
   );
 }
