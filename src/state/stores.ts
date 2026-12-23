@@ -184,6 +184,7 @@ export type DialogId =
   | 'libraries'
   | 'scriptlog'
   | 'packages'
+  | 'package-settings' // one package's settings (wpmu.pkg.settings.open)
   | 'mudletrepo'
   | 'widget-manager'
   | 'gplus'

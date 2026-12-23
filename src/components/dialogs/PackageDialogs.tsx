@@ -376,21 +376,24 @@ interface PkgNav {
   selected: string;
   /** a list filter to open on: 'widgets' shows the packages that are widgets */
   filter: '' | 'widgets';
-  /** a section of the package's page to bring into view when it shows ("settings"); the section clears it */
-  section: '' | 'settings';
   /** Opens the Package Manager on a world (its filter) or a package's page, or on the widget packages. */
-  open(world?: string, selected?: string, filter?: '' | 'widgets', section?: '' | 'settings'): void;
-  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter' | 'section'>>): void;
+  open(world?: string, selected?: string, filter?: '' | 'widgets'): void;
+  /** Opens the focused settings dialog of one package (wpmu.pkg.settings.open). */
+  openSettings(id: string): void;
+  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter'>>): void;
 }
 
 export const usePkgNav = create<PkgNav>((set) => ({
   world: '',
   selected: '',
   filter: '',
-  section: '',
-  open: (world = '', selected = '', filter = '', section = '') => {
-    set({ world, selected, filter, section });
+  open: (world = '', selected = '', filter = '') => {
+    set({ world, selected, filter });
     useUi.getState().openDialog('packages');
+  },
+  openSettings: (id) => {
+    set({ world: '', selected: id, filter: '' });
+    useUi.getState().openDialog('package-settings');
   },
   set: (p) => set(p),
 }));
@@ -402,7 +405,7 @@ const problem = (p: LibraryItem): boolean =>
   p.worlds.some((w) => w.state === 'failed' || w.state === 'breached' || w.state === 'waiting');
 
 /** The library, the known worlds and a reload, kept current by the engine's "packages" events. */
-function useLibrary(): {
+export function useLibrary(): {
   items: LibraryItem[] | null;
   worlds: string[];
   err: string;
@@ -522,7 +525,7 @@ export function PackageManager() {
   const [show, setShow] = useState<Show>(nav.world ? 'world' : nav.filter === 'widgets' ? 'widgets' : 'all');
   const [world, setWorld] = useState(nav.world || fg);
   const close = (): void => {
-    usePkgNav.getState().set({ world: '', selected: '', filter: '', section: '' });
+    usePkgNav.getState().set({ world: '', selected: '', filter: '' });
     useUi.getState().openDialog(null);
   };
   useEffect(() => {
