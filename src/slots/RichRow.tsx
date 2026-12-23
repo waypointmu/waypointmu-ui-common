@@ -7,12 +7,19 @@ import { iconNode } from './icons';
 
 /** An entry is drawn as a rich row when it asks for anything the plain row of buttons has no word for. */
 export function isRich(e: SlotEntry): boolean {
-  if (e.variant || e.caption || e.fill || e.wrap) return true;
+  if (e.variant || e.caption || e.fill || e.wrap || e.density || e.height) return true;
   return (e.items ?? []).some((i) => i.kind === 'divider' || i.kind === 'spacer' || i.group || i.role || i.hue || i.active || i.menu || i.fold);
 }
 
 /** Below these widths (px of the row) labels fold to icons and `fold` items move to the overflow menu. */
 export const COMPACT_AT = 640;
+
+export const DENSITY_PX = { compact: 26, normal: 30, comfortable: 38, touch: 44 } as const;
+/** The height of a button in px: `height` (22 to 60), else the density's, else normal. */
+export function rowHeight(e: Pick<SlotEntry, 'density' | 'height'>): number {
+  if (typeof e.height === 'number' && Number.isFinite(e.height)) return Math.max(22, Math.min(60, Math.round(e.height)));
+  return DENSITY_PX[e.density ?? 'normal'] ?? DENSITY_PX.normal;
+}
 export const TIGHT_AT = 420;
 
 export interface Split {
@@ -184,7 +191,7 @@ export function RichEntry({ e, click }: { e: SlotEntry; click: (e: SlotEntry, it
   };
 
   return (
-    <span ref={root} className={`slot-rich slot-v-${variant}${e.fill ? ' is-fill' : ''}${e.wrap ? ' is-wrap' : ''}${compact ? ' is-compact' : ''}`} role="group" aria-label={e.title || undefined} onKeyDown={onKey}>
+    <span ref={root} style={{ '--row-h': `${rowHeight(e)}px` } as CSSProperties} data-density={e.height ? 'custom' : (e.density ?? 'normal')} className={`slot-rich slot-v-${variant}${e.fill ? ' is-fill' : ''}${e.wrap ? ' is-wrap' : ''}${compact ? ' is-compact' : ''}`} role="group" aria-label={e.title || undefined} onKeyDown={onKey}>
       <span className="slot-rline">
         <span ref={track} className={`slot-rtrack${fade.l ? ' fade-l' : ''}${fade.r ? ' fade-r' : ''}`} onScroll={edges}>
           {runs.map(renderRun)}

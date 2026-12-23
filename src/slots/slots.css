@@ -141,7 +141,7 @@
 .slot-row.has-rich {
   flex-wrap: nowrap;
   gap: 0;
-  padding: 6px 8px;
+  padding: 4px 8px;
   background: var(--ui-row-surface, var(--ui-panel-alt, var(--bg)));
   border-top: 1px solid var(--ui-row-edge, var(--ui-border));
   border-bottom: 1px solid var(--ui-row-edge, var(--ui-border));
@@ -173,10 +173,10 @@
   min-width: 0;
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 1px;
+  padding: 1px;
 }
 .slot-rtrack::-webkit-scrollbar {
   display: none;
@@ -198,7 +198,7 @@
 .slot-rgroup {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: 4px;
   flex: 0 0 auto;
 }
 .slot-rich.is-fill .slot-rgroup {
@@ -215,7 +215,7 @@
   flex: none;
   align-self: stretch;
   width: 1px;
-  margin: 4px 2px;
+  margin: calc(var(--row-h, 30px) * 0.12) 2px;
   background: linear-gradient(to bottom, transparent, var(--ui-row-edge, var(--ui-border)) 22%, var(--ui-row-edge, var(--ui-border)) 78%, transparent);
   box-shadow: 0 0 6px color-mix(in srgb, var(--ui-row-edge, var(--ui-border)) 60%, transparent);
 }
@@ -248,11 +248,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  min-width: 38px;
-  padding: 0 14px;
+  gap: calc(var(--row-h, 30px) * 0.2);
+  min-height: var(--row-h, 30px);
+  min-width: var(--row-h, 30px);
+  padding: 0 calc(var(--row-h, 30px) * 0.4);
   font: inherit;
+  font-size: max(12px, calc(var(--row-h, 30px) * 0.43));
   font-weight: 650;
   line-height: 1;
   white-space: nowrap;
@@ -314,7 +315,7 @@
   position: absolute;
   left: 22%;
   right: 22%;
-  bottom: 4px;
+  bottom: calc(var(--row-h, 30px) * 0.1);
   height: 2px;
   border-radius: 2px;
   background: currentColor;
@@ -331,7 +332,7 @@
 }
 .slot-ricon {
   display: inline-flex;
-  font-size: 1.15em;
+  font-size: 1.1em;
   line-height: 1;
 }
 .slot-svg {
@@ -397,8 +398,8 @@
 /* a pointer that is a finger: bigger targets */
 @media (pointer: coarse) {
   .slot-rbtn {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: max(44px, var(--row-h, 30px));
+    min-width: max(44px, var(--row-h, 30px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

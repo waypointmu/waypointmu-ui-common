@@ -9,6 +9,7 @@ import { useUi } from '../src/state/stores';
 import { SlotRow } from '../src/slots/SlotRow';
 import { useSlots } from '../src/slots/store';
 import { ICON_NAMES, isIconName } from '../src/slots/icons';
+import { DENSITY_PX, rowHeight } from '../src/slots/RichRow';
 import { TIGHT_AT, isRich, runsOf, splitItems } from '../src/slots/RichRow';
 import { fallbackTheme, themeTokens } from '../src/themes';
 
@@ -108,6 +109,44 @@ describe('rich rows', () => {
   it('an empty bar takes no room', () => {
     const { container } = render(<SlotRow session="s1" slot="input.above" toolbar />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('row height', () => {
+  it('the density tokens are 26, 30 (default), 38 and 44 px; a height in px wins and is held to 22 to 60', () => {
+    expect(DENSITY_PX).toEqual({ compact: 26, normal: 30, comfortable: 38, touch: 44 });
+    expect(rowHeight({})).toBe(30);
+    expect(rowHeight({ density: 'compact' })).toBe(26);
+    expect(rowHeight({ density: 'touch', height: 34 })).toBe(34);
+    expect(rowHeight({ height: 5 })).toBe(22);
+    expect(rowHeight({ height: 400 })).toBe(60);
+    expect(rowHeight({ height: Number.NaN })).toBe(30);
+  });
+  it.each([['compact', 26], ['normal', 30], ['comfortable', 38], ['touch', 44]] as const)('a %s row renders with --row-h %i px and every part of it', (d, px) => {
+    put(entry({ density: d }));
+    const { container } = render(<SlotRow session="s1" slot="input.above" toolbar />);
+    const root = container.querySelector('.slot-rich') as HTMLElement;
+    expect(root.style.getPropertyValue('--row-h')).toBe(`${px}px`);
+    expect(root.dataset.density).toBe(d);
+    expect(container.querySelectorAll('.slot-rbtn').length).toBeGreaterThan(3);
+    expect(container.querySelectorAll('[role=separator]')).toHaveLength(2);
+  });
+  it('a custom height and the default', () => {
+    put(entry({ height: 27 }));
+    const a = render(<SlotRow session="s1" slot="input.above" toolbar />);
+    expect((a.container.querySelector('.slot-rich') as HTMLElement).style.getPropertyValue('--row-h')).toBe('27px');
+    expect((a.container.querySelector('.slot-rich') as HTMLElement).dataset.density).toBe('custom');
+    a.unmount();
+    put(entry());
+    const b = render(<SlotRow session="s1" slot="input.above" toolbar />);
+    expect((b.container.querySelector('.slot-rich') as HTMLElement).style.getPropertyValue('--row-h')).toBe('30px');
+  });
+  it('the stylesheet sizes buttons, text, gaps, dividers and the active mark from --row-h, text not under 12px, a finger keeps 44px', () => {
+    const css = readFileSync(join(__dirname, '../src/slots/slots.css'), 'utf8');
+    expect(css).toMatch(/min-height: var\(--row-h, 30px\)/);
+    expect(css).toMatch(/font-size: max\(12px, calc\(var\(--row-h, 30px\)/);
+    expect(css).toMatch(/margin: calc\(var\(--row-h, 30px\)/);
+    expect(css).toMatch(/min-height: max\(44px, var\(--row-h, 30px\)\)/);
   });
 });
 

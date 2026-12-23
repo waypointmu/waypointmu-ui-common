@@ -359,6 +359,10 @@ export interface SlotEntry {
   variant?: 'blocks' | 'pills';
   /** A quiet line of text under the row. */
   caption?: string;
+  /** The height of the buttons: compact 26, normal 30 (default), comfortable 38, touch 44 px. */
+  density?: 'compact' | 'normal' | 'comfortable' | 'touch';
+  /** The height in px (22 to 60); wins over density. */
+  height?: number;
   /** The row spans the whole width. */
   fill?: boolean;
   /** A long row takes a second line instead of scrolling. */
