@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUi } from "../../state/stores";
 import { hostHidesPackageAction } from "../../lib/host";
 import type { RegistryItem, RegistryListing } from "../../api/mudlet";
-import { Chip, PkgRow, RowMenu, SkeletonRows, type ChipSpec } from "./PackageRow";
+import { Chip, PkgRow, SkeletonRows, type ChipSpec, type MenuItem } from "./PackageRow";
 import { fromRegistry, type ApplyEntry, type Verb } from "./PackageApply";
 
 const errText = (e: unknown): string =>
@@ -82,7 +82,11 @@ export function useRegistry(enabled: boolean): RegistryState {
       .then((l) => {
         if (dead) return;
         setList(l);
-        setCheckedAt(Date.now());
+        if (l.fromCache) {
+          // the engine could not reach the registry and answered with its saved copy
+          setErr(l.error || 'Cannot reach the registry.');
+          setCheckedAt(l.checkedAt ?? null);
+        } else setCheckedAt(Date.now());
       })
       .catch((e: unknown) => {
         if (!dead) setErr(errText(e));
@@ -163,11 +167,19 @@ export function RegistryBrowse({
   reg,
   onApply,
   busy,
+  selected,
+  onSelect,
+  menuFor,
 }: {
   reg: RegistryState;
   onApply(entries: ApplyEntry[], verb: Verb): void;
   /** another change is running */
   busy: boolean;
+  /** the package the detail pane shows, and how a row picks one */
+  selected?: string;
+  onSelect?(id: string): void;
+  /** the row's right-click and More menu */
+  menuFor?(id: string): MenuItem[];
 }) {
   const { list, err, loading } = reg;
   const [q, setQ] = useState("");
@@ -195,13 +207,13 @@ export function RegistryBrowse({
       </div>
       {offline && (
         <div className="pkg-banner pkg-banner-warn" data-testid="pkg-offline">
-          <p role="alert" className="err" id="pkg-offline-why">
-            {err}
-          </p>
-          <p>
+          <p id="pkg-offline-why">
             {list
               ? "Cannot reach the registry. Showing the list read earlier; installing and updating need a connection. Installed packages keep working."
               : "Cannot reach the registry. Installed packages keep working; Install from a file still works."}
+          </p>
+          <p role="alert" className="err small">
+            {err}
           </p>
           <button type="button" onClick={reg.reload} disabled={loading}>
             Try again
@@ -251,6 +263,8 @@ export function RegistryBrowse({
                   title={i.title}
                   id={i.id}
                   chips={registryChips(i)}
+                  onSelect={onSelect ? () => onSelect(i.id) : undefined}
+                  selected={selected === i.id}
                   line={i.description}
                   version={
                     i.update && i.installedVersion ? (
@@ -279,21 +293,7 @@ export function RegistryBrowse({
                       </button>
                     )
                   }
-                  menu={
-                    i.installed ? (
-                      <RowMenu
-                        label={`More actions for ${i.title}`}
-                        items={[
-                          {
-                            label: `Reinstall ${i.title}`,
-                            disabled: offline || busy,
-                            title: off("Another change is running"),
-                            onClick: () => onApply([entry], "Reinstall"),
-                          },
-                        ]}
-                      />
-                    ) : undefined
-                  }
+                  menuItems={menuFor ? menuFor(i.id) : undefined}
                 />
               );
             })}

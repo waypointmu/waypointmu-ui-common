@@ -114,7 +114,7 @@ describe("Package Manager: Browse", () => {
     // an installed one has no Install button; Reinstall is in its More menu
     expect(screen.queryByRole("button", { name: "Reinstall Waypoint Layouts" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Waypoint Layouts" }));
-    expect(screen.getByRole("menuitem", { name: "Reinstall Waypoint Layouts" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Reinstall" })).toBeTruthy();
     expect(screen.getByText("Comes with WaypointMU")).toBeTruthy();
   });
 

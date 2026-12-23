@@ -28,8 +28,12 @@ import './packages.css';
 import { PackageSettingsSection } from './PackageSettings';
 import { BatchOffersDialog, batchOffers, useOfferBatch } from './BatchOffers';
 import { RegistryBrowse, SourceBar, canBrowseRegistry, useRegistry } from './PackageBrowse';
+import { DetailPane, buildModel, type PaneActions } from './PackageDetailPane';
+import { RemoveDialog } from './PackageRemove';
+import { rowMenu } from './PackageMenu';
+import { dependentsOf, orderUpdates, removalOrder } from '../../lib/pkgDeps';
 import { ApplyDialog, Results, fromLibrary, fromRegistry, type ApplyEntry, type Outcome, type Verb } from './PackageApply';
-import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type TabSpec } from './PackageRow';
+import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type MenuItem, type TabSpec } from './PackageRow';
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
 import { SCREEN_ITEMS_TREE } from '../../api/types';
 
@@ -400,7 +404,8 @@ type Show = 'all' | 'client' | 'world' | 'widgets';
 
 const problem = (p: LibraryItem): boolean =>
   p.state === 'broken' ||
-  p.worlds.some((w) => w.state === 'failed' || w.state === 'breached' || w.state === 'waiting');
+  // a package you switched off is waiting in every world, but that is your choice, not a problem
+  p.worlds.some((w) => w.state === 'failed' || w.state === 'breached' || (w.state === 'waiting' && p.state !== 'suspended'));
 
 /** The library, the known worlds and a reload, kept current by the engine's "packages" events. */
 function useLibrary(): {
@@ -476,7 +481,8 @@ export function libraryChips(p: LibraryItem): ChipSpec[] {
   if (p.trust === 'game') c.push({ text: 'From a game', title: 'A game sent this package' });
   if (p.linked) c.push({ text: 'Linked folder', tone: 'warn', title: 'Runs the files of a folder on this computer, unchecked' });
   if (p.pinned) c.push({ text: 'Pinned', tone: 'warn', title: `Pinned at ${p.pinned}: updates leave it alone` });
-  if (problem(p)) c.push({ text: 'Needs attention', tone: 'bad' });
+  if (p.state === 'suspended') c.push({ text: 'Off', tone: 'warn', title: 'Switched off: it does nothing until you switch it on' });
+  if (problem(p)) c.push({ text: 'Failed', tone: 'bad', title: 'It is broken or failed to start' });
   if (p.screen)
     // a package that is not the client's own, holding a screen permission beyond its own windows, until it is revoked
     c.push({ text: p.screen.label, tone: 'warn', title: p.screen.warning, className: `pkg-badge-screen pkg-badge-screen-${p.screen.level}` });
@@ -532,7 +538,7 @@ function Terms() {
 }
 
 /** "3 updates are ready", with Review and Update all; shown on Installed and Browse. */
-function UpdatesBanner({ n, review, all }: { n: number; review(): void; all(): void }) {
+function UpdatesBanner({ n, review, all, offline }: { n: number; review(): void; all(): void; offline?: boolean }) {
   const id = useId();
   return (
     <div className="pkg-banner pkg-banner-update" role="region" aria-labelledby={id} data-testid="pkg-updates-banner">
@@ -543,7 +549,7 @@ function UpdatesBanner({ n, review, all }: { n: number; review(): void; all(): v
       <button type="button" onClick={review}>
         Review
       </button>
-      <button type="button" className="primary" onClick={all}>
+      <button type="button" className="primary" onClick={all} disabled={offline} title={offline ? 'Cannot reach the registry' : undefined}>
         Update all
       </button>
     </div>
@@ -565,7 +571,11 @@ export function PackageManager() {
   const [world, setWorld] = useState(nav.world || fg);
   const [apply, setApply] = useState<{ entries: ApplyEntry[]; verb: Verb } | null>(null);
   const [installFrom, setInstallFrom] = useState(false);
-  const [done, setDone] = useState<{ results: Outcome[]; notTried: number } | null>(null);
+  const [done, setDone] = useState<{ results: Outcome[]; notTried: number; notTriedTitles?: string[] } | null>(null);
+  const [paneId, setPaneId] = useState('');
+  const [paneNote, setPaneNote] = useState<{ text: string; bad?: boolean } | undefined>();
+  const [removing, setRemoving] = useState('');
+  const [opBusy, setOpBusy] = useState(false);
   const tabsId = useId();
   const close = (): void => {
     usePkgNav.getState().set({ world: '', selected: '', filter: '' });
@@ -591,8 +601,10 @@ export function PackageManager() {
     const fromReg = (reg.list?.items ?? []).filter((i) => i.installed && i.update).map(fromRegistry);
     const have = new Set(fromReg.map((e) => e.id));
     const fromLib = (items ?? []).filter((p) => !have.has(p.id)).map(fromLibrary).filter((e) => e.worlds.length > 0);
-    return [...fromReg, ...fromLib];
+    // libraries first, then the packages that need them (the order the run goes in)
+    return orderUpdates([...fromReg, ...fromLib]);
   }, [items, reg.list]);
+  const regItems = useMemo(() => reg.list?.items ?? [], [reg.list]);
   const updateOf = useMemo(() => new Map(updates.map((e) => [e.id, e])), [updates]);
   // Problems is a tab only while something is wrong; Browse only where the client can browse
   const active: Tab = tab === 'problems' && problems.length === 0 ? 'installed' : tab === 'browse' && !canBrowse ? 'installed' : tab;
@@ -622,8 +634,8 @@ export function PackageManager() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- match reads q
     [items, q, show, world],
   );
-  const doneApply = (results: Outcome[], notTried: number): void => {
-    setDone({ results, notTried });
+  const doneApply = (results: Outcome[], notTried: number, notTriedTitles?: string[]): void => {
+    setDone({ results, notTried, notTriedTitles });
     reload();
     reg.reload();
   };
@@ -647,6 +659,13 @@ export function PackageManager() {
     const chips = libraryChips(p);
     if (up) chips.unshift({ text: 'Update available', tone: 'update' });
     const ver = versionHere || p.version || '';
+    const users = dependentsOf(p.id, items ?? [], regItems);
+    const use =
+      users.length > 0
+        ? `Needed by ${users.map((u) => u.title).join(', ')}`
+        : p.kind === 'lib' && !p.builtin
+          ? 'Nothing installed needs it'
+          : '';
     return (
       <PkgRow
         key={p.id}
@@ -656,8 +675,10 @@ export function PackageManager() {
         title={p.title}
         id={p.id}
         chips={chips}
-        line={[p.description, p.stateText, p.stateText.toLowerCase().includes(p.where.toLowerCase()) ? '' : p.where].filter(Boolean).join(' · ')}
-        onSelect={() => select(p.id)}
+        line={[problem(p) ? p.stateText : '', p.description, p.kind === 'lib' || problem(p) ? '' : p.stateText, p.kind === 'lib' || problem(p) ? '' : p.stateText.toLowerCase().includes(p.where.toLowerCase()) ? '' : p.where, use].filter(Boolean).join(' · ')}
+        onSelect={() => (p.restorable ? select(p.id) : setPaneId(p.id))}
+        selected={paneId === p.id}
+        menuItems={menuFor(p.id)}
         version={
           up && up.from && up.to ? (
             <span>
@@ -677,10 +698,75 @@ export function PackageManager() {
             <button type="button" aria-label={`Restore ${p.title}`} onClick={() => select(p.id)}>
               Restore
             </button>
+          ) : p.state === 'suspended' ? (
+            <button type="button" aria-label={`Switch on ${p.title}`} onClick={() => void setOff(p.id, false)}>
+              Switch on
+            </button>
+          ) : problem(p) ? (
+            <button type="button" aria-label={`Review ${p.title}`} onClick={() => setPaneId(p.id)}>
+              Review
+            </button>
           ) : undefined
         }
       />
     );
+  };
+  const model = paneId ? buildModel(paneId, items, regItems) : null;
+  const flash = (text: string, bad?: boolean): void => setPaneNote({ text, bad });
+  const setOff = async (id: string, off: boolean): Promise<void> => {
+    if (!engine) return;
+    setOpBusy(true);
+    try {
+      flash((await engine.libraryOp({ op: off ? 'suspend' : 'resume', id })).replace(/^%\s*/, '') || (off ? 'Switched off.' : 'Switched on.'));
+    } catch (e) {
+      flash(errText(e), true);
+    }
+    setOpBusy(false);
+    reload();
+  };
+  const pin = async (id: string, on: boolean): Promise<void> => {
+    if (!engine) return;
+    setOpBusy(true);
+    try {
+      flash((await engine.libraryOp(on ? { op: 'pin', id } : { op: 'pin', id, arg: 'off' })).replace(/^%\s*/, ''));
+    } catch (e) {
+      flash(errText(e), true);
+    }
+    setOpBusy(false);
+    reload();
+  };
+  const paneActions = (m: NonNullable<typeof model>): PaneActions => ({
+    apply: (verb) => {
+      const up = updateOf.get(m.id);
+      const entry = verb === 'Update' && up ? up : m.reg ? fromRegistry(m.reg) : undefined;
+      if (entry) setApply({ entries: [entry], verb });
+    },
+    remove: () => setRemoving(m.id),
+    setOff: (off) => void setOff(m.id, off),
+    pin: (on) => void pin(m.id, on),
+    manage: () => select(m.id),
+    pick: (id) => {
+      setPaneNote(undefined);
+      setPaneId(id);
+    },
+    copyId: () => {
+      void navigator.clipboard?.writeText(m.id).then(
+        () => flash(`Copied ${m.id}.`),
+        () => flash(`Could not copy: the id is ${m.id}.`, true),
+      );
+      setPaneId(m.id);
+    },
+    showWhere: () => {
+      setPaneNote(undefined);
+      setPaneId(m.id);
+      setTimeout(() => document.getElementById('pkg-where')?.scrollIntoView?.({ block: 'start' }), 50);
+    },
+    close: () => setPaneId(''),
+  });
+  const offlineNow = !!reg.err;
+  const menuFor = (id: string): MenuItem[] => {
+    const m = buildModel(id, items, regItems);
+    return m ? rowMenu(m, paneActions(m), { offline: offlineNow, busy: opBusy }) : [];
   };
   const tabs: TabSpec[] = [
     { key: 'installed', label: 'Installed' },
@@ -690,22 +776,35 @@ export function PackageManager() {
   ];
   const updateAll = (): void => setApply({ entries: updates, verb: 'Update' });
   const Banner =
-    updates.length > 0 && active !== 'updates' ? <UpdatesBanner n={updates.length} review={() => setTab('updates')} all={updateAll} /> : null;
+    updates.length > 0 && active !== 'updates' ? <UpdatesBanner n={updates.length} review={() => setTab('updates')} all={updateAll} offline={!!reg.err} /> : null;
   return (
-    <Dialog title="Package Manager" onClose={close} wide>
+    <Dialog title="Package Manager" onClose={close} wide size="prefs">
       <div className="pkg-manager">
         <Tabs tabs={tabs} active={active} onPick={(k) => setTab(k as Tab)} label="Package Manager" idBase={tabsId} />
         {canBrowse && <SourceBar reg={reg} />}
         {Banner}
+        <div className={`pkg-body${model ? ' has-pane' : ''}`}>
         <div className="pkg-panel" role="tabpanel" {...panelIds(tabsId, active)}>
-          {active === 'browse' && <RegistryBrowse reg={reg} busy={false} onApply={(entries, verb) => setApply({ entries, verb })} />}
+          {active === 'browse' && (
+            <RegistryBrowse
+              reg={reg}
+              busy={false}
+              onApply={(entries, verb) => setApply({ entries, verb })}
+              selected={paneId}
+              menuFor={menuFor}
+              onSelect={(id) => {
+                setPaneNote(undefined);
+                setPaneId(id);
+              }}
+            />
+          )}
           {active === 'updates' && (
             <section className="pkg-pane" aria-label="Updates">
               <div className="pkg-toolbar">
                 <span className="grow dim">
                   {updates.length ? `${updates.length} ${updates.length === 1 ? 'package has' : 'packages have'} a newer version.` : ''}
                 </span>
-                <button type="button" className="primary" disabled={updates.length === 0} onClick={updateAll}>
+                <button type="button" className="primary" disabled={updates.length === 0 || !!reg.err} title={reg.err ? 'Cannot reach the registry' : undefined} onClick={updateAll}>
                   Update all
                 </button>
               </div>
@@ -739,7 +838,9 @@ export function PackageManager() {
                       ...(e.scope === 'global' ? [{ text: 'Client-wide' }] : []),
                     ]}
                     line={e.description}
-                    onSelect={items?.some((p) => p.id === e.id) ? () => select(e.id) : undefined}
+                    onSelect={() => setPaneId(e.id)}
+                    selected={paneId === e.id}
+                    menuItems={menuFor(e.id)}
                     version={
                       e.from && e.to ? (
                         <span>
@@ -762,7 +863,7 @@ export function PackageManager() {
           )}
           {active === 'problems' && (
             <section className="pkg-pane" aria-label="Problems">
-              <p className="hint">These packages are broken, failed to start or were switched off. Open one for the reason and what to do.</p>
+              <p className="hint">These packages are broken or failed to start. Open one for the reason and what to do.</p>
               <ul className="pkg-list" aria-label="Packages with problems">
                 {problems.map((p) => row(p))}
               </ul>
@@ -845,7 +946,15 @@ export function PackageManager() {
               <RelayPackages worlds={worlds} after={reload} />
             </section>
           )}
-          {done && <Results results={done.results} notTried={done.notTried} />}
+          {done && <Results results={done.results} notTried={done.notTried} notTriedTitles={done.notTriedTitles} />}
+        </div>
+        {model ? (
+          <DetailPane m={model} lib={items} reg={regItems} actions={paneActions(model)} busy={opBusy} offline={offlineNow} note={paneNote} />
+        ) : (
+          <div className="pkg-detail pkg-detail-empty dim" data-testid="pkg-detail-empty">
+            <p>Select a package to see what it is, what it needs and what it may do.</p>
+          </div>
+        )}
         </div>
         <Terms />
       </div>
@@ -856,10 +965,27 @@ export function PackageManager() {
           worlds={worlds}
           initialWorld={world || fg}
           worldLabel={wl}
+          registry={regItems}
+          installed={items ?? []}
           onClose={() => setApply(null)}
           onDone={doneApply}
         />
       )}
+      {removing && (() => {
+        const rm = buildModel(removing, items, regItems);
+        return rm ? (
+          <RemoveDialog
+            m={rm}
+            dependents={removalOrder(rm.id, items ?? [], regItems)}
+            onClose={() => setRemoving('')}
+            onDone={(text, bad) => {
+              flash(text, bad);
+              reload();
+              reg.reload();
+            }}
+          />
+        ) : null;
+      })()}
       {installFrom && (
         <Dialog title="Install from…" onClose={() => setInstallFrom(false)} size="small">
           <InstallBar worlds={worlds} initial={show === 'world' && world ? world : fg} after={reload} />
