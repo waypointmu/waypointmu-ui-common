@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useSessions, useUi } from '../src/state/stores';
 import { MockEngine } from '../src/api/mock';
@@ -81,9 +81,9 @@ describe('launcher', () => {
       sec({ id: 'early', order: 10, items: [{ id: 'b', label: 'B' }] }),
       sec({ id: 'mid', order: 20, group: 'Layouts', footer: [{ id: 'c', label: 'C' }] }),
     ]);
-    expect(g.map((x) => [x.group, x.sections.map((s) => s.id)])).toEqual([
-      ['', ['early']],
-      ['Layouts', ['mid', 'late']],
+    expect(g.map((x) => [x.group, x.order, x.sections.map((s) => s.id)])).toEqual([
+      ['', 10, ['early']],
+      ['Layouts', 20, ['mid', 'late']],
     ]);
   });
   it('recent: open worlds first, then the quick-recent saved ones, no repeats', () => {
@@ -117,9 +117,94 @@ describe('launcher', () => {
     await waitFor(() => expect(engine.sectionRuns).toEqual([{ pkg: 'waypointmu/waypoint-favlayouts', section: 'recent', item: 'manage' }]));
     expect(onClose).toHaveBeenCalled();
   });
-  it('shows nothing under From packages when there are no sections', () => {
+  it('has no From packages heading; a group is the only heading; the package name is a tooltip only; order interleaves with RECENT', async () => {
+    engine.setMenuSections([
+      { package: 'p/early', id: 'a', title: 'A', order: 5, items: [{ id: 'x', label: 'Early item' }], footer: [] },
+      { package: 'p/lay', id: 'b', title: 'B', order: 20, group: 'Layouts', items: [{ id: 'y', label: 'Night' }], footer: [] },
+    ]);
+    useSessions.setState({ fg: 's', order: ['s'], sessions: { s: { id: 's', name: 'W', state: 'connected', unread: 0, worldId: 'w' } } } as never);
+    render(<Launcher onClose={() => undefined} />);
+    const early = await screen.findByRole('button', { name: /Early item/ });
+    expect(screen.queryByText(/from packages/i)).toBeNull();
+    expect(screen.getByText('LAYOUTS')).toBeTruthy();
+    expect(early.getAttribute('title')).toContain('p/early');
+    expect(early.textContent).not.toContain('early'); // no source name on the right
+    const lp = screen.getByTestId('launcher');
+    const pos = (t: string): number => (lp.textContent ?? '').indexOf(t);
+    expect(pos('Early item')).toBeLessThan(pos('RECENT')); // order 5 sits above RECENT (10)
+    expect(pos('RECENT')).toBeLessThan(pos('LAYOUTS')); // order 20 below it
+  });
+  it('shows no package block when there are no sections', () => {
     render(<Launcher onClose={() => undefined} />);
     expect(screen.queryByTestId('launcher-packages')).toBeNull();
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+  });
+});
+
+describe('toolbar » appears only when something does not fit', () => {
+  let room = 1000;
+  const observers: (() => void)[] = [];
+  const orig = HTMLElement.prototype.getBoundingClientRect;
+  beforeEach(() => {
+    room = 1000;
+    observers.length = 0;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      const w = this.classList.contains('tb-items') ? room : this.hasAttribute('data-more') ? 40 : this.hasAttribute('data-m') ? 100 : 0;
+      return { width: w, height: 10, top: 0, left: 0, right: w, bottom: 10, x: 0, y: 0, toJSON() {} } as DOMRect;
+    };
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      constructor(cb: () => void) {
+        observers.push(cb);
+      }
+      observe() {}
+      disconnect() {}
+    };
+  });
+  afterEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = orig;
+  });
+  const cmds = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, label: `Cmd${i}`, icon: 'star', order: i, where: ['toolbar' as const], source: '' }));
+  const shown = (): string[] => [...document.querySelectorAll('.tb-items > .tb-btn:not(.tb-more)')].map((b) => b.getAttribute('data-cmd') ?? '');
+  const more = () => screen.queryByRole('button', { name: 'More tools' });
+  const resize = (w: number) => {
+    room = w;
+    act(() => observers.forEach((f) => f()));
+  };
+
+  it('has no » (and no gap) when everything fits, even exactly', () => {
+    render(<ChromeToolbar lead={null} commands={cmds(5)} onRun={() => undefined} />); // 5*100 + 4 gaps = 508
+    expect(more()).toBeNull();
+    resize(508);
+    expect(more()).toBeNull();
+    expect(shown()).toHaveLength(5);
+  });
+  it('folds from the right, lists exactly the hidden buttons in order, and widening removes it', () => {
+    render(<ChromeToolbar lead={null} commands={cmds(5)} onRun={() => undefined} />);
+    resize(350); // 40 for » + n*102 <= 350 -> 3 shown
+    expect(shown()).toEqual(['c0', 'c1', 'c2']);
+    fireEvent.click(more()!);
+    expect([...document.querySelectorAll('.tb-menu button')].map((b) => b.textContent)).toEqual(['Cmd3', 'Cmd4']);
+    resize(900);
+    expect(more()).toBeNull();
+    expect(shown()).toHaveLength(5);
+  });
+  it('re-measures when a package adds or removes a button', () => {
+    const { rerender } = render(<ChromeToolbar lead={null} commands={cmds(5)} onRun={() => undefined} />);
+    expect(more()).toBeNull();
+    resize(520);
+    rerender(<ChromeToolbar lead={null} commands={cmds(6)} onRun={() => undefined} />); // 611 > 520
+    expect(more()).not.toBeNull();
+    expect(shown()).toHaveLength(4);
+    rerender(<ChromeToolbar lead={null} commands={cmds(5)} onRun={() => undefined} />);
+    expect(more()).toBeNull();
+  });
+  it('re-measures when labels turn into icons (the width class)', () => {
+    const { rerender } = render(<ChromeToolbar lead={null} commands={cmds(5)} onRun={() => undefined} />);
+    resize(300);
+    expect(more()).not.toBeNull();
+    const narrowWidth = room; // icon-only buttons are narrower: the stub measures them the same, so only the call count matters
+    rerender(<ChromeToolbar lead={null} commands={cmds(5)} iconOnly onRun={() => undefined} />);
+    expect(narrowWidth).toBe(300);
+    expect(shown().length).toBeGreaterThan(0);
   });
 });

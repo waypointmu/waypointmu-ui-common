@@ -11,20 +11,28 @@ import { useRecentWorlds } from './recentWorlds';
 import type { RecentWorld } from './recentWorlds';
 import { runLauncherCommand } from './runCommand';
 import './launcher.css';
+import './noscrollbar.css';
 
-/** The sections the launcher draws under "From packages": by order, empty ones left out, grouped by their heading. */
-export function launcherGroups(sections: readonly MenuSection[]): { group: string; sections: MenuSection[] }[] {
+/** The built-in blocks' places in the same order scale packages use (lower first): RECENT 10, the update strip 15. A package may use any order to sit between them. */
+export const LAUNCHER_ORDER = { recent: 10, update: 15 } as const;
+
+/**
+ * The package blocks the launcher draws: sections by order (empty ones left out), those with a `group` under that
+ * heading, the rest in one unlabelled block. Each block's order is its first section's, so it sorts with the
+ * built-in blocks.
+ */
+export function launcherGroups(sections: readonly MenuSection[]): { group: string; order: number; sections: MenuSection[] }[] {
   const live = sections
     .filter((s) => s.items.length + s.footer.length > 0)
     .map((s, i) => ({ s, i }))
     .sort((a, b) => (a.s.order ?? 100) - (b.s.order ?? 100) || a.i - b.i)
     .map((x) => x.s);
-  const out: { group: string; sections: MenuSection[] }[] = [];
+  const out: { group: string; order: number; sections: MenuSection[] }[] = [];
   for (const s of live) {
     const g = s.group ?? '';
     const hit = out.find((x) => x.group === g);
     if (hit) hit.sections.push(s);
-    else out.push({ group: g, sections: [s] });
+    else out.push({ group: g, order: s.order ?? 100, sections: [s] });
   }
   return out;
 }
@@ -120,16 +128,70 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
   };
 
   const row = (s: MenuSection, it: MenuSectionItem) => (
-    <button key={`${s.package}/${s.id}/${it.id}`} type="button" className="lp-row" onClick={() => runItem(s, it)}>
+    <button
+      key={`${s.package}/${s.id}/${it.id}`}
+      type="button"
+      className="lp-row"
+      title={`${it.label} (${s.package})`}
+      onClick={() => runItem(s, it)}
+    >
       <span className="lp-ico">{it.checked ? '✓' : <IconFor name={it.icon ?? s.icon} width={16} height={16} />}</span>
       <span className="lp-name">{it.label}</span>
-      <span className="lp-meta">{it.hint ?? s.package.split('/').pop()}</span>
+      {it.hint && <span className="lp-meta">{it.hint}</span>}
     </button>
   );
 
+  const builtin: { key: string; order: number; node: ReactNode }[] = [];
+  if (recent.length > 0)
+    builtin.push({
+      key: 'recent',
+      order: LAUNCHER_ORDER.recent,
+      node: (
+        <section aria-label="Recent worlds">
+          <span className="lp-lab">RECENT</span>
+          {recent.map((w) => (
+            <button key={w.session ?? w.worldId} type="button" className="lp-row" onClick={() => openRecent(w)}>
+              <i className={`lp-dot${w.open ? ' open' : ' idle'}`} aria-hidden="true" />
+              <span className="lp-name">{w.name}</span>
+              <span className="lp-meta">{w.unread > 0 ? `${w.unread} new` : ''}</span>
+            </button>
+          ))}
+        </section>
+      ),
+    });
+  if (updates > 0)
+    builtin.push({
+      key: 'update',
+      order: LAUNCHER_ORDER.update,
+      node: (
+        <button type="button" className="lp-update" onClick={() => act('packages')}>
+          <span>{updates === 1 ? '1 package update ready' : `${updates} package updates ready`}</span>
+          <b>Review</b>
+        </button>
+      ),
+    });
+  const fromPackages = groups.map((g) => ({
+    key: `pkg:${g.group}`,
+    order: g.order,
+    node: (
+      <section aria-label={g.group || 'More'}>
+        {g.group && <span className="lp-lab">{g.group.toUpperCase()}</span>}
+        {g.sections.map((s) => (
+          <div key={`${s.package}/${s.id}`} role="group" aria-label={s.title}>
+            {s.items.map((it) => row(s, it))}
+            {s.items.length > 0 && s.footer.length > 0 && <hr />}
+            {s.footer.map((it) => row(s, it))}
+          </div>
+        ))}
+      </section>
+    ),
+  }));
+  // built-in and package blocks sort together by order
+  const blocks = [...builtin, ...fromPackages].sort((a, b) => a.order - b.order);
+
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys move between the panel's own buttons
-    <div ref={root} className="lp" role="dialog" aria-label="WaypointMU" data-testid="launcher" onKeyDown={onKey}>
+    <div ref={root} className="lp wp-noscrollbar" role="dialog" aria-label="WaypointMU" data-testid="launcher" onKeyDown={onKey}>
       <div className="lp-head">
         <LogoIcon className="lp-logo" width={28} height={28} />
         <div>
@@ -160,43 +222,12 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
         </button>
       </div>
 
-      {recent.length > 0 && (
-        <section aria-label="Recent worlds">
-          <span className="lp-lab">RECENT</span>
-          {recent.map((w) => (
-            <button key={w.session ?? w.worldId} type="button" className="lp-row" onClick={() => openRecent(w)}>
-              <i className={`lp-dot${w.open ? ' open' : ' idle'}`} aria-hidden="true" />
-              <span className="lp-name">{w.name}</span>
-              <span className="lp-meta">{w.unread > 0 ? `${w.unread} new` : ''}</span>
-            </button>
-          ))}
-        </section>
-      )}
-
-      {updates > 0 && (
-        <button type="button" className="lp-update" onClick={() => act('packages')}>
-          <span>{updates === 1 ? '1 package update ready' : `${updates} package updates ready`}</span>
-          <b>Review</b>
-        </button>
-      )}
-
-      {groups.length > 0 && (
-        <section aria-label="From packages" data-testid="launcher-packages">
-          <span className="lp-lab">FROM PACKAGES</span>
-          {groups.map((g) => (
-            <div key={g.group} role="group" aria-label={g.group || 'Packages'}>
-              {g.group && <span className="lp-sublab">{g.group}</span>}
-              {g.sections.map((s) => (
-                <div key={`${s.package}/${s.id}`} role="group" aria-label={s.title}>
-                  {s.items.map((it) => row(s, it))}
-                  {s.items.length > 0 && s.footer.length > 0 && <hr />}
-                  {s.footer.map((it) => row(s, it))}
-                </div>
-              ))}
-            </div>
-          ))}
-        </section>
-      )}
+      {blocks.map((blk, i) => (
+        <div key={blk.key} className="lp-block" data-testid={blk.key.startsWith('pkg:') ? 'launcher-packages' : undefined}>
+          {i > 0 && blk.key.startsWith('pkg:') && !blocks[i - 1].key.startsWith('pkg:') && <hr />}
+          {blk.node}
+        </div>
+      ))}
 
       {extra}
 

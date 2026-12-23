@@ -55,6 +55,8 @@
   flex: none;
 }
 .tb-menu {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -104,6 +106,7 @@
   pointer-events: none;
   display: flex;
   gap: 2px;
+  width: max-content;
   height: 0;
   overflow: hidden;
 }

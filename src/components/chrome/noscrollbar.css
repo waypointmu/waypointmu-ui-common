@@ -1,0 +1,13 @@
+/*
+ * One shared rule for chrome popovers, menus and panels: they stay scrollable (wheel, trackpad,
+ * keyboard, touch) but draw no scrollbar. Not overflow: hidden. Add the class wp-noscrollbar.
+ */
+.wp-noscrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.wp-noscrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

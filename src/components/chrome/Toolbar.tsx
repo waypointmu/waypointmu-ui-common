@@ -4,6 +4,7 @@ import { ChevronsIcon } from '../icons';
 import { IconFor } from './IconFor';
 import type { ChromeCmd } from './commands';
 import './toolbar.css';
+import './noscrollbar.css';
 
 /**
  * How many of the items fit before the » button: the widths (px) of each, the room the items area
@@ -52,21 +53,34 @@ export function ChromeToolbar({
     const a = area.current;
     const m = meas.current;
     if (!a || !m) return;
-    const widths = [...m.querySelectorAll<HTMLElement>('[data-m]')].map((e) => e.offsetWidth);
-    const more = m.querySelector<HTMLElement>('[data-more]')?.offsetWidth ?? 40;
-    if (a.clientWidth === 0 && widths.every((w) => w === 0)) {
+    // fractional widths: rounded offsetWidths summed can exceed the room by a pixel and fold a button that fits
+    const w = (e: Element): number => e.getBoundingClientRect().width;
+    const widths = [...m.querySelectorAll<HTMLElement>('[data-m]')].map(w);
+    const more = m.querySelector<HTMLElement>('[data-more]');
+    const room = w(a);
+    if (room === 0 && widths.every((x) => x === 0)) {
       setCount(total); // no layout (a test, a hidden window): show everything
       return;
     }
-    setCount(fitCount(widths, a.clientWidth, 2, more));
+    setCount(fitCount(widths, room + 0.5, 2, more ? w(more) : 40));
   }, [total]);
+  // measured before paint when the commands or the label style change, and again on every size change of
+  // the items area (window resize, zoom, the width class) or of the hidden copy (a font arrived or changed)
   useLayoutEffect(measure, [measure, commands, iconOnly]);
   useEffect(() => {
     const a = area.current;
-    if (!a || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(a);
-    return () => ro.disconnect();
+    const m = meas.current;
+    let live = true;
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (a) ro?.observe(a);
+    if (m) ro?.observe(m);
+    window.addEventListener('resize', measure);
+    void document.fonts?.ready.then(() => live && measure());
+    return () => {
+      live = false;
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [measure]);
 
   useEffect(() => {
@@ -134,7 +148,7 @@ export function ChromeToolbar({
               <ChevronsIcon />
             </button>
             {open && (
-              <div className="tb-menu" role="menu" tabIndex={-1} onKeyDown={onMenuKey}>
+              <div className="tb-menu wp-noscrollbar" role="menu" tabIndex={-1} onKeyDown={onMenuKey}>
                 {folded.map((c) => (
                   <button
                     key={c.id}
