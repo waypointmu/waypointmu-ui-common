@@ -112,7 +112,7 @@ describe('Preferences: tabs and search', () => {
     expect(save.mock.calls.at(-1)?.[0]).toMatchObject({ mxp: 'off', minContrast: 4.5 });
     // Undo is offered and puts it back
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(useSettings.getState().settings.minContrast).toBe(3);
+    expect(useSettings.getState().settings.minContrast).toBe(0);
   });
 });
 

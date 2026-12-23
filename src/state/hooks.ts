@@ -5,6 +5,8 @@ import type { Theme } from '../themes';
 import type { RenderOptions, RenderTheme } from '../lib/runs';
 import { useSessions, useSettings, useUi } from './stores';
 import { useA11y } from '../a11y/store';
+import { effectiveOutputColours, fixesUnreadable, outputAnsi } from '../themes/outputColours';
+import type { OutputColours } from '../themes/outputColours';
 
 export function useTheme(): Theme {
   const all = useSettings((s) => s.settings.theme);
@@ -17,9 +19,19 @@ export function useTheme(): Theme {
   return useMemo(() => findTheme(id), [id, version]);
 }
 
+/** The Output colours mode in force: the world in front's own, else the client's setting. */
+export function useOutputColours(): OutputColours {
+  const all = useSettings((s) => s.settings.outputColours);
+  const worldId = useSessions((s) => (s.fg ? worldOf(s.sessions[s.fg]) || undefined : undefined));
+  const own = useUi((s) => s.worlds.find((w) => w.id === worldId)?.outputColours);
+  return effectiveOutputColours(all, own);
+}
+
+/** What paints the game's text: the theme's background and default foreground, and the palette of the Output colours mode. */
 export function useRenderTheme(): RenderTheme {
   const t = useTheme();
-  return useMemo(() => ({ fg: t.fg, bg: t.bg, ansi: t.ansi }), [t]);
+  const mode = useOutputColours();
+  return useMemo(() => ({ fg: t.fg, bg: t.bg, ansi: outputAnsi(t, mode) }), [t, mode]);
 }
 
 export function useRenderOptions(): RenderOptions {
@@ -28,5 +40,9 @@ export function useRenderOptions(): RenderOptions {
   const linkify = useSettings((s) => s.settings.linkify);
   // Accessibility mode on: the shell's own choice; off: the standard window's (default off)
   const readable = useA11y((s) => (s.enabled ? s.readableColours : s.readableColoursStandard));
-  return useMemo(() => ({ boldAsBright, minContrast, linkify, readable }), [boldAsBright, minContrast, linkify, readable]);
+  const fixUnreadable = fixesUnreadable(useOutputColours());
+  return useMemo(
+    () => ({ boldAsBright, minContrast, linkify, readable, fixUnreadable }),
+    [boldAsBright, minContrast, linkify, readable, fixUnreadable],
+  );
 }

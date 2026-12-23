@@ -7,6 +7,7 @@ import { renderScene3d } from './scene3d';
 import { mudletImage } from '../mudlet/images';
 import { useSessions, useSettings, useUi } from '../state/stores';
 import { findTheme } from '../themes';
+import { effectiveOutputColours, fixesUnreadable, outputAnsi } from '../themes/outputColours';
 import { resolveStyle } from '../lib/runs';
 import { worldOf } from '../lib/worldof';
 import { useA11y } from '../a11y/store';
@@ -25,12 +26,14 @@ export const appHost: ModelHost = {
     const sess = useSessions.getState();
     const world = sess.fg ? worldOf(sess.sessions[sess.fg]) || undefined : undefined;
     const theme = findTheme(useUi.getState().worlds.find((w) => w.id === world)?.theme || st.theme);
+    const own = useUi.getState().worlds.find((w) => w.id === world)?.outputColours;
+    const mode = effectiveOutputColours(st.outputColours, own);
     const a = useA11y.getState();
     const readable = a.enabled ? a.readableColours : a.readableColoursStandard;
     const r = resolveStyle(
       { s: '', fg: s.fg, bg: s.bg, b: s.b || undefined, rev: s.rev || undefined },
-      { fg: theme.fg, bg: theme.bg, ansi: theme.ansi },
-      { boldAsBright: st.boldAsBright, minContrast: st.minContrast, readable },
+      { fg: theme.fg, bg: theme.bg, ansi: outputAnsi(theme, mode) },
+      { boldAsBright: st.boldAsBright, minContrast: st.minContrast, readable, fixUnreadable: fixesUnreadable(mode) },
     );
     return { fg: r.fg, bg: r.bg, b: r.b };
   },

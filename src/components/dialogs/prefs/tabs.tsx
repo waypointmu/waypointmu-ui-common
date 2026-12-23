@@ -21,6 +21,7 @@ import type {
 import { DEFAULT_FONT, DIAG_LEVELS } from '../../../api/types';
 import type { DiagLevel } from '../../../api/types';
 import { allThemes } from '../../../themes';
+import { OUTPUT_COLOURS_MODES, asOutputColours, effectiveOutputColours } from '../../../themes/outputColours';
 import { useSessions, useSettings, useUi } from '../../../state/stores';
 import type { DialogId } from '../../../state/stores';
 import { useSoundMute } from '../../../state/soundMute';
@@ -725,6 +726,25 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           'Bold text uses bright colours',
           'As classic terminals draw it.',
         ),
+        {
+          id: 'output-colours',
+          label: 'Output colours',
+          hint: 'How the game’s own colours are painted. A theme never recolours them unless you choose Theme palette. Game colours uses the standard palette (what the game expects). Theme palette uses the theme’s own 16 colours, for themes that define a set (solarized-style). Fix unreadable keeps the standard palette but nudges the lightness (never the hue) of a colour that would be under 3:1 against the background, useful on light themes.',
+          keys: ['outputColours', 'ansi', 'palette', 'colours', 'colors'],
+          per: 'both',
+          overridden: inWorld && !!w?.outputColours,
+          reset: () => c.updateWorld({ outputColours: '' }),
+          control: (cid) => (
+            <Select
+              id={cid}
+              value={inWorld ? effectiveOutputColours(s.outputColours, w?.outputColours) : asOutputColours(s.outputColours)}
+              options={OUTPUT_COLOURS_MODES.map((m): [string, string] => [m.id, m.label])}
+              onChange={(v) =>
+                inWorld ? c.updateWorld({ outputColours: v as 'game' | 'theme' | 'game-readable' }) : c.update({ outputColours: v as 'game' | 'theme' | 'game-readable' })
+              }
+            />
+          ),
+        },
         check('timestamps', 'timestamps', 'Show timestamps', 'The time each line arrived, before it.'),
         check('linkify', 'linkify', 'Make bare URLs clickable'),
       ],
@@ -1283,7 +1303,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
         {
           id: 'min-contrast',
           label: 'Minimum contrast',
-          hint: 'Game colours are lightened or darkened to reach it against the background.',
+          hint: 'Game colours are blended toward white or black to reach it against the background, which loses their hue. Off is the default; for a gentler fix use Output colours, Game colours, fix unreadable.',
           keys: ['minContrast', 'wcag'],
           control: (cid) => (
             <Select

@@ -17,6 +17,7 @@ import { FRAME_SANDBOX, frameDocument } from './frame';
 import { closeScreen } from './objectEditor';
 import { screenKey, useScreens } from './store';
 import type { ScreenRef } from './store';
+import { effectiveOutputColours } from '../themes/outputColours';
 
 interface Mounted extends ScreenRef {
   html: string;
@@ -143,7 +144,7 @@ export function ScreenHost({ engine }: { engine: EngineAPI | null }) {
   const stateFor = (ref: ScreenRef) => {
     const s = useScreens.getState();
     const x = useSessions.getState();
-    const { fontFamily, fontSize, boldAsBright, minContrast, linkify } = useSettings.getState().settings;
+    const { fontFamily, fontSize, boldAsBright, minContrast, linkify, outputColours } = useSettings.getState().settings;
     return {
       type: 'state',
       platform: appKind() !== 'desktop' ? ('web' as const) : ('desktop' as const),
@@ -159,7 +160,7 @@ export function ScreenHost({ engine }: { engine: EngineAPI | null }) {
         .filter((w) => w && w.state !== 'ended' && !screenWorlds(ref, s.offers, x.order, x.sessions).some((o) => o.id === w.id))
         .map(({ id, name, host, port }) => ({ id, name, host, port })),
       fg: x.fg,
-      settings: { theme: theme.id, fontFamily, fontSize, boldAsBright, minContrast, linkify },
+      settings: { theme: theme.id, fontFamily, fontSize, boldAsBright, minContrast, linkify, outputColours: effectiveOutputColours(outputColours) },
       theme,
       visible: isUp(screenKey(ref)),
     };

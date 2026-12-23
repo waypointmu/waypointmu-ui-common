@@ -254,6 +254,8 @@ export interface WorldConfig {
   macrosFile?: string;
   /** The theme this world is shown in (a theme id); empty = the All worlds theme. */
   theme?: string;
+  /** Output colours for this world: '' follows the client's setting, else 'game' | 'theme' | 'game-readable' (themes/outputColours.ts). */
+  outputColours?: '' | 'game' | 'theme' | 'game-readable';
   /** Overrides game-type detection ("" = detect). */
   gameType?: string;
   /** Local echo for this world: '' follows the setting, 'on' or 'off'. */
@@ -755,6 +757,8 @@ export interface Settings {
   wrapSize: number;
   timestamps: boolean;
   boldAsBright: boolean;
+  /** How the game's own colours are painted: 'game' (standard palette, the default), 'theme' (the theme's 16 colours) or 'game-readable' (standard, with unreadable foregrounds nudged). A theme never recolours game output unless this says 'theme'. */
+  outputColours?: 'game' | 'theme' | 'game-readable';
   minContrast: number;
   linkify: boolean;
   notifications: boolean;
@@ -1368,7 +1372,12 @@ export interface ClientTheme {
   name: string;
   kind: 'dark' | 'light';
   colors: Record<string, string>;
+  /** The 16 colours the game's text is painted with in this world (the standard palette unless the player chose the theme's). */
   ansi: string[];
+  /** The theme's own 16 colours (for packages that draw their own chrome with them). */
+  themeAnsi?: string[];
+  /** 'game' | 'theme' | 'game-readable': the player's Output colours mode. */
+  outputColours?: string;
 }
 
 /** The themes to choose from: the standard ones and the valid files of the themes folder (`file` set), plus the files
@@ -1995,7 +2004,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wrapSize: 80,
   timestamps: false,
   boldAsBright: true,
-  minContrast: 3,
+  outputColours: 'game',
+  minContrast: 0,
   linkify: true,
   notifications: false,
   taskbarFlash: true,

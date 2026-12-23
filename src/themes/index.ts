@@ -5,6 +5,8 @@ import type { Theme } from './schema';
 import type { ClientTheme } from '../api/types';
 import { ensureContrast, readableOn, contrastRatio } from './contrast';
 import { rowTokens } from './rows';
+import { OUTPUT_COLOURS_DEFAULT, outputAnsi } from './outputColours';
+import type { OutputColours } from './outputColours';
 
 export * from './schema';
 export { fallbackTheme } from './fallback';
@@ -183,7 +185,7 @@ export function applyTheme(theme: Theme, el: HTMLElement = document.documentElem
 }
 
 /** A theme as the worlds' packages see it (waypointmu docs/guide/abi/client-theme.md): the token names are the contract. */
-export function clientTheme(t: Theme): ClientTheme {
+export function clientTheme(t: Theme, mode: OutputColours = OUTPUT_COLOURS_DEFAULT): ClientTheme {
   const c = t.chrome;
   const colors = {
     fg: t.fg,
@@ -207,6 +209,9 @@ export function clientTheme(t: Theme): ClientTheme {
     name: t.name,
     kind: t.kind,
     colors: Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, hex6(v)])),
-    ansi: t.ansi.map(hex6),
+    // what the game's text is painted with: the standard palette unless the player chose the theme's (themes/outputColours.ts)
+    ansi: outputAnsi(t, mode).map(hex6),
+    themeAnsi: t.ansi.map(hex6),
+    outputColours: mode,
   };
 }
