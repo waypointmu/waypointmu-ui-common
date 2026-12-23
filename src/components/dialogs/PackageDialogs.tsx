@@ -378,8 +378,6 @@ interface PkgNav {
   filter: '' | 'widgets';
   /** Opens the Package Manager on a world (its filter) or a package's page, or on the widget packages. */
   open(world?: string, selected?: string, filter?: '' | 'widgets'): void;
-  /** Opens the focused settings dialog of one package (wpmu.pkg.settings.open). */
-  openSettings(id: string): void;
   set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter'>>): void;
 }
 
@@ -391,10 +389,6 @@ export const usePkgNav = create<PkgNav>((set) => ({
     set({ world, selected, filter });
     useUi.getState().openDialog('packages');
   },
-  openSettings: (id) => {
-    set({ world: '', selected: id, filter: '' });
-    useUi.getState().openDialog('package-settings');
-  },
   set: (p) => set(p),
 }));
 
@@ -405,7 +399,7 @@ const problem = (p: LibraryItem): boolean =>
   p.worlds.some((w) => w.state === 'failed' || w.state === 'breached' || w.state === 'waiting');
 
 /** The library, the known worlds and a reload, kept current by the engine's "packages" events. */
-export function useLibrary(): {
+function useLibrary(): {
   items: LibraryItem[] | null;
   worlds: string[];
   err: string;

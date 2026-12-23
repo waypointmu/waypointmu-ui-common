@@ -1261,6 +1261,10 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   'input-set': { session: string; text: string; select: boolean };
   /** A world command or script asks for a window ("worlds", "settings", "layouts", ...; "gfx" shows the graphics layer). */
   dialog: { name: string; args?: string };
+  /** wpmu.dialog.form: a script's form dialog to show (components/dialogs/FormDialog.tsx); the window answers with activations on the tree "wpmu-form" */
+  form: { id: string; owner: string; world?: string; spec: FormSpec; values: Record<string, unknown> };
+  'form-update': { id: string; values?: Record<string, unknown>; errors?: Record<string, string>; fields?: Record<string, Partial<FormField>>; message?: string };
+  'form-close': { id: string };
   /** a /widget command about placing or looks, for the window's widget container */
   'widget-command': { world: string; args: string };
   /** a named layout was loaded over a world's: its widget arrangement is to be read again */
@@ -2076,3 +2080,5 @@ export interface UpdateInfo {
   staged?: string;
   busy?: 'checking' | 'downloading' | '';
 }
+
+import type { FormField, FormSpec } from '../components/dialogs/FormDialog';

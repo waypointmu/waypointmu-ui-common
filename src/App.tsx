@@ -55,7 +55,7 @@ import { RelayHistoryDialog } from './components/dialogs/RelayHistoryDialog';
 import { AwayDialog } from './components/dialogs/AwayDialog';
 import HistoryBrowser from './components/history/HistoryBrowser';
 import { UploadHost } from './components/upload/UploadDialog';
-import { PackageSettingsDialog } from './components/dialogs/PackageSettings';
+import { FormHost } from './components/dialogs/FormDialog';
 import { handleDialogEvent } from './dialogEvent';
 import { MudletRepoBrowser, PackageConsentHost, PackageManager } from './components/dialogs/PackageDialogs';
 import { PermissionPromptHost } from './components/dialogs/PermissionPrompt';
@@ -140,8 +140,6 @@ function Dialogs() {
       return <ScriptLogDialog />;
     case 'packages':
       return <PackageManager />;
-    case 'package-settings':
-      return <PackageSettingsDialog />;
     case 'mudletrepo':
       return <MudletRepoBrowser />;
     case 'widget-manager':
@@ -461,6 +459,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <BusyAnnouncer />
           <Toasts />
           <Dialogs />
+          <FormHost />
           <UploadHost />
           <PackageConsentHost />
           <PermissionPromptHost />
