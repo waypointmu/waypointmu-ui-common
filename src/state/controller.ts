@@ -182,6 +182,22 @@ export async function startController(
     useSessions.getState().bump([id]);
   };
 
+  // A session this window first hears of after it started (a relay's, which attaches when its link
+  // is up, not before the window): its scrollback is read now. Everything the engine keeps for it
+  // that was not sent as live lines is there: the lines this computer kept of the tab from earlier
+  // runs (a new relay session starts empty), the session's own lines the spool held. Without it the
+  // tab showed only what arrived live afterwards, an empty text area when nothing had yet. The page
+  // merges by line number, so a live line that arrived first is not shown twice.
+  const loadFirstPage = async (id: string): Promise<void> => {
+    const page = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
+    if (disposed || !useSessions.getState().sessions[id]) return;
+    const b = getBuffer(id);
+    const { lines, earlier } = placeEarlier(page, b.lowest);
+    b.merge(lines);
+    if (earlier || lines.length < INITIAL_LOAD) b.exhausted = true;
+    useSessions.getState().bump([id]);
+  };
+
   const offs: (() => void)[] = [];
   // the diagnostics log: the page's errors, its environment and its part of every snapshot (docs/DIAGNOSTICS.md)
   try {
@@ -223,7 +239,9 @@ export async function startController(
       schedule();
     }),
     engine.on('session', (info) => {
+      const known = !!useSessions.getState().sessions[info.id];
       useSessions.getState().upsert(info);
+      if (!known) void loadFirstPage(info.id);
       // the engine brought this session forward before the window had heard of it
       if (pendingFg && pendingFg.id === info.id) {
         const fresh = Date.now() - pendingFg.at < PENDING_FG_MS;
