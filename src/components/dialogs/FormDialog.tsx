@@ -1,8 +1,14 @@
 import { useEffect, useId, useState } from 'react';
 import { create } from 'zustand';
-import type { EngineAPI } from '../../api/types';
+import type { EngineAPI, SlotEntry, SlotItem } from '../../api/types';
+import { Entry } from '../../slots/SlotRow';
+import './form-dialog.css';
 import { useUi } from '../../state/stores';
 import { Dialog } from './Dialog';
+import { STANDARD_ANSI } from '../../themes/outputColours';
+
+/** What a colour field shows before a value is set: the standard black (the one allowlisted place for colour literals). */
+const BLANK_COLOUR = STANDARD_ANSI[0];
 
 /**
  * The window side of wpmu.dialog.form (waypointmu docs/guide/abi/dialog-form.md): a modal form drawn from the spec a
@@ -16,7 +22,21 @@ export interface FormOption {
 }
 export interface FormField {
   id?: string;
-  kind: 'text' | 'password' | 'number' | 'textarea' | 'check' | 'choice' | 'list' | 'color' | 'label' | 'separator' | 'button';
+  kind:
+    | 'text'
+    | 'password'
+    | 'number'
+    | 'textarea'
+    | 'check'
+    | 'choice'
+    | 'list'
+    | 'color'
+    | 'range'
+    | 'preview'
+    | 'section'
+    | 'label'
+    | 'separator'
+    | 'button';
   label?: string;
   hint?: string;
   help?: string;
@@ -27,6 +47,18 @@ export interface FormField {
   min?: number;
   max?: number;
   options?: FormOption[];
+  /** range: the step, the unit shown after the value, tick marks that snap, and whether the value is shown */
+  step?: number;
+  unit?: string;
+  marks?: Array<{ value: number; label: string }>;
+  showValue?: boolean;
+  /** preview: the row of items, drawn as the shell draws a slot row (the same item spec as wpmu.ui.bar) */
+  items?: SlotItem[];
+  height?: number;
+  variant?: 'blocks' | 'pills';
+  density?: SlotEntry['density'];
+  fill?: boolean;
+  wrap?: boolean;
 }
 export interface FormButton {
   id: string;
@@ -41,6 +73,8 @@ export interface FormSpec {
   fields: FormField[];
   buttons: FormButton[];
   live?: boolean;
+  /** the package this form is for: the window shows the package's own title */
+  package?: string;
 }
 export type FormValues = Record<string, unknown>;
 
@@ -126,10 +160,40 @@ export function checkField(f: FormField, v: unknown): string {
   return '';
 }
 
+/** A range value moved to the nearest tick mark when it is within reach of one (and kept inside min and max). */
+export function snapRange(f: Pick<FormField, 'min' | 'max' | 'step' | 'marks'>, v: number): number {
+  const lo = f.min ?? 0;
+  const hi = f.max ?? 100;
+  let out = Math.max(lo, Math.min(hi, v));
+  const reach = Math.max((f.step ?? 1) * 2, (hi - lo) * 0.03);
+  let best: number | undefined;
+  for (const m of f.marks ?? []) if (Math.abs(m.value - out) <= reach && (best === undefined || Math.abs(m.value - out) < Math.abs(best - out))) best = m.value;
+  if (best !== undefined) out = best;
+  return out;
+}
+
 const fieldsOf = (f: OpenForm): FormField[] => f.spec.fields.map((x) => ({ ...x, ...(x.id ? f.patches[x.id] : {}) }));
 
 function FormView({ form }: { form: OpenForm }) {
   const uid = useId();
+  const engine = useUi((s) => s.engine);
+  const [pkgTitle, setPkgTitle] = useState('');
+  useEffect(() => {
+    const id = form.spec.package;
+    if (!id || !engine) return;
+    let live = true;
+    void engine
+      .library()
+      .then((items) => {
+        const t = items.find((x) => x.id === id)?.title;
+        if (live && t) setPkgTitle(t);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [engine, form.spec.package]);
+  const title = pkgTitle && form.spec.package ? form.spec.title.replace(form.spec.package, pkgTitle) : form.spec.title;
   const [local, setLocal] = useState<Record<string, string>>({});
   const fields = fieldsOf(form);
   const cancel = form.spec.buttons.find((b) => b.cancel);
@@ -213,8 +277,50 @@ function FormView({ form }: { form: OpenForm }) {
             onChange={(e) => change(f, e.target.value === '' ? null : Number(e.target.value))}
           />
         );
+      case 'range': {
+        const n = typeof v === 'number' ? v : (f.min ?? 0);
+        const mark = f.marks?.find((m) => m.value === n);
+        const text = `${n}${f.unit ? ` ${f.unit}` : ''}${mark?.label ? ` (${mark.label})` : ''}`;
+        const listId = `${id}-ticks`;
+        return (
+          <div className="fd-range">
+            <input
+              {...common}
+              type="range"
+              min={f.min}
+              max={f.max}
+              step={f.step ?? 1}
+              value={n}
+              list={f.marks?.length ? listId : undefined}
+              aria-valuetext={text}
+              onChange={(e) => change(f, snapRange(f, Number(e.target.value)))}
+            />
+            {f.showValue !== false && (
+              <output htmlFor={id} className="fd-range-value">
+                {text}
+              </output>
+            )}
+            {f.marks && f.marks.length > 0 && (
+              <>
+                <datalist id={listId}>
+                  {f.marks.map((m) => (
+                    <option key={m.value} value={m.value} label={m.label} />
+                  ))}
+                </datalist>
+                <span className="fd-marks">
+                  {f.marks.map((m) => (
+                    <button key={m.value} type="button" className={m.value === n ? 'on' : undefined} disabled={f.disabled} onClick={() => change(f, m.value)}>
+                      {m.label} {m.value}
+                    </button>
+                  ))}
+                </span>
+              </>
+            )}
+          </div>
+        );
+      }
       case 'color':
-        return <input {...common} type="color" value={String(v || '#000000')} onChange={(e) => change(f, e.target.value)} />;
+        return <input {...common} type="color" value={String(v || BLANK_COLOUR)} onChange={(e) => change(f, e.target.value)} />;
       case 'password':
         return <input {...common} type="password" autoComplete="off" value={String(v ?? '')} onChange={(e) => change(f, e.target.value)} />;
       default:
@@ -223,50 +329,93 @@ function FormView({ form }: { form: OpenForm }) {
   };
   return (
     <Dialog
-      title={form.spec.title || 'Form'}
+      title={title || 'Form'}
       size="medium"
       onClose={() => finish(cancel?.id ?? '', true)}
-      footer={form.spec.buttons.map((b) => (
+      footer={[...form.spec.buttons.filter((b) => !b.default), ...form.spec.buttons.filter((b) => b.default)].map((b) => (
         <button key={b.id} type="button" className={b.default ? 'primary' : undefined} onClick={() => press(b)}>
           {b.label}
         </button>
       ))}
     >
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter in a field presses the default button; the buttons are real buttons */}
-      <div data-testid="wpmu-form" onKeyDown={onKey}>
-        <p className="hint" data-testid="wpmu-form-from">
+      <div data-testid="wpmu-form" className="fd" onKeyDown={onKey}>
+        <p className="fd-from" data-testid="wpmu-form-from">
           From {form.owner}
         </p>
-        {form.spec.description && <p>{form.spec.description}</p>}
-        {fields.map((f, i) => {
-          const id = `${uid}-${f.id ?? i}`;
-          if (f.kind === 'separator') return <hr key={i} />;
-          if (f.kind === 'label') return <p key={i}>{f.label}</p>;
-          if (f.kind === 'button')
+        {form.spec.description && <p className="fd-desc">{form.spec.description}</p>}
+        <div className="fd-grid">
+          {fields.map((f, i) => {
+            const id = `${uid}-${f.id ?? i}`;
+            if (f.kind === 'separator') return <hr key={i} className="fd-wide" />;
+            if (f.kind === 'section')
+              return (
+                <h3 key={i} className="fd-section fd-wide">
+                  {f.label}
+                </h3>
+              );
+            if (f.kind === 'label')
+              return (
+                <p key={i} className="fd-wide">
+                  {f.label}
+                </p>
+              );
+            if (f.kind === 'preview') {
+              const entry = { package: '', world: '', slot: '', id: 'preview', order: 0, items: f.items ?? [], variant: f.variant, density: f.density, height: f.height, fill: f.fill, wrap: f.wrap } as SlotEntry;
+              return (
+                <div key={f.id ?? i} className="fd-preview fd-wide" data-testid={`form-preview-${f.id}`} role="group" aria-label={f.label || 'Preview'}>
+                  {f.label && <span className="lbl">{f.label}</span>}
+                  <div className="fd-preview-box" style={{ pointerEvents: 'none' }}>
+                    <Entry e={entry} click={() => undefined} />
+                  </div>
+                </div>
+              );
+            }
+            if (f.kind === 'button')
+              return (
+                <button key={i} type="button" disabled={f.disabled} onClick={() => f.id && answer({ id: form.id, event: 'change', field: f.id, values: form.values })}>
+                  {f.label || f.id}
+                </button>
+              );
+            const err = (f.id && (form.errors[f.id] || local[f.id])) || '';
+            const note = f.hint || f.help;
+            const wide = f.kind === 'range' || f.kind === 'textarea' || f.kind === 'list';
+            if (f.kind === 'check')
+              return (
+                <div key={f.id ?? i} className={`fd-field fd-check${wide ? ' fd-wide' : ''}`} data-testid={`form-field-${f.id}`}>
+                  <label htmlFor={id}>
+                    <span>
+                      {f.label || f.id}
+                    </span>
+                    {input(f, id)}
+                  </label>
+                  {note && <span className="fd-hint">{note}</span>}
+                  {err && (
+                    <span role="alert" className="error">
+                      {err}
+                    </span>
+                  )}
+                </div>
+              );
             return (
-              <button key={i} type="button" disabled={f.disabled} onClick={() => f.id && answer({ id: form.id, event: 'change', field: f.id, values: form.values })}>
-                {f.label || f.id}
-              </button>
+              <div key={f.id ?? i} className={`fd-field${wide ? ' fd-wide' : ''}`} data-testid={`form-field-${f.id}`}>
+                <label className="lbl" htmlFor={id}>
+                  {f.label || f.id}
+                  {f.required ? ' *' : ''}
+                </label>
+                {input(f, id)}
+                {note && <span className="fd-hint">{note}</span>}
+                {err && (
+                  <span role="alert" className="error">
+                    {err}
+                  </span>
+                )}
+              </div>
             );
-          const err = (f.id && (form.errors[f.id] || local[f.id])) || '';
-          return (
-            <div key={f.id ?? i} className="field" data-testid={`form-field-${f.id}`}>
-              <label className="lbl" htmlFor={id}>
-                {f.label || f.id}
-                {f.required ? ' *' : ''}
-              </label>
-              {input(f, id)}
-              {(f.hint || f.help) && <span className="hint">{f.hint || f.help}</span>}
-              {err && (
-                <span role="alert" className="error">
-                  {err}
-                </span>
-              )}
-            </div>
-          );
-        })}
+          })}
+        </div>
         {form.message && (
-          <p role="status" className="hint">
+          <p role="status" className="fd-hint">
             {form.message}
           </p>
         )}

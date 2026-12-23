@@ -1,9 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockEngine } from '../src/api/mock';
 import { useUi } from '../src/state/stores';
-import { FormHost, checkField, useForms, type FormSpec } from '../src/components/dialogs/FormDialog';
+import { FormHost, checkField, snapRange, useForms, type FormSpec } from '../src/components/dialogs/FormDialog';
 
 const spec: FormSpec = {
   title: 'Greeting',
@@ -95,5 +95,87 @@ describe('the form dialog (wpmu.dialog.form)', () => {
     expect(checkField({ kind: 'text', pattern: '^a+$' }, 'b')).toBe('Not in the expected form');
     expect(checkField({ kind: 'text', pattern: '^a+$' }, 'aa')).toBe('');
     expect(checkField({ kind: 'list', required: true }, [])).toBe('Required');
+  });
+
+  const rangeSpec: FormSpec = {
+    title: 'me/pkg settings',
+    package: 'me/pkg',
+    live: true,
+    fields: [
+      { kind: 'section', label: 'Look' },
+      {
+        id: 'h',
+        kind: 'range',
+        label: 'Row height',
+        min: 22,
+        max: 60,
+        step: 1,
+        unit: 'px',
+        marks: [
+          { value: 26, label: 'Compact' },
+          { value: 30, label: 'Normal' },
+          { value: 38, label: 'Comfortable' },
+          { value: 44, label: 'Touch' },
+        ],
+      },
+      { id: 'pv', kind: 'preview', label: 'Preview', height: 30, items: [{ id: 'look', label: 'Look' }, { id: 'inv', label: 'Inventory' }] },
+      { kind: 'section', label: 'Show' },
+      { id: 'on', kind: 'check', label: 'Show exits', hint: 'The room exits as buttons' },
+    ],
+    buttons: [
+      { id: 'done', label: 'Done', default: true, cancel: true },
+      { id: 'reset', label: 'Reset', keepOpen: true },
+    ],
+  };
+
+  it('a range is a slider: the keyboard moves it, marks snap and are buttons, the value shows with its mark, changes are live', async () => {
+    vi.spyOn(engine, 'library').mockResolvedValue([{ id: 'me/pkg', title: 'Quick Actions Bar' } as never]);
+    render(<FormHost />);
+    act(() => useForms.getState().open({ id: 'r1', owner: 'me/pkg', spec: rangeSpec, values: { h: 30, on: true } }));
+    // the title is the package's own, the owner a small subtitle, sections are headings
+    expect(await screen.findByRole('heading', { name: 'Quick Actions Bar settings' })).toBeTruthy();
+    expect(screen.getByText('From me/pkg')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Look' })).toBeTruthy();
+    const slider = screen.getByLabelText('Row height') as HTMLInputElement;
+    expect(slider.type).toBe('range');
+    expect(slider.min).toBe('22');
+    expect(slider.getAttribute('aria-valuetext')).toBe('30 px (Normal)');
+    // a value near a mark snaps to it; one away from marks stays
+    fireEvent.change(slider, { target: { value: '37' } });
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ event: 'change', field: 'h', values: { h: 38 } }));
+    fireEvent.change(slider, { target: { value: '52' } });
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ values: { h: 52 } }));
+    expect(screen.getByText('52 px')).toBeTruthy();
+    // the marks are buttons (the keyboard route to the named heights)
+    await userEvent.click(screen.getByRole('button', { name: 'Touch 44' }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ values: { h: 44 } }));
+    expect(screen.getByText('44 px (Touch)')).toBeTruthy();
+    // a toggle: the label and the checkbox on one row, the hint under it
+    expect(screen.getByText('The room exits as buttons')).toBeTruthy();
+    // Done (the default) is the last button
+    const names = within(screen.getByRole('dialog')).getAllByRole('button').map((b) => b.textContent);
+    expect(names.at(-1)).toBe('Done');
+  });
+
+  it('a preview is drawn with the shell\'s own row and the script updates it live', async () => {
+    render(<FormHost />);
+    act(() => useForms.getState().open({ id: 'p1', owner: 'me/pkg', spec: rangeSpec, values: { h: 30 } }));
+    const pv = await screen.findByTestId('form-preview-pv');
+    expect(within(pv).getByRole('button', { name: 'Look' })).toBeTruthy();
+    expect(within(pv).getByRole('button', { name: 'Inventory' })).toBeTruthy();
+    act(() => useForms.getState().update({ id: 'p1', fields: { pv: { height: 44, variant: 'pills', items: [{ id: 'who', label: 'Who' }] } } }));
+    expect(within(pv).getByRole('button', { name: 'Who' })).toBeTruthy();
+    expect(within(pv).queryByRole('button', { name: 'Look' })).toBeNull();
+    // clicking the sample does nothing (it is a picture of the row)
+    await userEvent.click(within(pv).getByRole('button', { name: 'Who' })).catch(() => undefined);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('snaps to the nearest mark only when one is in reach', () => {
+    const f = { min: 22, max: 60, step: 1, marks: [{ value: 30, label: 'Normal' }, { value: 44, label: 'Touch' }] };
+    expect(snapRange(f, 31)).toBe(30);
+    expect(snapRange(f, 36)).toBe(36);
+    expect(snapRange(f, 100)).toBe(60);
+    expect(snapRange(f, 0)).toBe(22);
   });
 });
