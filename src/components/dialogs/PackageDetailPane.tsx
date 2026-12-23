@@ -4,6 +4,7 @@
 import { useLauncherHidden } from '../chrome/launcherHidden';
 import { useId, type ReactNode } from 'react';
 import type { LibraryItem, PkgPermission, PkgRequire, PkgSigner, RegistryItem } from '../../api/mudlet';
+import { worldClosed, worldLine, pkgProblem } from '../../lib/pkgState';
 import { bare, dependentsOf, installedVersions, satisfies, sameId } from '../../lib/pkgDeps';
 import { Chip, Tabs, panelIds, type ChipSpec, type TabSpec } from './PackageRow';
 import { chromeTier, hasContrib, type Contrib } from '../../lib/pkgContrib';
@@ -45,8 +46,7 @@ export interface PaneModel {
   reg?: RegistryItem;
 }
 
-const isFailed = (p: LibraryItem): boolean =>
-  p.state === 'broken' || p.worlds.some((w) => w.state === 'failed' || w.state === 'breached' || (w.state === 'waiting' && p.state !== 'suspended'));
+const isFailed = pkgProblem;
 
 /** Merges what the registry and the library know about one id; null when neither lists it. */
 export function buildModel(id: string, lib: LibraryItem[] | null, reg: RegistryItem[]): PaneModel | null {
@@ -297,7 +297,14 @@ export function DetailPane({
             <ul className="pkg-detail-list" data-testid="pkg-where-list">
               {m.lib.worlds.map((w) => (
                 <li key={w.world}>
-                  {displayWorldName(w.world)} <span className="dim">{w.state}{w.ver?.running ? `, ${w.ver.running}` : ''}</span>
+                  {worldClosed(w) ? (
+                    <span className="dim" data-testid="pkg-world-closed">{displayWorldName(w.world)} (not open)</span>
+                  ) : (
+                    <>
+                      {displayWorldName(w.world)}{' '}
+                      <span className={worldLine(w).tone === 'bad' ? 'err' : 'dim'}>{worldLine(w).state}{w.ver?.running ? `, ${w.ver.running}` : ''}</span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

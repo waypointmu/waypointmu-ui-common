@@ -33,6 +33,7 @@ import { DetailPane, buildModel, type PaneActions, type PaneTab } from './Packag
 import { usePkgContrib } from './usePkgContrib';
 import { RemoveDialog } from './PackageRemove';
 import { rowMenu } from './PackageMenu';
+import { pkgProblem, worldClosed } from '../../lib/pkgState';
 import { dependentsOf, orderUpdates, removalOrder, sameId } from '../../lib/pkgDeps';
 import { ApplyDialog, Results, fromLibrary, fromRegistry, type ApplyEntry, type Outcome, type Verb } from './PackageApply';
 import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type MenuItem, type TabSpec } from './PackageRow';
@@ -408,10 +409,8 @@ export const usePkgNav = create<PkgNav>((set) => ({
 
 type Show = 'all' | 'client' | 'world' | 'widgets';
 
-const problem = (p: LibraryItem): boolean =>
-  p.state === 'broken' ||
-  // a package you switched off is waiting in every world, but that is your choice, not a problem
-  p.worlds.some((w) => w.state === 'failed' || w.state === 'breached' || (w.state === 'waiting' && p.state !== 'suspended'));
+// only a real error is a problem (see lib/pkgState): waiting is starting, and a world that is not open never counts
+const problem = pkgProblem;
 
 /** The library, the known worlds and a reload, kept current by the engine's "packages" events. */
 function useLibrary(): {
@@ -1810,7 +1809,7 @@ export function PackageDetails({
                             <span className="dim small"> (delivered by another world’s game)</span>
                           )}
                         </td>
-                        <td>{a ? stateLine(a.state, a.why) : '-'}</td>
+                        <td>{a ? (worldClosed(a) ? 'Not open' : stateLine(a.state, a.why)) : '-'}</td>
                         <td>
                           {a?.position ? `position ${a.position} of ${a.of}` : ''}
                           {a?.rule ? ' · added by rule' : ''}

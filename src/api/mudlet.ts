@@ -121,6 +121,8 @@ export interface LibWorld {
   trust?: string;
   /** an attached (relay's) world */
   attached?: boolean;
+  /** false: a saved world with no open session; it is listed as information and never judges the package (absent from an older engine: open) */
+  open?: boolean;
   ver?: PkgVersion;
 }
 
