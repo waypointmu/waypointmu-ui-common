@@ -13,7 +13,7 @@ One design for the window's top on every platform. The pieces live in `src/compo
 
 The brand button opens it everywhere: app name, version and relay, THIS WORLD, Connect and Worlds, RECENT worlds, a package-update strip, package items, Settings, Help, About. macOS adds the manager tiles and the Developer Mode switch (`MacLauncherExtras`). Recent worlds come from `recentWorlds.ts`; `setRecentWorldSource` swaps the data source (to move it to the Quick access bar, say).
 
-What packages contribute has no heading of its own: items look like built-in rows (no source name; the package is the tooltip), a section's `group` is the only heading, and built-in blocks (RECENT 10, the update strip 15) sort with them by `order`. It is programmable: `wpmu.ui.menu.section.set` (script) and the manifest `launcher` list (declarative); see `waypointmu/docs/guide/abi/chrome.md`.
+What packages contribute has no heading of its own: items look like built-in rows (no source name; the package is the tooltip), a section's `group` is the only heading, and built-in blocks (RECENT 10, the update strip 15) sort with them by `order`. It is programmable (tiers: `ui:client` adds a package's own block after the built-in ones; `ui:chrome.arrange` orders among and hides built-ins; waypointmu/*-signed packages also replace built-ins; see `waypointmu/docs/guide/abi/chrome.md`): `wpmu.ui.menu.section.set` (script) and the manifest `launcher` list (declarative); see `waypointmu/docs/guide/abi/chrome.md`.
 
 ## One command registry (`commands.ts`)
 

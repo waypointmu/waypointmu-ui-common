@@ -201,3 +201,29 @@
 .lp-block > section > .lp-lab {
   padding-top: 8px;
 }
+.lp-ctx {
+  position: absolute;
+  z-index: 2;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ui-shadow) 60%, transparent);
+}
+.lp-ctx button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  border-radius: 6px;
+}
+.lp-ctx button:hover {
+  background: var(--ui-hover, color-mix(in srgb, var(--ui-text) 10%, transparent));
+}
+.lp-ctx-src {
+  display: block;
+  padding: 4px 10px 2px;
+  font-size: 11px;
+  color: var(--ui-text-dim);
+}

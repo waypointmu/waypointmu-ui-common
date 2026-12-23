@@ -5,6 +5,7 @@ import { useControllerRef } from '../../state/controller-context';
 import { useSessions, useUi } from '../../state/stores';
 import type { MenuSection, MenuSectionItem } from '../../api/types';
 import { useMenuSections } from '../menu/menuSections';
+import { useChromeCommandSets } from './useChromeCommands';
 import { LogoIcon } from '../icons';
 import { IconFor } from './IconFor';
 import { useRecentWorlds } from './recentWorlds';
@@ -17,24 +18,37 @@ import './noscrollbar.css';
 export const LAUNCHER_ORDER = { recent: 10, update: 15 } as const;
 
 /**
- * The package blocks the launcher draws: sections by order (empty ones left out), those with a `group` under that
- * heading, the rest in one unlabelled block. Each block's order is its first section's, so it sorts with the
+ * The package blocks the launcher draws: sections by order (empty ones left out); sections of one `group` share a
+ * block, every ungrouped section is its own. A block has a heading only when a section sets `heading`. Each block's order is its first section's, so it sorts with the
  * built-in blocks.
  */
-export function launcherGroups(sections: readonly MenuSection[]): { group: string; order: number; sections: MenuSection[] }[] {
+export function launcherGroups(sections: readonly MenuSection[]): { group: string; heading: string; order: number; sections: MenuSection[] }[] {
   const live = sections
     .filter((s) => s.items.length + s.footer.length > 0)
     .map((s, i) => ({ s, i }))
     .sort((a, b) => (a.s.order ?? 100) - (b.s.order ?? 100) || a.i - b.i)
     .map((x) => x.s);
-  const out: { group: string; order: number; sections: MenuSection[] }[] = [];
+  const out: { group: string; heading: string; order: number; sections: MenuSection[] }[] = [];
   for (const s of live) {
     const g = s.group ?? '';
-    const hit = out.find((x) => x.group === g);
-    if (hit) hit.sections.push(s);
-    else out.push({ group: g, order: s.order ?? 100, sections: [s] });
+    const hit = g ? out.find((x) => x.group === g) : undefined;
+    if (hit) {
+      hit.sections.push(s);
+      hit.heading ||= s.heading ?? '';
+    } else out.push({ group: g, heading: s.heading ?? '', order: s.order ?? 100, sections: [s] });
   }
   return out;
+}
+
+const HIDDEN_KEY = 'wpmu.launcher.hidden';
+const itemKey = (s: MenuSection, it: MenuSectionItem): string => `${s.package}/${s.id}/${it.id}`;
+function loadHidden(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 /** How many packages have a newer release (the update strip). 0 when the host cannot say. */
@@ -90,7 +104,20 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
   const updates = usePackageUpdates(true);
   const line = useAppLine();
   const root = useRef<HTMLDivElement>(null);
-  const groups = useMemo(() => launcherGroups(sections), [sections]);
+  const hiddenBy = useChromeCommandSets().flatMap((x) => x.hide); // blocks a privileged package hides ("recent", "update")
+  const [hidden, setHidden] = useState<string[]>(loadHidden);
+  const [ctx, setCtx] = useState<{ key: string; pkg: string; x: number; y: number } | null>(null);
+  const groups = useMemo(
+    () =>
+      launcherGroups(
+        sections.map((s) => ({
+          ...s,
+          items: s.items.filter((it) => !hidden.includes(itemKey(s, it))),
+          footer: s.footer.filter((it) => !hidden.includes(itemKey(s, it))),
+        })),
+      ),
+    [sections, hidden],
+  );
 
   // the sections are read when the launcher opens (useMenuSections fetches at mount): a package switched on or off since shows right
   useEffect(() => root.current?.querySelector<HTMLButtonElement>('button')?.focus(), []);
@@ -134,6 +161,11 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
       className="lp-row"
       title={`${it.label} (${s.package})`}
       onClick={() => runItem(s, it)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        const r = root.current?.getBoundingClientRect();
+        setCtx({ key: itemKey(s, it), pkg: s.package, x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) });
+      }}
     >
       <span className="lp-ico">{it.checked ? '✓' : <IconFor name={it.icon ?? s.icon} width={16} height={16} />}</span>
       <span className="lp-name">{it.label}</span>
@@ -142,7 +174,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
   );
 
   const builtin: { key: string; order: number; node: ReactNode }[] = [];
-  if (recent.length > 0)
+  if (recent.length > 0 && !hiddenBy.includes('recent'))
     builtin.push({
       key: 'recent',
       order: LAUNCHER_ORDER.recent,
@@ -159,7 +191,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
         </section>
       ),
     });
-  if (updates > 0)
+  if (updates > 0 && !hiddenBy.includes('update'))
     builtin.push({
       key: 'update',
       order: LAUNCHER_ORDER.update,
@@ -171,11 +203,11 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
       ),
     });
   const fromPackages = groups.map((g) => ({
-    key: `pkg:${g.group}`,
+    key: `pkg:${g.group || g.sections[0]?.package}/${g.sections[0]?.id}`,
     order: g.order,
     node: (
-      <section aria-label={g.group || 'More'}>
-        {g.group && <span className="lp-lab">{g.group.toUpperCase()}</span>}
+      <section aria-label={g.heading || g.sections[0]?.title || 'Packages'}>
+        {g.heading && <span className="lp-lab">{g.heading.toUpperCase()}</span>}
         {g.sections.map((s) => (
           <div key={`${s.package}/${s.id}`} role="group" aria-label={s.title}>
             {s.items.map((it) => row(s, it))}
@@ -224,11 +256,35 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
 
       {blocks.map((blk, i) => (
         <div key={blk.key} className="lp-block" data-testid={blk.key.startsWith('pkg:') ? 'launcher-packages' : undefined}>
-          {i > 0 && blk.key.startsWith('pkg:') && !blocks[i - 1].key.startsWith('pkg:') && <hr />}
+          {i > 0 && blk.key.startsWith('pkg:') && <hr />}
           {blk.node}
         </div>
       ))}
 
+      {ctx && (
+        <div className="lp-ctx" role="menu" style={{ left: ctx.x, top: ctx.y }}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              const next = [...hidden, ctx.key];
+              setHidden(next);
+              try {
+                localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+              } catch {
+                /* storage refused: hidden until the window closes */
+              }
+              setCtx(null);
+            }}
+          >
+            Hide this item
+          </button>
+          <button type="button" role="menuitem" onClick={() => act('packages')}>
+            Manage package
+          </button>
+          <span className="lp-ctx-src">{ctx.pkg}</span>
+        </div>
+      )}
       {extra}
 
       <div className="lp-foot">

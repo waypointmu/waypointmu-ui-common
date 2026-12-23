@@ -315,6 +315,8 @@ export interface MenuSection {
   /** sections sort by order (lower first); sections of one group share a heading */
   order?: number;
   group?: string;
+  /** shown above the block only when the package sets it */
+  heading?: string;
   icon?: string;
   items: MenuSectionItem[];
   /** fixed actions under a separator ("Save Layout...") */
@@ -330,6 +332,8 @@ export interface ChromeCommand {
   order: number;
   where: ('toolbar' | 'menu' | 'palette')[];
   menu?: string;
+  /** a built-in command this one takes the place of (first-party packages only) */
+  replaces?: string;
 }
 
 /** The commands (and hidden built-in ids) of one package's set. */

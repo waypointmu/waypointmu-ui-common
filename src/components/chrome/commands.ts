@@ -62,7 +62,7 @@ export function mergeCommands(
   sets: readonly ChromeCommandSet[],
   opts: { filesOn: boolean; hasSession?: boolean } = { filesOn: false },
 ): Merged {
-  const hidden = new Set(sets.flatMap((s) => s.hide));
+  const hidden = new Set(sets.flatMap((s) => [...s.hide, ...s.items.map((c) => c.replaces).filter((x): x is string => !!x)]));
   const builtin = BUILTIN_COMMANDS.filter((c) => !hidden.has(c.id) && (c.id !== 'files' || opts.filesOn));
   const added = sets.flatMap((s) => s.items.map((c) => fromPackage(s.package, s.id, c)));
   const all = [...builtin, ...added].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));

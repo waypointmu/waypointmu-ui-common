@@ -47,6 +47,10 @@ describe('command registry', () => {
     expect(mergeCommands([], { filesOn: true }).toolbar.map((c) => c.id)).toContain('files');
     expect(BUILTIN_COMMANDS.length).toBe(6);
   });
+  it('a first-party command that replaces a built-in takes its place', () => {
+    const m = mergeCommands([{ package: 'waypointmu/x', id: 's', hide: [], items: [{ id: 'set', label: 'Prefs', order: 50, where: ['toolbar'], replaces: 'settings' }] }], { filesOn: false });
+    expect(m.toolbar.map((c) => c.label)).toEqual(['Packages', 'Widgets', 'Layouts', 'Prefs', 'Help']);
+  });
   it('adds package commands where they say, and hides built-ins by id', () => {
     const m = mergeCommands([set], { filesOn: false });
     expect(m.toolbar.map((c) => c.label)).toEqual(['Packages', 'Widgets', 'Map', 'Layouts', 'Settings']);
@@ -85,6 +89,7 @@ describe('launcher', () => {
       ['', 10, ['early']],
       ['Layouts', 20, ['mid', 'late']],
     ]);
+    expect(g[1].heading).toBe(''); // group alone keeps blocks together, it is not a heading
   });
   it('recent: open worlds first, then the quick-recent saved ones, no repeats', () => {
     const r = defaultRecentSource(
@@ -120,7 +125,7 @@ describe('launcher', () => {
   it('has no From packages heading; a group is the only heading; the package name is a tooltip only; order interleaves with RECENT', async () => {
     engine.setMenuSections([
       { package: 'p/early', id: 'a', title: 'A', order: 5, items: [{ id: 'x', label: 'Early item' }], footer: [] },
-      { package: 'p/lay', id: 'b', title: 'B', order: 20, group: 'Layouts', items: [{ id: 'y', label: 'Night' }], footer: [] },
+      { package: 'p/lay', id: 'b', title: 'B', order: 20, group: 'Layouts', heading: 'Layouts', items: [{ id: 'y', label: 'Night' }], footer: [] },
     ]);
     useSessions.setState({ fg: 's', order: ['s'], sessions: { s: { id: 's', name: 'W', state: 'connected', unread: 0, worldId: 'w' } } } as never);
     render(<Launcher onClose={() => undefined} />);
@@ -133,6 +138,26 @@ describe('launcher', () => {
     const pos = (t: string): number => (lp.textContent ?? '').indexOf(t);
     expect(pos('Early item')).toBeLessThan(pos('RECENT')); // order 5 sits above RECENT (10)
     expect(pos('RECENT')).toBeLessThan(pos('LAYOUTS')); // order 20 below it
+  });
+  it('a block without a heading is just a divider; Hide this item and Manage package are in the item menu', async () => {
+    engine.setMenuSections([{ package: 'p/one', id: 'a', title: 'A', group: 'G', items: [{ id: 'x', label: 'Plain item' }], footer: [] }]);
+    render(<Launcher onClose={() => undefined} />);
+    const item = await screen.findByRole('button', { name: /Plain item/ });
+    expect(screen.queryByText('G')).toBeNull();
+    expect(screen.queryByText('G'.toUpperCase())).toBeNull();
+    expect(document.querySelector('.lp-block hr')).not.toBeNull();
+    fireEvent.contextMenu(item);
+    expect(screen.getByRole('menuitem', { name: 'Manage package' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide this item' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Plain item/ })).toBeNull());
+    localStorage.removeItem('wpmu.launcher.hidden');
+  });
+  it('a privileged package hides the built-in RECENT block', async () => {
+    useSessions.setState({ fg: 's', order: ['s'], sessions: { s: { id: 's', name: 'W', state: 'connected', unread: 0, worldId: 'w' } } } as never);
+    render(<Launcher onClose={() => undefined} />);
+    expect(await screen.findByText('RECENT')).toBeTruthy();
+    act(() => engine.setChromeCommands([{ package: 'waypointmu/x', id: 's', hide: ['recent'], items: [] }]));
+    await waitFor(() => expect(screen.queryByText('RECENT')).toBeNull());
   });
   it('shows no package block when there are no sections', () => {
     render(<Launcher onClose={() => undefined} />);
