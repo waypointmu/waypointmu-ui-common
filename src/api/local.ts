@@ -744,6 +744,7 @@ const rest: Rest = {
   mudletFile: no,
   mudletRepo: no,
   mudletRepoIcon: value(''),
+  registryPackages: no,
 };
 
 // a fresh copy each time: callers may change what they are given

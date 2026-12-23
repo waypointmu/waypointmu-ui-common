@@ -75,6 +75,7 @@ import type {
   PkgSettingsView,
   PackageWhere,
   RepoListing,
+  RegistryListing,
   WorldPackages,
 } from './mudlet';
 import type { Activation, ModelState } from '../model/types';
@@ -218,6 +219,8 @@ export class WailsEngine implements EngineAPI {
   mudletRepo = (world: string, refresh: boolean) =>
     call<RepoListing>('MudletRepo', sid(world), refresh).then((r) => ({ ...r, packages: r.packages ?? [] }));
   mudletRepoIcon = (world: string, name: string) => call<string>('MudletRepoIcon', sid(world), name);
+  registryPackages = () =>
+    call<RegistryListing>('RegistryPackages').then((r) => ({ ...r, items: r?.items ?? [] }));
   pickPackageFile = () => call<string>('PickPackageFile');
   userWidgets = (world: string) => call<UserWidgets>('UserWidgets', world);
   userWidgetSave = (def: UserWidgetDef, replacing: string) => call<void>('UserWidgetSave', def, replacing);

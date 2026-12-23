@@ -1,0 +1,242 @@
+// The Package Manager's Browse view: the signed registry's packages, grouped, searchable, with an
+// Install button on each; an unreachable registry is a plain message. A fake registry (MockEngine's
+// and these tests'), never the network.
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { axe } from "vitest-axe";
+import * as axeMatchers from "vitest-axe/matchers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MockEngine } from "../src/api/mock";
+import type { RegistryItem, RegistryListing } from "../src/api/mudlet";
+import { useSessions, useUi } from "../src/state/stores";
+import {
+  PackageManager,
+  usePkgNav,
+} from "../src/components/dialogs/PackageDialogs";
+import {
+  groupRegistry,
+  registryState,
+} from "../src/components/dialogs/PackageBrowse";
+
+const item = (id: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
+  id,
+  namespace: "waypointmu",
+  name: id.split("/")[1],
+  title: id.split("/")[1],
+  version: "1.0.0",
+  kind: "package",
+  packageKind: "world",
+  platforms: ["waypointmu-client"],
+  installed: false,
+  ...over,
+});
+const chat = item("waypointmu/waypoint-chat", {
+  title: "Waypoint Chat",
+  version: "0.2.12",
+  description: "All the channels",
+  scope: "world",
+  widget: true,
+  installed: true,
+  installedVersion: "0.2.2",
+  update: true,
+});
+const quick = item("waypointmu/waypoint-quickbar", {
+  title: "Waypoint Quickbar",
+  description: "Buttons",
+  scope: "world",
+  widget: true,
+});
+const favs = item("waypointmu/waypoint-favlayouts", {
+  title: "Waypoint Layouts",
+  packageKind: "extension",
+  scope: "global",
+  installed: true,
+  installedVersion: "1.0.0",
+  shipped: true,
+});
+const lib = item("waypointmu/layout-core", {
+  title: "Layout core",
+  kind: "library",
+  packageKind: "library",
+});
+const listing: RegistryListing = { items: [chat, quick, favs, lib] };
+
+expect.extend(axeMatchers);
+
+let engine: MockEngine;
+beforeEach(() => {
+  engine = new MockEngine();
+  vi.spyOn(engine, "library").mockResolvedValue([]);
+  vi.spyOn(engine, "packageWorlds").mockResolvedValue(["Nexus", "Dune"]);
+  vi.spyOn(engine, "registryPackages").mockResolvedValue(listing);
+  useUi.setState({ engine });
+  useSessions.setState({ fg: "Nexus" });
+  usePkgNav.setState({ world: "", selected: "", filter: "" });
+});
+afterEach(() => act(() => useUi.setState({ engine: null, dialog: null })));
+
+async function openBrowse(): Promise<void> {
+  render(<PackageManager />);
+  await userEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+}
+
+describe("Package Manager: Browse", () => {
+  it("lists the registry grouped as widgets, other packages and libraries, with their state", async () => {
+    await openBrowse();
+    const widgets = await screen.findByRole("list", { name: /Widgets/ });
+    expect(within(widgets).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(screen.getByRole("list", { name: /Other packages/ })).getByText(
+        "Waypoint Layouts",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("list", { name: /Libraries/ })).getByText(
+        "Layout core",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId("browse-state-waypointmu/waypoint-chat").textContent,
+    ).toBe("Installed 0.2.2, update available: 0.2.12");
+    expect(
+      screen.getByTestId("browse-state-waypointmu/waypoint-quickbar")
+        .textContent,
+    ).toBe("Not installed");
+    expect(
+      screen.getByTestId("browse-state-waypointmu/waypoint-favlayouts")
+        .textContent,
+    ).toBe("Installed 1.0.0");
+    expect(
+      screen.getByRole("button", { name: "Update Waypoint Chat" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Install Waypoint Quickbar" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Reinstall Waypoint Layouts" }),
+    ).toBeTruthy();
+    expect(screen.getByText("comes with WaypointMU")).toBeTruthy();
+  });
+
+  it("Install asks the engine for the package by its id, in the chosen world, and reloads the list", async () => {
+    const inst = vi
+      .spyOn(engine, "packageInstall")
+      .mockResolvedValue("% waypointmu/waypoint-quickbar is installed.");
+    await openBrowse();
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Install into world" }),
+      "Dune",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Install Waypoint Quickbar" }),
+    );
+    expect(inst).toHaveBeenCalledWith(
+      "Dune",
+      "waypointmu/waypoint-quickbar",
+      "",
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "waypointmu/waypoint-quickbar is installed.",
+      ),
+    );
+    expect(engine.registryPackages).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows an install that fails, and keeps the list", async () => {
+    vi.spyOn(engine, "packageInstall").mockRejectedValue(
+      new Error("the download failed"),
+    );
+    await openBrowse();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Install Waypoint Quickbar" }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "the download failed",
+    );
+    expect(screen.getByText("Waypoint Quickbar")).toBeTruthy();
+  });
+
+  it("searches the title, id and description", async () => {
+    await openBrowse();
+    await userEvent.type(
+      await screen.findByRole("searchbox", { name: "Search the registry" }),
+      "channels",
+    );
+    expect(screen.getByText("Waypoint Chat")).toBeTruthy();
+    expect(screen.queryByText("Waypoint Quickbar")).toBeNull();
+    expect(screen.queryByRole("list", { name: /Libraries/ })).toBeNull();
+    await userEvent.clear(
+      screen.getByRole("searchbox", { name: "Search the registry" }),
+    );
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the registry" }),
+      "client-wide",
+    );
+    expect(screen.getByText("Waypoint Layouts")).toBeTruthy();
+    expect(screen.queryByText("Waypoint Chat")).toBeNull();
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the registry" }),
+      " zzz",
+    );
+    expect(screen.getByText("No packages match.")).toBeTruthy();
+  });
+
+  it("says plainly when the registry cannot be reached, and Refresh tries again", async () => {
+    const reg = vi
+      .spyOn(engine, "registryPackages")
+      .mockRejectedValueOnce(
+        new Error("cannot read the package registry: offline"),
+      );
+    await openBrowse();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "cannot read the package registry: offline",
+    );
+    expect(screen.queryByText("Reading the registry…")).toBeNull();
+    reg.mockResolvedValue(listing);
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText("Waypoint Quickbar")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("turns Install off with a reason when no world is open", async () => {
+    useSessions.setState({ fg: "" });
+    vi.spyOn(engine, "packageWorlds").mockResolvedValue([]);
+    await openBrowse();
+    const b = await screen.findByRole("button", {
+      name: "Install Waypoint Quickbar",
+    });
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(b.getAttribute("title")).toContain("Open a world first");
+  });
+
+  it("the mock engine has a fake registry to browse", async () => {
+    const l = await new MockEngine().registryPackages();
+    expect(groupRegistry(l.items).map((g) => g.key)).toEqual([
+      "widgets",
+      "packages",
+      "libraries",
+    ]);
+  });
+
+  it("has no axe violations", async () => {
+    await openBrowse();
+    await screen.findByText("Waypoint Quickbar");
+    expect(
+      await axe(document.body, {
+        rules: {
+          "color-contrast": { enabled: false },
+          region: { enabled: false },
+        },
+      }),
+    ).toHaveNoViolations();
+  });
+
+  it("groups and states", () => {
+    expect(groupRegistry([lib]).map((g) => g.key)).toEqual(["libraries"]);
+    expect(registryState(lib)).toBe("Not installed");
+    expect(
+      registryState({ ...lib, installed: true, installedVersion: "1.0.0" }),
+    ).toBe("Installed 1.0.0");
+  });
+});

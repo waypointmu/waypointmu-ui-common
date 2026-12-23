@@ -15,12 +15,27 @@ import type {
   PkgSettingField,
   PkgSettingsView,
   PkgVersion,
+  RegistryItem,
+  RegistryListing,
   RepoListing,
   WorldPackages,
   WorldPkg,
 } from './mudlet';
 
 type Emit = <E extends keyof MudletEvents>(event: E, payload: MudletEvents[E]) => void;
+
+const reg = (id: string, over: Partial<RegistryItem>): RegistryItem => {
+  const [namespace, name] = id.split('/');
+  return { id, namespace, name, title: name, version: '1.0.0', kind: 'package', packageKind: 'world', platforms: ['waypointmu-client'], installed: false, ...over };
+};
+
+/** A fake of the signed registry, for the browser mock and tests only. */
+const REGISTRY: RegistryItem[] = [
+  reg('waypointmu/waypoint-chat', { title: 'Waypoint Chat', version: '0.2.12', description: "The game's channels in one window.", scope: 'world', widget: true, installed: true, installedVersion: '0.2.2', update: true }),
+  reg('waypointmu/waypoint-quickbar', { title: 'Waypoint Quickbar', version: '0.1.5', description: 'A bar of buttons for the commands you use most.', scope: 'world', widget: true }),
+  reg('waypointmu/waypoint-favlayouts', { title: 'Waypoint Layouts', version: '0.4.2', description: 'Keep named window layouts.', packageKind: 'extension', scope: 'global', installed: true, installedVersion: '0.4.2' }),
+  reg('waypointmu/layout-core', { title: 'Layout core', version: '0.1.4', kind: 'library', packageKind: 'library', platforms: ['waypointmu-client', 'waypointmu-engine'] }),
+];
 
 const REPO: RepoListing = {
   updated: '2026-11-30',
@@ -674,6 +689,10 @@ export class MockMudlet {
     const s = new Set<string>();
     for (const e of this.lib.values()) for (const a of e.acts) s.add(a.world);
     return [...s];
+  }
+
+  registry(): RegistryListing {
+    return { items: REGISTRY.map((r) => ({ ...r })) };
   }
 
   repo(world: string): RepoListing {

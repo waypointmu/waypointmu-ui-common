@@ -16,6 +16,7 @@ import type {
   PkgSettingsView,
   PackageWhere,
   RepoListing,
+  RegistryListing,
   WorldPackages,
 } from './mudlet';
 import { DEFAULT_SETTINGS } from './types';
@@ -1817,6 +1818,9 @@ export class MockEngine implements EngineAPI {
   }
   async mudletRepo(world: string): Promise<RepoListing> {
     return this.mudlet.repo(world);
+  }
+  async registryPackages(): Promise<RegistryListing> {
+    return this.mudlet.registry();
   }
   async mudletRepoIcon(): Promise<string> {
     throw new Error('no icons in the mock');

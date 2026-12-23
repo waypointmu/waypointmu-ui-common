@@ -315,6 +315,40 @@ export interface RepoListing {
   packages: RepoPackage[];
 }
 
+/** One package of the signed WaypointMU registry (engine.RegistryItem). */
+export interface RegistryItem {
+  /** namespace/name: what an install is asked for */
+  id: string;
+  namespace: string;
+  name: string;
+  title: string;
+  /** the newest release that fits this client */
+  version: string;
+  description?: string;
+  /** library: a library or help pack other packages use; package: a world package or client extension */
+  kind: 'library' | 'package';
+  /** the registry's own kind: library, doc, world, extension */
+  packageKind: string;
+  /** global (client-wide) or world, for a package */
+  scope?: string;
+  platforms: string[];
+  /** it declares a widget (the Widget Manager lists it) */
+  widget?: boolean;
+  trust?: string;
+  /** this app carries a copy */
+  shipped?: boolean;
+  installed: boolean;
+  installedVersion?: string;
+  /** the registry has a newer version than the installed one */
+  update?: boolean;
+}
+
+/** The registry as the Package Manager's Browse view shows it (engine.RegistryListing). */
+export interface RegistryListing {
+  items: RegistryItem[];
+  warnings?: string[];
+}
+
 export type PackageAction = 'enable' | 'disable' | 'reload' | 'uninstall' | 'update';
 
 /** What a game offers its players (Client.GUI) does: Preferences > Security. */
@@ -358,6 +392,12 @@ export interface MudletAPI {
   answerPackageConsent(id: number, yes: boolean): Promise<void>;
   mudletRepo(world: string, refresh: boolean): Promise<RepoListing>;
   mudletRepoIcon(world: string, name: string): Promise<string>;
+  /**
+   * Everything the signed WaypointMU registry offers this client, with what is installed here and
+   * what has an update (the Package Manager's Browse view). Rejects with a plain message when the
+   * registry cannot be reached or its index does not verify.
+   */
+  registryPackages(): Promise<RegistryListing>;
   /** Native file dialog for a package file; '' when cancelled. */
   pickPackageFile(): Promise<string>;
   /** Where a world's packages install and run (always this computer). */

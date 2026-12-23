@@ -26,6 +26,7 @@ import { isAttachedWorld, PACKAGE_FILE } from '../../api/mudlet';
 import './packages.css';
 import { PackageSettingsSection } from './PackageSettings';
 import { BatchOffersDialog, batchOffers, useOfferBatch } from './BatchOffers';
+import { RegistryBrowse, canBrowseRegistry } from './PackageBrowse';
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
 import { SCREEN_ITEMS_TREE } from '../../api/types';
 
@@ -392,7 +393,7 @@ export const usePkgNav = create<PkgNav>((set) => ({
   set: (p) => set(p),
 }));
 
-type Show = 'all' | 'client' | 'world' | 'widgets' | 'problems';
+type Show = 'all' | 'client' | 'world' | 'widgets' | 'problems' | 'browse';
 
 const problem = (p: LibraryItem): boolean =>
   p.state === 'broken' ||
@@ -552,6 +553,8 @@ export function PackageManager() {
           return !!p.widget;
         case 'problems':
           return problem(p);
+        case 'browse':
+          return false;
       }
       return true;
     });
@@ -632,7 +635,15 @@ export function PackageManager() {
             />{' '}
             Problems ({problems})
           </label>
+          {canBrowseRegistry() && (
+            <label>
+              <input type="radio" name="pkg-show" checked={show === 'browse'} onChange={() => setShow('browse')} />{' '}
+              Browse
+            </label>
+          )}
         </div>
+        {show === 'browse' && <RegistryBrowse worlds={worlds} initialWorld={world || fg} worldLabel={wl} after={reload} />}
+        {show !== 'browse' && (
         <div className="pkg-table-wrap">
           <table className="pkg-table" aria-label="Packages">
             <thead>
@@ -684,6 +695,7 @@ export function PackageManager() {
             </tbody>
           </table>
         </div>
+        )}
         {!items && !loadErr && <p aria-busy="true">Reading the library…</p>}
         {loadErr && (
           <p role="alert" className="err">
@@ -697,8 +709,12 @@ export function PackageManager() {
             disabled={!(items ?? []).some((p) => p.worlds.some((w) => w.world === world))}
           />
         )}
-        <InstallBar worlds={worlds} initial={show === 'world' && world ? world : fg} after={reload} />
-        <RelayPackages worlds={worlds} after={reload} />
+        {show !== 'browse' && (
+          <>
+            <InstallBar worlds={worlds} initial={show === 'world' && world ? world : fg} after={reload} />
+            <RelayPackages worlds={worlds} after={reload} />
+          </>
+        )}
       </div>
     </Dialog>
   );
