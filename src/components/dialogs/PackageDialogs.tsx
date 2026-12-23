@@ -20,6 +20,7 @@ import type {
   PackageData,
   PackageInfo,
   PackageWhere,
+  RegistryItem,
   RepoListing,
   RepoPackage,
 } from '../../api/mudlet';
@@ -34,7 +35,7 @@ import { usePkgWidgets } from './usePkgWidgets';
 import { foldWidgets, widgetOnIn } from '../../lib/pkgWidgets';
 import { RemoveDialog } from './PackageRemove';
 import { rowMenu } from './PackageMenu';
-import { dependentsOf, orderUpdates, removalOrder } from '../../lib/pkgDeps';
+import { dependentsOf, orderUpdates, removalOrder, sameId } from '../../lib/pkgDeps';
 import { ApplyDialog, Results, fromLibrary, fromRegistry, type ApplyEntry, type Outcome, type Verb } from './PackageApply';
 import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type MenuItem, type TabSpec } from './PackageRow';
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
@@ -622,7 +623,18 @@ export function PackageManager() {
     // libraries first, then the packages that need them (the order the run goes in)
     return orderUpdates([...fromReg, ...fromLib]);
   }, [items, reg.list]);
-  const regItems = useMemo(() => reg.list?.items ?? [], [reg.list]);
+  const [details, setDetails] = useState<Record<string, RegistryItem>>({});
+  const baseReg = useMemo(() => reg.list?.items ?? [], [reg.list]);
+  // permissions and the changelog come from the package's archive: read once, when its detail is opened
+  useEffect(() => {
+    const it = paneId ? baseReg.find((r) => sameId(r.id, paneId)) : undefined;
+    if (!it || details[it.id] || !engine?.registryItemDetail) return;
+    void engine
+      .registryItemDetail(it.id)
+      .then((d) => setDetails((cur) => ({ ...cur, [it.id]: d })))
+      .catch(() => setDetails((cur) => ({ ...cur, [it.id]: it })));
+  }, [paneId, baseReg, details, engine]);
+  const regItems = useMemo(() => baseReg.map((r) => (details[r.id] ? { ...r, ...details[r.id], installed: r.installed, installedVersion: r.installedVersion, update: r.update } : r)), [baseReg, details]);
   const updateOf = useMemo(() => new Map(updates.map((e) => [e.id, e])), [updates]);
   // Problems is a tab only while something is wrong; Browse only where the client can browse
   const active: Tab = tab === 'problems' && problems.length === 0 ? 'installed' : tab === 'browse' && !canBrowse ? 'installed' : tab;

@@ -148,3 +148,17 @@ describe('what a package adds to the app', () => {
     expect(third.text).toContain('cannot reorder');
   });
 });
+
+describe('registry detail', () => {
+  it('reads permissions and the changelog lazily when a package is opened', async () => {
+    setup([lib('chat', { title: 'Chat' })]);
+    const item = { id: 'waypointmu/chat', namespace: 'waypointmu', name: 'chat', title: 'Chat', version: '1.0.0', kind: 'package', packageKind: 'world', platforms: [], installed: true, installedVersion: '1.0.0' };
+    vi.spyOn(engine, 'registryPackages').mockResolvedValue({ items: [item] } as never);
+    const detail = vi.spyOn(engine, 'registryItemDetail').mockResolvedValue({ ...item, permissions: [{ name: 'send', reason: 'to talk' }], changelog: 'Fixes a tab.' } as never);
+    render(<PackageManager />);
+    await pick('pkg-row-waypointmu/chat');
+    expect(await screen.findByTestId('pkg-perms')).toBeTruthy();
+    expect(detail).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Fixes a tab.')).toBeTruthy();
+  });
+});

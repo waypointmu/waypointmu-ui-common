@@ -18,6 +18,7 @@ import type {
   PkgSettingsView,
   PackageWhere,
   RepoListing,
+  RegistryItem,
   RegistryListing,
   WorldPackages,
 } from './mudlet';
@@ -1854,6 +1855,11 @@ export class MockEngine implements EngineAPI {
   }
   async registryPackages(): Promise<RegistryListing> {
     return this.mudlet.registry();
+  }
+  async registryItemDetail(id: string): Promise<RegistryItem> {
+    const i = this.mudlet.registry().items.find((x) => x.id === id);
+    if (!i) throw new Error(`the registry has no package ${id}`);
+    return i;
   }
   async mudletRepoIcon(): Promise<string> {
     throw new Error('no icons in the mock');

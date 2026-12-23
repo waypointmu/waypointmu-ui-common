@@ -224,6 +224,7 @@ export class WailsEngine implements EngineAPI {
   mudletRepoIcon = (world: string, name: string) => call<string>('MudletRepoIcon', sid(world), name);
   registryPackages = () =>
     call<RegistryListing>('RegistryPackages').then((r) => ({ ...r, items: (r?.items ?? []).map(tidyRegistryItem) }));
+  registryItemDetail = (id: string) => call<RegistryItem>('RegistryItemDetail', id).then(tidyRegistryItem);
   pickPackageFile = () => call<string>('PickPackageFile');
   userWidgets = (world: string) => call<UserWidgets>('UserWidgets', world);
   userWidgetSave = (def: UserWidgetDef, replacing: string) => call<void>('UserWidgetSave', def, replacing);

@@ -444,6 +444,8 @@ export interface MudletAPI {
    * registry cannot be reached or its index does not verify.
    */
   registryPackages(): Promise<RegistryListing>;
+  /** One registry package with what only its archive tells (permissions, changelog), read when its detail is opened. Optional: hosts without it show what the listing has. */
+  registryItemDetail?(id: string): Promise<RegistryItem>;
   /** Native file dialog for a package file; '' when cancelled. */
   pickPackageFile(): Promise<string>;
   /** Where a world's packages install and run (always this computer). */
