@@ -639,6 +639,12 @@ export interface SpoolSettings {
   maxBytesTotal: number;
   /** lines older than this are dropped (0: kept until a cap drops them) */
   retentionDays: number;
+  /**
+   * Keep a tab's history when the tab is closed. Absent or false (the default): closing a world
+   * forgets everything this computer kept of it, so opening it again starts clean. A restart, a
+   * detach and a plain disconnect never clear anything either way.
+   */
+  keepOnClose?: boolean;
 }
 
 /** A game the data layer holds history for (api.my_history). */
