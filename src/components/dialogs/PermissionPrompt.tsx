@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PermAnswer, PermQuestion } from '../../api/types';
 import { useUi } from '../../state/stores';
 import { Dialog } from './Dialog';
+import { displayWorldName } from '../../lib/worldName';
 
 /** What a permission lets a package do, in words (docs/design/06 "Permissions"). */
 export function describeCap(cap: string): string {
@@ -56,7 +57,7 @@ export function describeCap(cap: string): string {
 /** The world's name when the question names a saved world by id. */
 function worldName(world: string): string {
   const w = useUi.getState().worlds.find((x) => x.id === world || x.name === world);
-  return w?.name ?? (world || 'no world');
+  return displayWorldName(w?.name ?? (world || 'no world'));
 }
 
 /**

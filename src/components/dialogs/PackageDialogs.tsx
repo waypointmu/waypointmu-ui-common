@@ -38,6 +38,7 @@ import { ApplyDialog, Results, fromLibrary, fromRegistry, type ApplyEntry, type 
 import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type MenuItem, type TabSpec } from './PackageRow';
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
 import { SCREEN_ITEMS_TREE } from '../../api/types';
+import { displayWorldName } from '../../lib/worldName';
 
 // ---------------------------------------------------------------- the install question
 
@@ -229,13 +230,13 @@ export function PackageConsentHost() {
         )}
         {q.host && (
           <p className="pkg-where" data-testid="consent-where">
-            It installs on <strong>{q.host}</strong>, in its world {q.hostWorld || q.world}, where this
+            It installs on <strong>{q.host}</strong>, in its world {displayWorldName(q.hostWorld || q.world)}, where this
             world&rsquo;s scripts run; nothing is installed {packagesWhere()}.
           </p>
         )}
         <dl className="pkg-facts">
           <dt>World</dt>
-          <dd>{q.hostWorld && q.host ? `${q.hostWorld} on ${q.host}` : q.world}</dd>
+          <dd>{q.hostWorld && q.host ? `${displayWorldName(q.hostWorld)} on ${q.host}` : displayWorldName(q.world)}</dd>
           <dt>From</dt>
           <dd className="pkg-break">{q.source}</dd>
           <dt>Size</dt>
@@ -328,7 +329,7 @@ export function useWhere(world: string): PackageWhere | null {
 /** A world's name for the lists that hold its id (the id itself when it has none). */
 function useWorldLabel(): (id: string) => string {
   const worlds = useUi((s) => s.worlds);
-  return (id) => worlds.find((x) => x.id === id)?.name || id;
+  return (id) => displayWorldName(worlds.find((x) => x.id === id)?.name || id);
 }
 
 /** One line saying where packages go: this computer. */
@@ -1257,7 +1258,7 @@ function RelayPackages({ worlds, after }: { worlds: string[]; after(): void }) {
           {old.length > 0 && (
             <div data-testid="pkg-old-attached">
               <h4>
-                Installed by an earlier version for world {world}{' '}
+                Installed by an earlier version for world {displayWorldName(world)}{' '}
                 <span className="dim">(under its old name, so it does not run)</span>
               </h4>
               <ul>
@@ -1279,7 +1280,7 @@ function RelayPackages({ worlds, after }: { worlds: string[]; after(): void }) {
           )}
           {list.length > 0 && (
             <h4>
-              Runs on {host}: manage it there <span className="dim">(world {world})</span>
+              Runs on {host}: manage it there <span className="dim">(world {displayWorldName(world)})</span>
             </h4>
           )}
           <ul>
@@ -1434,7 +1435,7 @@ export function WorldDataRow({ world, id, title }: { world: string; id: string; 
   return (
     <div className="pkg-data" data-testid={`pkg-data-${world}`}>
       <span>
-        {world} data: {data ? (data.files ? dataSize(data.size) : 'none yet') : '-'}
+        {displayWorldName(world)} data: {data ? (data.files ? dataSize(data.size) : 'none yet') : '-'}
       </span>{' '}
       {!hostHidesPackageAction('data-folder') && (
         <>
@@ -1453,8 +1454,8 @@ export function WorldDataRow({ world, id, title }: { world: string; id: string; 
       {ask && (
         <Ask
           q={{
-            text: `Reset ${title}'s data in ${world}? What it saved there (settings, downloads, caches) is deleted and it starts again with its own files. Other worlds keep theirs.`,
-            yes: `Reset its data in ${world}`,
+            text: `Reset ${title}'s data in ${displayWorldName(world)}? What it saved there (settings, downloads, caches) is deleted and it starts again with its own files. Other worlds keep theirs.`,
+            yes: `Reset its data in ${displayWorldName(world)}`,
             run: () =>
               void engine
                 ?.resetPackageData(world, id)
@@ -1536,7 +1537,7 @@ export function PackageDetails({
     if (notice)
       setAsk({
         text: notice,
-        yes: `Add it to ${world}`,
+        yes: `Add it to ${displayWorldName(world)}`,
         run: () => void op({ op: 'activate', id: p.id, world }),
       });
     else await op({ op: 'activate', id: p.id, world });
@@ -1798,12 +1799,12 @@ export function PackageDetails({
                               type="checkbox"
                               checked={on}
                               disabled={!!busy || p.state === 'suspended'}
-                              aria-label={`Active in ${w}`}
+                              aria-label={`Active in ${displayWorldName(w)}`}
                               onChange={() =>
                                 void (on ? op({ op: 'deactivate', id: p.id, world: w }) : activate(w))
                               }
                             />{' '}
-                            {w}
+                            {displayWorldName(w)}
                           </label>
                           {game && !a && (
                             <span className="dim small"> (delivered by another world’s game)</span>
@@ -1853,7 +1854,7 @@ export function PackageDetails({
                                   setAsk({
                                     text: p.shipped
                                       ? `Disable ${p.title} in ${w}? It comes with WaypointMU, so it stays in the Package Manager and its data is kept; Enable switches it on again.`
-                                      : `Remove ${p.title} from ${w} only? Its data there goes; other worlds keep it.`,
+                                      : `Remove ${p.title} from ${displayWorldName(w)} only? Its data there goes; other worlds keep it.`,
                                     yes: p.shipped ? `Disable in ${w}` : `Remove from ${w}`,
                                     run: () => void op({ op: 'remove', id: p.id, world: w }),
                                   })

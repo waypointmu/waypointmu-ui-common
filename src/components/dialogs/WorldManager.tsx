@@ -51,6 +51,7 @@ import { IMAGES_HINT } from '../../lib/pictures';
 import { RelayLinkBadge, RelayLinkSection } from './RelayLinkNote';
 import { refreshLinks, useRelayLinks } from '../../state/relayLinks';
 import { worldOf } from '../../lib/worldof';
+import { displayWorldName } from '../../lib/worldName';
 
 /** What the right side shows besides a local world: a relay group, one of its worlds (name null: a new one), or pairing a relay. */
 type RelaySel =
@@ -582,14 +583,14 @@ export function WorldManager() {
       if (offerWorldFile && saveToFile) {
         try {
           const path = await engine.saveWorldToWorldFile(saved.id, orig?.name ?? '');
-          setNote(`Saved ${saved.name} and saved it to ${path}.`);
+          setNote(`Saved ${displayWorldName(saved.name)} and saved it to ${path}.`);
         } catch (x) {
           setErr(
-            `Saved ${saved.name}, but not to ${worldFile?.name}: ${x instanceof Error ? x.message : String(x)}`,
+            `Saved ${displayWorldName(saved.name)}, but not to ${worldFile?.name}: ${x instanceof Error ? x.message : String(x)}`,
           );
           return;
         }
-      } else setNote(`Saved ${saved.name}.`);
+      } else setNote(`Saved ${displayWorldName(saved.name)}.`);
       const openAt = Object.values(sessions).find((x) => !worldOf(x) && x.state !== 'ended' && x.via === 'direct' && x.host === saved.host && x.port === saved.port && x.name !== saved.name);
       setNameOpen(openAt && !orig ? { id: openAt.id, from: openAt.name, to: saved.name } : null);
       if (thenConnect) await connect(saved);
@@ -653,8 +654,8 @@ export function WorldManager() {
     const id = target.id;
     setAsk({
       text: liveSession(sessions, id)
-        ? `${target.name} is connected. Delete it from your worlds anyway? The connection stays open until you close it.`
-        : `Delete ${target.name} from your worlds? Its stored password goes too.`,
+        ? `${displayWorldName(target.name)} is connected. Delete it from your worlds anyway? The connection stays open until you close it.`
+        : `Delete ${displayWorldName(target.name)} from your worlds? Its stored password goes too.`,
       yes: 'Delete',
       run: () =>
         void (async () => {
@@ -1486,7 +1487,7 @@ export function WorldManager() {
     const shortcut = w.relayWorld && w.via && w.via !== 'direct';
     return {
       key: w.id,
-      name: w.name,
+      name: displayWorldName(w.name),
       sub: shortcut
         ? `↗ ${w.relayWorld} @${squatters.find((q) => q.id === w.via)?.name ?? 'a relay'}`
         : `${w.host}:${w.port}${w.tls ? ' TLS' : ''}`,
@@ -1500,7 +1501,7 @@ export function WorldManager() {
   };
   const worldMenu = (w: WorldConfig): void =>
     setMenu({
-      title: w.name,
+      title: displayWorldName(w.name),
       items: [
         { label: 'Connect', run: () => void connect(w) },
         { label: 'Edit', run: () => leave(`open ${w.name}`, () => open(w)) },
@@ -1578,7 +1579,7 @@ export function WorldManager() {
                         key={`${q.id}/${w.name}`}
                         item={{
                           key: w.name,
-                          name: w.name,
+                          name: displayWorldName(w.name),
                           sub: `${w.host}:${w.port}${w.tls ? ' TLS' : ''}`,
                           kind: w.gameType ? gameTypeName(w.gameType) : undefined,
                           live: !!w.session,
@@ -1591,7 +1592,7 @@ export function WorldManager() {
                           connect: () => void openRelayWorld(q.id, w.name).catch(fail),
                           menu: () =>
                             setMenu({
-                              title: w.name,
+                              title: displayWorldName(w.name),
                               items: [
                                 { label: 'Connect', run: () => void openRelayWorld(q.id, w.name).catch(fail) },
                                 {
@@ -1810,7 +1811,7 @@ export function WorldManager() {
                         {on && (
                           <span className="wm-live" role="img" aria-label="connected" title="Connected" />
                         )}
-                        {w.name}{' '}
+                        {displayWorldName(w.name)}{' '}
                         <span className="dim">
                           {w.relayWorld && w.via && w.via !== 'direct' ? (
                             <span data-testid={`shortcut-${w.id}`}>
@@ -1908,7 +1909,7 @@ export function WorldManager() {
                                 title="Connected on the relay"
                               />
                             )}
-                            {w.name}{' '}
+                            {displayWorldName(w.name)}{' '}
                             <span className="dim">
                               {w.host}:{w.port}
                               {w.tls ? ' TLS' : ''}

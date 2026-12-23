@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import type { BusyEvent, BusyInfo, SessionInfo } from '../api/types';
 import { useSessions } from './stores';
+import { displayWorldName } from '../lib/worldName';
 
 export const BUSY_DELAY_MS = 500;
 export const BUSY_FRAME_MS = 100;
@@ -87,7 +88,7 @@ export function followConnecting(): () => void {
       if (s.state !== 'connecting') continue;
       const id = `connect:${s.id}`;
       now.add(id);
-      beginBusy(id, { label: `Connecting to ${s.name}…` });
+      beginBusy(id, { label: `Connecting to ${displayWorldName(s.name)}…` });
     }
     for (const id of mine) if (!now.has(id)) endBusy(id);
     mine.clear();

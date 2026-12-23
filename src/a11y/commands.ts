@@ -20,6 +20,7 @@ import { openExternal } from '../api/wails';
 import { clearLog, entryCount, isLogOn, logEvent, logMark, requestShow, setLogOn, withSource } from './debuglog';
 import { copyLog, saveLog } from './debuglogio';
 import type { SaveFormat } from './debuglogio';
+import { displayWorldName } from '../lib/worldName';
 
 export const SUBCOMMANDS = [
   'on', 'off', 'toggle', 'status', 'keys', 'review',
@@ -90,7 +91,7 @@ export function timeText(now = Date.now()): string {
   const t = sayIt('time.line', { clock: clockText(now) });
   if (!cur || cur.startedAt <= 0) return t;
   const end = cur.state === 'ended' && cur.endedAt ? cur.endedAt : now;
-  return `${t}${sayIt(cur.state === 'ended' ? 'time.was' : 'time.for', { name: cur.name, dur: spokenDuration(end - cur.startedAt) })}`;
+  return `${t}${sayIt(cur.state === 'ended' ? 'time.was' : 'time.for', { name: displayWorldName(cur.name), dur: spokenDuration(end - cur.startedAt) })}`;
 }
 
 // where the line-by-line reading is: how many lines back from the newest (0: the newest)

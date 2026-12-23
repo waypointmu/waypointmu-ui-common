@@ -7,6 +7,7 @@ import { bare, dependentsOf, installedVersions, satisfies, sameId } from '../../
 import { Chip, Tabs, panelIds, type ChipSpec, type TabSpec } from './PackageRow';
 import { chromeTier, hasContrib, type Contrib } from '../../lib/pkgContrib';
 import { noUninstall } from './PackageMenu';
+import { displayWorldName } from '../../lib/worldName';
 
 /** One package as the pane shows it: the registry's view and the library's, merged. */
 export interface PaneModel {
@@ -295,7 +296,7 @@ export function DetailPane({
             <ul className="pkg-detail-list" data-testid="pkg-where-list">
               {m.lib.worlds.map((w) => (
                 <li key={w.world}>
-                  {w.world} <span className="dim">{w.state}{w.ver?.running ? `, ${w.ver.running}` : ''}</span>
+                  {displayWorldName(w.world)} <span className="dim">{w.state}{w.ver?.running ? `, ${w.ver.running}` : ''}</span>
                 </li>
               ))}
             </ul>

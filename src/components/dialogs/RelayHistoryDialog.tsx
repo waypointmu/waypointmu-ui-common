@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import { displayWorldName } from '../../lib/worldName';
 import type { HeldHistory, SpoolSettings } from "../../api/types";
 import { useSessions, useUi } from "../../state/stores";
 import { tabKeyOf } from "../../lib/worldof";
@@ -182,7 +183,7 @@ export function SpoolSettingsSection() {
         {fgId && fg && (
           <button
             type="button"
-            onClick={() => clear(tabKeyOf(fg), `History of ${fg.name}`)}
+            onClick={() => clear(tabKeyOf(fg), `History of ${displayWorldName(fg.name)}`)}
           >
             Clear history of this tab
           </button>

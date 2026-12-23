@@ -16,6 +16,7 @@ import { CloseIcon, HomeMark, PlusIcon } from '../icons';
 import { useA11yOn } from '../../a11y/store';
 import { controlBadge, shownControl, useControl } from '../../state/control';
 import { AccessibleTabs, TABPANEL_ID, tabId, tabName } from '../../a11y/AccessibleTabs';
+import { displayWorldName } from '../../lib/worldName';
 
 /** The hover text of a tab: the world, its address and where it lives (this computer, or the relay that holds it). */
 export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[]): string {
@@ -23,9 +24,9 @@ export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[])
     const q = squatters.find((x) => x.id === s.via);
     const relay = q?.name ?? s.viaName ?? s.via;
     const where = q ? ` (${q.host}:${q.port})` : '';
-    return `${s.name} \u2022 runs on the relay ${relay}${where}, connected from there to ${s.host}:${s.port} - Alt-${i + 1}`;
+    return `${displayWorldName(s.name)} \u2022 runs on the relay ${relay}${where}, connected from there to ${s.host}:${s.port} - Alt-${i + 1}`;
   }
-  return `${s.name} (${s.host}:${s.port}) \u2022 on this computer - Alt-${i + 1}`;
+  return `${displayWorldName(s.name)} (${s.host}:${s.port}) \u2022 on this computer - Alt-${i + 1}`;
 }
 
 /** variant 'header': only the tabs and the + (the desktop header, components/chrome, carries the tools). */
@@ -135,7 +136,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
             >
               {variant === 'header' && <i className="dh-dot" aria-hidden="true" />}
               {s.state === 'connecting' && <BeaconLoader size={12} label="connecting" className="tabload" />}
-              <span className="tabname">{s.name}</span>
+              <span className="tabname">{displayWorldName(s.name)}</span>
               {micOwner === id && <MicMark />}
               {s.tf && (
                 <span role="img" className="tfmark" aria-label="through TinyFugue">
@@ -169,7 +170,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
             <button
               type="button"
               className="tabclose"
-              aria-label={s.state === 'ended' ? `Dismiss ${s.name}` : `Disconnect ${s.name}`}
+              aria-label={s.state === 'ended' ? `Dismiss ${displayWorldName(s.name)}` : `Disconnect ${displayWorldName(s.name)}`}
               // a pointer shortcut kept out of the tab list: the tab's menu (Menu key or Shift+F10) has Close
               aria-hidden="true"
               tabIndex={-1}

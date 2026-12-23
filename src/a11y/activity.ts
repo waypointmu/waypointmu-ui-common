@@ -5,6 +5,7 @@
  */
 import { lines, sayAt } from './strings';
 import type { Level } from './verbosity';
+import { displayWorldName } from '../lib/worldName';
 
 /** How often new text in a world other than the front one is announced. */
 export type Freq = 'every' | 'once' | 'interval' | 'never';
@@ -151,7 +152,7 @@ export class ActivityTracker {
     if (f === 'interval' && t - x.lastAt < p.activityEvery * 1000) return;
     x.announced = true;
     x.lastAt = t;
-    this.notice(renderTemplate(p.activityTemplate, name));
+    this.notice(renderTemplate(p.activityTemplate, displayWorldName(name)));
   }
 
   /** An important line arrived in a world that is not in front. Always announced, at most once per IMPORTANT_GAP_MS per world. */
@@ -160,7 +161,7 @@ export class ActivityTracker {
     const t = this.now();
     if (t - x.lastImportant >= IMPORTANT_GAP_MS && x.held === 0) {
       x.lastImportant = t;
-      this.out.say(`${name}: ${line}`);
+      this.out.say(`${displayWorldName(name)}: ${line}`);
       return;
     }
     x.held++;
@@ -177,7 +178,7 @@ export class ActivityTracker {
     const n = x.held;
     x.held = 0;
     x.lastImportant = this.now();
-    this.out.say(sayAt(this.level(), 'act.more', { name, n, lines: lines(n) }) ?? '');
+    this.out.say(sayAt(this.level(), 'act.more', { name: displayWorldName(name), n, lines: lines(n) }) ?? '');
   }
 
   private notice(sentence: string): void {
@@ -195,5 +196,5 @@ export class ActivityTracker {
 /** "Trek 12 new lines; Home none" for the worlds, in tab order. */
 export function countsText(rows: readonly { name: string; unread: number }[], level: Level = 'normal'): string {
   if (rows.length === 0) return sayAt(level, 'count.none') ?? '';
-  return rows.map((r) => (r.unread > 0 ? sayAt(level, 'count.row', { name: r.name, n: r.unread, lines: lines(r.unread) }) : `${r.name} none`)).join('; ');
+  return rows.map((r) => (r.unread > 0 ? sayAt(level, 'count.row', { name: displayWorldName(r.name), n: r.unread, lines: lines(r.unread) }) : `${displayWorldName(r.name)} none`)).join('; ');
 }

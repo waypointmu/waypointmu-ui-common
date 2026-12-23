@@ -13,6 +13,7 @@ import { useSessions, useSettings, useUi } from '../../state/stores';
 import { FileDrop } from './FileDrop';
 import { VirtualLines } from './VirtualLines';
 import '../../styles/upload.css';
+import { displayWorldName } from '../../lib/worldName';
 
 const DEFAULT_DELAY = 50;
 const BATCH = 200;
@@ -266,7 +267,7 @@ export function UploadDialog({ target, onClose }: { target: UploadTarget; onClos
         </fieldset>
 
         <p role="group" className="cw-target" aria-label="Target session">
-          Send to: <strong>{session ? session.name : 'no session'}</strong>
+          Send to: <strong>{session ? displayWorldName(session.name) : 'no session'}</strong>
           {session && !connected && <span className="cw-bad"> (not connected)</span>}
           {!session && <span className="cw-bad"> (the session is gone)</span>}
           {delay > 0 && total > 1 && phase === 'ready' && (

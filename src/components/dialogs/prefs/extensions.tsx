@@ -12,6 +12,7 @@ import type { SectionDef } from './model';
 import type { PrefsCtx } from './tabs';
 import './scripting.css';
 import { worldOf } from '../../../lib/worldof';
+import { displayWorldName } from '../../../lib/worldName';
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/^Error: /, '');
 
@@ -315,7 +316,7 @@ export function extensionsSections(c: PrefsCtx): SectionDef[] {
       rows: [
         {
           id: 'installed',
-          label: inWorld && c.world ? `Extensions in ${c.world.name}` : 'Extensions',
+          label: inWorld && c.world ? `Extensions in ${displayWorldName(c.world.name)}` : 'Extensions',
           hint: 'Client extensions run beside every world. The switches are shared with wpmu (/extensions).',
           keys: [
             'extension',

@@ -36,6 +36,7 @@ import type { RowDef, SectionDef, TabDef } from './model';
 import type { MudletPush } from '../../../api/mudlet';
 import type { UIPlace } from '../../../api/types';
 import { keyName } from '../../../lib/keymap';
+import { displayWorldName } from '../../../lib/worldName';
 
 export type Scope = 'global' | 'world';
 
@@ -177,7 +178,7 @@ function GrantsTable({ world }: { world: WorldConfig | null }) {
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   };
   useEffect(load, [engine]);
-  const name = (w: string): string => worlds.find((x) => x.id === w || x.name === w)?.name ?? w;
+  const name = (w: string): string => displayWorldName(worlds.find((x) => x.id === w || x.name === w)?.name ?? w);
   const shown = (grants ?? []).filter((g) => !world || g.world === world.id || g.world === world.name);
   const revoke = (g: GrantInfo): void => {
     void engine
@@ -195,7 +196,7 @@ function GrantsTable({ world }: { world: WorldConfig | null }) {
       {grants && shown.length === 0 ? (
         <span className="hint">
           {world
-            ? `No package in ${world.name} has a remembered permission.`
+            ? `No package in ${displayWorldName(world.name)} has a remembered permission.`
             : 'No package has a remembered permission.'}
         </span>
       ) : (
@@ -1042,7 +1043,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
                 c.openDialog('worlds');
               }}
             >
-              {inWorld && w ? `Edit ${w.name}...` : 'Worlds...'}
+              {inWorld && w ? `Edit ${displayWorldName(w.name)}...` : 'Worlds...'}
             </button>
           ),
         },
@@ -1206,7 +1207,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       rows: [
         {
           id: 'granted',
-          label: inWorld && w ? `Permissions packages have in ${w.name}` : 'Permissions packages have',
+          label: inWorld && w ? `Permissions packages have in ${displayWorldName(w.name)}` : 'Permissions packages have',
           hint: 'Granted with Always allow. Revoke one and the package’s next use of it fails or asks again.',
           keys: ['grant', 'revoke', 'permission', 'net', 'notify'],
           per: 'both',

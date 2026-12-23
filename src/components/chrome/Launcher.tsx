@@ -8,6 +8,7 @@ import { useMenuSections } from '../menu/menuSections';
 import { useChromeCommandSets } from './useChromeCommands';
 import { LogoIcon } from '../icons';
 import { IconFor } from './IconFor';
+import { displayWorldName } from '../../lib/worldName';
 import { useRecentWorlds } from './recentWorlds';
 import type { RecentWorld } from './recentWorlds';
 import { runLauncherCommand } from './runCommand';
@@ -185,7 +186,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
           {recent.map((w) => (
             <button key={w.session ?? w.worldId} type="button" className="lp-row" onClick={() => openRecent(w)}>
               <i className={`lp-dot${w.open ? ' open' : ' idle'}`} aria-hidden="true" />
-              <span className="lp-name">{w.name}</span>
+              <span className="lp-name">{displayWorldName(w.name)}</span>
               <span className="lp-meta">{w.unread > 0 ? `${w.unread} new` : ''}</span>
             </button>
           ))}
@@ -245,7 +246,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
         {fg ? (
           <div className="lp-worldrow">
             <i className={`lp-dot ${fg.state}`} aria-hidden="true" />
-            <b>{fg.name}</b>
+            <b>{displayWorldName(fg.name)}</b>
             <span>{fg.state === 'connected' ? 'connected' : fg.state}</span>
           </div>
         ) : (

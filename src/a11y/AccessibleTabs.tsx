@@ -6,6 +6,7 @@ import { TabMenu } from '../components/tabs/TabMenu';
 import type { ControlView, SessionInfo } from '../api/types';
 import { controlSegment, useControl } from '../state/control';
 import { openHelp } from '../help/command';
+import { displayWorldName } from '../lib/worldName';
 
 export const TABPANEL_ID = 'wpmu-tabpanel';
 export const tabId = (id: string): string => `wpmu-tab-${id}`;
@@ -15,7 +16,7 @@ const STATE: Record<SessionInfo['state'], string> = { connecting: 'connecting', 
 /** The spoken name of a world's tab: the world, its state, and what is unread ("Cairn, connected, 3 unread"). */
 export const tabName = (s: SessionInfo, active: boolean, control?: ControlView): string =>
   [
-    s.name,
+    displayWorldName(s.name),
     STATE[s.state],
     !active && s.unread > 0 ? `${s.unread} unread` : '',
     s.link && s.link !== 'attached' ? `link ${s.link}` : '',
@@ -103,7 +104,7 @@ export function AccessibleTabs({ variant }: { variant?: 'header' }) {
               }}
             >
               <span className="tabname" aria-hidden="true">
-                {s ? s.name : 'Home'}
+                {s ? displayWorldName(s.name) : 'Home'}
               </span>
               {s && !on && s.unread > 0 && (
                 <span className="badge unread" aria-hidden="true">

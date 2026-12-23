@@ -9,6 +9,7 @@ import { acceptOffer, linkOf, offerFor, refreshLinks, useRelayLinks } from '../.
 import { reconnectTarget, replaceEnded } from './reconnect';
 import { worldOf } from '../../lib/worldof';
 import { CONTROL_USAGE, controlActions, runControl, useControl } from '../../state/control';
+import { displayWorldName } from '../../lib/worldName';
 
 export interface TabMenuProps {
   session: SessionInfo;
@@ -156,7 +157,7 @@ export function TabMenu({ session: s, x, y, onClose, onCloseSession }: TabMenuPr
       className="tabmenu"
       role="menu"
       tabIndex={-1}
-      aria-label={`${s.name} menu`}
+      aria-label={`${displayWorldName(s.name)} menu`}
       style={{ left: x, top: y }}
       onKeyDown={onKey}
     >

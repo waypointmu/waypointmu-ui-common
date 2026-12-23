@@ -26,6 +26,7 @@ import { applyLocalWorld, refreshLinks, useRelayLinks } from './relayLinks';
 import { applyLostEvent, useLost } from './lost';
 import { applyControl, applyControlRequest, refreshControl, useControl } from './control';
 import { placeEarlier } from './earlier';
+import { displayWorldName } from '../lib/worldName';
 
 /** A world the engine brought to the front before the window knew of it, and when. */
 let pendingFg: { id: string; at: number } | null = null;
@@ -64,7 +65,7 @@ function notifyDesktop(engine: EngineAPI, session: string, body: string, quietMs
   const now = Date.now();
   if (now - (lastNotified.get(session) ?? 0) < quietMs) return;
   lastNotified.set(session, now);
-  const name = useSessions.getState().sessions[session]?.name ?? 'WaypointMU';
+  const name = displayWorldName(useSessions.getState().sessions[session]?.name) || 'WaypointMU';
   void engine
     .notify(name, body.length > 160 ? `${body.slice(0, 157)}...` : body, session)
     .catch(() => undefined);
@@ -293,7 +294,7 @@ export async function startController(
     // a world on a relay may be linked to the saved world it was opened from: ask in the tab, never link unasked
     engine.on('relay-link-offer', (o) => {
       if (!useRelayLinks.getState().offer(o)) return;
-      useUi.getState().toast('info', `${o.name} can be linked to its relay world: see the strip above the output, or the tab's menu.`);
+      useUi.getState().toast('info', `${displayWorldName(o.name)} can be linked to its relay world: see the strip above the output, or the tab's menu.`);
     }),
     // the relay's record came back after the relay was paired again: a notice, the tab follows by itself
     engine.on('relay-relinked', ({ id, name }) => {
@@ -336,7 +337,7 @@ export async function startController(
       void engine.listWorlds().then((w) => useUi.getState().setWorlds(w));
     }),
     engine.on('control-pending', (p) => {
-      const name = useSessions.getState().sessions[p.session]?.name ?? 'TinyFugue';
+      const name = displayWorldName(useSessions.getState().sessions[p.session]?.name) || 'TinyFugue';
       useUi
         .getState()
         .toast('info', `Waiting for TinyFugue's user to allow ${p.axis} = ${p.mode} on ${name}…`);

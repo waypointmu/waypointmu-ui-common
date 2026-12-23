@@ -3,6 +3,7 @@ import type { TlsQuestion } from '../../api/types';
 import { useUi } from '../../state/stores';
 import { showConnected } from '../../state/controller';
 import { Dialog } from './Dialog';
+import { displayWorldName } from '../../lib/worldName';
 
 /**
  * The refused-certificate dialog (event `tls-refused`, internal/engine/tlscheck.go). TinyFugue never checks a
@@ -32,7 +33,7 @@ export function TlsPromptHost() {
       .catch((e: unknown) =>
         useUi
           .getState()
-          .toast('warn', `Could not connect to ${q.world}: ${e instanceof Error ? e.message : String(e)}`),
+          .toast('warn', `Could not connect to ${displayWorldName(q.world)}: ${e instanceof Error ? e.message : String(e)}`),
       );
   };
 

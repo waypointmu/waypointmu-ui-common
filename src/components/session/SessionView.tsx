@@ -17,6 +17,7 @@ import { LinkOfferPrompt } from './LinkOfferPrompt';
 import { ControlRequestPrompt } from './ControlRequestPrompt';
 import { ControlStrip } from './ControlStrip';
 import { LostGameLine } from './LostGameLine';
+import { displayWorldName } from '../../lib/worldName';
 
 /** The game's output, with its search bar and a scene's text port. */
 export function SessionOutput({ session }: { session: SessionInfo }) {
@@ -79,7 +80,7 @@ export function SessionOutput({ session }: { session: SessionInfo }) {
 export function SessionView({ session }: { session: SessionInfo }) {
   const a11y = useA11y((s) => s.enabled);
   return (
-    <main className="workspace lay-app" aria-label={`Session ${session.name ?? ''}`}>
+    <main className="workspace lay-app" aria-label={`Session ${displayWorldName(session.name)}`}>
       <SessionOutput session={session} />
       {/* an ended world keeps its command window, as in TinyFugue: /connect (or anything) runs right here */}
       {!a11y && <HintStrip />}
