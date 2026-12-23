@@ -1256,7 +1256,7 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   /** A script set a session's input line (wpmu.input, Mudlet's printCmdLine): its whole text; select: select all of it. */
   'input-set': { session: string; text: string; select: boolean };
   /** A world command or script asks for a window ("worlds", "settings", "layouts", ...; "gfx" shows the graphics layer). */
-  dialog: { name: string };
+  dialog: { name: string; args?: string; section?: string };
   /** a /widget command about placing or looks, for the window's widget container */
   'widget-command': { world: string; args: string };
   /** a named layout was loaded over a world's: its widget arrangement is to be read again */

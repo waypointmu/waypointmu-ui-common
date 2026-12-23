@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MockEngine } from '../src/api/mock';
 import { useUi } from '../src/state/stores';
 import { PackageManager, usePkgNav } from '../src/components/dialogs/PackageDialogs';
+import { handleDialogEvent } from '../src/dialogEvent';
 import { getHistory, recordHistory } from '../src/state/history';
 
 describe('package settings (waypointmu 25 phase H)', () => {
@@ -60,6 +61,22 @@ describe('package settings (waypointmu 25 phase H)', () => {
       '(secret: not set)',
     );
     usePkgNav.setState({ world: '', selected: '' });
+  });
+
+  it('the dialog event of wpmu.pkg.settings.open opens the Package Manager on that package, at its Settings', async () => {
+    const engine = new MockEngine();
+    useUi.setState({ engine, dialog: null });
+    handleDialogEvent({ name: 'packages', args: 'notes-ext', section: 'settings' });
+    expect(useUi.getState().dialog).toBe('packages');
+    expect(usePkgNav.getState().selected).toBe('notes-ext');
+    render(<PackageManager />);
+    const sec = await screen.findByTestId('pkg-settings');
+    expect(sec.getAttribute('data-opened')).toBe('true');
+    expect(usePkgNav.getState().section).toBe('');
+    // a plain "packages" event keeps the manager's own page
+    usePkgNav.setState({ world: '', selected: '', section: '' });
+    handleDialogEvent({ name: 'packages' });
+    expect(usePkgNav.getState().selected).toBe('');
   });
 
   it('a /package settings line that sets a secret is kept out of the history', async () => {

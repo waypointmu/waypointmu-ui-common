@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { LibraryItem, PkgSettingField, PkgSettingsView } from '../../api/mudlet';
 import { useUi } from '../../state/stores';
+import { usePkgNav } from './PackageDialogs';
 
 /** A value as the input shows it. */
 const shown = (v: PkgSettingField['value']): string => (v === undefined || v === null ? '' : String(v));
@@ -24,6 +25,15 @@ export function PackageSettingsSection({ p, worlds }: { p: LibraryItem; worlds: 
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+
+  // opened by wpmu.pkg.settings.open: bring the section into view once, then forget the request
+  const mark = useCallback((el: HTMLElement | null) => {
+    if (el && usePkgNav.getState().section === 'settings') {
+      usePkgNav.getState().set({ section: '' });
+      el.scrollIntoView?.({ block: 'start' });
+      el.setAttribute('data-opened', 'true');
+    }
+  }, []);
 
   const load = useCallback(() => {
     if (!engine) return;
@@ -165,7 +175,7 @@ export function PackageSettingsSection({ p, worlds }: { p: LibraryItem; worlds: 
   };
 
   return (
-    <section aria-label="Settings" className="pkg-sec" data-testid="pkg-settings">
+    <section aria-label="Settings" className="pkg-sec" data-testid="pkg-settings" ref={mark}>
       <h3>Settings</h3>
       {places.length > 1 && (
         <label>

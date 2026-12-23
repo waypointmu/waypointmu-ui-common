@@ -55,6 +55,7 @@ import { RelayHistoryDialog } from './components/dialogs/RelayHistoryDialog';
 import { AwayDialog } from './components/dialogs/AwayDialog';
 import HistoryBrowser from './components/history/HistoryBrowser';
 import { UploadHost } from './components/upload/UploadDialog';
+import { handleDialogEvent } from './dialogEvent';
 import { MudletRepoBrowser, PackageConsentHost, PackageManager } from './components/dialogs/PackageDialogs';
 import { PermissionPromptHost } from './components/dialogs/PermissionPrompt';
 import { AskPromptHost } from './components/dialogs/AskPrompt';
@@ -282,32 +283,7 @@ export function App({ engine }: { engine: EngineAPI }) {
     const offConnecting = followConnecting();
     const offHelp = engine.on('help', (p) => openHelp(p.topic));
     const offInput = engine.on('input', (p) => insertIntoInput(p.text));
-    const offDialog = engine.on('dialog', (p) => {
-      const ids = [
-        'worlds',
-        'quick',
-        'settings',
-        'help',
-        'history',
-        'about',
-        'libraries',
-        'gplus',
-        'packages',
-        'mudletrepo',
-        'diagnostics',
-        'bugreport',
-        'scriptlog',
-      ] as const;
-      // Preferences deep links: "prefs://security/granted", "prefs:security", "settings:security"
-      const link = /^(?:prefs:(?:\/\/)?|settings:)(.+)$/.exec(p.name);
-      if (link) return useUi.getState().openPrefs(link[1]);
-      // /addworld with no arguments: the World manager on a new world
-      if (p.name === 'worlds-add') return useUi.getState().openAddWorld();
-      // relays are groups in the World manager (waypointmu docs/design/27)
-      if (p.name === 'squatters' || p.name === 'relays') return useUi.getState().openRelays();
-      const id = ids.find((x) => x === p.name);
-      if (id) useUi.getState().openDialog(id);
-    });
+    const offDialog = engine.on('dialog', handleDialogEvent);
     const offVar = engine.on('tfvar', (p) => applyTfVar(p.name, p.value));
     const offKeys = engine.on('tfkeys', (p) => setTfBindings(p.seqs));
     const offMudletKeys = engine.on('mudletkeys', (p) => setMudletBindings(p.session, p.keys ?? []));
