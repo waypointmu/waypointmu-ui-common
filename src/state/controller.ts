@@ -129,8 +129,10 @@ const isPromptLine = (l: Line): boolean => l.prompt === true && l.kind === 'game
 function withoutPrompts(session: string, page: Line[], first = false): Line[] {
   if (!promptInInput() || !page.some(isPromptLine)) return page;
   if (first && !useSessions.getState().prompts[session]) {
+    // a prompt the player (or another device) already answered, an echoed line after it, is not pending
+    const lastEcho = page.map((l) => l.kind).lastIndexOf('echo');
     const last = [...page].reverse().find(isPromptLine);
-    if (last) useSessions.getState().setPrompt(session, last.spans.map((x) => x.s).join(''), last.spans);
+    if (last && page.lastIndexOf(last) > lastEcho) useSessions.getState().setPrompt(session, last.spans.map((x) => x.s).join(''), last.spans);
   }
   return page.filter((l) => !isPromptLine(l));
 }
@@ -251,6 +253,8 @@ export async function startController(
         useSessions.getState().setPrompt(l.session, l.spans.map((x) => x.s).join(''), l.spans);
         return;
       }
+      // a line sent to the game (from this window or another device) answers the prompt
+      if (l.kind === 'echo' && promptInInput() && useSessions.getState().prompts[l.session]) useSessions.getState().setPrompt(l.session, '');
       if (l.a11y) onLiveLine(l, l.session === useSessions.getState().fg ? undefined : sessionName(l.session));
       flashTaskbar(engine, l.kind);
       if (l.kind === 'game') notifyLine(engine, l);
