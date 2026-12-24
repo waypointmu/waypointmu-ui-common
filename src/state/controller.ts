@@ -117,6 +117,24 @@ export interface Controller {
 
 const INITIAL_LOAD = 2000;
 
+/** Whether the game's prompt belongs in the input line (setting promptInInput, on unless turned off). */
+const promptInInput = (): boolean => useSettings.getState().settings.promptInInput !== false;
+const isPromptLine = (l: Line): boolean => l.prompt === true && l.kind === 'game';
+
+/**
+ * A page of lines with the game's prompts taken out (they are the input line's, not output); the
+ * newest one of them is the session's prompt when none is known yet (a window that loads late, a
+ * relay-attached world whose prompt came before this window did).
+ */
+function withoutPrompts(session: string, page: Line[], first = false): Line[] {
+  if (!promptInInput() || !page.some(isPromptLine)) return page;
+  if (first && !useSessions.getState().prompts[session]) {
+    const last = [...page].reverse().find(isPromptLine);
+    if (last) useSessions.getState().setPrompt(session, last.spans.map((x) => x.s).join(''), last.spans);
+  }
+  return page.filter((l) => !isPromptLine(l));
+}
+
 /**
  * Wires an EngineAPI to the stores: loads settings/worlds/sessions, subscribes to engine events,
  * batches `line` events per animation frame, and acks what the user is looking at.
@@ -177,11 +195,12 @@ export async function startController(
     // clear (Pueblo's <xch_page clear=text>) just removed
     pending.delete(id);
     dropBuffer(id);
-    const page = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
+    const raw = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
+    const page = withoutPrompts(id, raw, true);
     const b = getBuffer(id);
     const { lines, earlier } = placeEarlier(page, b.lowest);
     b.merge(lines);
-    if (earlier || lines.length < INITIAL_LOAD) b.exhausted = true;
+    if (earlier || lines.length + (raw.length - page.length) < INITIAL_LOAD) b.exhausted = true;
     useSessions.getState().bump([id]);
   };
 
@@ -192,12 +211,13 @@ export async function startController(
   // tab showed only what arrived live afterwards, an empty text area when nothing had yet. The page
   // merges by line number, so a live line that arrived first is not shown twice.
   const loadFirstPage = async (id: string): Promise<void> => {
-    const page = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
+    const raw = await engine.scrollback(id, { limit: INITIAL_LOAD }).catch(() => [] as Line[]);
     if (disposed || !useSessions.getState().sessions[id]) return;
+    const page = withoutPrompts(id, raw, true);
     const b = getBuffer(id);
     const { lines, earlier } = placeEarlier(page, b.lowest);
     b.merge(lines);
-    if (earlier || lines.length < INITIAL_LOAD) b.exhausted = true;
+    if (earlier || lines.length + (raw.length - page.length) < INITIAL_LOAD) b.exhausted = true;
     useSessions.getState().bump([id]);
   };
 
@@ -225,6 +245,12 @@ export async function startController(
   }
   offs.push(
     engine.on('line', (l) => {
+      // a prompt of a relay-attached world arrives as a line flagged prompt: it is the input line's, and
+      // replaces the one before (the engine's own sessions send a "prompt" event instead)
+      if (isPromptLine(l) && promptInInput()) {
+        useSessions.getState().setPrompt(l.session, l.spans.map((x) => x.s).join(''), l.spans);
+        return;
+      }
       if (l.a11y) onLiveLine(l, l.session === useSessions.getState().fg ? undefined : sessionName(l.session));
       flashTaskbar(engine, l.kind);
       if (l.kind === 'game') notifyLine(engine, l);
@@ -253,7 +279,17 @@ export async function startController(
       }
     }),
     engine.on('status', (p) => useSessions.getState().setStatus(p.session, p.fields)),
-    engine.on('prompt', (p) => useSessions.getState().setPrompt(p.session, p.text, p.spans)),
+    engine.on('prompt', (p) => {
+      useSessions.getState().setPrompt(p.session, p.text, p.spans);
+      // setting off: the prompt is a line of output, as it was before the input line took it
+      if (!promptInInput() && p.text) {
+        const line: Line = { session: p.session, seq: 0, ts: Date.now(), kind: 'game', prompt: true, spans: p.spans?.length ? p.spans : [{ s: p.text }] };
+        const arr = pending.get(p.session);
+        if (arr) arr.push(line);
+        else pending.set(p.session, [line]);
+        schedule();
+      }
+    }),
     // a script error sent only to the Script log: one note at a time while the log window is closed
     engine.on('script-log', (e) => {
       const u = useUi.getState();
@@ -446,13 +482,15 @@ export async function startController(
 
   await Promise.all(
     sessions.map(async (s) => {
-      const page = await engine.scrollback(s.id, {
+      const raw = await engine.scrollback(s.id, {
         limit: Math.min(INITIAL_LOAD, settings.scrollbackLines),
       });
+      const page = withoutPrompts(s.id, raw, true);
       const b = getBuffer(s.id);
       const { lines, earlier } = placeEarlier(page, b.lowest);
       b.merge(lines);
-      if (earlier || lines.length < Math.min(INITIAL_LOAD, settings.scrollbackLines)) b.exhausted = true;
+      if (earlier || lines.length + (raw.length - page.length) < Math.min(INITIAL_LOAD, settings.scrollbackLines))
+        b.exhausted = true;
     }),
   );
   useSessions.getState().bump(sessions.map((s) => s.id));
@@ -535,11 +573,12 @@ export async function startController(
         b.exhausted = true;
         return 0;
       }
-      const page = await engine.scrollback(id, { beforeSeq: Math.ceil(b.first), limit });
+      const raw = await engine.scrollback(id, { beforeSeq: Math.ceil(b.first), limit });
+      const page = withoutPrompts(id, raw);
       const { lines, earlier } = placeEarlier(page, b.lowest);
       const added = b.merge(lines);
       // the earlier-history block is the start of the history: nothing older can be asked for
-      if (earlier || lines.length < limit) b.exhausted = true;
+      if (earlier || lines.length + (raw.length - page.length) < limit) b.exhausted = true;
       if (added) useSessions.getState().bump([id]);
       return added;
     },

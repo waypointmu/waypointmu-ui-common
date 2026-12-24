@@ -810,6 +810,8 @@ export interface Settings {
   notifications: boolean;
   /** Light the taskbar button (the Dock icon on a Mac) when new text arrives while the window is in the background. */
   taskbarFlash: boolean;
+  /** Show the game's prompt (GA/EOR or a partial line, wherever it comes from) in the input line instead of as a line of output. On by default. */
+  promptInInput: boolean;
   /** Show the number of unread lines on the taskbar button (Windows) or the Dock icon (Mac). */
   iconBadge: boolean;
   /** The old Screen-reader mode; now mirrors Accessibility mode (a11y/store.ts), so the engine knows it is on. */
@@ -2067,6 +2069,7 @@ export const DEFAULT_SETTINGS: Settings = {
   linkify: true,
   notifications: false,
   taskbarFlash: true,
+  promptInInput: true,
   iconBadge: true,
   screenReader: false,
   tellScreenReader: 'auto',

@@ -579,6 +579,18 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       ],
     },
     {
+      id: 'game-prompt',
+      title: 'Input line',
+      rows: [
+        check(
+          'promptInInput',
+          'prompt-in-input',
+          'Show the game prompt in the input line',
+          'The prompt the game sends (for example "CobraNet>") sits before what you type, not in the output. Off: it is a line of output.',
+        ),
+      ],
+    },
+    {
       id: 'startup',
       title: 'Start-up',
       rows: [

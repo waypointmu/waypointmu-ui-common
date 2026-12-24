@@ -212,7 +212,8 @@ export function InputLine({
   const settings = useSettings((s) => s.settings);
   const session = useSessions((s) => s.sessions[sessionId]);
   // the game's prompt (an unterminated line), shown before what you type as TinyFugue does
-  const gamePrompt = useSessions((s) => s.prompts[sessionId] ?? '');
+  const promptWanted = useSettings((s) => s.settings.promptInInput !== false);
+  const gamePrompt = useSessions((s) => (promptWanted ? (s.prompts[sessionId] ?? '') : ''));
   const promptSpans = useSessions((s) => s.promptSpans[sessionId]);
   const promptTheme = useRenderTheme();
   const promptOpts = useRenderOptions();
@@ -588,6 +589,7 @@ export function InputLine({
         return;
       }
       if (!engine) return;
+      useSessions.getState().setPrompt(sid, ''); // answered: the prompt goes (the engine says so for its own sessions, a relay's world does not)
       void (byPlayer ? engine.inputTyped(sid, l) : engine.input(sid, l)).catch((e: unknown) =>
         useUi.getState().toast('error', String(e)),
       );
