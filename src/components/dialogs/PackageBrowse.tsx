@@ -156,14 +156,28 @@ const initial = (t: string): string => (t.trim().charAt(0) || "?").toUpperCase()
 /** The chips of a registry row: what it is, and (by colour and by word) what state it is in. */
 export function registryChips(i: RegistryItem): ChipSpec[] {
   const c: ChipSpec[] = [];
-  if (i.installed)
-    c.push({ text: i.update && !i.managed ? "Update available" : "Installed", tone: i.update && !i.managed ? "update" : "ok" });
+  // a managed package is part of the app: "Managed" says it all, there is no Installed or Update beside it
   if (i.managed) c.push({ text: "Managed", tone: "ok", title: MANAGED_HINT });
+  else if (i.installed) c.push({ text: i.update ? "Update available" : "Installed", tone: i.update ? "update" : "ok" });
   if (i.widget) c.push({ text: "Widget", title: "This package puts a window or panel on screen" });
   if (i.scope === "global") c.push({ text: "Client-wide", title: "Installed once for every world" });
   if (i.shipped) c.push({ text: "Comes with WaypointMU" });
   return c;
 }
+
+/** For a managed package the registry has a newer release of: information only, nothing to press. */
+export function managedNote(i: RegistryItem): string {
+  const have = i.managedVersion || i.installedVersion;
+  if (!i.managed || !have || !i.version || i.version === have || !isNewer(i.version, have)) return "";
+  return `Registry has ${i.version}. Managed: this version is part of the app and updates when the app updates.`;
+}
+
+const isNewer = (a: string, b: string): boolean => {
+  const x = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const y = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let k = 0; k < Math.max(x.length, y.length); k++) if ((x[k] ?? 0) !== (y[k] ?? 0)) return (x[k] ?? 0) > (y[k] ?? 0);
+  return false;
+};
 
 export function RegistryBrowse({
   reg,
@@ -268,7 +282,7 @@ export function RegistryBrowse({
                   chips={registryChips(i)}
                   onSelect={onSelect ? () => onSelect(i.id) : undefined}
                   selected={selected === i.id}
-                  line={i.description}
+                  line={managedNote(i) ? `${i.description ?? ""} ${managedNote(i)}`.trim() : i.description}
                   version={
                     managed ? (
                       <span title={MANAGED_HINT}>{i.managedVersion || i.installedVersion || i.version}</span>
@@ -283,7 +297,9 @@ export function RegistryBrowse({
                   }
                   action={
                     managed || (i.installed && !i.update) ? (
-                      <span className="pkg-state-ok">Installed</span>
+                      <span className="pkg-state-ok" title={managed ? MANAGED_HINT : undefined}>
+                        {managed ? "Managed" : "Installed"}
+                      </span>
                     ) : (
                       <button
                         type="button"

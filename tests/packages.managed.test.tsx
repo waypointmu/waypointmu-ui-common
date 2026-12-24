@@ -96,15 +96,19 @@ describe('managed packages in the Package Manager', () => {
     render(<PackageManager />);
     await userEvent.click(await screen.findByRole('tab', { name: 'Browse registry' }));
     const row = await screen.findByTestId('browse-row-waypointmu/cairn-lua');
-    expect(within(row).getByText('Managed')).toBeTruthy();
+    expect(within(row).getAllByText('Managed').length).toBe(2); // the badge and the status text
+    expect(within(row).queryByText('Installed')).toBeNull();
     expect(within(row).queryByRole('button', { name: /^(Update|Install|Reinstall)/ })).toBeNull();
+    // the registry's newer release is shown as text only
+    expect(row.textContent).toContain('Registry has 0.9.14. Managed: this version is part of the app and updates when the app updates.');
+    expect(within(row).getByText('Managed', { selector: '.pkg-state-ok' }).getAttribute('title')).toBe(MANAGED_HINT);
     expect(within(screen.getByTestId('browse-row-waypointmu/other')).getByRole('button', { name: 'Install Other' })).toBeTruthy();
   });
 
   it('an engine that sends no managed field changes nothing', () => {
     expect(libraryChips(lib('x')).some((c) => c.text === 'Managed')).toBe(false);
     expect(libraryChips(lib('x', { managed: true })).some((c) => c.text === 'Managed' && c.title === MANAGED_HINT)).toBe(true);
-    expect(registryChips(reg('waypointmu/x', { installed: true, update: true, managed: true })).map((c) => c.text)).toEqual(['Installed', 'Managed']);
+    expect(registryChips(reg('waypointmu/x', { installed: true, update: true, managed: true })).map((c) => c.text)).toEqual(['Managed']);
     expect(registryChips(reg('waypointmu/x', { installed: true, update: true })).map((c) => c.text)).toEqual(['Update available']);
   });
 });
