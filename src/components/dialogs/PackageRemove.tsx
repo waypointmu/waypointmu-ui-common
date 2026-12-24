@@ -21,23 +21,38 @@ export function RemoveDialog({
 }) {
   const engine = useUi((s) => s.engine);
   const [running, setRunning] = useState(false);
+  // the dialog stays open through the run: a line per package, then what came of it
+  const [state, setState] = useState<Record<string, { s: 'pending' | 'working' | 'done' | 'failed'; text: string }>>({});
+  const [ended, setEnded] = useState<{ text: string; bad: boolean } | null>(null);
   const go = async (): Promise<void> => {
     if (!engine) return;
     setRunning(true);
     const order = [...dependents, { id: m.id, title: m.title }];
     const gone: string[] = [];
+    setState(Object.fromEntries(order.map((p) => [p.id, { s: 'pending' as const, text: 'Waiting' }])));
+    const mark = (id: string, st: 'working' | 'done' | 'failed', text: string): void => setState((v) => ({ ...v, [id]: { s: st, text } }));
     try {
       for (const p of order) {
-        await engine.libraryOp({ op: 'uninstall', id: p.id, keepData: true });
+        mark(p.id, 'working', 'Uninstalling…');
+        try {
+          await engine.libraryOp({ op: 'uninstall', id: p.id, keepData: true });
+        } catch (e) {
+          mark(p.id, 'failed', errText(e));
+          throw e;
+        }
+        mark(p.id, 'done', 'Uninstalled');
         gone.push(p.title);
       }
-      onDone(`Uninstalled ${gone.join(', ')}.`);
+      const text = `Uninstalled ${gone.join(', ')}.`;
+      setEnded({ text, bad: false });
+      onDone(text);
     } catch (e) {
       const left = order.slice(gone.length).map((p) => p.title);
-      onDone(`${errText(e)} Uninstalled: ${gone.join(', ') || 'nothing'}. Not uninstalled: ${left.join(', ')}.`, true);
+      const text = `${errText(e)} Uninstalled: ${gone.join(', ') || 'nothing'}. Not uninstalled: ${left.join(', ')}.`;
+      setEnded({ text, bad: true });
+      onDone(text, true);
     }
     setRunning(false);
-    onClose();
   };
   return (
     <Dialog
@@ -45,19 +60,47 @@ export function RemoveDialog({
       onClose={onClose}
       size="small"
       footer={
-        <>
-          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe control */}
-          <button type="button" onClick={onClose} disabled={running} autoFocus>
-            Cancel
-          </button>
-          <button type="button" className="danger" disabled={running} onClick={() => void go()}>
-            {dependents.length ? `Uninstall all ${dependents.length + 1}` : 'Uninstall'}
-          </button>
-        </>
+        ended ? (
+          <>
+            {ended.bad && (
+              <button type="button" onClick={() => { setEnded(null); setState({}); }}>
+                Retry
+              </button>
+            )}
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the finished dialog's next move is closing it */}
+            <button type="button" className="primary" onClick={onClose} autoFocus>
+              Close
+            </button>
+          </>
+        ) : (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe control */}
+            <button type="button" onClick={onClose} disabled={running} autoFocus>
+              Cancel
+            </button>
+            <button type="button" className="danger" disabled={running} onClick={() => void go()}>
+              {running ? 'Working…' : dependents.length ? `Uninstall all ${dependents.length + 1}` : 'Uninstall'}
+            </button>
+          </>
+        )
       }
     >
-      <div className="pkg-apply" data-testid="pkg-remove">
-        {dependents.length > 0 ? (
+      <div className="pkg-apply" data-testid="pkg-remove" aria-busy={running}>
+        {Object.keys(state).length > 0 && (
+          <ol className="pkg-apply-steps" aria-label="Steps" data-testid="pkg-remove-steps">
+            {[...dependents, { id: m.id, title: m.title }].map((p) => (
+              <li key={p.id} data-state={state[p.id]?.s}>
+                <strong>{p.title}</strong> <span className={state[p.id]?.s === 'failed' ? 'err' : 'dim'}>{state[p.id]?.text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {ended && (
+          <p aria-live={ended.bad ? 'assertive' : 'polite'} className={ended.bad ? 'err' : undefined} data-testid="pkg-remove-result">
+            {ended.bad ? `Failed: ${ended.text}` : ended.text}
+          </p>
+        )}
+        {!ended && Object.keys(state).length === 0 && dependents.length > 0 ? (
           <>
             <p role="alert" className="pkg-warn">
               {dependents.length === 1 ? `${dependents[0].title} needs` : `${dependents.length} installed packages need`} {m.title}.
@@ -71,11 +114,11 @@ export function RemoveDialog({
               ))}
             </ul>
           </>
-        ) : (
+        ) : !ended && Object.keys(state).length === 0 ? (
           <p>
             Uninstall {m.title} from this computer? Its settings and data in each world are kept unless you reset them.
           </p>
-        )}
+        ) : null}
       </div>
     </Dialog>
   );

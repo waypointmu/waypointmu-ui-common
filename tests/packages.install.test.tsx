@@ -148,3 +148,22 @@ describe('progress and outcome in the dialog', () => {
     expect(screen.getByRole('button', { name: /^Install with 1 library/ })).toBeTruthy();
   });
 });
+
+describe('uninstall shows what it is doing and how it ended', () => {
+  it('lists each package, stays open, and shows the failure with a Retry', async () => {
+    const { RemoveDialog } = await import('../src/components/dialogs/PackageRemove');
+    const op = vi.spyOn(engine, 'libraryOp').mockResolvedValueOnce('').mockRejectedValueOnce(new Error('the library is in use'));
+    const onClose = vi.fn();
+    render(
+      <RemoveDialog m={{ id: 'waypointmu/core', title: 'Core' } as never} dependents={[{ id: 'waypointmu/bar', title: 'Bar' }]} onClose={onClose} onDone={() => undefined} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^Uninstall all 2/ }));
+    const res = await screen.findByTestId('pkg-remove-result');
+    expect(res.textContent).toContain('Failed: the library is in use');
+    expect(res.textContent).toContain('Uninstalled: Bar');
+    expect(op).toHaveBeenCalledTimes(2);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('pkg-remove-steps').textContent).toContain('Uninstalled');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+});
