@@ -148,16 +148,20 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
           >
             ▼
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void op({ op: active ? 'deactivate' : 'activate', id: p.id })}
-          >
-            {active ? 'Deactivate' : 'Activate'}
-          </button>
-          <button type="button" disabled={busy} onClick={() => void op({ op: 'remove', id: p.id })}>
-            {p.rule ? 'Remove from this world' : 'Remove'}
-          </button>
+          {!managed && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void op({ op: active ? 'deactivate' : 'activate', id: p.id })}
+            >
+              {active ? 'Deactivate' : 'Activate'}
+            </button>
+          )}
+          {!managed && (
+            <button type="button" disabled={busy} onClick={() => void op({ op: 'remove', id: p.id })}>
+              {p.rule ? 'Remove from this world' : 'Remove'}
+            </button>
+          )}
           {p.ver && !managed && versionButton(p)}
           <button
             type="button"
@@ -193,13 +197,15 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
     <li key={p.id} data-testid={`wm-shared-${p.id}`}>
       <strong>{p.title}</strong> {p.version ?? ''}
       {pinBadge(p)} <span className="dim">{stateLine(p.state, p.why)}</span>{' '}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void op({ op: p.excluded ? 'global-include' : 'global-exclude', id: p.id })}
-      >
-        {p.excluded ? 'Include this world again' : 'Exclude this world'}
-      </button>
+      {!lib.some((x) => x.managed && x.id.toLowerCase() === p.id.toLowerCase()) && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void op({ op: p.excluded ? 'global-include' : 'global-exclude', id: p.id })}
+        >
+          {p.excluded ? 'Include this world again' : 'Exclude this world'}
+        </button>
+      )}
       {p.ver && <> {versionButton(p)}</>}
       {versionOf === p.id && p.ver && <VersionControls id={p.id} title={p.title} world={world} ver={p.ver} />}
     </li>

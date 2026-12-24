@@ -26,7 +26,7 @@ export function rowMenu(m: PaneModel, a: PaneActions, x: MenuCtx): MenuItem[] {
   const out: MenuItem[] = [{ label: 'Open details', onClick: () => a.pick(m.id) }];
   if (m.updateTo) out.push({ label: `Update to ${m.updateTo}`, onClick: () => a.apply('Update'), disabled: !regOk, title: wait });
   if (!m.installed) out.push({ label: 'Install', onClick: () => a.apply('Install'), disabled: !regOk, title: wait });
-  if (m.installed && m.lib) out.push(m.off ? { label: 'Switch on', onClick: () => a.setOff(false), disabled: x.busy } : { label: 'Switch off', onClick: () => a.setOff(true), disabled: x.busy });
+  if (m.installed && m.lib && !m.managed) out.push(m.off ? { label: 'Switch on', onClick: () => a.setOff(false), disabled: x.busy } : { label: 'Switch off', onClick: () => a.setOff(true), disabled: x.busy });
   if (m.installed && m.lib && !m.lib.linked && !m.managed) out.push({ label: m.pinned ? 'Unpin' : 'Pin', onClick: () => a.pin(!m.pinned), disabled: x.busy, title: m.pinned ? `Pinned at ${m.pinned}` : 'Updates leave it alone' });
   if (m.installed && m.reg && !m.managed) out.push({ label: 'Reinstall', onClick: () => a.apply('Reinstall'), disabled: !regOk, title: wait });
   if (m.lib && m.lib.kind !== 'lib') out.push({ label: 'Settings and configuration…', onClick: () => a.openTab('settings') });

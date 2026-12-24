@@ -210,7 +210,7 @@ export function DetailPane({
       ? { label: 'Install', run: () => actions.apply('Install'), disabled: !regOk, title: wait }
       : m.failed && m.reg && !m.managed
         ? { label: 'Reinstall', run: () => actions.apply('Reinstall'), disabled: !regOk, title: wait }
-        : m.off
+        : m.off && !m.managed
           ? { label: 'Switch on', run: () => actions.setOff(false), disabled: busy }
           : null;
   return (
@@ -247,7 +247,7 @@ export function DetailPane({
             {primary.label}
           </button>
         )}
-        {m.installed && !m.off && (
+        {m.installed && !m.off && !m.managed && (
           <button type="button" disabled={busy} onClick={() => actions.setOff(true)} aria-label={`Switch off ${m.title}`}>
             Switch off
           </button>

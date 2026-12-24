@@ -80,12 +80,12 @@ describe('managed packages in the Package Manager', () => {
     await userEvent.click(within(row).getByRole('button', { name: /More/ }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).queryByRole('menuitem', { name: /^Uninstall/ })).toBeNull();
-    expect(within(menu).queryByRole('menuitem', { name: /^(Pin|Unpin|Reinstall|Update)/ })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: /^(Pin|Unpin|Reinstall|Update|Switch)/ })).toBeNull();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'Cairn (Lua)' }));
     const pane = await screen.findByTestId('pkg-detail');
     expect(within(pane).getByText('Managed')).toBeTruthy();
-    for (const name of [/^Update/, /^Uninstall/, /^Pin/, /^Reinstall/]) expect(within(pane).queryByRole('button', { name })).toBeNull();
+    for (const name of [/^Update/, /^Uninstall/, /^Pin/, /^Reinstall/, /^Switch/]) expect(within(pane).queryByRole('button', { name })).toBeNull();
     expect(within(pane).queryByRole('tab', { name: 'Versions' })).toBeNull();
     expect(pane.textContent).toContain('0.9.10');
     expect(pane.textContent).not.toContain('0.9.14');
