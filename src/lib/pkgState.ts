@@ -33,3 +33,17 @@ export const MANAGED_HINT = 'Part of the app. Updated when the app is updated.';
 
 /** A package the app itself carries: it has no Update, Uninstall, Pin or version controls and is not in the Updates tab. */
 export const isManaged = (p: { managed?: boolean } | null | undefined): boolean => !!p?.managed;
+
+/**
+ * A registry item with what its detail request adds. The engine's detail answer is a RegistryItem with only the fields it
+ * knows set, and the rest empty (title "", kind "", platforms null): those must not wipe what the listing said, or a
+ * package opened once loses its title, its kind (a library listed as a Package) and its name in the dependency checklist.
+ */
+export function mergeDetail<T extends object>(base: T, detail: Partial<T>): T {
+  const out = { ...base } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(detail)) {
+    if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0 && Array.isArray(out[k]) && (out[k] as unknown[]).length > 0)) continue;
+    out[k] = v;
+  }
+  return out as T;
+}

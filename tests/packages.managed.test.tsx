@@ -134,3 +134,30 @@ describe('a package with no title', () => {
     expect(within(pane).getByRole('heading', { name: 'waypoint-contrib' })).toBeTruthy();
   });
 });
+
+// The detail answer carries only what the archive knows and leaves the rest empty; it must not blank the listing's title or kind.
+describe('a registry detail answer', () => {
+  it('does not blank the title or kind of a library, so a dependency keeps its name and the pane says Library', async () => {
+    const contrib = reg('waypointmu/waypoint-contrib', { title: 'waypoint-contrib', version: '0.1.1', description: 'Contributions' });
+    const quick = reg('waypointmu/quickbar', { title: 'Quick Actions Bar', kind: 'package', packageKind: 'world', requires: [{ id: 'waypointmu/waypoint-contrib', range: '^0.1.0' }] });
+    setup([], { items: [quick, contrib] });
+    // what the engine sends: only id, version, requires, signer, permissions, changelog
+    vi.spyOn(engine, 'registryItemDetail').mockImplementation(async (id: string) => ({ id, version: '0.1.1', title: '', kind: '', packageKind: '', namespace: '', name: '', platforms: null, installed: false }) as unknown as RegistryItem);
+    render(<PackageManager />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Browse registry' }));
+    await userEvent.click(within(await screen.findByTestId('browse-row-waypointmu/waypoint-contrib')).getAllByRole('button', { name: /waypoint-contrib/ })[0]);
+    const pane = await screen.findByTestId('pkg-detail');
+    await waitFor(() => expect(engine.registryItemDetail).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(within(pane).getByRole('heading', { name: 'waypoint-contrib' })).toBeTruthy();
+    expect(within(pane).getByText('Library')).toBeTruthy();
+    expect(within(pane).queryByText('Package')).toBeNull();
+  });
+  it('an uninstalled library dependency shows its title in the install checklist', async () => {
+    const { planDeps } = await import('../src/lib/pkgDeps');
+    const contrib = reg('waypointmu/waypoint-contrib', { title: 'waypoint-contrib', version: '0.1.1' });
+    const quick = reg('waypointmu/quickbar', { title: 'Quick', kind: 'package', requires: [{ id: 'waypointmu/waypoint-contrib', range: '^0.1.0' }] });
+    const rows = planDeps(quick, [quick, contrib], new Map());
+    expect(rows[0]).toMatchObject({ title: 'waypoint-contrib', kind: 'library', version: '0.1.1' });
+  });
+});
