@@ -158,7 +158,9 @@ describe("Package Manager: Browse", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "the download failed",
     );
-    expect(screen.getByText("Waypoint Quickbar")).toBeTruthy();
+    // the dialog stays open and says it, whole; the list is still behind it
+    expect(screen.getByTestId("pkg-failed").textContent).toBe("Failed: the download failed");
+    expect(screen.getAllByText("Waypoint Quickbar").length).toBeGreaterThan(0);
   });
 
   it("searches the title, id and description", async () => {

@@ -402,6 +402,34 @@ export interface RegistryItem {
   publishedAt?: string;
   /** ids of the installed packages that need this one */
   dependents?: string[];
+  /** what the package says it wants to be by default; absent when it declares nothing (an older engine omits it) */
+  defaults?: RegistryDefaults;
+}
+
+/** A world package's declared defaults as the install dialog needs them (the engine's mpkg.RegistryDefaults). */
+export interface RegistryDefaults {
+  /** all: on in every world that made no choice; gameTypes: in the listed game types (never: those left out) */
+  scope: 'all' | 'gameTypes';
+  gameTypes?: string[];
+  never?: string[];
+  /** the manifest's one line on why it asks for this */
+  reason?: string;
+  /** this client honours the declaration; when false the player picks a world */
+  heard: boolean;
+}
+
+/** One step of an install, as the engine reports it (event 'package-step'; the engine's mpkg.StepEvent). */
+export interface PackageStep {
+  /** what was asked for: the key a window follows */
+  arg: string;
+  step: 'resolving' | 'downloaded' | 'asking' | 'installing' | 'activating' | 'done' | 'failed';
+  id?: string;
+  title?: string;
+  version?: string;
+  dependency?: boolean;
+  size?: number;
+  detail?: string;
+  error?: string;
 }
 
 /** The registry as the Package Manager's Browse view shows it (engine.RegistryListing). */
@@ -428,6 +456,8 @@ export interface MudletEvents {
   packages: { world: string };
   /** An attached engine's install question went away (its link was lost): drop it. */
   'package.consent.gone': { id: number };
+  /** A step of an install the engine is running (resolving, downloaded, asking, installing, activating, done, failed). */
+  'package-step': PackageStep;
   /** What an attached engine is doing for a package request. */
   'packages.progress': { world: string; text: string };
   /** The keys ([Qt key code, modifiers]) a world's Mudlet key bindings take, after they changed. */
