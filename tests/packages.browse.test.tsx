@@ -239,6 +239,16 @@ describe("Package Manager: Browse", () => {
     ).toHaveNoViolations();
   });
 
+  it("asks for a fresh read on Check now, and a cached one after an install", async () => {
+    const reg = vi.spyOn(engine, "registryPackages");
+    await openBrowse();
+    await screen.findByText("Waypoint Quickbar");
+    expect(reg).toHaveBeenLastCalledWith(false);
+    await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+    await waitFor(() => expect(reg).toHaveBeenCalledTimes(2));
+    expect(reg).toHaveBeenLastCalledWith(true);
+  });
+
   it("keeps the last list, marks the registry offline and turns Install off with the reason", async () => {
     const reg = vi.spyOn(engine, "registryPackages");
     await openBrowse();

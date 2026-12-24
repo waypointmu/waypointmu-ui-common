@@ -858,7 +858,7 @@ export function PackageManager() {
                 <div className="pkg-empty">
                   <p>Everything is up to date.</p>
                   {canBrowse && (
-                    <button type="button" disabled={reg.loading} onClick={reg.reload}>
+                    <button type="button" disabled={reg.loading} onClick={() => reg.reload(true)}>
                       Check now
                     </button>
                   )}

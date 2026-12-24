@@ -3,7 +3,7 @@
 // what is installed here and one action per row. The engine reads the registry's signed index and checks
 // it the way an install does (RegistryPackages); an unreachable registry is said in words, and the last
 // list that was read stays on screen (marked as old), never a wait with nothing to look at.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useUi } from "../../state/stores";
 import { hostHidesPackageAction } from "../../lib/host";
 import type { RegistryItem, RegistryListing } from "../../api/mudlet";
@@ -62,7 +62,8 @@ export interface RegistryState {
   loading: boolean;
   /** when the list was last read successfully (ms); null before the first read */
   checkedAt: number | null;
-  reload(): void;
+  /** Reads again; fresh (Check now) asks for the registry's newest answer, not a cached one. */
+  reload(fresh?: boolean): void;
 }
 
 /** Reads the registry once when it is turned on, and again on reload (Check now, after an install). The last good list is kept when a read fails. */
@@ -73,13 +74,16 @@ export function useRegistry(enabled: boolean): RegistryState {
   const [loading, setLoading] = useState(false);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [n, setN] = useState(0);
+  const freshRef = useRef(false);
   useEffect(() => {
     if (!enabled || !engine) return;
     let dead = false;
     setLoading(true);
     setErr("");
+    const fresh = freshRef.current;
+    freshRef.current = false;
     void engine
-      .registryPackages()
+      .registryPackages(fresh)
       .then((l) => {
         if (dead) return;
         setList(l);
@@ -99,7 +103,10 @@ export function useRegistry(enabled: boolean): RegistryState {
       dead = true;
     };
   }, [engine, enabled, n]);
-  const reload = useCallback(() => setN((x) => x + 1), []);
+  const reload = useCallback((fresh?: boolean) => {
+    freshRef.current = fresh === true;
+    setN((x) => x + 1);
+  }, []);
   return { list, err, loading, checkedAt, reload };
 }
 
@@ -144,7 +151,7 @@ export function SourceBar({ reg }: { reg: RegistryState }) {
         </span>
       )}
       <span className="grow" />
-      <button type="button" className="ghost" disabled={reg.loading} onClick={reg.reload}>
+      <button type="button" className="ghost" disabled={reg.loading} onClick={() => reg.reload(true)}>
         {reg.loading ? "Checking…" : "Check now"}
       </button>
     </section>
@@ -231,7 +238,7 @@ export function RegistryBrowse({
           <p role="alert" className="err small">
             {err}
           </p>
-          <button type="button" onClick={reg.reload} disabled={loading}>
+          <button type="button" onClick={() => reg.reload(true)} disabled={loading}>
             Try again
           </button>
         </div>
