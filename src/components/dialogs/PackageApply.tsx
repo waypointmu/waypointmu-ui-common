@@ -32,6 +32,9 @@ export interface ApplyEntry {
   requires?: PkgRequire[];
 }
 
+/** A library, or any client-wide package, installs once for the whole client: it never asks for a world. */
+export const isClientWide = (e: Pick<ApplyEntry, 'kind' | 'scope'>): boolean => e.kind === 'library' || e.scope === 'global';
+
 export type Verb = 'Install' | 'Update' | 'Reinstall';
 
 /** What one entry came to. */
@@ -83,6 +86,8 @@ interface Step {
   verb: Verb;
   source: 'registry' | 'library';
   worlds: string[];
+  /** installs for the whole client: asked with no world */
+  clientWide?: boolean;
 }
 
 /**
@@ -120,7 +125,9 @@ export function ApplyDialog({
   const [extra, setExtra] = useState<Set<string>>(new Set());
   useEffect(() => setWorld(initialWorld), [initialWorld]);
   const where = useWhere(world);
-  const needsWorld = entries.some((e) => e.source === 'registry');
+  // only a world-scoped registry package needs a world chosen; a library or client-wide one installs for every world
+  const needsWorld = entries.some((e) => e.source === 'registry' && !isClientWide(e));
+  const allClientWide = entries.every((e) => e.source === 'library' || isClientWide(e));
   const noWorld = needsWorld && !world;
   const one = entries.length === 1 ? entries[0] : null;
   const deps = useMemo<DepRow[]>(() => {
@@ -138,8 +145,8 @@ export function ApplyDialog({
   const blocked = deps.filter((d) => d.missing && !d.optional);
   const todo = deps.filter((d) => !d.have && !d.missing && (!d.optional || extra.has(d.id)));
   const steps: Step[] = [
-    ...todo.map((d): Step => ({ id: d.id, title: d.title, verb: d.tooOld ? 'Update' : 'Install', source: 'registry', worlds: [] })),
-    ...entries.map((e): Step => ({ id: e.id, title: e.title, verb, source: e.source, worlds: e.worlds })),
+    ...todo.map((d): Step => ({ id: d.id, title: d.title, verb: d.tooOld ? 'Update' : 'Install', source: 'registry', worlds: [], clientWide: true })),
+    ...entries.map((e): Step => ({ id: e.id, title: e.title, verb, source: e.source, worlds: e.worlds, clientWide: isClientWide(e) })),
   ];
   const title = one ? `${verb} ${one.title}` : `${verb} ${entries.length} packages`;
   const go = async (): Promise<void> => {
@@ -152,7 +159,7 @@ export function ApplyDialog({
       tried++;
       try {
         if (e.source === 'registry') {
-          results.push({ id: e.id, title: e.title, message: clean(await engine.packageInstall(world, e.id, '')) });
+          results.push({ id: e.id, title: e.title, message: clean(await engine.packageInstall(e.clientWide ? '' : world, e.id, '')) });
         } else {
           const msgs: string[] = [];
           for (const w of e.worlds) msgs.push(clean(await engine.libraryOp({ op: 'update', id: e.id, world: w })));
@@ -249,6 +256,11 @@ export function ApplyDialog({
             {todo.length > 0 && <p className="dim small">Installed in this order, before {one ? one.title : 'the rest'}.</p>}
           </fieldset>
         )}
+        {!needsWorld && allClientWide && (
+          <p className="dim small" data-testid="pkg-install-where">
+            Installs for all worlds on this computer.
+          </p>
+        )}
         {needsWorld && (
           <>
             <p>
@@ -266,7 +278,7 @@ export function ApplyDialog({
             </p>
             <p className="dim small" data-testid="pkg-install-where">
               {where ? `${where.text.charAt(0).toUpperCase()}${where.text.slice(1)}.` : `Installs ${packagesWhere()}.`}
-              {entries.some((e) => e.scope === 'global') && ' A client-wide package is installed once for every world.'}
+              {entries.some(isClientWide) && ' A library or client-wide package is installed once, for all worlds on this computer.'}
             </p>
           </>
         )}

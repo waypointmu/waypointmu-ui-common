@@ -242,8 +242,9 @@ export class MockMudlet {
   }
 
   async install(world: string, arg: string): Promise<string> {
-    if (!world) throw new Error('open a world first: packages are installed into a world');
     const item = this.catalog?.find((c) => c.id === arg);
+    // a registry package needs no world (a library or client-wide one is for the whole client); a file or name does
+    if (!world && !item) throw new Error('open a world first: packages are installed into a world');
     if (item) {
       await new Promise((r) => setTimeout(r, 350));
       return this.installFromRegistry(world, item);
