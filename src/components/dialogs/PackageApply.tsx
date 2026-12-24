@@ -8,6 +8,7 @@ import { packagesWhere } from '../../lib/host';
 import { useWhere } from './PackageDialogs';
 import type { LibraryItem, PkgRequire, RegistryItem } from '../../api/mudlet';
 import { installedVersions, planDeps, type DepRow } from '../../lib/pkgDeps';
+import { shortName } from '../../lib/pkgState';
 
 const errText = (e: unknown): string => String(e instanceof Error ? e.message : e).replace(/^Error: /, '');
 const clean = (m: string): string => m.replace(/^%\s*/, '');
@@ -47,7 +48,7 @@ export interface Outcome {
 
 export const fromRegistry = (i: RegistryItem): ApplyEntry => ({
   id: i.id,
-  title: i.title,
+  title: i.title || i.name || shortName(i.id),
   description: i.description,
   from: i.installed ? i.installedVersion : undefined,
   to: i.version,
@@ -67,7 +68,7 @@ export function outdatedWorlds(p: LibraryItem): string[] {
 
 export const fromLibrary = (p: LibraryItem): ApplyEntry => ({
   id: p.id,
-  title: p.title,
+  title: p.title || shortName(p.id),
   description: p.description,
   from: p.worlds.find((w) => w.ver && w.ver.running !== p.version)?.ver?.running,
   to: p.version,

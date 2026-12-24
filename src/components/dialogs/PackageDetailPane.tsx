@@ -4,7 +4,7 @@
 import { useLauncherHidden } from '../chrome/launcherHidden';
 import { useId, type ReactNode } from 'react';
 import type { LibraryItem, PkgPermission, PkgRequire, PkgSigner, RegistryItem } from '../../api/mudlet';
-import { MANAGED_HINT, worldClosed, worldLine, pkgProblem } from '../../lib/pkgState';
+import { MANAGED_HINT, shortName, worldClosed, worldLine, pkgProblem } from '../../lib/pkgState';
 import { bare, dependentsOf, installedVersions, satisfies, sameId } from '../../lib/pkgDeps';
 import { Chip, Tabs, panelIds, type ChipSpec, type TabSpec } from './PackageRow';
 import { chromeTier, hasContrib, type Contrib } from '../../lib/pkgContrib';
@@ -65,7 +65,7 @@ export function buildModel(id: string, lib: LibraryItem[] | null, reg: RegistryI
   const deps = dependentsOf(id, lib ?? [], reg);
   return {
     id: l?.id ?? r?.id ?? id,
-    title: l?.title ?? r?.title ?? id,
+    title: l?.title || r?.title || shortName(id),
     version: newest ?? l?.version ?? '',
     kind: l ? (l.kind === 'lib' ? 'library' : 'package') : (r?.kind ?? 'package'),
     widget: l?.widget ?? r?.widget,

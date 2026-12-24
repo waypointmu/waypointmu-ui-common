@@ -112,3 +112,25 @@ describe('managed packages in the Package Manager', () => {
     expect(registryChips(reg('waypointmu/x', { installed: true, update: true })).map((c) => c.text)).toEqual(['Update available']);
   });
 });
+
+// A package whose manifest has no title is named by its id, never by a bare version or a "?".
+describe('a package with no title', () => {
+  const untitled = reg('waypointmu/waypoint-contrib', { title: '', name: 'waypoint-contrib', version: '0.1.1' });
+  it('names a title-less dependency by its package name', async () => {
+    const { planDeps } = await import('../src/lib/pkgDeps');
+    const quick = reg('waypointmu/quickbar', { title: 'Quick Actions Bar', kind: 'package', requires: [{ id: 'waypointmu/waypoint-contrib', range: '>=0.1.0' }] });
+    const rows = planDeps(quick, [quick, untitled], new Map());
+    expect(rows.map((r) => r.title)).toEqual(['waypoint-contrib']);
+  });
+  it('names it in Browse (row and its icon letter) and the detail pane', async () => {
+    setup([], { items: [untitled] });
+    render(<PackageManager />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Browse registry' }));
+    const row = await screen.findByTestId('browse-row-waypointmu/waypoint-contrib');
+    expect(row.textContent).toContain('waypoint-contrib');
+    expect(row.textContent).not.toContain('?');
+    await userEvent.click(within(row).getAllByRole('button', { name: /waypoint-contrib/ })[0]);
+    const pane = await screen.findByTestId('pkg-detail');
+    expect(within(pane).getByRole('heading', { name: 'waypoint-contrib' })).toBeTruthy();
+  });
+});

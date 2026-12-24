@@ -3,6 +3,7 @@
 // the order an Update all runs in (libraries first, then what needs them). Every input field is optional:
 // an engine that does not send `requires` or `dependents` gives plain, empty answers.
 import type { LibraryItem, PkgRequire, RegistryItem } from '../api/mudlet';
+import { shortName } from './pkgState';
 
 /** "waypointmu/layout-core" and "layout-core" are the same package here. */
 export const bare = (id: string): string => (id.split('/').pop() ?? id).toLowerCase();
@@ -90,7 +91,7 @@ export function planDeps(item: RegistryItem, reg: RegistryItem[], have: Map<stri
     const fits = cur !== undefined && satisfies(cur, r.range);
     out.push({
       id: ri?.id ?? r.id,
-      title: ri?.title ?? r.id,
+      title: ri?.title || shortName(r.id),
       version: ri?.version,
       range: r.range,
       kind: ri?.kind ?? 'library',
@@ -118,7 +119,7 @@ export function dependentsOf(id: string, installed: LibraryItem[], reg?: Registr
   return [...names].map((n) => {
     const p = installed.find((x) => bare(x.id) === n);
     const r = reg?.find((x) => bare(x.id) === n);
-    return { id: p?.id ?? r?.id ?? n, title: p?.title ?? r?.title ?? n };
+    return { id: p?.id ?? r?.id ?? n, title: p?.title || r?.title || shortName(n) };
   });
 }
 

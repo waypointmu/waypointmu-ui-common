@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUi } from "../../state/stores";
 import { hostHidesPackageAction } from "../../lib/host";
 import type { RegistryItem, RegistryListing } from "../../api/mudlet";
-import { MANAGED_HINT } from "../../lib/pkgState";
+import { MANAGED_HINT, shortName } from "../../lib/pkgState";
 import { Chip, PkgRow, SkeletonRows, type ChipSpec, type MenuItem } from "./PackageRow";
 import { fromRegistry, type ApplyEntry, type Verb } from "./PackageApply";
 
@@ -275,9 +275,9 @@ export function RegistryBrowse({
                 <PkgRow
                   key={i.id}
                   testId={`browse-row-${i.id}`}
-                  icon={i.kind === "library" ? "▦" : initial(i.title)}
+                  icon={i.kind === "library" ? "▦" : initial(i.title || i.name || shortName(i.id))}
                   lib={i.kind === "library"}
-                  title={i.title}
+                  title={i.title || i.name || shortName(i.id)}
                   id={i.id}
                   chips={registryChips(i)}
                   onSelect={onSelect ? () => onSelect(i.id) : undefined}

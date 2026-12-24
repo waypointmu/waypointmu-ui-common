@@ -25,6 +25,9 @@ export function worldLine(w: LibWorld): { state: string; tone: 'neutral' | 'bad'
   return { state: w.state, tone: 'neutral' };
 }
 
+/** A package's name from its id: what a row says when its manifest has no title ("waypointmu/waypoint-contrib" is "waypoint-contrib"). */
+export const shortName = (id: string): string => id.slice(id.lastIndexOf('/') + 1) || id;
+
 /** The hover text of the Managed badge. */
 export const MANAGED_HINT = 'Part of the app. Updated when the app is updated.';
 
