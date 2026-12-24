@@ -10,6 +10,7 @@ import type { LibraryItem, LibraryOp, WorldPackages, WorldPkg } from '../../api/
 import { stateLine, usePkgNav, WorldDataRow } from './PackageDialogs';
 import { UpdateAll, VersionControls } from './PackageVersion';
 import { packagesWhere } from '../../lib/host';
+import { MANAGED_HINT } from '../../lib/pkgState';
 
 const KIND: Record<string, string> = {
   mudlet: 'Mudlet',
@@ -107,11 +108,18 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
   );
   const row = (p: WorldPkg, i: number) => {
     const active = p.state !== 'inactive';
+    // part of the app: it is switched on and off here, never updated, pinned or switched to another version
+    const managed = lib.some((x) => x.managed && x.id.toLowerCase() === p.id.toLowerCase());
     return [
       <tr key={p.id} data-testid={`wm-pkg-${p.id}`}>
         <td>{i + 1}</td>
         <td>
           {p.title}
+          {managed && (
+            <span className="pkg-chip pkg-chip-ok" title={MANAGED_HINT}>
+              Managed
+            </span>
+          )}
           {p.rule && <span className="dim small"> (added by rule)</span>}
           {p.adoptedFrom?.length ? (
             <span className="dim small"> (from {p.adoptedFrom.join(', ')}’s game)</span>
@@ -150,7 +158,7 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
           <button type="button" disabled={busy} onClick={() => void op({ op: 'remove', id: p.id })}>
             {p.rule ? 'Remove from this world' : 'Remove'}
           </button>
-          {p.ver && versionButton(p)}
+          {p.ver && !managed && versionButton(p)}
           <button
             type="button"
             aria-expanded={dataOf === p.id}

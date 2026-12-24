@@ -33,7 +33,7 @@ import { DetailPane, buildModel, type PaneActions, type PaneTab } from './Packag
 import { usePkgContrib } from './usePkgContrib';
 import { RemoveDialog } from './PackageRemove';
 import { rowMenu } from './PackageMenu';
-import { pkgProblem, worldClosed } from '../../lib/pkgState';
+import { MANAGED_HINT, pkgProblem, worldClosed } from '../../lib/pkgState';
 import { dependentsOf, orderUpdates, removalOrder, sameId } from '../../lib/pkgDeps';
 import { ApplyDialog, Results, fromLibrary, fromRegistry, type ApplyEntry, type Outcome, type Verb } from './PackageApply';
 import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type MenuItem, type TabSpec } from './PackageRow';
@@ -478,6 +478,7 @@ function useRun(after: () => void): {
 /** A package's chips: what it is and what state it is in, one look for every list and its page (colour says the meaning, the word says it too). */
 export function libraryChips(p: LibraryItem): ChipSpec[] {
   const c: ChipSpec[] = [];
+  if (p.managed) c.push({ text: 'Managed', tone: 'ok', title: MANAGED_HINT });
   if (p.builtin) c.push({ text: 'Built-in' });
   if (p.widget) c.push({ text: 'Widget', title: 'This package is a widget: it is listed in the Widget Manager' });
   if (p.kind === 'lib') c.push({ text: 'Library', title: 'Shared code other packages need; it does nothing alone' });
@@ -614,9 +615,10 @@ export function PackageManager() {
   const select = (id: string): void => usePkgNav.getState().set({ selected: id });
   const problems = useMemo(() => (items ?? []).filter(problem), [items]);
   const updates = useMemo(() => {
-    const fromReg = (reg.list?.items ?? []).filter((i) => i.installed && i.update).map(fromRegistry);
+    // a managed package is part of the app: it changes when the app does, so it is never an update here
+    const fromReg = (reg.list?.items ?? []).filter((i) => i.installed && i.update && !i.managed).map(fromRegistry);
     const have = new Set(fromReg.map((e) => e.id));
-    const fromLib = (items ?? []).filter((p) => !have.has(p.id)).map(fromLibrary).filter((e) => e.worlds.length > 0);
+    const fromLib = (items ?? []).filter((p) => !p.managed && !have.has(p.id)).map(fromLibrary).filter((e) => e.worlds.length > 0);
     // libraries first, then the packages that need them (the order the run goes in)
     return orderUpdates([...fromReg, ...fromLib]);
   }, [items, reg.list]);

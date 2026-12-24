@@ -4,7 +4,7 @@
 import { useLauncherHidden } from '../chrome/launcherHidden';
 import { useId, type ReactNode } from 'react';
 import type { LibraryItem, PkgPermission, PkgRequire, PkgSigner, RegistryItem } from '../../api/mudlet';
-import { worldClosed, worldLine, pkgProblem } from '../../lib/pkgState';
+import { MANAGED_HINT, worldClosed, worldLine, pkgProblem } from '../../lib/pkgState';
 import { bare, dependentsOf, installedVersions, satisfies, sameId } from '../../lib/pkgDeps';
 import { Chip, Tabs, panelIds, type ChipSpec, type TabSpec } from './PackageRow';
 import { chromeTier, hasContrib, type Contrib } from '../../lib/pkgContrib';
@@ -32,6 +32,9 @@ export interface PaneModel {
   stateText?: string;
   pinned?: string;
   shipped?: boolean;
+  /** part of the app: no Update, Uninstall, Pin or version control (managedVersion is what the build carries) */
+  managed?: boolean;
+  managedVersion?: string;
   trust?: string;
   signer?: PkgSigner;
   /** the signer as a bare name (the library report's own field) */
@@ -54,9 +57,11 @@ export function buildModel(id: string, lib: LibraryItem[] | null, reg: RegistryI
   const r = reg.find((p) => sameId(p.id, id));
   if (!l && !r) return null;
   const installed = !!l && !l.restorable ? true : !!r?.installed;
-  const installedVersion = l && !l.restorable ? l.version : r?.installedVersion;
-  const newest = r?.version;
-  const updateTo = r && installed && installedVersion && newest && (r.update || (installedVersion !== newest && cmp(installedVersion, newest))) ? newest : undefined;
+  const managed = !!(l?.managed ?? r?.managed);
+  const managedVersion = l?.managedVersion ?? r?.managedVersion;
+  const installedVersion = managed && managedVersion ? managedVersion : l && !l.restorable ? l.version : r?.installedVersion;
+  const newest = managed && managedVersion ? managedVersion : r?.version;
+  const updateTo = !managed && r && installed && installedVersion && newest && (r.update || (installedVersion !== newest && cmp(installedVersion, newest))) ? newest : undefined;
   const deps = dependentsOf(id, lib ?? [], reg);
   return {
     id: l?.id ?? r?.id ?? id,
@@ -75,6 +80,8 @@ export function buildModel(id: string, lib: LibraryItem[] | null, reg: RegistryI
     stateText: l?.stateText,
     pinned: l?.pinned,
     shipped: l?.shipped ?? r?.shipped,
+    managed,
+    managedVersion,
     trust: l?.trust ?? r?.trust,
     signer: r?.signer,
     signerName: l?.signer,
@@ -108,6 +115,7 @@ export function paneChips(m: PaneModel): ChipSpec[] {
   c.push(m.kind === 'library' ? { text: 'Library', title: 'Shared code other packages need; it does nothing alone' } : m.widget ? { text: 'Widget' } : { text: 'Package' });
   if (m.scope === 'global') c.push({ text: 'Client-wide', title: 'Installed once for every world' });
   if (m.pinned) c.push({ text: 'Pinned', tone: 'warn', title: `Pinned at ${m.pinned}: updates leave it alone` });
+  if (m.managed) c.push({ text: 'Managed', tone: 'ok', title: MANAGED_HINT });
   if (m.shipped) c.push({ text: 'Comes with WaypointMU' });
   return c;
 }
@@ -135,7 +143,7 @@ export function paneTabs(m: PaneModel): TabSpec[] {
   if (l.kind !== 'lib') t.push({ key: 'settings', label: 'Settings' });
   t.push({ key: 'worlds', label: l.kind === 'lib' ? 'Where it runs' : 'Worlds' });
   t.push({ key: 'permissions', label: 'Permissions' });
-  if (l.kind !== 'lib' && l.kind !== 'extension') t.push({ key: 'versions', label: 'Versions' });
+  if (l.kind !== 'lib' && l.kind !== 'extension' && !m.managed) t.push({ key: 'versions', label: 'Versions' });
   return t;
 }
 
@@ -200,7 +208,7 @@ export function DetailPane({
     ? { label: 'Update', run: () => actions.apply('Update'), disabled: !regOk, title: wait }
     : !m.installed
       ? { label: 'Install', run: () => actions.apply('Install'), disabled: !regOk, title: wait }
-      : m.failed && m.reg
+      : m.failed && m.reg && !m.managed
         ? { label: 'Reinstall', run: () => actions.apply('Reinstall'), disabled: !regOk, title: wait }
         : m.off
           ? { label: 'Switch on', run: () => actions.setOff(false), disabled: busy }
@@ -244,12 +252,12 @@ export function DetailPane({
             Switch off
           </button>
         )}
-        {m.installed && m.lib && !m.lib.linked && (
+        {m.installed && m.lib && !m.lib.linked && !m.managed && (
           <button type="button" disabled={busy} onClick={() => actions.pin(!m.pinned)} aria-label={`${m.pinned ? 'Unpin' : 'Pin'} ${m.title}`}>
             {m.pinned ? 'Unpin' : 'Pin'}
           </button>
         )}
-        {m.installed && !m.updateTo && !m.failed && m.reg && (
+        {m.installed && !m.updateTo && !m.failed && m.reg && !m.managed && (
           <button type="button" disabled={!regOk} title={wait} onClick={() => actions.apply('Reinstall')} aria-label={`Reinstall ${m.title}`}>
             Reinstall
           </button>

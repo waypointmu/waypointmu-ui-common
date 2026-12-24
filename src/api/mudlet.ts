@@ -158,6 +158,10 @@ export interface LibraryItem {
   restorable?: boolean;
   /** it comes with WaypointMU: never removed, only disabled and enabled */
   shipped?: boolean;
+  /** part of the app (the build carries it): it cannot be updated, switched to another version or uninstalled, and it updates when the app does */
+  managed?: boolean;
+  /** the version the build carries */
+  managedVersion?: string;
   id: string;
   title: string;
   /** mudlet, wpk, lib (a library) or extension (a client extension) */
@@ -383,6 +387,9 @@ export interface RegistryItem {
   shipped?: boolean;
   installed: boolean;
   installedVersion?: string;
+  /** part of the app: always installed, at managedVersion, never has an update (an older engine omits both) */
+  managed?: boolean;
+  managedVersion?: string;
   /** the registry has a newer version than the installed one */
   update?: boolean;
   /** what it needs (the registry's release data); absent when the engine does not send it */

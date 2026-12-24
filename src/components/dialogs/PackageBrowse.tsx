@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUi } from "../../state/stores";
 import { hostHidesPackageAction } from "../../lib/host";
 import type { RegistryItem, RegistryListing } from "../../api/mudlet";
+import { MANAGED_HINT } from "../../lib/pkgState";
 import { Chip, PkgRow, SkeletonRows, type ChipSpec, type MenuItem } from "./PackageRow";
 import { fromRegistry, type ApplyEntry, type Verb } from "./PackageApply";
 
@@ -156,7 +157,8 @@ const initial = (t: string): string => (t.trim().charAt(0) || "?").toUpperCase()
 export function registryChips(i: RegistryItem): ChipSpec[] {
   const c: ChipSpec[] = [];
   if (i.installed)
-    c.push({ text: i.update ? "Update available" : "Installed", tone: i.update ? "update" : "ok" });
+    c.push({ text: i.update && !i.managed ? "Update available" : "Installed", tone: i.update && !i.managed ? "update" : "ok" });
+  if (i.managed) c.push({ text: "Managed", tone: "ok", title: MANAGED_HINT });
   if (i.widget) c.push({ text: "Widget", title: "This package puts a window or panel on screen" });
   if (i.scope === "global") c.push({ text: "Client-wide", title: "Installed once for every world" });
   if (i.shipped) c.push({ text: "Comes with WaypointMU" });
@@ -253,6 +255,7 @@ export function RegistryBrowse({
           <ul className="pkg-list" aria-labelledby={`pkg-browse-${g.key}`}>
             {g.items.map((i) => {
               const verb: Verb = !i.installed ? "Install" : i.update ? "Update" : "Reinstall";
+              const managed = !!i.managed;
               const entry = fromRegistry(i);
               return (
                 <PkgRow
@@ -267,7 +270,9 @@ export function RegistryBrowse({
                   selected={selected === i.id}
                   line={i.description}
                   version={
-                    i.update && i.installedVersion ? (
+                    managed ? (
+                      <span title={MANAGED_HINT}>{i.managedVersion || i.installedVersion || i.version}</span>
+                    ) : i.update && i.installedVersion ? (
                       <span title={registryState(i)}>
                         {i.installedVersion} <span aria-hidden="true">→</span>
                         <span className="sr-only"> to </span> {i.version}
@@ -277,7 +282,7 @@ export function RegistryBrowse({
                     )
                   }
                   action={
-                    i.installed && !i.update ? (
+                    managed || (i.installed && !i.update) ? (
                       <span className="pkg-state-ok">Installed</span>
                     ) : (
                       <button

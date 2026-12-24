@@ -24,3 +24,9 @@ export function worldLine(w: LibWorld): { state: string; tone: 'neutral' | 'bad'
   if (w.state === 'running') return { state: 'running', tone: 'ok' };
   return { state: w.state, tone: 'neutral' };
 }
+
+/** The hover text of the Managed badge. */
+export const MANAGED_HINT = 'Part of the app. Updated when the app is updated.';
+
+/** A package the app itself carries: it has no Update, Uninstall, Pin or version controls and is not in the Updates tab. */
+export const isManaged = (p: { managed?: boolean } | null | undefined): boolean => !!p?.managed;
