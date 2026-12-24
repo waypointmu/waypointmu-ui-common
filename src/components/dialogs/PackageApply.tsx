@@ -258,7 +258,7 @@ export function ApplyDialog({
         )}
         {!needsWorld && allClientWide && (
           <p className="dim small" data-testid="pkg-install-where">
-            Installs for all worlds on this computer.
+            Installs for all worlds {packagesWhere()}.
           </p>
         )}
         {needsWorld && (
@@ -278,7 +278,7 @@ export function ApplyDialog({
             </p>
             <p className="dim small" data-testid="pkg-install-where">
               {where ? `${where.text.charAt(0).toUpperCase()}${where.text.slice(1)}.` : `Installs ${packagesWhere()}.`}
-              {entries.some(isClientWide) && ' A library or client-wide package is installed once, for all worlds on this computer.'}
+              {entries.some(isClientWide) && ' A library or client-wide package is installed once, for all worlds ' + packagesWhere() + '.'}
             </p>
           </>
         )}

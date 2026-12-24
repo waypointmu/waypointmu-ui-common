@@ -82,9 +82,13 @@ export function hostOpenExternal(url: string): boolean {
   return true;
 }
 
-/** hostHidesPackageAction: true on the web, or when the host's hidePackageActions names the action. */
+/**
+ * hostHidesPackageAction: true on the web (it has no disk files or folders to install from, link or open),
+ * except "browse": the signed registry is read over the network, which a browser can do; or when the
+ * host's hidePackageActions names the action.
+ */
 export function hostHidesPackageAction(name: string): boolean {
-  if (isWebApp()) return true;
+  if (isWebApp() && name !== 'browse') return true;
   const l = host()?.hidePackageActions;
   return Array.isArray(l) && l.includes(name);
 }
