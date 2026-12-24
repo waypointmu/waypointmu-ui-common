@@ -1,4 +1,5 @@
 import { can } from './lib/caps';
+import { styleOf, useKeyboard } from './lib/keyboardStyle';
 import { useEffect } from 'react';
 import { handleMenuAction } from './state/controller';
 import type { Controller } from './state/controller';
@@ -15,6 +16,12 @@ import { windowCycleKey } from './lib/windowCycle';
 import { a11yKeyAction } from './a11y/keys';
 import { a11yOn } from './a11y/store';
 import { runAction } from './a11y/commands';
+
+/** Ctrl-F in the input line is TinyFugue's cursor-right (inInput keeps it), except where the keyboard style lets Ctrl-F be find (PC, and the browser). */
+const ctrlFIsFind = (): boolean => {
+  const st = styleOf(useKeyboard.getState());
+  return st === 'pc' || st === 'web';
+};
 
 /** UI-level shortcuts only. Everything else typed goes to engine.input untouched. */
 export function useGlobalKeys(controller: Controller | null, getOutput: () => OutputHandle | null): void {
@@ -97,7 +104,7 @@ export function useGlobalKeys(controller: Controller | null, getOutput: () => Ou
         !inCodeEditor &&
         ((e.metaKey && isF) ||
           (e.ctrlKey && e.shiftKey && isF) ||
-          (e.ctrlKey && !e.shiftKey && !e.altKey && isF && !inInput))
+          (e.ctrlKey && !e.shiftKey && !e.altKey && isF && (!inInput || ctrlFIsFind())))
       ) {
         e.preventDefault();
         ui.setSearch(true);

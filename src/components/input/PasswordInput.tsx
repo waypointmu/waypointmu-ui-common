@@ -37,6 +37,11 @@ export function PasswordInput({ disabled, keymap = DEFAULT_KEYMAP, onSubmit }: P
       e.preventDefault();
       return;
     }
+    if (keymap[name] === 'select-all') {
+      e.preventDefault();
+      el.setSelectionRange(0, el.value.length);
+      return;
+    }
     const res = handleKey({ ...st, cursor: el.selectionStart ?? st.cursor }, name, [], keymap);
     if (!res) return;
     e.preventDefault();

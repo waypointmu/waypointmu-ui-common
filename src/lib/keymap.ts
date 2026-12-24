@@ -26,7 +26,8 @@ export type EditCommand =
   | 'newline'
   | 'submit'
   | 'clear' // Escape
-  | 'tab';
+  | 'tab'
+  | 'select-all'; // Ctrl-A (PC style) / Cmd-A (macOS): the whole line, handled by the input line itself
 
 export type Keymap = Readonly<Record<string, EditCommand>>;
 
@@ -66,6 +67,49 @@ export const DEFAULT_KEYMAP: Keymap = {
   Tab: 'tab',
 };
 
+/**
+ * Keyboard style: which conventions the input line follows. `pc` (Windows, Linux): Ctrl-A selects all, Ctrl-F is find, Ctrl-Y redo, Home
+ * and End for the ends of the line; the other Ctrl letters keep their TinyFugue meaning. `mac`: Cmd-A selects all, Ctrl-A is start of line.
+ * `tf`: classic TinyFugue (emacs) keys only, as wpmu's terminal. `web`: the browser's own shortcuts; no Ctrl letter is taken.
+ */
+export type KeyboardStyle = 'auto' | 'pc' | 'mac' | 'tf';
+export type ResolvedStyle = 'pc' | 'mac' | 'tf' | 'web';
+
+/** The readline-style Ctrl letters of DEFAULT_KEYMAP. */
+const CTRL_LETTERS = ['C-a', 'C-e', 'C-b', 'C-f', 'C-h', 'C-d', 'C-w', 'C-k', 'C-u', 'C-y', 'C-t', 'C-p', 'C-n'] as const;
+/** The ones PC users know as something else: select all, find, redo. */
+const PC_COLLIDING = ['C-a', 'C-f', 'C-y'] as const;
+
+/** The keymap of a style (the base is DEFAULT_KEYMAP unless a caller supplies its own). */
+export function keymapFor(style: ResolvedStyle, base: Keymap = DEFAULT_KEYMAP): Keymap {
+  const m: Record<string, EditCommand> = { ...base };
+  switch (style) {
+    case 'tf':
+      return m;
+    case 'mac':
+      m['D-a'] = 'select-all';
+      return m;
+    case 'pc':
+      for (const k of PC_COLLIDING) delete m[k];
+      m['C-a'] = 'select-all';
+      return m;
+    case 'web':
+      for (const k of CTRL_LETTERS) delete m[k];
+      return m;
+  }
+}
+
+/** The style in force: `auto` is mac on macOS and pc elsewhere; a browser is always `web` (it keeps its own shortcuts). */
+export function resolveStyle(
+  style: KeyboardStyle,
+  platform: 'mac' | 'windows' | 'linux',
+  browser: boolean,
+): ResolvedStyle {
+  if (browser) return 'web';
+  if (style === 'auto') return platform === 'mac' ? 'mac' : 'pc';
+  return style;
+}
+
 export interface KeyLike {
   key: string;
   ctrlKey?: boolean;
@@ -73,6 +117,8 @@ export interface KeyLike {
   shiftKey?: boolean;
   metaKey?: boolean;
   code?: string;
+  /** AltGr (Windows reports it as Ctrl+Alt): the key typed a character, it is not a shortcut. */
+  getModifierState?(k: string): boolean;
 }
 
 /** Normalise a keyboard event to a binding name such as "C-a", "M-b", "S-Enter", "Up". */
@@ -86,13 +132,18 @@ export function keyName(e: KeyLike): string {
     ' ': 'Space',
   };
   k = named[k] ?? k;
-  // With Alt held, macOS composes characters (Option-B -> "\u222b"); use the physical key instead.
-  if (e.altKey && e.code && /^(Key[A-Z]|Digit[0-9])$/.test(e.code)) k = e.code.slice(-1);
+  // AltGr on a European layout is Ctrl+Alt with a typed character: no shortcut
+  const altGr = !!e.ctrlKey && !!e.altKey && !!e.getModifierState?.('AltGraph');
+  const ctrl = !!e.ctrlKey && !altGr;
+  const alt = !!e.altKey && !altGr;
+  // With Alt held, macOS composes characters (Option-B -> "\u222b"); use the physical key then. A letter the layout does
+  // type (AZERTY's A on the key QWERTY calls Q) is the key's own: shortcuts follow the label, not the position.
+  if (alt && e.code && /^(Key[A-Z]|Digit[0-9])$/.test(e.code) && !/^[A-Za-z0-9]$/.test(k)) k = e.code.slice(-1);
   if (k.length === 1) k = k.toLowerCase();
   let p = '';
-  if (e.ctrlKey) p += 'C-';
-  if (e.altKey) p += 'M-';
-  if (e.shiftKey && (k.length > 1 || e.ctrlKey || e.altKey)) p += 'S-';
+  if (ctrl) p += 'C-';
+  if (alt) p += 'M-';
+  if (e.shiftKey && (k.length > 1 || ctrl || alt)) p += 'S-';
   if (e.metaKey) p += 'D-';
   return p + k;
 }
@@ -302,6 +353,8 @@ export function applyCommand(s: EditState, cmd: EditCommand, history: readonly s
       return { state: withText(s, text.slice(0, cursor) + '\n' + text.slice(cursor), cursor + 1) };
     case 'tab':
       return { state: withText(s, text.slice(0, cursor) + '\t' + text.slice(cursor), cursor + 1) };
+    case 'select-all':
+      return { state: s };
     case 'clear':
       return { state: { ...initialEdit(), kill: s.kill } };
     case 'submit':

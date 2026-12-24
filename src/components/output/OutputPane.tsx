@@ -480,16 +480,23 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
         aria-live="off"
         // Accessibility mode: not a tab stop (Alt+Shift+O goes there), and typing in it goes to the input line
         tabIndex={a11y ? -1 : 0}
-        onKeyDown={
-          a11y
-            ? (e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  focusInput();
-                } else forwardKeyToInput(e);
-              }
-            : undefined
-        }
+        onKeyDown={(e) => {
+          // select all in the output: the rows that are drawn (the list is virtual), not the whole window
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
+            const inner = e.currentTarget.querySelector('.output-inner');
+            const sel = window.getSelection();
+            if (inner && sel) {
+              e.preventDefault();
+              sel.selectAllChildren(inner);
+            }
+            return;
+          }
+          if (!a11y) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            focusInput();
+          } else forwardKeyToInput(e);
+        }}
         onScroll={onScroll}
         data-testid="output"
         style={{ lineHeight: `${lineHeight}px` }}

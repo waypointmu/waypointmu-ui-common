@@ -36,6 +36,8 @@ import type { RowDef, SectionDef, TabDef } from './model';
 import type { MudletPush } from '../../../api/mudlet';
 import type { UIPlace } from '../../../api/types';
 import { keyName } from '../../../lib/keymap';
+import type { KeyboardStyle } from '../../../lib/keymap';
+import { asStyle, setKeyboardPref, useKeyboard, useResolvedStyle } from '../../../lib/keyboardStyle';
 import { displayWorldName } from '../../../lib/worldName';
 
 export type Scope = 'global' | 'world';
@@ -321,6 +323,40 @@ function KeyCapture({ id, value, onChange }: { id: string; value: string; onChan
         else onChange(keyName(e));
       }}
     />
+    </>
+  );
+}
+
+const STYLE_NAMES: Record<string, string> = {
+  pc: 'PC: Ctrl+A selects all, Ctrl+F finds',
+  mac: 'Mac: Cmd+A selects all, Ctrl+A is start of line',
+  tf: 'Classic TinyFugue: Ctrl+A is start of line',
+  web: 'the browser handles these keys',
+};
+
+/** Keyboard style: Auto, PC, Mac or Classic TinyFugue (lib/keyboardStyle.ts). A browser has no choice: its own shortcuts apply. */
+function KeyboardStyleControl({ id }: { id: string }) {
+  const pref = useKeyboard((st) => st.pref);
+  const now = useResolvedStyle();
+  if (!can('nativeWindow'))
+    return <span id={id}>Not used in the browser: its own shortcuts (Ctrl or Cmd with A, C, V, X, Z, F) always work.</span>;
+  return (
+    <>
+      <select id={id} value={pref} onChange={(e) => setKeyboardPref(asStyle(e.target.value) ?? 'auto')}>
+        {(
+          [
+            ['auto', 'Auto'],
+            ['pc', 'PC'],
+            ['mac', 'Mac'],
+            ['tf', 'Classic TinyFugue'],
+          ] as [KeyboardStyle, string][]
+        ).map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+      <span className="pref-note"> In use: {STYLE_NAMES[now]}.</span>
     </>
   );
 }
@@ -1006,8 +1042,15 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       : []),
     {
       id: 'keys',
-      title: 'Keys',
+      title: 'Keyboard',
       rows: [
+        {
+          id: 'keyboard-style',
+          label: 'Keyboard style',
+          hint: 'Auto is PC on Windows and Linux and Mac on macOS. Over Remote Desktop from a Mac the Cmd key arrives as Ctrl, which is PC style. A /bind of yours still wins; /set keyboard_style=pc in a startup file sets it too.',
+          keys: ['keyboard', 'keyboard_style', 'select all', 'ctrl+a', 'emacs', 'shortcuts'],
+          control: (cid: string) => <KeyboardStyleControl id={cid} />,
+        },
         notYet('bindings', 'Key bindings', 'Not available yet: /bind in a script binds keys.', ['bind']),
       ],
     },

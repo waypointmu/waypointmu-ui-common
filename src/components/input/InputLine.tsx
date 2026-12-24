@@ -13,7 +13,8 @@ import { Dialog } from '../dialogs/Dialog';
 import { parseUploadCommand } from '../../lib/upload/command';
 import { beginUpload } from '../../lib/upload/store';
 import type { EditState, Keymap } from '../../lib/keymap';
-import { DEFAULT_KEYMAP } from '../../lib/keymap';
+import { useKeyboard, useResolvedStyle, useStyleKeymap } from '../../lib/keyboardStyle';
+import { browserOwnedKey } from '../../lib/browserKeys';
 import { currentChunk, lineCol, prepareBlock } from '../../lib/softcode';
 import { sendBlock } from '../../lib/blocksender';
 import type { BlockProgress, BlockSend } from '../../lib/blocksender';
@@ -120,9 +121,18 @@ const blockOpts = (): { join: boolean; stripBlank: boolean } => {
   return { join: s.softcodeJoin, stripBlank: s.stripBlankLines };
 };
 
-/** What survives a tab switch or restart: the editor flag and any multi-line / editor text. */
-const draftOf = (editor: boolean, text: string): InputDraft =>
-  editor || text.includes('\n') ? { editor, text } : { editor: false, text: '' };
+/** What survives a tab switch, a /dc and a restart: the text (one line or many), the editor flag, the caret and the selection. */
+const draftOf = (editor: boolean, text: string, sel?: [number, number]): InputDraft => {
+  if (!editor && text === '') return { editor: false, text: '' };
+  const d: InputDraft = { editor, text };
+  if (sel) {
+    const a = Math.min(sel[0], text.length);
+    const b = Math.min(sel[1], text.length);
+    d.cursor = Math.min(a, b);
+    if (a !== b) d.selEnd = Math.max(a, b);
+  }
+  return d;
+};
 
 interface UnbalancedConfirm {
   issues: BalanceIssue[];
@@ -184,8 +194,13 @@ export function InputLine({
   remoteEcho,
   disabled,
   disabledReason,
-  keymap: baseKeymap = DEFAULT_KEYMAP,
+  keymap: givenKeymap,
 }: InputLineProps) {
+  // the keyboard style (lib/keyboardStyle.ts) decides what Ctrl-A and its neighbours do; a caller's own keymap is used as it is
+  const styleKeymap = useStyleKeymap();
+  const baseKeymap = givenKeymap ?? styleKeymap;
+  const style = useResolvedStyle();
+  const profileLoaded = useKeyboard((s) => s.profile);
   // Accessibility mode: Tab leaves the line (no tab character) and Escape does not wipe it (the audit's P1.5)
   const a11y = useA11y((s) => s.enabled);
   const keymap = useMemo<Keymap>(() => {
@@ -250,7 +265,19 @@ export function InputLine({
   const pickerBtn = useRef<HTMLSpanElement>(null);
   const undoRef = useRef<UndoRecord | null>(null);
   const pressRef = useRef<Press | null>(null);
-  const latest = useRef({ editor, wantsEditor, compact, text: st.text });
+  const latest = useRef<{ editor: boolean; wantsEditor: boolean; compact: boolean; text: string; sel?: [number, number] }>({
+    editor,
+    wantsEditor,
+    compact,
+    text: st.text,
+  });
+  /** Where the caret and selection of the plain input are (a CodeMirror editor keeps its own). */
+  const selOf = (): [number, number] | undefined => {
+    const el = ref.current;
+    return el && el.value === latest.current.text && el.selectionStart !== null
+      ? [el.selectionStart, el.selectionEnd ?? el.selectionStart]
+      : undefined;
+  };
   // is what the line holds the player's own (lib/provenance.ts)?
   const own = useRef(new LineProvenance());
 
@@ -264,13 +291,17 @@ export function InputLine({
     loadedKey.current = key;
     own.current.taint(); // a kept draft may hold what a script wrote
     setEditor(d.editor);
-    setSt(initialEdit(d.text || takeHandoff(key))); // text half typed in the other shell comes across
+    const text = d.text || takeHandoff(key); // text half typed in the other shell comes across
+    setSt({ ...initialEdit(text), cursor: d.text && d.cursor !== undefined ? d.cursor : text.length });
+    if (d.text && d.selEnd !== undefined && d.cursor !== undefined) selRef.current = [d.cursor, d.selEnd];
     if (engine) void seedHistory(engine, sessionId);
     return () => {
       const l = latest.current;
-      saveDraft(key, draftOf(l.wantsEditor, l.text));
+      saveDraft(key, draftOf(l.wantsEditor, l.text, selOf() ?? l.sel));
       if (!l.wantsEditor) stashHandoff(key, l.text);
     };
+    // selOf only reads refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, key, engine]);
 
   // Scripts read the input box (wpmu.input.get, Mudlet's getCmdLine): the engine keeps what it
@@ -294,10 +325,25 @@ export function InputLine({
   // Keep the draft on disk (debounced) while editing.
   useEffect(() => {
     const t = setTimeout(() => {
-      if (loadedKey.current === key) saveDraft(key, draftOf(wantsEditor, st.text));
+      if (loadedKey.current === key) saveDraft(key, draftOf(wantsEditor, st.text, selOf()));
     }, 250);
     return () => clearTimeout(t);
-  }, [key, wantsEditor, st.text]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, wantsEditor, st.text, st.cursor]);
+  // a reload or the window closing inside the debounce: write the draft now
+  useEffect(() => {
+    const flush = (): void => {
+      const l = latest.current;
+      if (loadedKey.current === key) saveDraft(key, draftOf(l.wantsEditor, l.text, selOf()));
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   // Not by itself on a touch screen: focus opens the keyboard over the page, before anybody asked to type.
   useEffect(() => {
@@ -874,7 +920,11 @@ export function InputLine({
     }
     // keys a TinyFugue script bound (/bind, /def -b) run its macro, which may edit this very line
     const seq = hasTfBindings() ? tfKeySeq(e.nativeEvent) : null;
-    if (seq && isTfBound(seq) && engine) {
+    // select all: the style's key is the widget's own. TinyFugue's stock ^A (start of line) does not take it; a binding of the player's does
+    // once the cairn-tf keyboard profile has cleared the stock ones. In a browser the browser's shortcuts are never taken
+    const selectAll = keymap[name] === 'select-all';
+    const tfMayTake = !(selectAll && !profileLoaded) && !(style === 'web' && browserOwnedKey(e));
+    if (seq && isTfBound(seq) && engine && tfMayTake) {
       e.preventDefault();
       const text = st.text;
       const at = byteOffset(text, el.selectionStart ?? st.cursor);
@@ -887,6 +937,11 @@ export function InputLine({
             setSt((s) => ({ ...s, text: r.text, cursor: indexOfByte(r.text, r.cursor), nav: NO_NAV }));
         })
         .catch((err: unknown) => useUi.getState().toast('error', String(err)));
+      return;
+    }
+    if (selectAll) {
+      e.preventDefault();
+      el.setSelectionRange(0, el.value.length);
       return;
     }
     // Accessibility mode: clearing the line is its own key now that Escape does not (Control+U also kills it, and can be yanked back)

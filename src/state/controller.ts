@@ -1,4 +1,5 @@
 import { toggleDevTools, winnav } from '../devtools/winnav';
+import { purgeDraftOfClosed } from '../lib/draftPurge';
 import { actionUnavailable, UNAVAILABLE_TEXT, unavailableName } from '../a11y/gate';
 import { announce } from '../a11y/announce';
 import { onA11yEvent, onLiveLine } from '../a11y/annotation';
@@ -317,7 +318,9 @@ export async function startController(
       useLost.getState().dismiss(id);
       useRelayLinks.getState().dropSession(id);
       dropBuffer(id);
+      const gone = useSessions.getState().sessions[id];
       useSessions.getState().remove(id);
+      purgeDraftOfClosed(gone, Object.values(useSessions.getState().sessions));
     }),
     engine.on('squatter', (q) => {
       useUi.getState().patchSquatter({
@@ -507,9 +510,12 @@ export async function startController(
     },
     async dismiss(id) {
       const wasFg = useSessions.getState().fg === id;
+      const gone = useSessions.getState().sessions[id];
       await engine.dismiss(id);
       dropBuffer(id);
       useSessions.getState().remove(id);
+      // closing a world purges what was typed in it and never sent, as it purges its history
+      purgeDraftOfClosed(gone, Object.values(useSessions.getState().sessions));
       // closing a tab you were not on never changes which world is in front (and never tells the engine a stale one)
       const fgNow = useSessions.getState().fg;
       if (wasFg && fgNow) void engine.foreground(fgNow).catch(() => undefined);

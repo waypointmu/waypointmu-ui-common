@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { applyKeyboardVar } from './keyboardStyle';
 
 /**
  * TinyFugue variables that shape the output window: wrap, wrapsize, wrapspace, wrappunct, visual, more.
@@ -39,6 +40,10 @@ export function applyTfVar(name: string, value: string, root: HTMLElement = docu
     case 'more':
       tfVars.more = truthy(value);
       useTfMore.setState({ more: tfVars.more });
+      return;
+    case 'keyboard_style':
+    case 'keyboard_profile':
+      applyKeyboardVar(name, value);
       return;
     case 'wrappunct':
       return; // no effect in the window: the browser breaks lines itself
