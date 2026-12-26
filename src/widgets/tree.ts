@@ -67,7 +67,8 @@ export function setLook(a: Arrangement, id: string, change: Look): Arrangement {
   if (!l.text) delete l.text;
   if (!l.opacity) delete l.opacity;
   if (!l.locked) delete l.locked;
-  if (!l.bare) delete l.bare;
+  // unlike the others, "off" is kept: it is the player's title bar over a package that asked for none
+  if (l.bare === undefined) delete l.bare;
   const look = { ...a.look };
   if (Object.keys(l).length) look[id] = l;
   else delete look[id];
@@ -83,7 +84,7 @@ function parseLooks(v: unknown): Record<string, Look> {
     if (typeof x.text === 'number' && x.text >= 6 && x.text <= 200) l.text = x.text;
     if (typeof x.opacity === 'number' && x.opacity > 0 && x.opacity < 1) l.opacity = x.opacity;
     if (x.locked === true) l.locked = true;
-    if (x.bare === true) l.bare = true;
+    if (typeof x.bare === 'boolean') l.bare = x.bare;
     if (Object.keys(l).length) out[k] = l;
   }
   return out;

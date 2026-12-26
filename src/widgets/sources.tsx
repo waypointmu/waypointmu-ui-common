@@ -27,6 +27,8 @@ export interface OfferedWidget {
   pkg?: string;
   mark?: ReactNode;
   popOut?: () => void;
+  /** its package asked for no title bar (the player's own choice wins) */
+  bare?: boolean;
   /** what only its source can do for it, for the widget's menu */
   actions?: SourceActions;
   content: ReactNode;
@@ -44,6 +46,12 @@ export function containedWindows(layout: Layout | undefined, panels: readonly Pa
   // The window manager's room is the game text's size. The container places these itself, so a window it
   // found no room for stays: dropping it would change that size, which brings it back, without end.
   return modelWindows(layout, true).filter((p) => containable(p, panels));
+}
+
+/** A package marks a panel that draws its own header with the class wm-untitled, on it or just inside. */
+function untitled(n: { props?: Record<string, unknown>; children?: unknown[] }, depth = 0): boolean {
+  if (String(n.props?.class ?? '').split(/\s+/).includes('wm-untitled')) return true;
+  return depth < 2 && (n.children ?? []).some((c) => untitled(c as Parameters<typeof untitled>[0], depth + 1));
 }
 
 export function useOfferedWidgets(session: string): OfferedWidget[] {
@@ -74,6 +82,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           id: `win:${win}`,
           title,
           pkg: pkg ?? undefined,
+          bare: untitled(t.root),
           mark: (
             <>
               <PackageMark pkg={pkg} />

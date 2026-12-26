@@ -82,7 +82,7 @@ export function migrate(a: Arrangement, widgets: readonly SavedWidget[], space: 
       out = dropInto(out, id, region);
     }
     if (w.collapsed && !out.collapsed.includes(id)) out = toggleCollapsed(out, id);
-    const look = { text: w.textSize, opacity: w.opacity && w.opacity < 1 ? w.opacity : 0, locked: w.locked, bare: w.titlebar === false };
+    const look = { text: w.textSize, opacity: w.opacity && w.opacity < 1 ? w.opacity : 0, locked: w.locked, bare: w.titlebar === false || undefined };
     if (look.text || look.opacity || look.locked || look.bare) out = setLook(out, id, look);
   }
   return { ...out, migrated: [...done] };

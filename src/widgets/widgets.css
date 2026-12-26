@@ -146,6 +146,10 @@ body.ws-dragging iframe {
   padding: calc(8px * var(--ui-space, 1)) calc(10px * var(--ui-space, 1));
   color: var(--ui-text, var(--fg));
 }
+.ws-body.ws-body-bare {
+  border-radius: 7px;
+  background: var(--ui-panel, var(--bg));
+}
 .ws-body > .mw-root,
 .ws-body > .ws-content > .mw-root {
   flex: 0 0 auto;
@@ -715,12 +719,29 @@ button.wse-name:focus-visible {
   margin-left: 5px;
   vertical-align: middle;
 }
+/* the frame lies over its content: only the strip at its top takes the pointer until the bar is out */
+.ws-frame.ws-bare {
+  background: transparent;
+  pointer-events: none;
+}
 .ws-frame.ws-bare > .ws-title {
+  pointer-events: auto;
+  height: 7px !important;
+  overflow: hidden;
+  /* over the body, which has the whole frame; shown when pointed at */
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  background: var(--ui-panel, var(--bg));
   opacity: 0;
   transition: opacity 0.12s;
 }
 .ws-frame.ws-bare > .ws-title:hover,
 .ws-frame.ws-bare > .ws-title:focus-within {
+  height: 30px !important;
+  overflow: visible;
   opacity: 1;
 }
 
