@@ -796,11 +796,9 @@ button.wse-name:focus-visible {
 .ws-crowded .ws-tools > button.ws-spare {
   display: none;
 }
-.ws-crowded .ws-tabs > .ws-tab {
-  padding: 0 6px;
-}
+/* a tab keeps its whole name: one that shrank would cut it, and measure as if it fitted */
 .ws-tabs > .ws-tab {
-  min-width: 54px;
+  flex: 0 0 auto;
 }
 .ws-tabs {
   overflow-x: auto;
