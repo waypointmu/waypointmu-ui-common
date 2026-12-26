@@ -4,6 +4,8 @@
 // the WaypointMU Client yet") or, where the UI asks for it at start-up, a harmless empty answer.
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type {
+  InputModeSet,
+  ModeLine,
   Picture,
   SlotEntry,
   UserWidgets,
@@ -300,6 +302,9 @@ export class WailsEngine implements EngineAPI {
   input = (id: string, text: string) => call<void>('Input', sid(id), text);
   inputTyped = (id: string, text: string) => call<void>('InputTyped', sid(id), text);
   inputText = (id: string, text: string) => call<void>('InputText', sid(id), text);
+  inputModes = (id: string) => list(call<InputModeSet[] | null>('InputModes', sid(id))).catch(() => [] as InputModeSet[]);
+  inputModeSend = (id: string, text: string, m: ModeLine, byPlayer: boolean) =>
+    call<void>('InputMode', sid(id), text, m, byPlayer);
   consoleInput = (text: string) => call<void>('Input', '', text);
   resize = (id: string, cols: number, rows: number) => call<void>('Resize', id, cols, rows);
   scrollback = (id: string, opts: { beforeSeq?: number; limit: number }) =>

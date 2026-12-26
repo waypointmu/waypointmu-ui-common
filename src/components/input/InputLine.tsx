@@ -75,6 +75,7 @@ import './emoji-speech.css';
 import { DockHome } from '../../gplus/dockSlot';
 import { useShape } from '../../gplus/shape';
 import { useGplus } from '../../gplus/store';
+import { InputModeChip, InputModePreview, inputModeCommand, useInputModes } from './inputModes';
 
 const NATIVE_DELETE = new Set(['Backspace', 'Delete', 'C-h', 'C-d']);
 const DEFAULT_EDITOR_H = 240;
@@ -605,6 +606,12 @@ export function InputLine({
         else speechAction(engine, sid, sp);
         return;
       }
+      // /inputmode: the player's own switch for package input modes, never sent
+      const im = inputModeCommand(l, sid, useSessions.getState().sessions[sid]?.name ?? '');
+      if (im !== null) {
+        useUi.getState().toast('info', im);
+        return;
+      }
       if (!engine) return;
       useSessions.getState().setPrompt(sid, ''); // answered: the prompt goes (the engine says so for its own sessions, a relay's world does not)
       void (byPlayer ? engine.inputTyped(sid, l) : engine.input(sid, l)).catch((e: unknown) =>
@@ -640,12 +647,26 @@ export function InputLine({
 
   const record = (text: string): void => recordHistory(engine, sessionId, text.replace(/\s+$/, ''));
 
+  const modes = useInputModes(sessionId, session?.name ?? '', session?.state === 'connected');
+  /** Sends with the chosen mode's prefix (the engine adds it). False: no mode, or a command line. */
+  const sendInMode = (text: string, byPlayer: boolean): boolean => {
+    if (remoteEcho || !modes.line || !engine?.inputModeSend || text.startsWith('/')) return false;
+    useSessions.getState().setPrompt(sessionId, '');
+    void engine.inputModeSend(sessionId, text, modes.line, byPlayer).catch((e: unknown) => {
+      // nothing went: give the line back
+      setSt((s) => (s.text === '' ? { ...s, text, cursor: text.length, nav: NO_NAV } : s));
+      useUi.getState().toast('error', String(e));
+    });
+    return true;
+  };
+
   const submit = (text: string): void => {
     const byPlayer = own.current.isMine(text);
     own.current.submitted(text, byPlayer);
     if (parseUploadCommand(text) === null) record(text); // an upload is recorded by its dialog, as `/upload <file name>`
     const phone = document.documentElement.dataset.wpmuForm === 'phone';
     const outgoing = parts().outgoing;
+    if (sendInMode(text, byPlayer)) return;
     const sent = phone && outgoing ? outgoing(text, sessionId, session?.name ?? '') : text;
     for (const l of sent.split('\n')) sendOne(sessionId, l, byPlayer);
   };
@@ -882,6 +903,12 @@ export function InputLine({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
+    // Esc on an empty line leaves a package's input mode
+    if (e.key === 'Escape' && modes.active && st.text === '') {
+      e.preventDefault();
+      modes.choose(undefined);
+      return;
+    }
     if (e.nativeEvent.isComposing || disabled) return;
     const name = keyName(e);
     const el = e.currentTarget;
@@ -1030,6 +1057,7 @@ export function InputLine({
     for (const l of lines) recordHistory(engine, sessionId, l);
     for (const l of lines) {
       own.current.submitted(l, byPlayer);
+      if (sendInMode(l, byPlayer)) continue;
       sendOne(sessionId, l, byPlayer);
     }
   };
@@ -1162,13 +1190,14 @@ export function InputLine({
             {'›'}
           </span>
         )}
+        <InputModeChip api={modes} onDone={() => ref.current?.focus()} />
         <textarea
           {...common}
           aria-label="Command input"
           aria-autocomplete={flags.emoji ? 'list' : undefined}
           aria-controls={matches.length > 0 ? popId : undefined}
           aria-activedescendant={matches.length > 0 ? `${popId}-${popIndex}` : undefined}
-          placeholder={disabled ? disabledReason : partial && !st.text ? partial : undefined}
+          placeholder={disabled ? disabledReason : partial && !st.text ? partial : modes.placeholder}
           rows={rows}
           style={fixed ? { height: fixed } : undefined}
           onKeyDown={onKeyDown}
@@ -1187,6 +1216,7 @@ export function InputLine({
             setPop(w ? { start: w.start, index: 0 } : null);
           }}
         />
+        <InputModePreview api={modes} text={st.text} />
         {partial && st.text && (
           <span className="speech-ghost" aria-live="polite" title="What you are saying">
             {partial}

@@ -627,6 +627,8 @@ const rest: Rest = {
   // the running game
   resize: nothing,
   inputText: nothing,
+  inputModes: empty,
+  inputModeSend: nothing,
   sendGmcp: no,
   sendMsdp: no,
   tfKeyBindings: empty,

@@ -465,6 +465,24 @@ export interface SurfaceFrame {
 /** The Activation.tree of the Package Manager's "On-screen items" switch; its value is {package, on}. */
 export const SCREEN_ITEMS_TREE = 'wpmu-screen-items';
 
+export interface InputMode {
+  id: string;
+  label: string;
+  /** Literal text put in front of the line; "{name}" is one word the player gives. */
+  prefix: string;
+}
+export interface InputModeSet {
+  package: string;
+  modes: InputMode[];
+  placeholder?: string;
+}
+export interface ModeLine {
+  package: string;
+  mode: string;
+  prefix: string;
+  name: string;
+}
+
 /** The slots the shell lays out for scripts. */
 export type SlotName = 'input.above' | 'input.below' | 'status.left' | 'status.right' | 'header.right';
 
@@ -1351,6 +1369,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   input: { text: string };
   /** A script set a session's input line (wpmu.input, Mudlet's printCmdLine): its whole text; select: select all of it. */
   'input-set': { session: string; text: string; select: boolean };
+  /** The input line modes packages offer (wpmu.input.modes); command: go back to plain commands now. */
+  'input-modes': { session: string; sets: InputModeSet[]; command?: boolean };
   /** A world command or script asks for a window ("worlds", "settings", "layouts", ...; "gfx" shows the graphics layer). */
   dialog: { name: string; args?: string };
   /** wpmu.dialog.form: a script's form dialog to show (components/dialogs/FormDialog.tsx); the window answers with activations on the tree "wpmu-form" */
@@ -1931,6 +1951,10 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   input(sessionId: string, text: string): Promise<void>;
   /** A line the player entered in the input box, every character their own (lib/provenance.ts). */
   inputTyped(sessionId: string, text: string): Promise<void>;
+  /** The input line modes packages offer in a session's world; absent in hosts without them. */
+  inputModes?(sessionId: string): Promise<InputModeSet[]>;
+  /** Sends the input box with a mode chosen: the engine puts the prefix in front, as shown. */
+  inputModeSend?(sessionId: string, text: string, mode: ModeLine, byPlayer: boolean): Promise<void>;
   /** What the session's input box holds now, so scripts can read it (wpmu.input.get). */
   inputText(sessionId: string, text: string): Promise<void>;
   resize(sessionId: string, cols: number, rows: number): Promise<void>;

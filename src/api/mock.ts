@@ -3,6 +3,10 @@ import { parseThemeJson } from '../themes/schema';
 import { ansiSpans } from './ansi';
 import { DEMO_WIDGET_PACKAGES, DEMO_WORLD } from './mock-pmdemo';
 import type { PmDemoMode } from './mock-pmdemo';
+import type {
+  InputModeSet,
+  ModeLine,
+} from './types';
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
@@ -2175,6 +2179,13 @@ export class MockEngine implements EngineAPI {
   // ---- I/O
   /** The lines the input box vouched for as the player's own. */
   readonly typedLines: string[] = [];
+  modes: InputModeSet[] = [];
+  async inputModes(_sessionId: string): Promise<InputModeSet[]> {
+    return this.modes;
+  }
+  async inputModeSend(sessionId: string, text: string, mode: ModeLine, _byPlayer: boolean): Promise<void> {
+    return this.input(sessionId, mode.prefix.replace('{name}', mode.name) + text);
+  }
   async inputTyped(sessionId: string, text: string): Promise<void> {
     this.typedLines.push(text);
     return this.input(sessionId, text);
