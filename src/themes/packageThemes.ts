@@ -1,6 +1,7 @@
-// wpmu.theme in the window: a package's themes are kept with the player's own, and an offer is a question. Nothing
-// changes until the player says yes; a world package's theme becomes that world's theme (Preferences > This world, the
-// same setting the player uses and can reset), a client-wide package's the All worlds theme.
+// wpmu.theme in the window: a package's themes are kept with the player's own. Allowing a world package ui:theme is the
+// yes to its theme: it is used for that world (Preferences > This world, the same setting the player uses and can reset)
+// and said with an Undo. Over a theme the player picked, and for a client-wide package (the All worlds theme), the
+// player is asked first.
 import { create } from 'zustand';
 import type { EngineAPI, EngineEvents } from '../api/types';
 import { useSessions, useSettings, useUi } from '../state/stores';
@@ -19,6 +20,13 @@ export interface PendingOffer extends ThemeOfferEvent {
 }
 
 export const useThemeOffers = create<{ queue: PendingOffer[] }>(() => ({ queue: [] }));
+
+/** A theme put to use without asking: what Undo goes back to. */
+export interface AppliedTheme extends PendingOffer {
+  previous?: string;
+}
+
+export const useAppliedTheme = create<{ applied?: AppliedTheme }>(() => ({}));
 
 /** What the player answered, so a package asks once: "<world or *>|<theme id>". */
 const KEY = 'wpmu.themeOffers';
@@ -57,7 +65,7 @@ async function keep(engine: EngineAPI, theme: EngineEvents['package-theme']['the
   setThemes(await engine.listThemes());
 }
 
-function offered(engine: EngineAPI, e: ThemeOfferEvent): void {
+function offered(engine: EngineAPI, e: ThemeOfferEvent): void | Promise<void> {
   const session = useSessions.getState().sessions[e.session];
   const world = e.client ? undefined : useUi.getState().worlds.find((w) => w.id === worldOf(session));
   const unsaved = !e.client && !world;
@@ -73,7 +81,27 @@ function offered(engine: EngineAPI, e: ThemeOfferEvent): void {
   if (prior === 'declined') return notAsked(engine, e, keyOf(o), `you chose to keep yours before. It is in ${where} if you want it.`);
   if (prior === 'used' && !(mine && current?.startsWith(mine)))
     return notAsked(engine, e, keyOf(o), `you changed back from it before. It is in ${where} if you want it.`);
+  // nothing of the player's own to replace: the world's theme is unset, or one of this package's
+  if (!e.client && (!current || (mine && current.startsWith(mine))))
+    return answerThemeOffer(engine, o, true).then(() => useAppliedTheme.setState({ applied: { ...o, previous: current } }));
   useThemeOffers.setState((s) => ({ queue: [...s.queue.filter((q) => q.offer !== o.offer), o] }));
+}
+
+/** Put back what was there, and do not apply that theme again. */
+export async function undoPackageTheme(engine: EngineAPI, a: AppliedTheme): Promise<void> {
+  useAppliedTheme.setState({ applied: undefined });
+  if (a.unsaved && useTabThemes.getState().by[a.session] !== undefined) setTabTheme(a.session, a.previous);
+  else {
+    // the tab may have been saved as a world since
+    const id = a.worldId || worldOf(useSessions.getState().sessions[a.session]);
+    const w = useUi.getState().worlds.find((x) => x.id === id);
+    if (w) {
+      const saved = await engine.saveWorld({ ...w, theme: a.previous });
+      const ui = useUi.getState();
+      ui.setWorlds(ui.worlds.map((x) => (x.id === saved.id ? saved : x)));
+    }
+  }
+  remember(keyOf(a), 'declined');
 }
 
 /** The player's answer. */

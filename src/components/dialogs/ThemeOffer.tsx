@@ -1,10 +1,10 @@
-// "Use this theme?" (wpmu.theme.offer). A card in the corner, not a modal: it takes no focus from the input line, and
-// nothing changes until the player presses Use it.
+// A package's theme (wpmu.theme.offer): a small "using it, Undo" card, or "Use this theme?" when the player has one of
+// their own. Cards in the corner, not modals: they take no focus from the input line.
 import { useEffect } from 'react';
 import type { EngineAPI } from '../../api/types';
 import { useUi } from '../../state/stores';
 import { findTheme } from '../../themes';
-import { answerThemeOffer, followPackageThemes, useThemeOffers } from '../../themes/packageThemes';
+import { answerThemeOffer, followPackageThemes, undoPackageTheme, useAppliedTheme, useThemeOffers, type AppliedTheme } from '../../themes/packageThemes';
 import { displayWorldName } from '../../lib/worldName';
 import { dropLayoutNotice, followLayoutNotices, useLayoutNotices, type LayoutNotice } from '../../state/layoutNotices';
 import './theme-offer.css';
@@ -14,10 +14,12 @@ export function ThemeOfferHost() {
   const offer = useThemeOffers((s) => s.queue[0]);
   const world = useUi((s) => s.worlds.find((w) => w.id === offer?.worldId)?.name);
   const notice = useLayoutNotices((s) => s.queue[0]);
+  const applied = useAppliedTheme((s) => s.applied);
   useEffect(() => (engine ? followPackageThemes(engine) : undefined), [engine]);
   useEffect(() => (engine ? followLayoutNotices(engine) : undefined), [engine]);
   if (!engine) return null;
   // one card at a time: the theme first, then the layout
+  if (!offer && applied) return <AppliedThemeCard engine={engine} applied={applied} />;
   if (!offer) return notice ? <LayoutNoticeCard engine={engine} notice={notice} /> : null;
   const t = findTheme(offer.themeId);
   const where = offer.unsaved ? 'for this tab' : offer.worldId ? `for ${displayWorldName(world ?? offer.worldId)}` : 'as your theme for all worlds';
@@ -51,6 +53,29 @@ export function ThemeOfferHost() {
             Use it and save the world…
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** A package's theme was put to use: say whose, with the way back. It leaves by itself. */
+function AppliedThemeCard({ engine, applied }: { engine: EngineAPI; applied: AppliedTheme }) {
+  useEffect(() => {
+    const t = setTimeout(() => useAppliedTheme.setState({ applied: undefined }), 10_000);
+    return () => clearTimeout(t);
+  }, [applied]);
+  return (
+    <div className="theme-offer" role="status" data-testid="theme-applied">
+      <p>
+        Using <strong>{findTheme(applied.themeId).name}</strong> from {applied.owner.replace(/^pkg:/, '')}.
+      </p>
+      <div className="theme-offer-buttons">
+        <button type="button" onClick={() => void undoPackageTheme(engine, applied)}>
+          Undo
+        </button>
+        <button type="button" className="primary" onClick={() => useAppliedTheme.setState({ applied: undefined })}>
+          OK
+        </button>
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { useSessions, useSettings, useUi } from '../src/state/stores';
 import { useTheme } from '../src/state/hooks';
 import { usePublishTheme } from '../src/state/publishTheme';
 import { allThemes, setThemes } from '../src/themes';
-import { answerThemeOffer, followPackageThemes, useThemeOffers } from '../src/themes/packageThemes';
+import { answerThemeOffer, followPackageThemes, undoPackageTheme, useAppliedTheme, useThemeOffers } from '../src/themes/packageThemes';
 import { useTabThemes } from '../src/themes/tabThemes';
 
 const A = 'pkg-mapper-0a1b2c-night';
@@ -48,6 +48,7 @@ describe('package themes are per world', () => {
     useTabThemes.setState({ by: {} });
     setThemes({ themes: allThemes().filter((t) => !t.id.startsWith('pkg-')), problems: [] });
     useThemeOffers.setState({ queue: [] });
+    useAppliedTheme.setState({ applied: undefined });
     regular = allThemes()[1]!.id;
     useSettings.setState({ settings: { ...useSettings.getState().settings, theme: regular } });
     useUi.setState({ worlds: [world('a'), world('b'), world('c')] } as never);
@@ -66,10 +67,9 @@ describe('package themes are per world', () => {
 
     offer(1, 'ta', A);
     offer(2, 'tb', B);
-    await waitFor(() => expect(useThemeOffers.getState().queue).toHaveLength(2));
-    // asking changes nothing
-    expect(shown.result.current).toBe(regular);
-    for (const o of [...useThemeOffers.getState().queue]) await act(() => answerThemeOffer(engine, o, true));
+    // a world with no theme of the player's takes its package's without a question
+    await waitFor(() => expect(spy.saveWorld).toHaveBeenCalledTimes(2));
+    expect(useThemeOffers.getState().queue).toHaveLength(0);
 
     for (const [tab, want] of [['ta', A], ['tb', B], ['tc', regular], ['ta', A], ['tc', regular]] as const) {
       show(tab);
@@ -97,15 +97,15 @@ describe('package themes are per world', () => {
     expect(shown.result.current).toBe(B);
 
     offer(2, 'tc', A);
-    await waitFor(() => expect(useThemeOffers.getState().queue).toHaveLength(1));
-    await act(() => answerThemeOffer(engine, useThemeOffers.getState().queue[0]!, false));
+    await waitFor(() => expect(useAppliedTheme.getState().applied?.themeId).toBe(A));
+    await act(() => undoPackageTheme(engine, useAppliedTheme.getState().applied!));
     offer(3, 'tc', A);
     await new Promise((r) => setTimeout(r, 20));
     expect(useThemeOffers.getState().queue).toHaveLength(0);
     expect(shown.result.current).toBe(B);
   });
 
-  it('asks on a tab with no saved world, keeps it to that tab, and moves it when the world is saved', async () => {
+  it('a tab with no saved world takes it for that tab, and keeps it when the world is saved', async () => {
     const { engine, spy, offer } = fakeEngine();
     useUi.setState({ engine, toasts: [] } as never);
     useSessions.setState({ fg: 'q', sessions: { q: { id: 'q' }, tc: { id: 'tc', worldId: 'c' } } } as never);
@@ -115,27 +115,31 @@ describe('package themes are per world', () => {
       return useTheme().id;
     });
     offer(1, 'q', A);
-    await waitFor(() => expect(useThemeOffers.getState().queue).toHaveLength(1));
-    expect(useThemeOffers.getState().queue[0]!.unsaved).toBe(true);
-    await act(() => answerThemeOffer(engine, useThemeOffers.getState().queue[0]!, true));
-    expect(shown.result.current).toBe(A);
+    await waitFor(() => expect(shown.result.current).toBe(A));
+    expect(useThemeOffers.getState().queue).toHaveLength(0);
     act(() => useSessions.setState({ fg: 'tc' }));
     expect(shown.result.current).toBe(regular);
     act(() => useSessions.setState({ fg: 'q' }));
-    expect(shown.result.current).toBe(A);
     expect(spy.saveWorld).not.toHaveBeenCalled();
-    expect(useSettings.getState().settings.theme).toBe(regular);
-    // the player saves the world from the tab
     act(() => useSessions.setState({ fg: 'q', sessions: { q: { id: 'q', worldId: 'c' } } } as never));
     await waitFor(() => expect(spy.saveWorld).toHaveBeenCalledWith(expect.objectContaining({ id: 'c', theme: A })));
     expect(shown.result.current).toBe(A);
+  });
 
-    // a no is remembered, and said rather than silently repeated
-    useSessions.setState({ fg: 'q2', sessions: { q2: { id: 'q2' } } } as never);
-    offer(2, 'q2', B);
-    await waitFor(() => expect(useThemeOffers.getState().queue).toHaveLength(1));
-    await act(() => answerThemeOffer(engine, useThemeOffers.getState().queue[0]!, false));
-    offer(3, 'q2', B);
+  it('Undo goes back and is remembered; over the player\'s own theme it asks', async () => {
+    const { engine, offer } = fakeEngine();
+    useUi.setState({ engine, toasts: [], worlds: [world('a'), { ...world('b'), theme: allThemes()[2]!.id }] } as never);
+    follow(engine);
+    offer(1, 'ta', A);
+    await waitFor(() => expect(useAppliedTheme.getState().applied?.themeId).toBe(A));
+    await act(() => undoPackageTheme(engine, useAppliedTheme.getState().applied!));
+    expect(useUi.getState().worlds[0]!.theme).toBeUndefined();
+    offer(2, 'ta', A);
     await waitFor(() => expect(useUi.getState().toasts.map((t) => t.text).join()).toContain('keep yours'));
+    expect(useUi.getState().worlds[0]!.theme).toBeUndefined();
+
+    offer(3, 'tb', B);
+    await waitFor(() => expect(useThemeOffers.getState().queue).toHaveLength(1));
+    expect(useUi.getState().worlds[1]!.theme).toBe(allThemes()[2]!.id);
   });
 });
