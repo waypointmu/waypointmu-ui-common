@@ -61,7 +61,7 @@ export function Group(w: WidgetProps) {
       style={
         isObj(p.style) && isObj(p.style.css)
           ? // its stylesheet arranges it: ours is only what that leaves unsaid
-            merge({ display: 'flex', flexDirection: dir === 'row' ? 'row' : 'column' }, base.style)
+            merge(dir === 'grid' || dir === 'stack' ? containerStyle(node, dir) : { display: 'flex', flexDirection: dir === 'row' ? 'row' : 'column' }, base.style)
           : merge(base.style, containerStyle(node, dir))
       }
     >
