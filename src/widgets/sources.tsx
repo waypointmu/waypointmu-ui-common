@@ -48,9 +48,10 @@ export function containedWindows(layout: Layout | undefined, panels: readonly Pa
   return modelWindows(layout, true).filter((p) => containable(p, panels));
 }
 
-/** A package marks a panel that draws its own header with the class wm-untitled, on it or just inside. */
+/** A package marks a panel that draws its own header with the style -wpmu-titlebar: off, on it or just inside. */
 function untitled(n: { props?: Record<string, unknown>; children?: unknown[] }, depth = 0): boolean {
-  if (String(n.props?.class ?? '').split(/\s+/).includes('wm-untitled')) return true;
+  const css = (n.props?.style as { css?: Record<string, unknown> } | undefined)?.css;
+  if (css?.['-wpmu-titlebar'] === 'off') return true;
   return depth < 2 && (n.children ?? []).some((c) => untitled(c as Parameters<typeof untitled>[0], depth + 1));
 }
 
