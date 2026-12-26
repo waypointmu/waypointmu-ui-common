@@ -825,3 +825,12 @@ button.wse-name:focus-visible {
   overflow-x: auto;
   scrollbar-width: none;
 }
+
+/* a floating widget with no title bar is only what it draws: no frame, shadow or fill round it */
+.ws-frame.ws-floating.ws-bare {
+  border-color: transparent;
+  box-shadow: none;
+}
+.ws-body.ws-body-bare.ws-body-float {
+  background: transparent;
+}

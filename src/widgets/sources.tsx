@@ -5,13 +5,13 @@ import { useMemo, type ReactNode } from 'react';
 import { useModel, treeById } from '../model/store';
 import type { Layout, Placement } from '../model/types';
 import type { PanelView } from '../api/types';
-import { edgeOf } from '../model/dock';
+import { edgeOf, floatFrac } from '../model/dock';
 import { attentionMark, modelWindows } from '../model/ModelWindows';
 import { ServerWidgetBody, WidgetBody } from './WidgetBody';
 import { arrange, isHidden, removeWidget, useGplus } from '../gplus/store';
 import type { SourceActions } from './WidgetMenu';
 import { useUserWidgets } from './userWidgets';
-import { popOutPanel } from '../devtools/winnav';
+import { placePanel, popOutPanel } from '../devtools/winnav';
 import { ownTitle, PackageMark, packageOf } from './attribution';
 import '../../packages/model-view/src/model.css';
 import '../model/model.css';
@@ -29,6 +29,10 @@ export interface OfferedWidget {
   popOut?: () => void;
   /** its package asked for no title bar (the player's own choice wins) */
   bare?: boolean;
+  /** a script floats it: where, as fractions of the space, until the player moves it */
+  float?: { x: number; y: number; w: number; h: number };
+  /** closes the script's window; without it the close button only hides the widget */
+  dismiss?: () => void;
   /** what only its source can do for it, for the widget's menu */
   actions?: SourceActions;
   content: ReactNode;
@@ -37,9 +41,9 @@ export interface OfferedWidget {
 /** Whether a package's window goes in the container: a docked, titled, movable one. A float, a
  * locked adjustable or a chromeless strip stays where the window manager has it. */
 export function containable(p: Placement, panels: readonly PanelView[] | undefined): boolean {
-  if (edgeOf(p) === 'float') return false;
   const v = panels?.find((x) => x.window === p.window);
-  return !v?.fixed && (!v?.chrome || v.chrome === 'title');
+  // a window a script floats is a floating widget, and one without chrome is such a widget with no title bar
+  return !v?.fixed && (!v?.chrome || v.chrome === 'title' || (v.chrome === 'none' && edgeOf(p) === 'float'));
 }
 
 export function containedWindows(layout: Layout | undefined, panels: readonly PanelView[] | undefined): Placement[] {
@@ -47,6 +51,11 @@ export function containedWindows(layout: Layout | undefined, panels: readonly Pa
   // found no room for stays: dropping it would change that size, which brings it back, without end.
   return modelWindows(layout, true).filter((p) => containable(p, panels));
 }
+
+const floatBox = (l: Layout, p: Placement): { x: number; y: number; w: number; h: number } => {
+  const f = floatFrac(l, p);
+  return { x: f.X, y: f.Y, w: f.W, h: f.H };
+};
 
 /** A package marks a panel that draws its own header with the style -wpmu-titlebar: off, on it or just inside. */
 function untitled(n: { props?: Record<string, unknown>; children?: unknown[] }, depth = 0): boolean {
@@ -83,7 +92,8 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           id: `win:${win}`,
           title,
           pkg: pkg ?? undefined,
-          bare: untitled(t.root),
+          bare: panel?.chrome === 'none' || untitled(t.root),
+          ...(edgeOf(p) === 'float' ? { float: floatBox(layout, p), dismiss: () => void placePanel(win, 'hide') } : {}),
           mark: (
             <>
               <PackageMark pkg={pkg} />

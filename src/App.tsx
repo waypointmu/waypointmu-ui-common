@@ -247,8 +247,8 @@ function Workspace({ engine }: { engine: EngineAPI }) {
     </GplusFrame>
   );
   // the world's panels docked around its output and floating over it (waypointmu docs/design/19)
-  if (alone)
-    return !hasWindows ? (
+  if (alone) {
+    const over = !hasWindows ? (
       main
     ) : (
       <DockFrame
@@ -258,6 +258,8 @@ function Workspace({ engine }: { engine: EngineAPI }) {
         activate={(sid, a) => void engine.activate(sid, a).catch(() => undefined)}
       />
     );
+    return space && WidgetSpace ? <WidgetSpace session={fg} main={over} floatsOnly /> : over;
+  }
   const inner = !hasWindows ? (
     main
   ) : (
