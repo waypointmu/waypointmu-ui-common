@@ -34,3 +34,12 @@
     inset 0 -2px 0 var(--ui-accent),
     0 0 8px color-mix(in srgb, var(--ui-accent) 45%, transparent);
 }
+
+/* A frame with no title bar lies over its content: nothing of it may paint or blur there, whatever the look. */
+:root[data-glass] .ws-frame.ws-bare,
+:root[data-skin='machined'] .ws-frame.ws-bare {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
