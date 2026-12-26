@@ -5,6 +5,7 @@ import type { Activation, Node } from './types';
 import { HostContext, type BaseProps } from './host';
 import { childStyle, effLayout, shown, type Dir } from './layout';
 import { drawnStyle, nodeStyle } from './theme';
+import { hasEffects } from './effects';
 import { isObj, list, text } from './values';
 import { WIDGETS, unknownWidget } from './widgets';
 import { MenuPopup } from './widgets/menu';
@@ -49,10 +50,22 @@ function withVariants(node: Node): Node {
   return { ...node, layout, props: { ...node.props, ...over } };
 }
 
+// A package marks what drags its bare popup, its own close button, and content the window is to fit:
+// a class (wm-drag, wm-close) or the style property -wpmu-popup: drag | close | fit, which every
+// script library passes on.
+function popupMarks(p: Record<string, unknown>): string {
+  const css = isObj(p.style) && isObj(p.style.css) ? String(p.style.css['-wpmu-popup'] ?? '') : '';
+  return [...String(p.class ?? '').split(/\s+/), ...css.split(/\s+/).map((w) => `wm-${w}`)]
+    .filter((c) => c === 'wm-drag' || c === 'wm-close' || c === 'wm-fit')
+    .map((c) => ` ${c}`)
+    .join('');
+}
+
 export function NodeView(props: NodeProps): ReactNode {
   const { tree, window, session, activate, parentDir = 'col', vars: outer } = props;
   const host = useContext(HostContext);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [hovered, setHovered] = useState(false);
   const node = withVariants(props.node);
   const p = node.props ?? {};
   const layout = effLayout(node.layout);
@@ -68,16 +81,23 @@ export function NodeView(props: NodeProps): ReactNode {
   const a11y = isObj(p.a11y) ? p.a11y : {};
   const live = text(p.live) || text(a11y.announce);
   const roles = partRoles(p.role);
+  const hovers = isObj(p.style) && isObj(p.style.hover);
   const base: BaseProps = {
     'data-node': node.id,
     className: `mw-w mw-w-${node.widget.replace(/\./g, '-')}${p.tone ? ` mw-tone-${String(p.tone)}` : ''}${
       p.enabled === false ? ' mw-disabled' : ''
-    }${roles.map((r) => ` mw-r-${r}`).join('')}`,
+    }${roles.map((r) => ` mw-r-${r}`).join('')}${popupMarks(p)}`,
     style: {
-      ...childStyle(node, parentDir),
-      ...nodeStyle(node, resolve),
+      // a node that brings its own stylesheet is sized as a stylesheet sizes it, not by the widget tree's shares
+      ...(isObj(p.style) && isObj(p.style.css) ? { flex: '0 1 auto', order: layout.order || undefined } : childStyle(node, parentDir)),
+      ...nodeStyle(node, resolve, hovered),
       ...drawnStyle(p.drawn),
     } as CSSProperties,
+    // the parent of a node whose style can paint outside it clips it (model.css)
+    'data-fx': hasEffects(p.style) ? '' : undefined,
+    // pointer events, which no widget's own mouse handlers replace
+    onPointerEnter: hovers ? () => setHovered(true) : undefined,
+    onPointerLeave: hovers ? () => setHovered(false) : undefined,
     title: typeof p.tip === 'string' ? p.tip : undefined,
     'aria-label': typeof p.label === 'string' && p.label ? p.label : undefined,
     'aria-live': live === 'polite' || live === 'assertive' || live === 'off' ? live : undefined,

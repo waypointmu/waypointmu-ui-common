@@ -357,3 +357,35 @@
   font-weight: 600;
   margin: 0;
 }
+.uw-panel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.uw-panel > .uw-item {
+  flex: 1;
+  min-width: 0;
+}
+.uw-panel > button[role='switch'],
+.uw-row > button[role='switch'] {
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+button[role='switch']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.uw-panel .uw-switch,
+.uw-row .uw-switch {
+  display: inline-block;
+}
+.uw-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.uw-head h3 {
+  margin: 0;
+}

@@ -1431,6 +1431,12 @@ export class MockEngine implements EngineAPI {
     return {};
   }
 
+  async scriptKeys(): Promise<string[]> {
+    return []; // the mock runs no scripts
+  }
+  async scriptKey(): Promise<boolean> {
+    return false;
+  }
   async tfKeyBindings(): Promise<string[]> {
     return [];
   }
@@ -2429,6 +2435,10 @@ export class MockEngine implements EngineAPI {
   async gplusActivate(session: string, e: GpEvent): Promise<void> {
     this.gplusCalls.push(['activate', session, e]);
   }
+  async gplusShown(session: string, shown: boolean): Promise<void> {
+    this.gplusCalls.push(['shown', session, String(shown)]);
+  }
+
   async gplusKey(session: string, letter: string): Promise<boolean> {
     this.gplusCalls.push(['key', session, letter]);
     return true;

@@ -100,6 +100,18 @@ export function drawingAspect(n: GpNode, frames: ConvertContext['frames']): numb
   return shown.length === 1 ? drawingAspect(shown[0]!, frames) : undefined;
 }
 
+/** A node's style written as a stylesheet, "css:prop:value;…", for the renderer's own checked "css" map
+ * (qss.ts drops what could fetch anything, and boxed() keeps it inside its own box). */
+function sheet(v: unknown): { css: Record<string, string> } | undefined {
+  if (typeof v !== 'string' || !v.startsWith('css:')) return undefined;
+  const css: Record<string, string> = {};
+  for (const decl of v.slice(4).split(/;(?=\s*[a-z-]+\s*:)/)) {
+    const at = decl.indexOf(':');
+    if (at > 0) css[decl.slice(0, at).trim()] = decl.slice(at + 1).trim();
+  }
+  return { css };
+}
+
 export function convert(n: GpNode, ctx: ConvertContext, ix: Index, parentDir = 'col'): Node {
   const src = n.props ?? {};
   const layout: NodeLayout = {};
@@ -115,6 +127,15 @@ export function convert(n: GpNode, ctx: ConvertContext, ix: Index, parentDir = '
   const pad = unit(src.pad, ctx.scale);
   if (pad) layout.pad = pad;
   if (n.anchor) layout.anchor = n.anchor;
+  // flex, sent only for a layout that requires it (waypointmu docs/design/41 section 9)
+  if (num(src.grow, 0) > 0) layout.grow = num(src.grow, 0);
+  if (src.shrink !== undefined) layout.shrink = Math.max(0, num(src.shrink, 1));
+  const basis = unit(src.basis, ctx.scale);
+  if (basis) layout.basis = basis;
+  if (src.justify !== undefined) layout.justify = text(src.justify);
+  if (src.align !== undefined) layout.align = text(src.align);
+  if (src['align-self'] !== undefined) layout.align_self = text(src['align-self']);
+  if (src.wrap === true) layout.wrap = true;
 
   const props: Record<string, unknown> = {};
   for (const k of ['tone', 'color', 'fill', 'stroke']) if (src[k] !== undefined) props[k] = src[k];
@@ -124,8 +145,12 @@ export function convert(n: GpNode, ctx: ConvertContext, ix: Index, parentDir = '
   const on: Record<string, { callback: string }> = {};
   for (const e of n.events ?? []) on[e] = { callback: e };
   if (n.disabled) props.enabled = false;
+  const tip = text(src.tip);
+  if (tip) props.tip = tip;
   if (n.unavailable) props.tip = n.unavailable;
   if (ctx.natural && partRoles(src.style).length) props.role = text(src.style);
+  const styled = sheet(src.style);
+  if (styled) props.style = styled;
   ix.nodes.set(n.id, n);
 
   const out: Node = { id: n.id, widget: n.widget, props, layout, on };

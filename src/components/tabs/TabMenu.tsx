@@ -7,6 +7,7 @@ import { useControllerRef } from '../../state/controller-context';
 import { showConnected } from '../../state/controller';
 import { acceptOffer, linkOf, offerFor, refreshLinks, useRelayLinks } from '../../state/relayLinks';
 import { reconnectTarget, replaceEnded } from './reconnect';
+import { setTabTheme, useTabThemes } from '../../themes/tabThemes';
 import { worldOf } from '../../lib/worldof';
 import { CONTROL_USAGE, controlActions, runControl, useControl } from '../../state/control';
 import { displayWorldName } from '../../lib/worldName';
@@ -99,6 +100,7 @@ export function TabMenu({ session: s, x, y, onClose, onCloseSession }: TabMenuPr
           },
         ]
       : [{ label: 'Save as world...', run: () => ui.openSessionSettings(s.id) }]),
+    ...(useTabThemes.getState().by[s.id] ? [{ label: 'Use my own theme', run: () => setTabTheme(s.id, undefined) }] : []),
     ...relayItems,
     ...controlItems,
     {

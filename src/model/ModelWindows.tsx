@@ -2,7 +2,7 @@
 // head, except the console (the output pane already is that), as a panel docked around the output or
 // floating over it (DockFrame). What is inside a panel is drawn by the shared renderer
 // (packages/model-view); this file is the app's frame around it.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { poppedKey, useModel, treeById } from './store';
 import './model.css';
 import type { Layout, Placement, Rect } from './types';
@@ -12,6 +12,7 @@ import { parts } from '../parts';
 import { focusRing, useDevTools } from '../devtools/store';
 import { focusPlace, placePanel, popOutPanel } from '../devtools/winnav';
 import { useHints } from '../devtools/hints';
+import { ownTitle, PackageMark, packageOf } from '../widgets/attribution';
 import { useUi } from '../state/stores';
 import { PanelMenu } from './PanelMenu';
 import { useWidgetsOwned } from '../widgets/owned';
@@ -41,13 +42,37 @@ import '../devtools/hints.css';
 export { NodeView, type Activate };
 
 /** The windows of a layout that this renderer draws: visible, not the console, not popped out into a window of their own, in drawing order. */
-export function modelWindows(l: Layout | undefined): Placement[] {
+export function modelWindows(l: Layout | undefined, unplaced = false): Placement[] {
+  return placed(l, unplaced).filter((p) => !isLayer(p));
+}
+
+/** Why the window manager hid a window when it was only out of room in the text area it was told of. */
+const NO_ROOM = new Set(['small', 'below-min', 'drawer']);
+
+/** A see-through layer over the main area (an owner's wpmu.ui.el elements there), never a panel:
+ * only what is drawn on it covers the game text. */
+function isLayer(p: Placement): boolean {
+  return p.role === 'layer' || p.window.startsWith('elmain:');
+}
+
+/** The room layers keep round the game text (wpmu.ui.el.reserve): the largest of each side, and
+ * never more than 30% of the main area, so most of the text always shows. Undefined: none. */
+function reserved(insets: unknown[]): React.CSSProperties | undefined {
+  const sides = ['top', 'right', 'bottom', 'left'] as const;
+  const px = sides.map((side) =>
+    Math.max(0, ...insets.map((i) => Number((i as Record<string, unknown> | undefined)?.[side]) || 0)),
+  );
+  if (!px.some((v) => v > 0)) return undefined;
+  return Object.fromEntries(sides.map((side, i) => [side, `min(${px[i]}px, 30%)`]));
+}
+
+function placed(l: Layout | undefined, unplaced = false): Placement[] {
   if (!l) return [];
   const popped = useModel.getState().popped;
   return (l.arrange?.windows ?? [])
     .filter(
       (p) =>
-        !p.hidden &&
+        (!p.hidden || (unplaced && NO_ROOM.has(p.reason ?? ''))) &&
         !popped.includes(poppedKey(l.session, p.window)) &&
         p.window !== CONSOLE_WINDOW &&
         !!l.trees?.[p.window] &&
@@ -87,6 +112,24 @@ type Drag =
 const reduced = (): boolean =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+const TITLED = 'waypointmu.popups.titled';
+
+function readTitled(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(TITLED) ?? '{}') as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+function writeTitled(v: Record<string, boolean>): void {
+  try {
+    localStorage.setItem(TITLED, JSON.stringify(v));
+  } catch {
+    // a full or closed store only forgets the choice
+  }
+}
+
 /**
  * A world's panels around its output (19 §1): side docks the full height, top and bottom docks
  * between them, floats as free boxes over everything. A slot holding several windows shows a tab
@@ -101,10 +144,13 @@ export function DockFrame({
   session,
   activate,
   main,
+  floatsOnly = false,
 }: {
   session: string;
   activate: Activate;
   main: ReactNode;
+  /** a screen that is the whole console: nothing docks beside it, only what floats lies over it */
+  floatsOnly?: boolean;
 }) {
   const layout = useModel((s) => s.layouts[session]);
   const trees = useModel((s) => s.trees);
@@ -112,6 +158,8 @@ export function DockFrame({
   useModel((s) => s.popped);
   const { focus, hints, arrangeWin, pending, menu } = useDevTools();
   const frame = useRef<HTMLDivElement>(null);
+  // worlds whose package overlays the player has put away to have the whole text back
+  const [putAway, setPutAway] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
@@ -208,14 +256,71 @@ export function DockFrame({
     };
   }, [drag !== null, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // bare popups the player gave their title bar back, and the menu that does it
+  const [titledBare, setTitledBare] = useState<Record<string, boolean>>(readTitled);
+  const [bareMenu, setBareMenu] = useState<{ window: string; key: string; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!bareMenu) return;
+    const away = (e: Event): void => {
+      if (e.type === 'keydown' ? (e as KeyboardEvent).key !== 'Escape' : (e.target as Element).closest('.mw-bare-menu')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setBareMenu(null);
+    };
+    window.addEventListener('pointerdown', away, true);
+    window.addEventListener('keydown', away, true);
+    return () => {
+      window.removeEventListener('pointerdown', away, true);
+      window.removeEventListener('keydown', away, true);
+    };
+  }, [bareMenu]);
+
+  // A bare popup (a package window with no chrome) stays inside the frame and above the input line.
+  useLayoutEffect(() => {
+    const fr = frame.current;
+    if (!fr) return;
+    const area = fr.getBoundingClientRect();
+    const input = fr.querySelector('.inputdock, .inputline')?.getBoundingClientRect();
+    const bottom = input && input.height > 0 ? Math.min(area.bottom, input.top) : area.bottom;
+    fr.querySelectorAll<HTMLElement>('[data-bare]').forEach((el) => {
+      // nothing to see would be a window nobody can find: it keeps a frame
+      const root = el.querySelector('.mw-root');
+      el.classList.toggle('mw-bare-empty', !!root && !root.textContent?.trim() && !root.querySelector('canvas, img, svg, button, input, select, textarea, [style*="background"], [style*="border"]'));
+      el.style.translate = '';
+      el.style.maxWidth = `${area.width}px`;
+      el.style.maxHeight = `${bottom - area.top}px`;
+      const r = el.getBoundingClientRect();
+      const dx = Math.max(area.left - r.left, Math.min(0, area.right - r.right));
+      const dy = Math.max(area.top - r.top, Math.min(0, bottom - r.bottom));
+      if (dx || dy) el.style.translate = `${dx}px ${dy}px`;
+    });
+  });
+
+  // Esc closes the bare popup on top, whatever it draws.
+  useEffect(() => {
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || dragRef.current) return;
+      const open = [...(frame.current?.querySelectorAll<HTMLElement>('[data-bare]') ?? [])];
+      const top = open.sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex))[0];
+      if (!top?.dataset.window) return;
+      e.preventDefault();
+      placePanel(top.dataset.window, 'hide', '');
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, []);
+
   if (!layout) return <>{main}</>;
   const ring = focusRing();
   const g = grid(layout);
-  const onEdge = (e: Edge | 'float'): Placement[] => wins.filter((p) => edgeOf(p) === e);
+  const onEdge = (e: Edge | 'float'): Placement[] =>
+    floatsOnly && e !== 'float' ? [] : wins.filter((p) => edgeOf(p) === e);
   const titleOf = (w: string): string => {
     const t = treeById(trees, layout.trees?.[w] ?? '');
-    return layout.titles?.[w] || t?.surface.title || w;
+    // whose window it is goes beside the title, not written into it
+    return ownTitle(layout.titles?.[w] || t?.surface.title || w, ownerOf(w));
   };
+  const ownerOf = (w: string): string | null => packageOf(panels?.find((v) => v.window === w)?.owner);
 
   const startTitle = (e: React.PointerEvent, p: Placement): void => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
@@ -235,10 +340,13 @@ export function DockFrame({
     const pv = panels?.find((v) => v.window === p.window);
     const mark = attentionMark(pv);
     // the window's chrome (WindowSpec.Chrome) and lock (Movable, Resizable): an adjustable's lock styles
-    const chrome = pv?.chrome ?? '';
+    const wantsBare = fl && pv?.chrome === 'none';
+    const chrome = wantsBare && titledBare[pv.key] ? '' : (pv?.chrome ?? '');
     const titled = chrome === '' || chrome === 'title';
     const edged = (chrome === '' || chrome === 'border') && !pv?.noResize;
     const movable = !pv?.fixed;
+    // titleless and floating: only what the package draws, dragged by what it marks
+    const bare = fl && chrome === 'none';
     const dragging = drag?.kind !== 'edge' && drag?.window === p.window;
     let box = style;
     if (fl && drag && drag.kind !== 'edge' && drag.window === p.window && (drag.kind === 'resize' || drag.moved)) {
@@ -271,8 +379,21 @@ export function DockFrame({
         aria-label={title}
         role="region"
         data-window={p.window}
+        data-bare={bare ? '' : undefined}
         tabIndex={-1}
         style={box}
+        // the top of a bare popup, or its grip, gives the title bar back (and takes it away again)
+        onContextMenu={(e) => {
+          if (!wantsBare) return;
+          const top = e.clientY - e.currentTarget.getBoundingClientRect().top < 28;
+          if (!top && !(e.target as Element).closest('.wm-drag, .mw-window-title')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setBareMenu({ window: p.window, key: pv.key, x: e.clientX, y: e.clientY });
+        }}
+        onPointerDown={(e) => {
+          if (bare && movable && (e.target as Element).closest('.wm-drag')) startTitle(e, p);
+        }}
         // a click on a control in the panel leaves the keyboard on the control
         onMouseDown={(e) =>
           focusPlace(place, !!(e.target as Element).closest('.mw-body :is(input, textarea, select, button, a, [tabindex])'))
@@ -309,6 +430,7 @@ export function DockFrame({
               </span>
             )}
             <span className="mw-title-text">{title}</span>
+            <PackageMark pkg={ownerOf(p.window)} />
             {mark && (
               <span role="img" className={`mw-attn ${mark.cls}`} title={mark.label} aria-label={mark.label}>
                 {mark.mark}
@@ -333,6 +455,15 @@ export function DockFrame({
           </header>
         )}
         {menu && focus === place && <PanelMenu session={session} window={p.window} title={title} />}
+        {bare && (
+          // whose it is, and a way to close it when the package draws none
+          <div className="mw-bare-tools">
+            <PackageMark pkg={ownerOf(p.window)} />
+            <button type="button" className="mw-bare-close" aria-label="Close" title="Close (Esc)" onClick={place1('hide')}>
+              ×
+            </button>
+          </div>
+        )}
         <div className="mw-body">
           <div {...themed} className="mw-root">
             {/* items scripts attach to this window (wpmu.ui.target): inside the body, never over the title strip or its buttons */}
@@ -344,8 +475,8 @@ export function DockFrame({
           </div>
         </div>
         {fl &&
-          edged &&
-          HANDLES.map((h) => (
+          (edged || (bare && !pv?.noResize)) &&
+          (bare ? HANDLES.filter((h) => h === 'se') : HANDLES).map((h) => (
             <span
               key={h}
               className={`mw-handle mw-handle-${h}`}
@@ -357,6 +488,22 @@ export function DockFrame({
             />
           ))}
       </section>
+    );
+  };
+
+  const overlay = (p: Placement): ReactNode => {
+    const tid = layout.trees?.[p.window] ?? '';
+    const t = treeById(trees, tid);
+    if (!t?.root) return null;
+    const themed = themeProps(layout.theme, layout.state);
+    return (
+      <div key={p.window} className="mw-layer-overlay" data-window={p.window}>
+        <div {...themed} className="mw-root">
+          <AppHost>
+            <NodeView node={t.root} tree={tid} window={p.window} session={session} activate={activate} />
+          </AppHost>
+        </div>
+      </div>
     );
   };
 
@@ -401,6 +548,10 @@ export function DockFrame({
     return section(p, { position: 'absolute', left: `${r.X * 100}%`, top: `${r.Y * 100}%`, width: `${r.W * 100}%`, height: `${r.H * 100}%`, zIndex: 20 + p.z });
   });
 
+  const layers = placed(layout).filter((p) => isLayer(p) && !p.hidden && !!treeById(trees, layout.trees?.[p.window] ?? '')?.root);
+  const away = !!putAway[session];
+  const kept = away ? undefined : reserved(layers.map((p) => treeById(trees, layout.trees?.[p.window] ?? '')?.root?.props?.inset));
+
   const titleDrag = drag?.kind === 'title' && drag.moved ? drag : null;
   let target: Drop = null;
   if (titleDrag && frame.current && !titleDrag.free) target = dropAt(frame.current.getBoundingClientRect(), titleDrag.x, titleDrag.y, titleRects(frame.current, titleDrag.window));
@@ -412,12 +563,50 @@ export function DockFrame({
         {dock('left')}
         <div className="dock-centre">
           {dock('top')}
-          <div className="dock-main">{main}</div>
+          <div className="dock-main">
+            {/* always wrapped, so reserving room never remounts the output */}
+            <div className={kept ? 'mw-main-kept' : 'mw-main-whole'} style={kept}>
+              {main}
+            </div>
+            {!away && layers.map(overlay)}
+            {layers.length > 0 && (
+              <button type="button" className="mw-layer-toggle" aria-pressed={away} onClick={() => setPutAway((s) => ({ ...s, [session]: !away }))}>
+                {away ? 'Show package overlays' : 'Hide package overlays'}
+              </button>
+            )}
+          </div>
           {dock('bottom')}
         </div>
         {dock('right')}
       </div>
       {floats}
+      {bareMenu && (
+        <div className="mw-bare-menu" role="menu" style={{ position: 'fixed', left: bareMenu.x, top: bareMenu.y }}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              const next = { ...titledBare, [bareMenu.key]: !titledBare[bareMenu.key] };
+              writeTitled(next);
+              setTitledBare(next);
+              setBareMenu(null);
+            }}
+          >
+            {titledBare[bareMenu.key] ? 'Hide title bar' : 'Show title bar'}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              placePanel(bareMenu.window, 'hide', '');
+              setBareMenu(null);
+            }}
+          >
+            Close
+          </button>
+          {ownerOf(bareMenu.window) && <span className="mw-bare-from">From package {ownerOf(bareMenu.window)}</span>}
+        </div>
+      )}
       {titleDrag && (
         <div className="mw-drop-layer" aria-hidden="true">
           {EDGES.map((e) => (
@@ -435,7 +624,7 @@ export function DockFrame({
 /** Whether a world has anything for the dock frame: a panel to draw or one pending. */
 export function hasPanels(session: string): boolean {
   const st = useModel.getState();
-  return modelWindows(st.layouts[session]).length > 0 || (st.panels[session] ?? []).some((p) => p.state === 'pending');
+  return placed(st.layouts[session]).length > 0 || (st.panels[session] ?? []).some((p) => p.state === 'pending');
 }
 
 /** The world's panels without its output (nothing when it has none). */

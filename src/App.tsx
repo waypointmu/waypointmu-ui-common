@@ -2,7 +2,7 @@ import { can } from './lib/caps';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { GplusFrame } from './gplus/GplusFrame';
 import { LayoutSettings } from './gplus/LayoutSettings';
-import { followGplus } from './gplus/store';
+import { followGplus, isAlone, useGplus } from './gplus/store';
 import { followPopouts } from './gplus/popouts';
 import type { EngineAPI } from './api/types';
 import { autoConnect, startController } from './state/controller';
@@ -12,6 +12,9 @@ import { useSessions, useSettings, useUi } from './state/stores';
 import { useTheme } from './state/hooks';
 import { usePublishTheme } from './state/publishTheme';
 import { applyTheme } from './themes';
+import { reducedTransparency } from './themes/effects';
+import { ThemeOfferHost } from './components/dialogs/ThemeOffer';
+import './themes/effects.css';
 import { applyThemeLayout } from './widgets/store';
 import { LiveRegion } from './components/output/LiveRegion';
 import { BusyAnnouncer } from './components/busy/BusyIndicator';
@@ -67,6 +70,7 @@ import { useGlobalKeys } from './global-keys';
 import { insertIntoInput, openHelp } from './help/command';
 import { applyTfVar } from './lib/tfvars';
 import { GfxProvider } from './gfx/GfxHost';
+import { setScriptKeys } from './lib/scriptkeys';
 import { setTfBindings } from './lib/tfkeys';
 import { setMudletBindings } from './mudlet/keys';
 import { DockFrame, hasPanels } from './model/ModelWindows';
@@ -226,6 +230,9 @@ function Workspace({ engine }: { engine: EngineAPI }) {
   const space = useWidgetSpace((s) => s.on);
   const { MudletFrame = Pass, WidgetSpace } = parts();
   const a11y = useA11y((s) => s.enabled);
+  // a screen that says it is the whole console draws chat, room and the rest itself: while it shows,
+  // nothing is docked beside it. Hiding the screen brings the player's widgets back as they were.
+  const alone = useGplus((s) => !!fg && isAlone(s, fg));
 
   // the Console is the screen while no world is open, and whenever its tab is picked
   if (consoleOpen || !fg || !session) return <ConsoleView />;
@@ -240,6 +247,17 @@ function Workspace({ engine }: { engine: EngineAPI }) {
     </GplusFrame>
   );
   // the world's panels docked around its output and floating over it (waypointmu docs/design/19)
+  if (alone)
+    return !hasWindows ? (
+      main
+    ) : (
+      <DockFrame
+        session={fg}
+        floatsOnly
+        main={main}
+        activate={(sid, a) => void engine.activate(sid, a).catch(() => undefined)}
+      />
+    );
   const inner = !hasWindows ? (
     main
   ) : (
@@ -287,6 +305,7 @@ export function App({ engine }: { engine: EngineAPI }) {
     const offDialog = engine.on('dialog', handleDialogEvent);
     const offVar = engine.on('tfvar', (p) => applyTfVar(p.name, p.value));
     const offKeys = engine.on('tfkeys', (p) => setTfBindings(p.seqs));
+    const offScriptKeys = engine.on('scriptkeys', (p) => setScriptKeys(p.session, p.chords ?? []));
     const offMudletKeys = engine.on('mudletkeys', (p) => setMudletBindings(p.session, p.keys ?? []));
     void engine
       .tfKeyBindings()
@@ -319,6 +338,7 @@ export function App({ engine }: { engine: EngineAPI }) {
       offVar();
       offKeys();
       offMudletKeys();
+      offScriptKeys();
       offModel();
       offGplus();
       offPopouts();
@@ -337,11 +357,21 @@ export function App({ engine }: { engine: EngineAPI }) {
     return () => clearInterval(tick);
   }, [a11yOn]);
 
+  const noEffects = useSettings((s) => s.settings.noThemeEffects);
+  const [solid, setSolid] = useState(() => !!reducedTransparency()?.matches);
   useEffect(() => {
-    applyTheme(theme);
+    const q = reducedTransparency();
+    const on = (): void => setSolid(!!q?.matches);
+    q?.addEventListener?.('change', on);
+    return () => q?.removeEventListener?.('change', on);
+  }, []);
+  const plainChrome = useA11y((s) => s.enabled);
+
+  useEffect(() => {
+    applyTheme(theme, document.documentElement, { off: !!noEffects || solid || plainChrome });
     applyThemeLayout(theme.layout);
     syncTitleBarColours(theme); // the window frame follows the theme (titlebar.go)
-  }, [theme]);
+  }, [theme, noEffects, solid, plainChrome]);
   const tb = useTitleBar();
   const integratedRow = tb.known && tb.mode === 'integrated' && tb.os !== 'darwin';
   // the browser build supplies its own top chrome (brand button + drawer) via the web package
@@ -463,6 +493,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <UploadHost />
           <PackageConsentHost />
           <PermissionPromptHost />
+          <ThemeOfferHost />
           <AskPromptHost />
           <PackagePromptHost />
           <SpeechConsentHost />

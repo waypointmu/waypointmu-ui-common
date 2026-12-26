@@ -681,6 +681,15 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           ),
         },
         {
+          id: 'theme-effects',
+          label: 'Theme effects',
+          hint: 'See-through, blurred and glowing panels, for themes that have them. Off draws every surface solid. Also off in Accessibility mode and where the system asks for reduced transparency and the window is told so.',
+          keys: ['noThemeEffects', 'glass', 'blur', 'transparency', 'glow'],
+          control: (cid) => (
+            <input id={cid} type="checkbox" checked={!s.noThemeEffects} onChange={(e) => c.update({ noThemeEffects: !e.target.checked })} />
+          ),
+        },
+        {
           id: 'title-bar',
           label: 'Title bar',
           hint: 'Integrated puts the tabs in the title bar, over the theme: on macOS beside the window buttons; on Windows and Linux the window is frameless and WaypointMU draws minimise, maximise and close (Aero Snap, Win+Arrow, the edges and the right-click window menu still work; Windows 11 shows its snap layouts only on a native maximise button, so not here). Themed keeps the system frame and colours it from the theme (Windows 11; earlier Windows gets the light or dark frame). System leaves the frame alone. The default is Integrated on macOS and Windows (Themed on Windows 10 before 1809) and System on Linux. Applies when WaypointMU next starts; the colours follow the theme at once.',

@@ -4,6 +4,7 @@ import { spansToRuns } from '../../lib/runs';
 import { useRenderOptions, useRenderTheme } from '../../state/hooks';
 import { StyledRuns } from '../output/StyledRuns';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
+import { scriptChord, setScriptKeys } from '../../lib/scriptkeys';
 import { byteOffset, hasTfBindings, indexOfByte, isTfBound, tfKeySeq } from '../../lib/tfkeys';
 import { handleKey, initialEdit, keyName, NO_NAV, pasteToLines } from '../../lib/keymap';
 import { checkBalance } from '../../lib/mushcode';
@@ -351,6 +352,21 @@ export function InputLine({
     if (!remoteEcho && !window.matchMedia?.('(pointer: coarse)').matches) (editor ? edRef.current : ref.current)?.focus();
   }, [sessionId, editor, remoteEcho]);
 
+  // What scripts bound before this window showed the session (the events are not replayed).
+  useEffect(() => {
+    if (!engine) return;
+    let live = true;
+    void engine
+      .scriptKeys(sessionId)
+      .then((chords) => {
+        if (live) setScriptKeys(sessionId, chords);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [sessionId, engine]);
+
   // A world in Mudlet mode: the keys its key bindings take (the "mudletkeys" event keeps them current).
   const mudlet = !!session?.mudlet;
   useEffect(() => {
@@ -523,6 +539,7 @@ export function InputLine({
     const claimed = (ev: globalThis.KeyboardEvent): boolean => {
       const seq = hasTfBindings() ? tfKeySeq(ev) : null;
       if (seq && isTfBound(seq)) return true;
+      if (scriptChord(sessionId, ev)) return true;
       const k = mudletMode ? qtKeyAny(ev) : null;
       return !!k && isMudletBound(sessionId, k);
     };
@@ -918,6 +935,14 @@ export function InputLine({
       e.preventDefault();
       e.stopPropagation();
       void engine.mudletKey(sessionId, bk.code, bk.mods).catch(() => undefined);
+      return;
+    }
+    // a chord a script bound (wpmu.keys): the engine withholds those TinyFugue has a binding for
+    const chord = engine ? scriptChord(sessionId, e.nativeEvent) : null;
+    if (chord && engine) {
+      e.preventDefault();
+      e.stopPropagation();
+      void engine.scriptKey(sessionId, chord).catch((err: unknown) => useUi.getState().toast('error', String(err)));
       return;
     }
     // keys a TinyFugue script bound (/bind, /def -b) run its macro, which may edit this very line

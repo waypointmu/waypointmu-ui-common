@@ -2,6 +2,7 @@
 // GMCP+ node are both drawn by model-view's NodeView, with the same parts for the same style roles.
 import type { ReactNode } from 'react';
 import { NodeView, themeProps } from '../../packages/model-view/src';
+import { dirOf, effLayout } from '../../packages/model-view/src/layout';
 import { GpNodeView, type GpViewProps, type GpWidget } from '../../packages/model-view/src/gplus';
 import type { Node } from '../../packages/model-view/src/types';
 import type { Layout } from '../model/types';
@@ -15,11 +16,21 @@ export type WidgetSource =
   | { from: 'package'; session: string; window: string; tree: string; root: Node; theme: Layout['theme']; state: Layout['state'] }
   | ({ from: 'server'; widget: GpWidget; textSize?: number } & Pick<GpViewProps, 'frames' | 'gameEvent' | 'activate' | 'surface'>);
 
+/** A column with a part that takes the free height (grow or weight): the box must have a height to give it,
+ * or that part, which may scroll, is drawn 0 tall. */
+export function fillsDown(n: Node): boolean {
+  if (dirOf(n) !== 'col') return false;
+  return (n.children ?? []).some((c) => {
+    const l = effLayout(c.layout);
+    return !!(l.grow || l.weight) || fillsDown(c);
+  });
+}
+
 export function WidgetBody({ source: s }: { source: WidgetSource }): ReactNode {
   if (s.from === 'package') {
     return (
       // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keys bubble from the focused tab or box inside
-      <div {...themeProps(s.theme, s.state)} className="mw-root" onKeyDown={widgetKeys}>
+      <div {...themeProps(s.theme, s.state)} className={fillsDown(s.root) ? 'mw-root mw-fill' : 'mw-root'} onKeyDown={widgetKeys}>
         <AppHost>
           <NodeView node={s.root} tree={s.tree} window={s.window} session={s.session} activate={(sid, x) => void useUi.getState().engine?.activate(sid, x).catch(() => undefined)} />
         </AppHost>

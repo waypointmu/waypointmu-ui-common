@@ -6,10 +6,11 @@ import { openExternal } from '../api/wails';
 import { renderScene3d } from './scene3d';
 import { mudletImage } from '../mudlet/images';
 import { useSessions, useSettings, useUi } from '../state/stores';
-import { findTheme } from '../themes';
+import { findTheme, themeIdFor } from '../themes';
 import { effectiveOutputColours, fixesUnreadable, outputAnsi } from '../themes/outputColours';
 import { resolveStyle } from '../lib/runs';
 import { worldOf } from '../lib/worldof';
+import { useTabThemes } from '../themes/tabThemes';
 import { useA11y } from '../a11y/store';
 
 export const appHost: ModelHost = {
@@ -25,7 +26,7 @@ export const appHost: ModelHost = {
     const st = useSettings.getState().settings;
     const sess = useSessions.getState();
     const world = sess.fg ? worldOf(sess.sessions[sess.fg]) || undefined : undefined;
-    const theme = findTheme(useUi.getState().worlds.find((w) => w.id === world)?.theme || st.theme);
+    const theme = findTheme(themeIdFor(useUi.getState().worlds.find((w) => w.id === world)?.theme ?? useTabThemes.getState().by[sess.fg ?? ''], st.theme));
     const own = useUi.getState().worlds.find((w) => w.id === world)?.outputColours;
     const mode = effectiveOutputColours(st.outputColours, own);
     const a = useA11y.getState();

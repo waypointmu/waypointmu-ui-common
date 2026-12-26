@@ -49,3 +49,16 @@ body:has(.mw-popped) {
 .model-window { display: flex; flex-direction: column; }
 .model-window > .mw-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mw-body > .mw-root { flex: 1; min-height: 0 !important; }
+
+/* an owner's layer over the main area: see-through, and it takes the pointer only where an element is */
+.dock-main { position: relative; }
+.mw-layer-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.mw-layer-overlay > .mw-root { position: absolute; inset: 0; background: transparent; }
+.mw-layer-overlay [data-node='layer'] { position: absolute; inset: 0; min-height: 0; background: none; }
+.mw-layer-overlay .mw-w { pointer-events: auto; }
+/* a bare container is not something drawn: clicks and selection reach the text through it */
+.mw-layer-overlay :is(.mw-w-layer, .mw-w-stack, .mw-w-col, .mw-w-row, .mw-w-box, .mw-w-grid) { pointer-events: none; }
+.mw-main-whole { display: contents; }
+.mw-main-kept { position: absolute; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mw-layer-toggle { position: absolute; right: 4px; bottom: 4px; z-index: 3; font-size: 0.75em; opacity: 0.45; cursor: pointer; }
+.mw-layer-toggle:hover, .mw-layer-toggle:focus-visible, .mw-layer-toggle[aria-pressed='true'] { opacity: 1; }

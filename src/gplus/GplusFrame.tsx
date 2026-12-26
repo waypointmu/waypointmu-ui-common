@@ -5,7 +5,7 @@ import { can } from '../lib/caps';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer, type ReactNode } from 'react';
 import { GpScreenView, type GpModel, type GpWidget, type GpZone } from '../../packages/model-view/src/gplus';
 import { useSessions, useSettings, useUi } from '../state/stores';
-import { activate, arrange, isHidden, placeKey, undoRemove, useGplus, type WorldScreens } from './store';
+import { activate, arrange, isAlone, isHidden, placeKey, undoRemove, useGplus, type WorldScreens } from './store';
 import { DockSlot } from './dockSlot';
 import { dockSize, groups, inTextport, indexAt, playerPlaces, snap, textMinimum, textPlacement, tooSmall, zoneAt, type Box } from './geometry';
 import { inputPixels } from '../lib/inputsize';
@@ -115,6 +115,21 @@ function useKeys(session: string, on: boolean, stage: HTMLElement | null): void 
     window.addEventListener('keydown', keys, true);
     return () => window.removeEventListener('keydown', keys, true);
   }, [session, on, stage, hideKey]);
+}
+
+/** Tells the engine whether the player sees the screen or widgets (gnext.shown): a package must not act on
+ * what a hidden screen was left showing. Only changes are sent, and "not seen" when this frame goes. */
+function useShown(session: string, seen: boolean): void {
+  const engine = useUi((s) => s.engine);
+  useEffect(() => {
+    void engine?.gplusShown?.(session, seen)?.catch(() => undefined);
+  }, [engine, session, seen]);
+  useEffect(
+    () => () => {
+      void useUi.getState().engine?.gplusShown?.(session, false)?.catch(() => undefined);
+    },
+    [session],
+  );
 }
 
 function Offer({ session, model }: { session: string; model: GpModel }) {
@@ -275,7 +290,8 @@ function Stage({
   // what the player hid stays mounted, unseen, so that it comes back as it was
   // in the desktop window the widgets are the widget container's (src/widgets), in the player's snap regions
   const owned = useWidgetsOwned();
-  const widgets = owned || model.presentation === 'text' ? [] : (model.widgets ?? []).filter((w) => !w.window);
+  const alone = useGplus((s) => isAlone(s, session));
+  const widgets = owned || alone || model.presentation === 'text' ? [] : (model.widgets ?? []).filter((w) => !w.window);
   const dock = (z: GpZone): GpWidget[][] => (compact ? [] : groups(widgets, z));
   const [left, right, top, bottom] = [dock('left'), dock('right'), dock('top'), dock('bottom')];
   const floats = dock('float');
@@ -501,6 +517,7 @@ export function GplusFrame({ session, children }: { session: string; children: R
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const input = useInputHeight(textEl);
   useKeys(session, !!screens, stage);
+  useShown(session, !!screens && !away && screens.model.presentation !== 'text');
 
   // the text moves smoothly between states, and only then. Decided while rendering, so
   // that its first new place is already animated.

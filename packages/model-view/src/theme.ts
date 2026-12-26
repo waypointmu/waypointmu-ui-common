@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import type { Node, WMTheme } from './types';
 import { asQss, qssStyle } from './qss';
+import { animationStyle, boxed } from './effects';
 import { isObj, num, safeColor } from './values';
 
 export const ROLES = [
@@ -89,19 +90,26 @@ function gradient(v: unknown): string | undefined {
   return from && to ? `linear-gradient(${num(v.angle, 180)}deg, ${from}, ${to})` : undefined;
 }
 
-/** A node's style prop: token overrides for the subtree, fill and colour, and the ui/qss value. */
-export function nodeStyle(node: Node, resolve?: (path: string) => string | undefined): CSSProperties {
+// a package's stylesheet stays inside its own box
+function ownCss(v: unknown, resolve?: (path: string) => string | undefined): Record<string, string | number> {
+  const qss = qssStyle(asQss(v), resolve) as Record<string, string | number>;
+  boxed(qss);
+  if (typeof qss.backgroundColor === 'string' && !safeColor(qss.backgroundColor)) delete qss.backgroundColor;
+  return qss;
+}
+
+/** A node's style prop: token overrides for the subtree, fill and colour, the ui/qss value, its
+ * animation, and (while the pointer is on it) its "hover" value. */
+export function nodeStyle(
+  node: Node,
+  resolve?: (path: string) => string | undefined,
+  hovered = false,
+): CSSProperties {
   const p = node.props ?? {};
   const out: Record<string, string | number> = {};
   const s = isObj(p.style) ? p.style : undefined;
   if (s) {
-    const qss = qssStyle(asQss(s), resolve) as Record<string, string | number>;
-    // a package's stylesheet stays inside its own box
-    delete qss.position;
-    delete qss.zIndex;
-    if (typeof qss.backgroundColor === 'string' && !safeColor(qss.backgroundColor))
-      delete qss.backgroundColor;
-    Object.assign(out, qss);
+    Object.assign(out, ownCss(s, resolve), animationStyle(s.animate));
     for (const [k, v] of Object.entries(s)) {
       if (TOKEN_VARS[k]) {
         const g = gradient(v);
@@ -128,6 +136,7 @@ export function nodeStyle(node: Node, resolve?: (path: string) => string | undef
     // a toned button is filled with it (model.css): its text must not be the same colour
     if (node.widget !== 'button' || p.tone === 'dim') out.color = tone;
   }
+  if (hovered && s) Object.assign(out, ownCss(s.hover, resolve));
   return out as CSSProperties;
 }
 

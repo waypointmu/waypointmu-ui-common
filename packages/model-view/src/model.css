@@ -1115,3 +1115,37 @@ img.mw-w-image {
 .mw-mapview-zoom button:hover {
   border-color: var(--mw-accent, var(--mwd-accent));
 }
+
+/* A package's effects (effects.ts) stay in their box: the parent of a node with a style clips it, and
+ * so does what holds the tree. :where() gives way to any overflow already set (a scroller clips too). */
+:where(.mw-root :has(> [data-fx])) {
+  overflow: clip;
+}
+:where(:has(> .mw-root [data-fx])) {
+  overflow: auto;
+}
+.mw-w[data-clickable] {
+  cursor: pointer;
+}
+.mw-toggle.mw-check input {
+  position: static;
+  opacity: 1;
+  width: auto;
+  height: auto;
+  accent-color: var(--mw-accent, var(--mwd-accent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw-root [data-fx],
+  .mw-root [data-fx] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* a label told to end with an ellipsis does it in the element that holds its words */
+.mw-w-label[style*='text-overflow'] > .mw-label-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

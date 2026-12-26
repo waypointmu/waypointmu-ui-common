@@ -82,6 +82,8 @@ export interface GplusAPI {
   gplusState(session: string): Promise<GplusView>;
   gplusActivate(session: string, e: GpEvent): Promise<void>;
   gplusKey(session: string, letter: string): Promise<boolean>;
+  /** Whether the player sees the session's screen or widgets; scripts ask with gnext.shown(). */
+  gplusShown(session: string, shown: boolean): Promise<void>;
   gplusCatalogue(session: string): Promise<GplusWidgetInfo[]>;
   gplusArrange(session: string, op: GplusOp): Promise<void>;
   gplusWindow(reducedMotion: boolean): Promise<void>;

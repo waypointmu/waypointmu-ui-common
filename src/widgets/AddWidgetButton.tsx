@@ -5,6 +5,9 @@ import { createPortal } from 'react-dom';
 import { useSessions, useUi } from '../state/stores';
 import type { UserWidget } from '../api/types';
 import { switchWidget, titleOf, turnedOffHere, useUserWidgets, widgetStatusText } from './userWidgets';
+import { useWidgets } from './store';
+import { useOfferedWidgets } from './sources';
+import { place, reopen } from './tree';
 import './widgets.css';
 import './userWidgets.css';
 
@@ -20,6 +23,14 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
   const all = list ?? [];
   const suggested = all.filter((w) => w.suggested);
   const rest = all.filter((w) => !w.suggested);
+  // windows that are running and closed here (a package's own, or one its screen took the place of)
+  const offered = useOfferedWidgets(world);
+  const gone = useWidgets((s) => s.by[world]?.closed);
+  const closed = offered.filter((w) => gone?.includes(w.id));
+  const show = (id: string): void => {
+    close();
+    useWidgets.getState().change(world, (a) => reopen(place(a, offered.map((w) => w.id)), id));
+  };
   const row = (w: UserWidget) => (
     <button
       key={w.id}
@@ -46,6 +57,18 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
       <div className="ws-menu-head">Add to {name}</div>
       {list && rest.length === 0 && suggested.length === 0 && <p className="ws-menu-empty">No widgets yet. Define one in the Widget Manager.</p>}
       {rest.map(row)}
+      {closed.length > 0 && (
+        <>
+          <hr />
+          <div className="ws-menu-head">Closed windows</div>
+          {closed.map((w) => (
+            <button key={w.id} type="button" role="menuitem" onClick={() => show(w.id)}>
+              {w.title}
+              {w.mark}
+            </button>
+          ))}
+        </>
+      )}
       {suggested.length > 0 && (
         <>
           {rest.length > 0 && <hr />}

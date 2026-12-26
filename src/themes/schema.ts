@@ -32,6 +32,22 @@ export interface ThemeShape {
   mono?: string;
   /** The look of a row of buttons that asks for no variant. */
   buttonRow?: 'blocks' | 'pills';
+  /** A machined chassis: recessed widget bodies, ridged title strips, accent knobs, a lit active tab. */
+  skin?: 'machined';
+}
+/** The glass look, all optional. Numbers are clamped to their bounds; the player can turn it off (effects.ts). */
+export interface ThemeEffects {
+  /** Blur behind see-through surfaces, px, 0 to 40. */
+  blur?: number;
+  /** How solid panels, cards and floating windows are, 0 to 1 (kept solid enough to read the text). */
+  cardOpacity?: number;
+  borderOpacity?: number;
+  shadowIntensity?: number;
+  /** Corner radius, px, 0 to 32 (shape.radius wins). */
+  radius?: number;
+  glowColor?: string;
+  /** Title bars, menu and status bar are see-through too. */
+  frostedHeader?: boolean;
 }
 /** A "#rrggbb" colour, or the name of one of the theme's own colours ("panel", "accent", "bg"...). */
 type Paint = string;
@@ -61,6 +77,24 @@ export interface Theme {
   shape?: ThemeShape;
   widgets?: ThemeWidgets;
   layout?: ThemeLayout;
+  effects?: ThemeEffects;
+}
+
+const EFFECT_BOUNDS = { blur: 40, cardOpacity: 1, borderOpacity: 1, shadowIntensity: 1, radius: 32 } as const;
+
+function parseEffects(v: unknown): ThemeEffects {
+  const out: ThemeEffects = {};
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error('theme: effects must be an object');
+  const o = v as Record<string, unknown>;
+  for (const [k, max] of Object.entries(EFFECT_BOUNDS) as [keyof typeof EFFECT_BOUNDS, number][]) {
+    const n = o[k];
+    if (n === undefined || n === null) continue;
+    if (typeof n !== 'number' || !Number.isFinite(n)) throw new Error(`theme: effects.${k} must be a number`);
+    out[k] = Math.min(max, Math.max(0, n));
+  }
+  if (o.glowColor) out.glowColor = color(o.glowColor, 'effects.glowColor');
+  if (o.frostedHeader === true) out.frostedHeader = true;
+  return out;
 }
 
 const CHROME_OPTIONAL = [
@@ -130,6 +164,7 @@ export function parseTheme(input: unknown): Theme {
     ...(isObj(o.shape) ? { shape: o.shape as ThemeShape } : {}),
     ...(isObj(o.widgets) ? { widgets: o.widgets as ThemeWidgets } : {}),
     ...(isObj(o.layout) ? { layout: o.layout as ThemeLayout } : {}),
+    ...(o.effects !== undefined && o.effects !== null ? { effects: parseEffects(o.effects) } : {}),
   };
 }
 

@@ -163,6 +163,17 @@ export async function undoRemove(session: string): Promise<void> {
 }
 
 /** Whether a world's screen or widgets are hidden now. The text view has nothing to hide. */
+/** Whether the screen shown says it is the whole console (a converted page that draws its own chat,
+ * room and keys): nothing of the client's is docked beside it until the player hides it. */
+export const isAlone = (s: Pick<Store, 'by' | 'hidden'>, session: string): boolean => {
+  const model = s.by[session]?.model;
+  return (
+    model?.presentation === 'immersive' &&
+    !isHidden(s, session) &&
+    !!model.screens?.some((sc) => JSON.stringify(sc.nodes?.[0]?.props ?? {}).includes('-wpmu-console:whole'))
+  );
+};
+
 export const isHidden = (s: Pick<Store, 'by' | 'hidden'>, session: string): boolean =>
   !!s.hidden[session] && s.by[session]?.model.presentation !== 'text';
 

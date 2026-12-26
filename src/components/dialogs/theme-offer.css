@@ -1,0 +1,31 @@
+.theme-offer {
+  position: fixed;
+  right: 16px;
+  bottom: 48px;
+  z-index: 900;
+  max-width: 340px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--ui-radius, 8px);
+  background: var(--ui-panel);
+  color: var(--ui-text);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--ui-shadow) 45%, transparent);
+}
+.theme-offer p {
+  margin: 0 0 8px;
+}
+.theme-offer-swatches {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.theme-offer-swatches span {
+  width: 28px;
+  height: 18px;
+  border: 1px solid var(--ui-control-border);
+}
+.theme-offer-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

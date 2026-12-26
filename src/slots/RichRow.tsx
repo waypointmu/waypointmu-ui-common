@@ -27,6 +27,11 @@ export interface Split {
   menu: SlotItem[];
 }
 
+/** Roughly the width the buttons need with their labels written out (px at the row's font size). */
+export function labelledWidth(items: SlotItem[]): number {
+  return items.reduce((w, i) => w + (!i.kind || i.kind === 'button' ? (i.icon ? 20 : 0) + (i.label?.length ?? 0) * 8 + 26 : 14), 0);
+}
+
 /** Which items sit on the row and which in the overflow menu for a row of `width` px (0 = not measured: all on the row). */
 export function splitItems(items: SlotItem[], width: number): Split {
   const tight = width > 0 && width < TIGHT_AT;
@@ -130,7 +135,8 @@ export function RichEntry({ e, click }: { e: SlotEntry; click: (e: SlotEntry, it
   const items = e.items ?? [];
   const { bar, menu } = useMemo(() => splitItems(items, width), [items, width]);
   const runs = useMemo(() => runsOf(bar), [bar]);
-  const compact = width > 0 && width < COMPACT_AT;
+  // a narrow row folds to icons only when the labels do not fit it
+  const compact = width > 0 && width < COMPACT_AT && labelledWidth(bar) + (menu.length ? 36 : 0) > width;
   const variant = e.variant ?? (typeof document !== 'undefined' && document.documentElement.dataset.rowVariant === 'pills' ? 'pills' : 'blocks');
 
   const edges = useCallback((): void => {

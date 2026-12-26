@@ -747,3 +747,62 @@ button.wse-name:focus-visible {
   flex: 1 1 0;
   min-height: 0;
 }
+
+/* whose a package's widget is (attribution.tsx): a name in a title, a corner mark on a tab */
+.ws-pkg { display: inline-flex; align-items: center; flex: none; margin-inline-start: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 8px; font-size: 0.75em; line-height: 1.5; opacity: 0.6; white-space: nowrap; }
+.ws-tab .ws-pkg { margin-inline-start: 3px; padding: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; vertical-align: super; }
+.ws-tab .ws-pkg-name { display: none; }
+/* a floating window's title: the same dot, its package read on hover */
+.mw-window-title .ws-pkg { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: currentColor; }
+.mw-window-title .ws-pkg-name { display: none; }
+/* a bare popup: the client draws nothing until the pointer is over it */
+.model-window.mw-chrome-none { background: transparent; border: 0; padding: 0; box-shadow: none; }
+.model-window.mw-chrome-none .mw-body, .model-window.mw-chrome-none .mw-root { overflow: hidden; padding: 0; }
+.mw-chrome-none .wm-drag { cursor: move; touch-action: none; }
+.mw-bare-tools { position: absolute; top: 2px; right: 2px; z-index: 3; display: flex; gap: 4px; align-items: center; opacity: 0; pointer-events: none; }
+.mw-chrome-none:hover .mw-bare-tools, .mw-chrome-none:focus-within .mw-bare-tools { opacity: 1; pointer-events: auto; }
+.mw-bare-tools .ws-pkg { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: currentColor; }
+.mw-bare-tools .ws-pkg-name { display: none; }
+.mw-chrome-none:has(.wm-close) .mw-bare-close { display: none; }
+/* only what is drawn is there: clicks on the rest reach what is under it */
+.model-window.mw-chrome-none,
+.mw-chrome-none :is(.mw-body, .mw-root, .mw-w-layer, .mw-w-stack, .mw-w-col, .mw-w-row, .mw-w-box, .mw-w-grid, .mw-w-vbox, .mw-w-hbox) { pointer-events: none; }
+.mw-chrome-none :is([style*="background"], [style*="border"], .wm-drag, .mw-w:not(.mw-w-layer, .mw-w-stack, .mw-w-col, .mw-w-row, .mw-w-box, .mw-w-grid, .mw-w-vbox, .mw-w-hbox), .mw-bare-tools > *, .mw-handle) { pointer-events: auto; }
+.model-window.mw-chrome-none.mw-bare-empty { border: 1px dashed currentColor; pointer-events: auto; }
+.model-window.mw-chrome-none:has(.wm-fit) { width: max-content !important; height: max-content !important; }
+.mw-bare-menu { z-index: 1000; display: flex; flex-direction: column; min-width: 12em; padding: 4px; border: 1px solid var(--ui-border, #444); border-radius: 6px; background: var(--ui-bg, #222); }
+.mw-bare-menu button { text-align: start; background: none; border: 0; color: inherit; padding: 4px 8px; }
+.mw-bare-menu button:hover, .mw-bare-menu button:focus-visible { background: rgb(127 127 127 / 25%); }
+.mw-bare-from { padding: 4px 8px; font-size: 0.8em; opacity: 0.7; }
+
+/* a package panel with a part that takes the height (WidgetBody fillsDown): every box down to it has the
+   panel's, through the frame round its content, so that part is not drawn 0 tall */
+.ws-body:has(.mw-root.mw-fill) {
+  justify-content: flex-start;
+}
+.ws-body:has(.mw-root.mw-fill) :is(.ws-content, .ov-frame, .ov-mid, .ov-content, .mw-root.mw-fill) {
+  display: flex;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.ws-body:has(.mw-root.mw-fill) :is(.ws-content, .ov-frame, .ov-content, .mw-root.mw-fill) {
+  flex-direction: column;
+}
+
+/* A bar too narrow for its names keeps the menu and close only (headFit.ts). Names are never cut
+   to a letter: a stack that still does not fit scrolls sideways. */
+.ws-crowded .ws-tools > button.ws-spare {
+  display: none;
+}
+.ws-crowded .ws-tabs > .ws-tab {
+  padding: 0 6px;
+}
+.ws-tabs > .ws-tab {
+  min-width: 54px;
+}
+.ws-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}

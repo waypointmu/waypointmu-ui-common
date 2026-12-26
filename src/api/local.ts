@@ -630,6 +630,8 @@ const rest: Rest = {
   sendGmcp: no,
   sendMsdp: no,
   tfKeyBindings: empty,
+  scriptKeys: empty,
+  scriptKey: value(false),
   tfVars: value({}),
   gfxSnapshot: empty,
   gfxEvent: nothing,
@@ -689,6 +691,7 @@ const rest: Rest = {
 
   // GMCP+
   gplusActivate: no,
+  gplusShown: no,
   gplusKey: value(false),
   gplusCatalogue: empty,
   gplusArrange: no,

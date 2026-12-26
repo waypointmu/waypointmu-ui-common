@@ -40,6 +40,9 @@ export interface BaseProps {
   'aria-live'?: 'off' | 'polite' | 'assertive';
   role?: string;
   onContextMenu?: (e: React.MouseEvent) => void;
+  onPointerEnter?: (e: React.PointerEvent) => void;
+  onPointerLeave?: (e: React.PointerEvent) => void;
+  'data-fx'?: string;
 }
 
 export const HostContext = createContext<ModelHost>({});

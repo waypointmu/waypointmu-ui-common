@@ -416,3 +416,8 @@
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
+
+/* every screen button answers the mouse, where its own look says nothing about it */
+.gp-node-root .mw-button:not(:disabled) { cursor: pointer; transition: filter 80ms linear; }
+.gp-node-root .mw-button:not(:disabled):hover { filter: brightness(1.35); }
+.gp-node-root .mw-button:not(:disabled):active { filter: brightness(0.8); }

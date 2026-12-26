@@ -786,6 +786,8 @@ export interface AwayItem {
 
 export interface Settings {
   theme: string;
+  /** Themes' see-through, blur and glow effects are turned off. */
+  noThemeEffects?: boolean;
   /** GMCP+ screens (Preferences > Display > GMCP+): the default view of a place not chosen for. */
   gplusView?: '' | 'immersive' | 'widgets';
   /** The input line's (and editor's) height of each world, in pixels. */
@@ -1027,6 +1029,39 @@ export interface UserWidgets {
   choices?: WidgetChoice[];
   /** the front end whose widgets these are (gui, tui, web) */
   front?: string;
+  /** the widgets each running package provides here, and who owns each part */
+  screens?: PackageScreen[];
+  roles?: RoleState[];
+}
+
+export interface PackageScreen {
+  package: string;
+  title?: string;
+  version?: string;
+  description?: string;
+  source?: string;
+  permissions?: { name: string; reason?: string }[];
+  panels: PackagePanel[];
+}
+
+/** A widget a package describes: attributes.widget's members, and the window it is. */
+export interface PackagePanel {
+  id?: string;
+  role: string;
+  window: string;
+  title?: string;
+  icon?: string;
+  region?: string;
+  description?: string;
+  handles?: string[];
+  source?: { plugin?: string };
+}
+
+export interface RoleState {
+  role: string;
+  /** empty while the player has to pick between two packages */
+  owner?: string;
+  providers: string[];
 }
 
 /** Result of `readTextFile` (the /upload command). Failures are reported inside the result. */
@@ -1322,10 +1357,16 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   form: { id: string; owner: string; world?: string; spec: FormSpec; values: Record<string, unknown> };
   'form-update': { id: string; values?: Record<string, unknown>; errors?: Record<string, string>; fields?: Record<string, Partial<FormField>>; message?: string };
   'form-close': { id: string };
+  /** wpmu.theme.register: a package's theme to keep with the player's themes (themes/packageThemes.ts) */
+  'package-theme': { theme: { id: string } & Record<string, unknown> };
+  /** wpmu.theme.offer: ask the player; client: as the regular theme, else as the theme of session's world. Answered on the tree "wpmu-theme" */
+  'theme-offer': { offer: number; owner: string; session: string; client: boolean; themeId: string };
   /** a /widget command about placing or looks, for the window's widget container */
   'widget-command': { world: string; args: string };
   /** a named layout was loaded over a world's: its widget arrangement is to be read again */
   'widget-layout': { session: string };
+  'package-layout': { session: string; package: string; differs: boolean; notice?: boolean };
+
   /** the player's widgets changed: one was defined, deleted, switched, or a game suggests one */
   'widgets-changed': Record<string, never>;
   /** Scene operations of the graphics language (docs/GFX.md). */
@@ -1334,6 +1375,8 @@ export interface EngineEvents extends MudletEvents, GplusEvents {
   tfvar: { name: string; value: string };
   /** The key sequences TinyFugue scripts have bound (/bind notation). */
   tfkeys: { seqs: string[] };
+  /** The chords script bindings (wpmu.keys) take in a session's tab, after they changed. */
+  scriptkeys: { session: string; chords: string[] };
   /** A session was dismissed (by this or another client). */
   'session-removed': { id: string };
   /** A session's world was renamed while open: its id is the new name; the tab, scrollback and state move with it. */
@@ -1738,6 +1781,10 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
   sendGmcp(sessionId: string, pkg: string, dataJson: string): Promise<void>;
   /** The key sequences TinyFugue scripts have bound. */
   tfKeyBindings(): Promise<string[]>;
+  /** The chords script bindings take in the session's tab ("scriptkeys" brings changes). */
+  scriptKeys(sessionId: string): Promise<string[]>;
+  /** Run the script binding of a chord pressed in the session's tab; false when none took it. */
+  scriptKey(sessionId: string, chord: string): Promise<boolean>;
   /** The TinyFugue variables the window follows (wrap, wrapsize, wrapspace, wrappunct, visual, more) that have changed since the engine started, by name: pulled once at mount, then the `tfvar` event keeps them current. */
   tfVars(): Promise<Record<string, string>>;
   /** Run the script binding of one keystroke; text and cursor (a byte offset) are the input line as it is. */

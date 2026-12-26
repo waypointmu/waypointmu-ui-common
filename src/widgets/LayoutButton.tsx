@@ -6,6 +6,7 @@ import { useSessions, useUi } from '../state/stores';
 import { useWidgets } from './store';
 import { switchWidget, turnedOffHere, useUserWidgets } from './userWidgets';
 import { useOfferedWidgets } from './sources';
+import { usePackageLayout } from './packageLayout';
 import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
 import { useSlots } from '../slots/store';
@@ -22,6 +23,7 @@ const GridIcon = () => (
 
 function Menu({ session, close, at }: { session: string; close: () => void; at: { top: number; right: number } }) {
   const offered = useOfferedWidgets(session);
+  const theirs = usePackageLayout(session);
   const a = useWidgets((s) => s.by[session]) ?? defaultArrangement();
   const [sub, setSub] = useState(false);
   const [game, setGame] = useState(false);
@@ -118,6 +120,7 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
           ))}
         </div>
       )}
+      {theirs?.differs && item(`Use the layout of package ${theirs.package}`, theirs.use)}
       {item('Reset layout', () => change(session, (x) => ({ ...defaultArrangement(), ...(x.migrated ? { migrated: x.migrated } : {}) })))}
       {model && (
         <>
