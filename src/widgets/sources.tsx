@@ -29,6 +29,8 @@ export interface OfferedWidget {
   popOut?: () => void;
   /** its package asked for no title bar (the player's own choice wins) */
   bare?: boolean;
+  /** the package's picture, before the name */
+  icon?: ReactNode;
   /** a script floats it: where, as fractions of the space, until the player moves it */
   float?: { x: number; y: number; w: number; h: number };
   /** closes the script's window; without it the close button only hides the widget */
@@ -92,11 +94,12 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           id: `win:${win}`,
           title,
           pkg: pkg ?? undefined,
+          icon: panel?.icon?.startsWith('data:image/') ? <img className="ws-icon" src={panel.icon} alt="" /> : undefined,
           bare: panel?.chrome === 'none' || untitled(t.root),
           ...(edgeOf(p) === 'float' ? { float: floatBox(layout, p), dismiss: () => void placePanel(win, 'hide') } : {}),
           mark: (
             <>
-              {panel?.icon?.startsWith('data:image/') ? <img className="ws-icon" src={panel.icon} alt="" /> : <PackageMark pkg={pkg} />}
+              {panel?.icon ? null : <PackageMark pkg={pkg} />}
               {m && (
                 <span role="img" className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
                   {m.mark}
