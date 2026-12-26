@@ -88,8 +88,11 @@ export function NodeView(props: NodeProps): ReactNode {
       p.enabled === false ? ' mw-disabled' : ''
     }${roles.map((r) => ` mw-r-${r}`).join('')}${popupMarks(p)}`,
     style: {
-      // a node that brings its own stylesheet is sized as a stylesheet sizes it, not by the widget tree's shares
-      ...(isObj(p.style) && isObj(p.style.css) ? { flex: '0 1 auto', order: layout.order || undefined } : childStyle(node, parentDir)),
+      // a node that brings its own stylesheet is sized as a stylesheet sizes it, unless its layout asks for a share
+      // (height: 100% and flex: 1 come over as grow or weight) or to scroll
+      ...(isObj(p.style) && isObj(p.style.css) && !(layout.grow || layout.weight || layout.overflow)
+        ? { flex: '0 1 auto', order: layout.order || undefined }
+        : childStyle(node, parentDir)),
       ...nodeStyle(node, resolve, hovered),
       ...drawnStyle(p.drawn),
     } as CSSProperties,
