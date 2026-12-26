@@ -848,6 +848,8 @@ export interface Settings {
   autoReconnectSquatters: boolean;
   /** Offer relays per-message DEFLATE compression (wire feature zlink); off by default, applies at the next connect. */
   relayCompression: boolean;
+  /** The player's own name for this device ("Home Mac"), shown to their other sessions when this one takes control from them. Empty unless typed; never a host name. */
+  clientLabel: string;
   /** TinyFugue squatters: show lines TinyFugue's /gag hid (they are marked, not removed). */
   showGagged: boolean;
   /** Show what you type in the output (off by default). A world can override it; /kecho (TinyFugue's kecho) changes it everywhere. */
@@ -2086,6 +2088,7 @@ export const DEFAULT_SETTINGS: Settings = {
   warnUnbalanced: true,
   autoReconnectSquatters: true,
   relayCompression: false,
+  clientLabel: '',
   showGagged: false,
   localEcho: false,
   tfHideQueries: true,
