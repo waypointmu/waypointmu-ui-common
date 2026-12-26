@@ -96,7 +96,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           ...(edgeOf(p) === 'float' ? { float: floatBox(layout, p), dismiss: () => void placePanel(win, 'hide') } : {}),
           mark: (
             <>
-              <PackageMark pkg={pkg} />
+              {panel?.icon?.startsWith('data:image/') ? <img className="ws-icon" src={panel.icon} alt="" /> : <PackageMark pkg={pkg} />}
               {m && (
                 <span role="img" className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
                   {m.mark}
