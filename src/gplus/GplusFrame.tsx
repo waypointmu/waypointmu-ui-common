@@ -54,6 +54,23 @@ function useInputHeight(text: HTMLElement | null): number {
   return height;
 }
 
+/** The element a shown screen keeps for the input line, if it has one that is laid out. */
+function useInputLine(stage: HTMLElement | null, on: boolean): HTMLElement | null {
+  const [line, setLine] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!stage || !on) {
+      setLine(null);
+      return undefined;
+    }
+    const find = (): void => setLine(stage.querySelector<HTMLElement>('[data-wpmu-inputline]'));
+    find();
+    const o = new MutationObserver(find);
+    o.observe(stage, { childList: true, subtree: true });
+    return () => o.disconnect();
+  }, [stage, on]);
+  return line;
+}
+
 /** Where the textport element lies within the frame. While one textport gives way to another the
  * last place is kept, so the text does not jump to full size and back; null with no screens. */
 function useRect(frame: HTMLElement | null, port: HTMLElement | null, on: boolean): Box | null {
@@ -515,6 +532,7 @@ export function GplusFrame({ session, children }: { session: string; children: R
   const settings = useSettings((s) => s.settings);
   const [textEl, setText] = useState<HTMLDivElement | null>(null);
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const line = useInputLine(stage, !!screens && !away);
   const input = useInputHeight(textEl);
   useKeys(session, !!screens, stage);
   useShown(session, !!screens && !away && screens.model.presentation !== 'text');
@@ -569,7 +587,9 @@ export function GplusFrame({ session, children }: { session: string; children: R
           className={`gpf-text${placed ? ' gpf-placed' : ''}${moving ? ' gpf-moving' : ''}${placed && raised && !away ? ' gpf-raised' : ''}`}
           style={placed ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h, transitionDuration: moving ? `${ms}ms` : undefined } : undefined}
         >
-          <DockSlot.Provider value={owned ? pinned : screens ? dock : null}>{children}</DockSlot.Provider>
+          {/* a screen may mark where the input line goes (its page had a command line of its own): there is
+              still only the one, moved as it is; with the screen hidden it goes back */}
+          <DockSlot.Provider value={line ?? (owned ? pinned : screens ? dock : null)}>{children}</DockSlot.Provider>
         </div>
         {/* raised text lies over the screen and its controls: the way back is the client's, so no screen can strand it */}
         {placed && raised && !away && (

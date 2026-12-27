@@ -202,6 +202,9 @@ export interface PanelView {
   noResize?: boolean;
   /** it floats and is never docked */
   floatOnly?: boolean;
+  /** the size asked for in pixels (WindowSpec.Size), 0 or absent: none */
+  width?: number;
+  height?: number;
 }
 
 export interface PanelsMsg {

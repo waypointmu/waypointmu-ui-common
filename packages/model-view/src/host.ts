@@ -34,6 +34,7 @@ export interface ModelHost {
 export interface BaseProps {
   'data-node': string;
   'data-wpmu-region'?: string;
+  'data-wpmu-inputline'?: string;
   className: string;
   style: React.CSSProperties;
   title?: string;

@@ -12,11 +12,10 @@ describe('widgets on a whole-console screen', () => {
     expect(p.front).toEqual({ target: 'win:lotj-opponent' });
     expect(p.floats).toEqual({});
   });
-  it('never docks a float-only window, whatever was chosen', () => {
-    const s = screenDrop(none, 'win:pad', { block: 'systems' });
-    const p = screenPlace(s, [{ id: 'win:pad', floatOnly: true }], blocks, 'a/b');
-    expect(p.docked).toEqual({});
-    expect(p.floats['win:pad']).toBeDefined();
+  it('floats a window over the screen only when the window manager floats it', () => {
+    const at = { x: 0.2, y: 0.2, w: 0.3, h: 0.3 };
+    expect(screenPlace(none, [{ id: 'win:pad', floatOnly: true, float: at }], blocks, 'a/b').floats['win:pad']).toEqual(at);
+    expect(screenPlace(none, [{ id: 'win:pad', floatOnly: true }], blocks, 'a/b').floats).toEqual({});
   });
   it('saves the screen apart from the usual arrangement, and reads it back', () => {
     const base = defaultArrangement();

@@ -33,6 +33,8 @@ export interface OfferedWidget {
   icon?: ReactNode;
   /** a script floats it: where, as fractions of the space, until the player moves it */
   float?: { x: number; y: number; w: number; h: number };
+  /** the size its script asked for, in pixels: a float is drawn at it, capped to the space */
+  px?: { w: number; h: number };
   /** closes the script's window; without it the close button only hides the widget */
   dismiss?: () => void;
   /** it floats and is never docked */
@@ -100,6 +102,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           bare: panel?.chrome === 'none' || untitled(t.root),
           ...(edgeOf(p) === 'float' ? { float: floatBox(layout, p), dismiss: () => void placePanel(win, 'hide') } : {}),
           ...(panel?.floatOnly ? { floatOnly: true } : {}),
+          ...(panel?.width && panel.height ? { px: { w: panel.width, h: panel.height } } : {}),
           mark: (
             <>
               {panel?.icon ? null : <PackageMark pkg={pkg} />}

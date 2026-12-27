@@ -92,6 +92,7 @@ export function NodeView(props: NodeProps): ReactNode {
   const base: BaseProps = {
     'data-node': node.id,
     'data-wpmu-region': regionMark(p),
+    'data-wpmu-inputline': isObj(p.style) && isObj(p.style.css) && p.style.css['-wpmu-input'] ? '' : undefined,
     className: `mw-w mw-w-${node.widget.replace(/\./g, '-')}${p.tone ? ` mw-tone-${String(p.tone)}` : ''}${
       p.enabled === false ? ' mw-disabled' : ''
     }${roles.map((r) => ` mw-r-${r}`).join('')}${popupMarks(p)}`,

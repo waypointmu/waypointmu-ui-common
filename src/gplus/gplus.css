@@ -548,3 +548,7 @@ body:has(.gpf-popped) {
   margin: 2px 0 4px;
   box-shadow: none;
 }
+
+/* the input line placed by a screen in its own command strip: it takes the strip's look and height */
+[data-wpmu-inputline] .inputdock { padding: 0; border: 0; background: transparent; }
+[data-wpmu-inputline] .inputline textarea { height: 28px; min-height: 28px; background: transparent; border: 0; font: inherit; color: inherit; }

@@ -16,7 +16,6 @@ export interface ScreenWidget {
   floatOnly?: boolean;
 }
 
-export const FLOAT_ONLY_BOX: Box = { x: 0.28, y: 0.14, w: 0.44, h: 0.62 };
 
 const empty = (): ScreenArrangement => ({ docks: {}, front: {}, floats: {}, closed: [] });
 
@@ -51,7 +50,7 @@ export function screenPlace(
     const own = !w.pkg || w.pkg === screenPackage || w.pkg.startsWith('waypointmu/');
     if (chosen && !w.floatOnly && blocks.some((b) => b.name === chosen)) add(chosen, w.id);
     else if (s.floats[w.id]) floats[w.id] = s.floats[w.id]!;
-    else if (w.float || (w.floatOnly && own)) floats[w.id] = w.float ?? FLOAT_ONLY_BOX;
+    else if (w.float) floats[w.id] = w.float;
     else if (own) {
       const reserved = blocks.find((b) => kept(b, w.id));
       const block = reserved ?? blocks.find((b) => b.takes.includes('*')) ?? blocks[0];
