@@ -20,9 +20,9 @@ import {
 
 const item = (id: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
   id,
-  namespace: "waypointmu",
-  name: id.split("/")[1],
-  title: id.split("/")[1],
+  namespace: "c/waypointmu",
+  name: id.split("/").pop()!,
+  title: id.split("/").pop()!,
   version: "1.0.0",
   kind: "package",
   packageKind: "world",
@@ -30,7 +30,7 @@ const item = (id: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
   installed: false,
   ...over,
 });
-const chat = item("waypointmu/waypoint-chat", {
+const chat = item("c/waypointmu/waypoint-chat", {
   title: "Waypoint Chat",
   version: "0.2.12",
   description: "All the channels",
@@ -40,13 +40,13 @@ const chat = item("waypointmu/waypoint-chat", {
   installedVersion: "0.2.2",
   update: true,
 });
-const quick = item("waypointmu/waypoint-quickbar", {
+const quick = item("c/waypointmu/waypoint-quickbar", {
   title: "Waypoint Quickbar",
   description: "Buttons",
   scope: "world",
   widget: true,
 });
-const favs = item("waypointmu/waypoint-favlayouts", {
+const favs = item("c/waypointmu/waypoint-favlayouts", {
   title: "Waypoint Layouts",
   packageKind: "extension",
   scope: "global",
@@ -54,7 +54,7 @@ const favs = item("waypointmu/waypoint-favlayouts", {
   installedVersion: "1.0.0",
   shipped: true,
 });
-const lib = item("waypointmu/layout-core", {
+const lib = item("c/waypointmu/layout-core", {
   title: "Layout core",
   kind: "library",
   packageKind: "library",
@@ -95,15 +95,15 @@ describe("Package Manager: Browse", () => {
         "Layout core",
       ),
     ).toBeTruthy();
-    const chatRow = screen.getByTestId("browse-row-waypointmu/waypoint-chat");
+    const chatRow = screen.getByTestId("browse-row-c/waypointmu/waypoint-chat");
     expect(within(chatRow).getByText("Update available")).toBeTruthy();
     expect(chatRow.textContent).toContain("0.2.2");
     expect(chatRow.textContent).toContain("0.2.12");
     expect(
-      within(screen.getByTestId("browse-row-waypointmu/waypoint-quickbar")).queryByText(/Installed/),
+      within(screen.getByTestId("browse-row-c/waypointmu/waypoint-quickbar")).queryByText(/Installed/),
     ).toBeNull();
     expect(
-      within(screen.getByTestId("browse-row-waypointmu/waypoint-favlayouts")).getByText("Installed", { selector: ".pkg-chip" }),
+      within(screen.getByTestId("browse-row-c/waypointmu/waypoint-favlayouts")).getByText("Installed", { selector: ".pkg-chip" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Update Waypoint Chat" }),
@@ -121,7 +121,7 @@ describe("Package Manager: Browse", () => {
   it("Install asks the engine for the package by its id, in the chosen world, and reloads the list", async () => {
     const inst = vi
       .spyOn(engine, "packageInstall")
-      .mockResolvedValue("% waypointmu/waypoint-quickbar is installed.");
+      .mockResolvedValue("% c/waypointmu/waypoint-quickbar is installed.");
     await openBrowse();
     await userEvent.click(
       await screen.findByRole("button", { name: "Install Waypoint Quickbar" }),
@@ -135,12 +135,12 @@ describe("Package Manager: Browse", () => {
     await userEvent.click(screen.getByRole("button", { name: "Install" }));
     expect(inst).toHaveBeenCalledWith(
       "Dune",
-      "waypointmu/waypoint-quickbar",
+      "c/waypointmu/waypoint-quickbar",
       "",
     );
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe(
-        "waypointmu/waypoint-quickbar is installed.",
+        "c/waypointmu/waypoint-quickbar is installed.",
       ),
     );
     expect(engine.registryPackages).toHaveBeenCalledTimes(2);

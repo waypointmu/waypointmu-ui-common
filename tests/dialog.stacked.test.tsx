@@ -6,7 +6,7 @@ import { MockEngine } from '../src/api/mock';
 import { useUi } from '../src/state/stores';
 
 let engine: MockEngine;
-const q = { world: '', subject: 'waypointmu/waypoint-favlayouts', kind: 'extension' as const, signer: '', cap: 'ui:client', why: '' };
+const q = { world: '', subject: 'c/waypointmu/waypoint-favlayouts', kind: 'extension' as const, signer: '', cap: 'ui:client', why: '' };
 
 function App() {
   // the shell: a start-up dialog, then the permission host, as App.tsx draws them

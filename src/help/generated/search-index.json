@@ -340,7 +340,7 @@
 ["editing","","k","editing objects"],
 ["editing","","k","attribute editor"],
 ["editing","","k","objedit"],
-["editing","","b","The Object Editor edits a MUSH object's attributes as files. It is a package, waypointmu/object-editor-client, and it belongs to MU games: PennMUSH, CobraMUSH, TinyMUX, TinyMUSH, RhostMUSH and the like. It is offered only in a world whose game type is one of those; see Game type."],
+["editing","","b","The Object Editor edits a MUSH object's attributes as files. It is a package, c/waypointmu/object-editor-client, and it belongs to MU games: PennMUSH, CobraMUSH, TinyMUX, TinyMUSH, RhostMUSH and the like. It is offered only in a world whose game type is one of those; see Game type."],
 ["editing","opening-it","b","View > Object Editor (Cmd-E on macOS, Ctrl-E elsewhere, outside the input line) opens the editor for the world in front. The same key goes back to the game. The web client has it in its main menu under Scripts and Packages."],
 ["editing","opening-it","b","/objedit does the same from the input line. /edit is something else: it is the scripting language's own command."],
 ["editing","opening-it","b","If the package is not installed or not switched on in this world, the client says so and tells you the /package command to install or enable it."],

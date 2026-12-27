@@ -34,7 +34,7 @@ export const hasContrib = (c: Contrib): boolean => c.launcher.length > 0 || c.co
 
 /** The chrome permission tier of a package: first-party (a waypointmu/ package the app trusts) may arrange and hide built-ins. */
 export function chromeTier(id: string, trust: string | undefined, permissions: readonly { name: string }[] | undefined): { firstParty: boolean; arrange: boolean; text: string } {
-  const firstParty = id.toLowerCase().startsWith('waypointmu/') || trust === 'official';
+  const firstParty = id.toLowerCase().startsWith('c/waypointmu/') || trust === 'official';
   const arrange = !!permissions?.some((p) => /ui:chrome\.arrange$/.test(p.name));
   const text = firstParty
     ? arrange

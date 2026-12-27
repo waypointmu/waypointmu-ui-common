@@ -5,7 +5,7 @@
 import type { LibraryItem, PkgRequire, RegistryItem } from '../api/mudlet';
 import { shortName } from './pkgState';
 
-/** "waypointmu/layout-core" and "layout-core" are the same package here. */
+/** "c/waypointmu/layout-core" and "layout-core" are the same package here. */
 export const bare = (id: string): string => (id.split('/').pop() ?? id).toLowerCase();
 export const sameId = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase() || bare(a) === bare(b);
 

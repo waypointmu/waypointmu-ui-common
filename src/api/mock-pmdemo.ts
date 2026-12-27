@@ -13,7 +13,7 @@ export function pmdemoMode(search: string): PmDemoMode | null {
 }
 
 export const DEMO_WORLD = 'Hogwarts_MUSH';
-const NS = 'waypointmu';
+const NS = 'c/waypointmu';
 const lc = (id: string, range = '^0.1.0'): PkgRequire => ({ id: `${NS}/${id}`, range, kind: 'library' });
 const LC = lc('layout-core', '^0.1.4');
 const AK = lc('waypoint-art-kit');

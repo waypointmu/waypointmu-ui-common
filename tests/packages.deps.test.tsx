@@ -15,22 +15,22 @@ expect.extend(axeMatchers);
 const lib = (name: string, over: Partial<LibraryItem> = {}): LibraryItem =>
   ({
     kind: 'wpk', scope: 'world', scopes: ['world'], trust: 'official', version: '1.0.0', versions: ['1.0.0'], activeIn: [], worlds: [],
-    where: 'Nexus', canWorld: true, canGlobal: false, state: 'active', stateText: 'Running', id: `waypointmu/${name}`, title: name, ...over,
+    where: 'Nexus', canWorld: true, canGlobal: false, state: 'active', stateText: 'Running', id: `c/waypointmu/${name}`, title: name, ...over,
   }) as LibraryItem;
 const reg = (name: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
-  id: `waypointmu/${name}`, namespace: 'waypointmu', name, title: name, version: '1.0.0', kind: 'package', packageKind: 'world', platforms: [], installed: false, ...over,
+  id: `c/waypointmu/${name}`, namespace: 'c/waypointmu', name, title: name, version: '1.0.0', kind: 'package', packageKind: 'world', platforms: [], installed: false, ...over,
 });
 
 const core = reg('layout-core', { title: 'Layout core', kind: 'library', packageKind: 'library', version: '0.1.4', installed: true, installedVersion: '0.1.3', update: true });
 const art = reg('art-kit', { title: 'Art Kit', kind: 'library', packageKind: 'library', version: '0.1.0', installed: true, installedVersion: '0.1.0' });
 const chat = reg('chat', {
   title: 'Chat', version: '0.2.14', installed: true, installedVersion: '0.2.2', update: true, widget: true, description: 'Channels in one window.',
-  requires: [{ id: 'waypointmu/layout-core', range: '^0.1.4' }, { id: 'waypointmu/art-kit', range: '^0.1.0' }],
+  requires: [{ id: 'c/waypointmu/layout-core', range: '^0.1.4' }, { id: 'c/waypointmu/art-kit', range: '^0.1.0' }],
   signer: { keyId: 'k1', name: 'The registry', certified: true },
   permissions: [{ name: 'send', reason: 'To send what you type' }],
   changelog: 'Pop-out windows remember where they were.', publishedAt: '2026-12-18T09:00:00Z',
 });
-const room = reg('room', { title: 'Room', version: '0.1.8', requires: [{ id: 'waypointmu/layout-core', range: '^0.1.4' }, { id: 'waypointmu/art-kit' }, { id: 'waypointmu/extras', kind: 'optional' }] });
+const room = reg('room', { title: 'Room', version: '0.1.8', requires: [{ id: 'c/waypointmu/layout-core', range: '^0.1.4' }, { id: 'c/waypointmu/art-kit' }, { id: 'c/waypointmu/extras', kind: 'optional' }] });
 const extras = reg('extras', { title: 'Extras', kind: 'library', packageKind: 'library' });
 
 let engine: MockEngine;
@@ -67,7 +67,7 @@ describe('detail pane', () => {
   });
 
   it('shows what uses a library and moves to a dependency when it is clicked', async () => {
-    setup([lib('chat', { title: 'Chat', requires: [{ id: 'waypointmu/layout-core' }] }), lib('layout-core', { title: 'Layout core', kind: 'lib', dependents: ['waypointmu/chat'] })], [core, art, chat]);
+    setup([lib('chat', { title: 'Chat', requires: [{ id: 'c/waypointmu/layout-core' }] }), lib('layout-core', { title: 'Layout core', kind: 'lib', dependents: ['c/waypointmu/chat'] })], [core, art, chat]);
     render(<PackageManager />);
     await userEvent.click(await screen.findByRole('button', { name: 'Layout core' }));
     const used = within(await screen.findByTestId('pkg-detail')).getByTestId('pkg-usedby');
@@ -116,18 +116,18 @@ describe('dependency checklist', () => {
     const deps = screen.getByTestId('pkg-deps');
     const boxes = within(deps).getAllByRole('checkbox') as HTMLInputElement[];
     expect(boxes).toHaveLength(3);
-    const core1 = within(screen.getByTestId('pkg-dep-waypointmu/layout-core')).getByRole('checkbox') as HTMLInputElement;
+    const core1 = within(screen.getByTestId('pkg-dep-c/waypointmu/layout-core')).getByRole('checkbox') as HTMLInputElement;
     expect(core1.checked).toBe(true);
     expect(core1.disabled).toBe(true);
-    expect(screen.getByTestId('pkg-dep-waypointmu/layout-core').textContent).toContain('Updated first');
-    expect(screen.getByTestId('pkg-dep-waypointmu/art-kit').textContent).toContain('Already installed (0.1.0)');
-    const opt = within(screen.getByTestId('pkg-dep-waypointmu/extras')).getByRole('checkbox') as HTMLInputElement;
+    expect(screen.getByTestId('pkg-dep-c/waypointmu/layout-core').textContent).toContain('Updated first');
+    expect(screen.getByTestId('pkg-dep-c/waypointmu/art-kit').textContent).toContain('Already installed (0.1.0)');
+    const opt = within(screen.getByTestId('pkg-dep-c/waypointmu/extras')).getByRole('checkbox') as HTMLInputElement;
     expect(opt.checked).toBe(false);
     expect(opt.disabled).toBe(false);
     await userEvent.click(opt);
     await userEvent.click(screen.getByRole('button', { name: /^Install with 2 libraries$/ }));
     await waitFor(() => expect(inst).toHaveBeenCalledTimes(3));
-    expect(inst.mock.calls.map((c) => c[1])).toEqual(['waypointmu/layout-core', 'waypointmu/extras', 'waypointmu/room']);
+    expect(inst.mock.calls.map((c) => c[1])).toEqual(['c/waypointmu/layout-core', 'c/waypointmu/extras', 'c/waypointmu/room']);
   });
 
   it('stops at the first failure and says what was and was not installed', async () => {
@@ -145,7 +145,7 @@ describe('dependency checklist', () => {
   });
 
   it('keeps Install off and says why when a required library is not in the registry', async () => {
-    setup([], [reg('lonely', { title: 'Lonely', requires: [{ id: 'waypointmu/nowhere' }] })]);
+    setup([], [reg('lonely', { title: 'Lonely', requires: [{ id: 'c/waypointmu/nowhere' }] })]);
     render(<PackageManager />);
     await userEvent.click(await screen.findByRole('tab', { name: 'Browse registry' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Install Lonely' }));
@@ -162,7 +162,7 @@ describe('dependency checklist', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Install Plain' }));
     expect(screen.queryByTestId('pkg-deps')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Install' }));
-    await waitFor(() => expect(inst).toHaveBeenCalledWith('Nexus', 'waypointmu/plain', ''));
+    await waitFor(() => expect(inst).toHaveBeenCalledWith('Nexus', 'c/waypointmu/plain', ''));
   });
 
   it('has no axe violations in the dialog', async () => {
@@ -184,7 +184,7 @@ describe('update ordering', () => {
     await userEvent.click(within(banner).getByRole('button', { name: 'Update all' }));
     await userEvent.click(screen.getByRole('button', { name: 'Update 2 packages' }));
     await waitFor(() => expect(inst).toHaveBeenCalledTimes(2));
-    expect(inst.mock.calls.map((c) => c[1])).toEqual(['waypointmu/layout-core', 'waypointmu/chat']);
+    expect(inst.mock.calls.map((c) => c[1])).toEqual(['c/waypointmu/layout-core', 'c/waypointmu/chat']);
   });
 
   it('updating one package whose library is too old updates the library first', async () => {
@@ -193,18 +193,18 @@ describe('update ordering', () => {
     render(<PackageManager />);
     await userEvent.click(await screen.findByRole('tab', { name: /Updates/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Update Chat' }));
-    expect(screen.getByTestId('pkg-dep-waypointmu/layout-core').textContent).toContain('too old');
+    expect(screen.getByTestId('pkg-dep-c/waypointmu/layout-core').textContent).toContain('too old');
     await userEvent.click(screen.getByRole('button', { name: /^Update with 1 library$/ }));
     await waitFor(() => expect(inst).toHaveBeenCalledTimes(2));
-    expect(inst.mock.calls.map((c) => c[1])).toEqual(['waypointmu/layout-core', 'waypointmu/chat']);
+    expect(inst.mock.calls.map((c) => c[1])).toEqual(['c/waypointmu/layout-core', 'c/waypointmu/chat']);
   });
 });
 
 describe('uninstall with dependents', () => {
   const items = (): LibraryItem[] => [
-    lib('layout-core', { title: 'Layout core', kind: 'lib', dependents: ['waypointmu/chat', 'waypointmu/room'] }),
-    lib('chat', { title: 'Chat', requires: [{ id: 'waypointmu/layout-core' }] }),
-    lib('room', { title: 'Room', requires: [{ id: 'waypointmu/layout-core' }] }),
+    lib('layout-core', { title: 'Layout core', kind: 'lib', dependents: ['c/waypointmu/chat', 'c/waypointmu/room'] }),
+    lib('chat', { title: 'Chat', requires: [{ id: 'c/waypointmu/layout-core' }] }),
+    lib('room', { title: 'Room', requires: [{ id: 'c/waypointmu/layout-core' }] }),
   ];
   const open = async (): Promise<void> => {
     await userEvent.click(await screen.findByRole('button', { name: 'Layout core' }));
@@ -221,7 +221,7 @@ describe('uninstall with dependents', () => {
     expect(screen.getByRole('alert').textContent).toContain('2 installed packages need Layout core');
     await userEvent.click(screen.getByRole('button', { name: 'Uninstall all 3' }));
     await waitFor(() => expect(op).toHaveBeenCalledTimes(3));
-    expect(op.mock.calls.map((c) => c[0].id).pop()).toBe('waypointmu/layout-core');
+    expect(op.mock.calls.map((c) => c[0].id).pop()).toBe('c/waypointmu/layout-core');
     expect(op.mock.calls.every((c) => c[0].op === 'uninstall')).toBe(true);
   });
 
@@ -242,6 +242,6 @@ describe('uninstall with dependents', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Uninstall Solo' }));
     expect(screen.queryByTestId('pkg-remove-dependents')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Uninstall' }));
-    await waitFor(() => expect(op).toHaveBeenCalledWith({ op: 'uninstall', id: 'waypointmu/solo', keepData: true }));
+    await waitFor(() => expect(op).toHaveBeenCalledWith({ op: 'uninstall', id: 'c/waypointmu/solo', keepData: true }));
   });
 });

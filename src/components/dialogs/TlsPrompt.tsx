@@ -6,7 +6,7 @@ import { Dialog } from './Dialog';
 import { displayWorldName } from '../../lib/worldName';
 
 /**
- * The refused-certificate dialog (event `tls-refused`, internal/engine/tlscheck.go). TinyFugue never checks a
+ * The refused-certificate dialog (event `tls-refused`, waypointmu app/engine/tlscheck.go). TinyFugue never checks a
  * certificate; this client does. Many games use a self-signed certificate, so a refusal shows the certificate's
  * SHA-256 fingerprint and offers: pin it and connect (trust on first use: a different certificate later is
  * refused), connect without checking, or not connect. A saved world keeps the choice (World Manager, Certificate).
@@ -51,7 +51,7 @@ export function TlsPromptHost() {
           <button type="button" onClick={() => trust('insecure')}>
             Connect insecurely
           </button>
-          <button type="button" className="primary" onClick={() => trust('pin')}>
+          <button type="button" className={changed ? undefined : 'primary'} onClick={() => trust('pin')}>
             {changed ? 'Pin the new certificate and connect' : 'Pin and connect'}
           </button>
         </>
@@ -95,8 +95,8 @@ export function TlsPromptHost() {
         )}
       </dl>
       <p className="hint">
-        Pin: this certificate is remembered and a different one is refused. Insecure: no certificate is
-        checked for this world (not recommended). Change it later in the World Manager (Certificate).
+        Pin: this certificate is remembered for this host and port, and a different one there is warned about.
+        Insecure: no certificate is checked for this world (not recommended). Change it later in the World Manager (Certificate).
       </p>
     </Dialog>
   );

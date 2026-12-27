@@ -182,6 +182,7 @@ export type DialogId =
   | 'bugreport'
   | 'rename'
   | 'libraries'
+  | 'trust' // Package trust: roots, the trust list, names, repositories, games, certificates
   | 'scriptlog'
   | 'packages'
   | 'mudletrepo'

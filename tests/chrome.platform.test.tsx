@@ -48,7 +48,7 @@ describe('command registry', () => {
     expect(BUILTIN_COMMANDS.length).toBe(6);
   });
   it('a first-party command that replaces a built-in takes its place', () => {
-    const m = mergeCommands([{ package: 'waypointmu/x', id: 's', hide: [], items: [{ id: 'set', label: 'Prefs', order: 50, where: ['toolbar'], replaces: 'settings' }] }], { filesOn: false });
+    const m = mergeCommands([{ package: 'c/waypointmu/x', id: 's', hide: [], items: [{ id: 'set', label: 'Prefs', order: 50, where: ['toolbar'], replaces: 'settings' }] }], { filesOn: false });
     expect(m.toolbar.map((c) => c.label)).toEqual(['Packages', 'Widgets', 'Layouts', 'Prefs', 'Help']);
   });
   it('adds package commands where they say, and hides built-ins by id', () => {
@@ -112,14 +112,14 @@ describe('launcher', () => {
   it('draws the packages section, runs a script entry through the engine and closes', async () => {
     const onClose = vi.fn();
     engine.setMenuSections([
-      sec({ package: 'waypointmu/waypoint-favlayouts', id: 'recent', title: 'Recent layouts', group: 'Layouts', items: [{ id: 'night', label: 'Night', checked: true }], footer: [{ id: 'manage', label: 'Layout manager…' }] }),
+      sec({ package: 'c/waypointmu/waypoint-favlayouts', id: 'recent', title: 'Recent layouts', group: 'Layouts', items: [{ id: 'night', label: 'Night', checked: true }], footer: [{ id: 'manage', label: 'Layout manager…' }] }),
     ]);
     render(<Launcher onClose={onClose} />);
     expect(screen.getByRole('dialog', { name: 'WaypointMU' })).toBeTruthy();
     expect(screen.getByText('THIS WORLD')).toBeTruthy();
     const manage = await screen.findByRole('button', { name: /Layout manager/ });
     act(() => fireEvent.click(manage));
-    await waitFor(() => expect(engine.sectionRuns).toEqual([{ pkg: 'waypointmu/waypoint-favlayouts', section: 'recent', item: 'manage' }]));
+    await waitFor(() => expect(engine.sectionRuns).toEqual([{ pkg: 'c/waypointmu/waypoint-favlayouts', section: 'recent', item: 'manage' }]));
     expect(onClose).toHaveBeenCalled();
   });
   it('has no From packages heading; a group is the only heading; the package name is a tooltip only; order interleaves with RECENT', async () => {
@@ -175,7 +175,7 @@ describe('launcher', () => {
     useSessions.setState({ fg: 's', order: ['s'], sessions: { s: { id: 's', name: 'W', state: 'connected', unread: 0, worldId: 'w' } } } as never);
     render(<Launcher onClose={() => undefined} />);
     expect(await screen.findByText('RECENT')).toBeTruthy();
-    act(() => engine.setChromeCommands([{ package: 'waypointmu/x', id: 's', hide: ['recent'], items: [] }]));
+    act(() => engine.setChromeCommands([{ package: 'c/waypointmu/x', id: 's', hide: ['recent'], items: [] }]));
     await waitFor(() => expect(screen.queryByText('RECENT')).toBeNull());
   });
   it('shows world names with spaces in THIS WORLD and RECENT, keeping the stored name', async () => {

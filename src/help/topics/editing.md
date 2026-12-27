@@ -5,7 +5,7 @@ keywords: edit, /edit, /objedit, Object Editor, attribute, attributes, dbref, so
 aliases: object editor, editor view, editing objects, attribute editor, objedit
 ---
 
-The **Object Editor** edits a MUSH object's attributes as files. It is a package, `waypointmu/object-editor-client`, and it belongs to MU* games: PennMUSH, CobraMUSH, TinyMUX, TinyMUSH, RhostMUSH and the like. It is offered only in a world whose game type is one of those; see [Game type](help:worlds-window#game-type).
+The **Object Editor** edits a MUSH object's attributes as files. It is a package, `c/waypointmu/object-editor-client`, and it belongs to MU* games: PennMUSH, CobraMUSH, TinyMUX, TinyMUSH, RhostMUSH and the like. It is offered only in a world whose game type is one of those; see [Game type](help:worlds-window#game-type).
 
 ## Opening it
 
