@@ -695,6 +695,7 @@ const rest: Rest = {
   userWidgetKeepMine: no,
   userWidgetSetDefault: no,
   userWidgetSwitch: no,
+  userWidgetImmersive: no,
   userWidgetNewScript: no,
   userWidgetScriptRead: no,
   userWidgetScriptSave: no,

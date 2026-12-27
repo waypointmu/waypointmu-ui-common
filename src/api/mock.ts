@@ -1941,7 +1941,7 @@ export class MockEngine implements EngineAPI {
   async userWidgets(world: string): Promise<UserWidgets> {
     // the Package Manager demo: Chat and the Quick Actions Bar run as widgets that are on (as in the real app)
     const demo = this.opts.pmdemo && this.opts.pmdemo !== 'empty' && world === DEMO_WORLD ? DEMO_WIDGET_PACKAGES.map((id) => ({ id: id.slice(id.lastIndexOf('/') + 1), name: id.includes('chat') ? 'Chat' : 'Quick Actions Bar', package: id, region: 'bottom' as const, suggest: [], enabled: true, loaded: true, all: true, suggested: false })) : [];
-    return { world, widgets: [...demo, ...this.widgetDefs.map((w) => ({ ...w }))], packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', short: 'MUSH-type', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', short: 'CobraMUSH', group: 'kind', family: 'mush' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', short: 'TinyFugue tiny.mush', group: 'tf' }] };
+    return { keepsImmersive: true, world, widgets: [...demo, ...this.widgetDefs.map((w) => ({ ...w }))], packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', short: 'MUSH-type', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', short: 'CobraMUSH', group: 'kind', family: 'mush' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', short: 'TinyFugue tiny.mush', group: 'tf' }] };
   }
   async userWidgetSave(def: UserWidgetDef, replacing: string): Promise<void> {
     if (!replacing && this.widgetDefs.some((w) => w.id === def.id)) throw new Error(`there is a widget "${def.id}" already`);

@@ -1049,6 +1049,8 @@ export interface UserWidget extends UserWidgetDef {
 }
 
 export interface UserWidgets {
+  /** the host keeps the "Also show in Immersive View" choice */
+  keepsImmersive?: boolean;
   world: string;
   widgets: UserWidget[];
   /** installed packages a new widget could load */

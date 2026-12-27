@@ -163,7 +163,7 @@ function PickerList({ session, model, close, at }: { session: string; model: GpM
   // the widgets view shows them beside the game's
   const mine = useUserWidgets((s) => s.by[session]?.widgets) ?? [];
   useEffect(() => followUserWidgets(session), [session]);
-  const keeps = !!useUi((s) => s.engine)?.userWidgetImmersive; // a host without the choice shows none
+  const keeps = useUserWidgets((s) => !!s.by[session]?.keepsImmersive); // a host without the choice shows none
   useEffect(() => {
     const away = (e: PointerEvent): void => {
       const t = e.target as Element;
