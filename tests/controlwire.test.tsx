@@ -71,6 +71,26 @@ describe("LockWire", () => {
     expect(moved.lines).toEqual(["% Session control has moved to another client application."]);
   });
 
+  it("a moved notice names the client that took control, with the player's own name for it when given", () => {
+    const w = wire();
+    w.handle(state());
+    expect(w.handle(changed({ seq: 2, notice: "moved", client_kind: "desktop" })).lines).toEqual([
+      "% WaypointMU Desktop has taken control of this session. Type /control take to take it back.",
+    ]);
+    expect(w.handle(changed({ seq: 3, notice: "moved", client_kind: "desktop", client_name: "Home\n  Mac" })).lines).toEqual([
+      "% WaypointMU Desktop (Home Mac) has taken control of this session. Type /control take to take it back.",
+    ]);
+    expect(w.handle(changed({ seq: 4, notice: "moved", client_name: "Phone" })).lines).toEqual([
+      "% Another client application (Phone) has taken control of this session. Type /control take to take it back.",
+    ]);
+    // an unknown kind and no name, or no fields at all (an older relay): the generic wording
+    expect(w.handle(changed({ seq: 5, notice: "moved", client_kind: "toaster" })).lines).toEqual(["% Session control has moved to another client application."]);
+    // only a moved notice names a client; the others keep the relay's wording
+    expect(w.handle(changed({ seq: 6, notice: "assumed", client_kind: "web" })).lines).toEqual(["% Home has assumed control of your session."]);
+    const h = JSON.stringify({ type: "lock.history", records: [{ kind: "moved", lockSeq: 9, client_kind: "web", client_name: "Work" }] });
+    expect(w.handle(h).lines).toEqual(["% WaypointMU Web (Work) has taken control of this session. Type /control take to take it back."]);
+  });
+
   it("has the owner's seven sentences and nothing that names a device", () => {
     expect(Object.keys(NOTICE_TEXT)).toHaveLength(7);
     for (const k of Object.keys(NOTICE_TEXT)) expect(noticeText(k, "Home")).not.toMatch(/\{relay\}|device|phone|laptop|browser/i);

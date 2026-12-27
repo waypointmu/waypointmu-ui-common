@@ -237,6 +237,36 @@ export function SharedCheck({
   );
 }
 
+/** This device's name (Settings.clientLabel): what the player's other sessions are told when this one takes control from them. Empty unless typed; saved when the field is left. */
+export function DeviceNameField() {
+  const settings = useSettings((s) => s.settings);
+  const [text, setText] = useState(settings.clientLabel ?? '');
+  const save = (): void => {
+    const next = { ...settings, clientLabel: text.trim() };
+    useSettings.getState().set(next);
+    void useUi
+      .getState()
+      .engine?.saveSettings(next)
+      .catch(() => undefined);
+  };
+  return (
+    <label className="wide" title="Shown to your other sessions when this device takes control from them, for example “WaypointMU Desktop (Home Mac) has taken control of this session”. Leave it empty to show only the kind of app. Never filled in for you; applies the next time a link connects.">
+      This device&apos;s name (shown to your other sessions when it takes control){' '}
+      <input
+        type="text"
+        value={text}
+        maxLength={40}
+        placeholder="none"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') save();
+        }}
+      />
+    </label>
+  );
+}
+
 /** The relay group's settings: where it is, its pairing, this device's role, forget it, open new worlds on it. */
 export function RelayGroupEditor({
   relay,
@@ -330,6 +360,7 @@ export function RelayGroupEditor({
           label="Compress the link to relays"
           hint="Offer each relay per-message compression (zlink) to save bandwidth on slow links. A relay that does not support it is unaffected. Off by default; it applies the next time a link connects."
         />
+        <DeviceNameField />
       </fieldset>
       {ask && (
         <div className="wm-ask wide" role="alertdialog" aria-label="Forget">

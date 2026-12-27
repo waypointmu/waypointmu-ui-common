@@ -19,8 +19,39 @@ export const NOTICE_TEXT: Readonly<Record<string, string>> = {
   relay_returned: 'Session control has returned to {relay} (your client stopped answering).',
 };
 
-/** A notice in words ("" for an unknown kind), with the relay's name filled in. */
-export function noticeText(kind: string, relay: string): string {
+/** The classes of client a record can name (head/control ClientKinds), with how a person reads them. */
+export const CLIENT_LABEL: Readonly<Record<string, string>> = {
+  desktop: 'WaypointMU Desktop',
+  web: 'WaypointMU Web',
+  terminal: 'WaypointMU Terminal (wpmu)',
+  mobile: 'WaypointMU Mobile',
+  relay: 'A relay',
+};
+
+/** The longest name a person can give a client (head/control MaxNameRunes). */
+export const MAX_CLIENT_NAME = 40;
+
+/** What a person typed as their client's name, made safe to show: control characters and line breaks become spaces, runs of spaces collapse, cut to {@link MAX_CLIENT_NAME}. */
+export function cleanClientName(n: unknown): string {
+  if (typeof n !== 'string') return '';
+  // eslint-disable-next-line no-control-regex
+  const t = n.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').split(/\s+/).filter(Boolean).join(' ');
+  return Array.from(t).slice(0, MAX_CLIENT_NAME).join('').trim();
+}
+
+/** Which client acted, from a frame or record's `client_kind` and `client_name`: "WaypointMU Desktop", "WaypointMU Desktop (Home Mac)", "Another client application (Home Mac)", or "" when it says neither (an older relay). */
+export function clientLabel(kind?: string, name?: string): string {
+  const base = CLIENT_LABEL[(kind ?? '').trim().toLowerCase()];
+  const n = cleanClientName(name);
+  if (!base && !n) return '';
+  if (!base) return `Another client application (${n})`;
+  return n ? `${base} (${n})` : base;
+}
+
+/** A notice in words ("" for an unknown kind), with the relay's name filled in. A `moved` notice names the client that took control when the record says which (otherwise the generic wording). */
+export function noticeText(kind: string, relay: string, who: { client_kind?: string; client_name?: string } = {}): string {
+  const label = kind === 'moved' ? clientLabel(who.client_kind, who.client_name) : '';
+  if (label) return `${label} has taken control of this session. Type /control take to take it back.`;
   const t = NOTICE_TEXT[kind];
   return t ? t.split('{relay}').join(relay) : '';
 }
@@ -71,10 +102,13 @@ export interface LockChangedFrame {
   controllerKind?: string;
   told?: string;
   notice?: string;
+  /** Which client took control, when one that named itself did (optional; an older relay sends neither). */
+  client_kind?: string;
+  client_name?: string;
 }
 export interface LockHistoryFrame {
   type: 'lock.history';
-  records?: { kind?: string; lockSeq?: number; ts?: number; reason?: string; from?: string; to?: string; seq?: number }[];
+  records?: { kind?: string; lockSeq?: number; ts?: number; reason?: string; from?: string; to?: string; seq?: number; client_kind?: string; client_name?: string }[];
 }
 
 /** What a frame made. Every field is optional: most frames make only a view. */
@@ -223,7 +257,7 @@ export class LockWire {
     if (!this.controls) this.pending = [];
     const lines: string[] = [];
     if (f.notice && this.firstSight(seq)) {
-      const t = noticeText(f.notice, this.o.relay());
+      const t = noticeText(f.notice, this.o.relay(), f);
       if (t) lines.push('% ' + t);
     }
     return { view: this.view(), lines, youChanged: was !== this.controls };
@@ -245,7 +279,7 @@ export class LockWire {
     const lines: string[] = [];
     for (const r of f.records ?? []) {
       if (!r.kind || (r.lockSeq && !this.firstSight(r.lockSeq))) continue;
-      const t = noticeText(r.kind, this.o.relay());
+      const t = noticeText(r.kind, this.o.relay(), r);
       if (t) lines.push('% ' + t);
     }
     return { lines };
