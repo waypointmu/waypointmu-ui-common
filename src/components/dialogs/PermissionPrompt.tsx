@@ -31,7 +31,7 @@ export function describeCap(cap: string): string {
             ? 'send commands to the game quietly and read their answers (neither is shown)'
             : cap;
     case 'input':
-      return 'see everything you type, passwords included, and change it, drop it or send something else in its place';
+      return 'read and change what you type';
     case 'gmcp':
       return arg === 'supports'
         ? 'add to the GMCP packages the client supports'

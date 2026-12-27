@@ -57,7 +57,7 @@ export function useSlotEntries(session: string, slot: string): SlotEntry[] {
 
 const NO_ITEMS: SlotEntry[] = [];
 
-/** The owner of a window key: "pkg:waypointmu/chat" for "pkg:waypointmu/chat/messages" ("" for textport). */
+/** The owner of a window key: "pkg:c/waypointmu/chat" for "pkg:c/waypointmu/chat/messages" ("" for textport). */
 export function windowOwner(key: string): string {
   const i = key.lastIndexOf('/');
   return i < 0 ? '' : key.slice(0, i);
@@ -65,7 +65,7 @@ export function windowOwner(key: string): string {
 
 /**
  * The items attached to a window of a world (wpmu.ui.target "window:<key>"), in the order the engine
- * sorted them. With `ownerOnly` the key is an owner ("pkg:waypointmu/chat") and every window that
+ * sorted them. With `ownerOnly` the key is an owner ("pkg:c/waypointmu/chat") and every window that
  * owner has matches: a widget body stands for its package's windows.
  */
 export function useWindowEntries(session: string, key: string, ownerOnly = false): SlotEntry[] {

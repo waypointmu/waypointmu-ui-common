@@ -1201,7 +1201,7 @@ function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: str
         <input
           id="pkg-url"
           type="text"
-          placeholder="https://…/package.mudcpk, or namespace/name"
+          placeholder="https://…/package.mudcpk, or kind/owner/package"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />

@@ -8,12 +8,12 @@ import type { UserWidget, UserWidgets } from '../src/api/types';
 
 const base = { enabled: false, loaded: false, all: false, suggested: false };
 const chat: UserWidget = {
-  ...base, id: 'chat', name: 'Chat', icon: '✉', package: 'waypointmu/waypoint-chat', region: 'bottom', builtIn: true,
+  ...base, id: 'chat', name: 'Chat', icon: '✉', package: 'c/waypointmu/waypoint-chat', region: 'bottom', builtIn: true,
   when: { kind: 'oob', values: ['Comm.Channel'] }, never: null,
   defaults: { source: 'manifest', hash: 'a', name: 'Chat', icon: '✉', region: 'bottom', when: { kind: 'oob', values: ['Comm.Channel'] }, never: null },
 };
 const map: UserWidget = {
-  ...base, id: 'map', name: 'Map', icon: '◈', package: 'waypointmu/waypoint-mapper', region: 'right', builtIn: true,
+  ...base, id: 'map', name: 'Map', icon: '◈', package: 'c/waypointmu/waypoint-mapper', region: 'right', builtIn: true,
   when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] },
   defaults: { source: 'manifest', hash: 'b', name: 'Map', icon: '◈', region: 'right', when: { op: 'any', items: [{ kind: 'game', values: ['diku', 'lp'] }, { kind: 'oob', values: ['Room.Info'] }] }, never: { kind: 'game', values: ['mush'] } },
 };

@@ -10,7 +10,8 @@ import type {
 import type { DeveloperInfo, GpEvent, GplusOp, GplusView, GplusWidgetInfo } from './gplus';
 import type { Activation, ModelState } from '../model/types';
 import { MockMudlet } from './mock-mudlet';
-import type { SurfaceFrame, UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo } from './types';
+import type { SurfaceFrame, UserWidget, UserWidgets, UserWidgetDef, Picture, A11yRuleInfo,   TrustSettings,
+} from './types';
 import type {
   LibraryItem,
   LibraryOp,
@@ -201,10 +202,10 @@ export class MockEngine implements EngineAPI {
     if (opts.pmdemo && opts.pmdemo !== 'empty') {
       // what the demo's packages add to the app's own menus (the platform chrome records each item's package)
       this.sections = [
-        { package: 'waypointmu/waypoint-favlayouts', id: 'layouts', title: 'Layouts', group: 'Layouts', order: 20, icon: 'layout', items: [{ id: 'recent', label: 'Raid night', icon: 'layout' }, { id: 'manage', label: 'Layout manager...', icon: 'layout' }], footer: [{ id: 'save', label: 'Save layout...' }] },
+        { package: 'c/waypointmu/waypoint-favlayouts', id: 'layouts', title: 'Layouts', group: 'Layouts', order: 20, icon: 'layout', items: [{ id: 'recent', label: 'Raid night', icon: 'layout' }, { id: 'manage', label: 'Layout manager...', icon: 'layout' }], footer: [{ id: 'save', label: 'Save layout...' }] },
       ];
       this.cmdSets = [
-        { package: 'waypointmu/waypoint-quickbar', id: 'bar', items: [{ id: 'bar', label: 'Quick bar', order: 70, where: ['toolbar', 'palette'] }], hide: [] },
+        { package: 'c/waypointmu/waypoint-quickbar', id: 'bar', items: [{ id: 'bar', label: 'Quick bar', order: 70, where: ['toolbar', 'palette'] }], hide: [] },
       ];
     }
     this.worlds = [
@@ -836,6 +837,49 @@ export class MockEngine implements EngineAPI {
   }
   async forgetWorldPin(worldId: string): Promise<void> {
     this.pins.delete(worldId);
+  }
+  /** What the Package trust window shows (tests fill it). */
+  trust: TrustSettings = {
+    roots: [],
+    repository: '',
+    list: { present: false, expired: false },
+    names: [],
+    revoked: [],
+    remembered: [],
+    repositories: [],
+    games: [],
+    files: [],
+    developer: false,
+    certificates: [],
+  };
+  async trustSettings(): Promise<TrustSettings> {
+    return structuredClone(this.trust);
+  }
+  async refreshTrust(): Promise<{ settings: TrustSettings; warnings: string[] }> {
+    return { settings: structuredClone(this.trust), warnings: [] };
+  }
+  async acceptName(namespace: string, keyId: string): Promise<void> {
+    const n = this.trust.names.find((x) => x.namespace === namespace && x.keyId === keyId);
+    if (!n?.movedFrom) throw new Error(`the name ${namespace} has not moved`);
+    delete n.movedFrom;
+  }
+  async forgetRoot(id: string): Promise<void> {
+    this.trust.remembered = this.trust.remembered.filter((x) => x.id !== id);
+  }
+  async removeConfiguredRoot(keyId: string): Promise<void> {
+    this.trust.roots = this.trust.roots.filter((x) => x.keyId !== keyId);
+  }
+  async forgetRepository(name: string): Promise<void> {
+    this.trust.repositories = this.trust.repositories.filter((x) => x.name !== name);
+  }
+  async forgetGame(origin: string): Promise<void> {
+    this.trust.games = this.trust.games.filter((x) => x.origin !== origin);
+  }
+  async forgetTrustedFile(id: string): Promise<void> {
+    this.trust.files = this.trust.files.filter((x) => x.id !== id);
+  }
+  async forgetCertificate(host: string, port: string): Promise<void> {
+    this.trust.certificates = this.trust.certificates.filter((x) => (x.host ?? '') !== host || (x.port ?? '') !== port);
   }
   /** TinyFugue's world file (tests set it): the shared worlds.tf unless changed. */
   worldFileInfo: WorldFileInfo = { path: '~/.wpmu/worlds.tf', name: 'worlds.tf', shared: true };
@@ -1892,7 +1936,7 @@ export class MockEngine implements EngineAPI {
   private widgetScripts = new Map<string, string>();
   async userWidgets(world: string): Promise<UserWidgets> {
     // the Package Manager demo: Chat and the Quick Actions Bar run as widgets that are on (as in the real app)
-    const demo = this.opts.pmdemo && this.opts.pmdemo !== 'empty' && world === DEMO_WORLD ? DEMO_WIDGET_PACKAGES.map((id) => ({ id: id.split('/')[1], name: id.includes('chat') ? 'Chat' : 'Quick Actions Bar', package: id, region: 'bottom' as const, suggest: [], enabled: true, loaded: true, all: true, suggested: false })) : [];
+    const demo = this.opts.pmdemo && this.opts.pmdemo !== 'empty' && world === DEMO_WORLD ? DEMO_WIDGET_PACKAGES.map((id) => ({ id: id.slice(id.lastIndexOf('/') + 1), name: id.includes('chat') ? 'Chat' : 'Quick Actions Bar', package: id, region: 'bottom' as const, suggest: [], enabled: true, loaded: true, all: true, suggested: false })) : [];
     return { world, widgets: [...demo, ...this.widgetDefs.map((w) => ({ ...w }))], packages: ['example/map', 'example/chat'], front: 'gui', choices: [{ value: 'mush', label: 'MUSH-type (every game of the family)', short: 'MUSH-type', group: 'family' }, { value: 'cobramush', label: 'CobraMUSH', short: 'CobraMUSH', group: 'kind', family: 'mush' }, { value: 'tiny.mush', label: 'TinyFugue world type tiny.mush', short: 'TinyFugue tiny.mush', group: 'tf' }] };
   }
   async userWidgetSave(def: UserWidgetDef, replacing: string): Promise<void> {

@@ -365,7 +365,7 @@ export interface PkgSigner {
 
 /** One package of the signed WaypointMU registry (engine.RegistryItem). */
 export interface RegistryItem {
-  /** namespace/name: what an install is asked for */
+  /** <kind>/<owner>/<package>: what an install is asked for. namespace is the publisher, <kind>/<owner>. */
   id: string;
   namespace: string;
   name: string;

@@ -60,6 +60,7 @@ import type {
   SpeechRoute,
   SpeechStatus,
   SquatterConfig,
+  TrustSettings,
   TFExecResult,
   TFKeyResult,
   TFScript,
@@ -390,6 +391,16 @@ export class WailsEngine implements EngineAPI {
     call<string>('TrustCertificate', world, worldId, mode);
   worldPin = (worldId: string) => call<WorldPin | null>('WorldPin', worldId);
   forgetWorldPin = (worldId: string) => call<void>('ForgetWorldPin', worldId);
+  // the Package trust window (app_trust.go)
+  trustSettings = () => call<TrustSettings>('TrustSettings');
+  refreshTrust = () => call<{ settings: TrustSettings; warnings: string[] }>('RefreshTrust');
+  acceptName = (namespace: string, keyId: string) => call<void>('AcceptName', namespace, keyId);
+  forgetRoot = (id: string) => call<void>('ForgetRoot', id);
+  removeConfiguredRoot = (keyId: string) => call<void>('RemoveConfiguredRoot', keyId);
+  forgetRepository = (name: string) => call<void>('ForgetRepository', name);
+  forgetGame = (origin: string) => call<void>('ForgetGame', origin);
+  forgetTrustedFile = (id: string) => call<void>('ForgetTrustedFile', id);
+  forgetCertificate = (host: string, port: string) => call<void>('ForgetCertificate', host, port);
   worldFile = () => call<WorldFileInfo>('WorldFile');
   worldTypes = () => call<WorldTypes>('WorldTypes');
   renameSession = (id: string, name: string) => call<void>('RenameSession', id, name);

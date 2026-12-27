@@ -1,0 +1,23 @@
+/* The Package trust window. */
+.trust h3 {
+  margin: 1.2em 0 0.4em;
+}
+.trust ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trust li {
+  display: flex;
+  gap: 1em;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0.4em 0;
+}
+.trust li > div {
+  min-width: 0;
+}
+.trust code,
+.trust .dim {
+  overflow-wrap: anywhere;
+}

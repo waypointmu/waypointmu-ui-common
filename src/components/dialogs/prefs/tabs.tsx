@@ -1265,6 +1265,27 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
   const extensions = extensionsSections(c);
 
   const security: SectionDef[] = [
+    ...(can('localFiles')
+      ? [
+          {
+            id: 'package-trust',
+            title: 'Package trust',
+            rows: [
+              {
+                id: 'package-trust-open',
+                label: 'What packages and connections trust',
+                hint: 'Root keys, the trust list, repositories, games, names that changed hands, revocations and accepted certificates.',
+                keys: ['trust', 'certificate', 'revoked', 'repository', 'key', 'forget'],
+                control: (cid: string) => (
+                  <button id={cid} type="button" onClick={() => c.openDialog('trust')}>
+                    Package trust...
+                  </button>
+                ),
+              },
+            ],
+          },
+        ]
+      : []),
     {
       id: 'granted',
       title: 'Granted permissions',

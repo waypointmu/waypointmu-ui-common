@@ -53,6 +53,7 @@ import { DiagLogDialog } from './components/dialogs/DiagLogDialog';
 import { BugReportDialog } from './components/dialogs/BugReportDialog';
 import { ScriptLogDialog } from './components/dialogs/ScriptLogDialog';
 import { LibrariesDialog, checkLibrariesAtStart } from './components/dialogs/LibrariesDialog';
+import { TrustDialog } from './components/dialogs/TrustDialog';
 import { RenameDialog } from './components/dialogs/RenameDialog';
 import { RelayHistoryDialog } from './components/dialogs/RelayHistoryDialog';
 import { AwayDialog } from './components/dialogs/AwayDialog';
@@ -138,6 +139,8 @@ function Dialogs() {
       return <BugReportDialog />;
     case 'libraries':
       return <LibrariesDialog />;
+    case 'trust':
+      return <TrustDialog />;
     case 'gplus':
       return <LayoutSettings />;
     case 'scriptlog':

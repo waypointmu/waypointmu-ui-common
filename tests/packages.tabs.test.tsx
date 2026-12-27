@@ -21,11 +21,11 @@ const lib = (id: string, over: Partial<LibraryItem> = {}): LibraryItem =>
     ...over,
   }) as LibraryItem;
 const reg = (id: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
-  id, namespace: 'waypointmu', name: id.split('/')[1], title: id.split('/')[1], version: '1.0.0', kind: 'package',
+  id, namespace: 'c/waypointmu', name: id.split('/')[1], title: id.split('/')[1], version: '1.0.0', kind: 'package',
   packageKind: 'world', platforms: ['waypointmu-client'], installed: false, ...over,
 });
-const chat = reg('waypointmu/chat', { title: 'Chat', version: '0.2.12', installed: true, installedVersion: '0.2.2', update: true, widget: true });
-const listing: RegistryListing = { items: [chat, reg('waypointmu/quick', { title: 'Quick' })] };
+const chat = reg('c/waypointmu/chat', { title: 'Chat', version: '0.2.12', installed: true, installedVersion: '0.2.2', update: true, widget: true });
+const listing: RegistryListing = { items: [chat, reg('c/waypointmu/quick', { title: 'Quick' })] };
 const tool = lib('me/tool', { title: 'Tool', description: 'Does things' });
 const bad = lib('me/bad', { title: 'Bad', state: 'broken', stateText: 'Broken: missing file' });
 
@@ -143,7 +143,7 @@ describe('Package Manager: updates', () => {
     expect(banner.textContent).toContain('1 update is ready.');
     await userEvent.click(within(banner).getByRole('button', { name: 'Review' }));
     expect(screen.queryByTestId('pkg-updates-banner')).toBeNull();
-    const row = screen.getByTestId('update-row-waypointmu/chat');
+    const row = screen.getByTestId('update-row-c/waypointmu/chat');
     expect(row.textContent).toContain('0.2.2');
     expect(row.textContent).toContain('0.2.12');
     expect(within(row).getByText('Update available')).toBeTruthy();
@@ -151,18 +151,18 @@ describe('Package Manager: updates', () => {
 
   it('an update asks the world in a dialog, then installs and says what happened', async () => {
     setup([tool]);
-    const inst = vi.spyOn(engine, 'packageInstall').mockResolvedValue('% waypointmu/chat is updated.');
+    const inst = vi.spyOn(engine, 'packageInstall').mockResolvedValue('% c/waypointmu/chat is updated.');
     render(<PackageManager />);
     await userEvent.click(await screen.findByRole('tab', { name: /Updates/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Update Chat' }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Install into world' }), 'Dune');
     await userEvent.click(screen.getByRole('button', { name: 'Update' }));
-    expect(inst).toHaveBeenCalledWith('Dune', 'waypointmu/chat', '');
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('waypointmu/chat is updated.'));
+    expect(inst).toHaveBeenCalledWith('Dune', 'c/waypointmu/chat', '');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('c/waypointmu/chat is updated.'));
   });
 
   it('Update all stops at the first failure and says what was not tried', async () => {
-    setup([tool], { items: [chat, reg('waypointmu/other', { title: 'Other', installed: true, installedVersion: '1', version: '2', update: true })] });
+    setup([tool], { items: [chat, reg('c/waypointmu/other', { title: 'Other', installed: true, installedVersion: '1', version: '2', update: true })] });
     vi.spyOn(engine, 'packageInstall').mockRejectedValue(new Error('the download failed'));
     render(<PackageManager />);
     const banner = await screen.findByTestId('pkg-updates-banner');
@@ -175,7 +175,7 @@ describe('Package Manager: updates', () => {
   });
 
   it('says everything is up to date when nothing is newer', async () => {
-    setup([tool], { items: [reg('waypointmu/quick', { title: 'Quick' })] });
+    setup([tool], { items: [reg('c/waypointmu/quick', { title: 'Quick' })] });
     render(<PackageManager />);
     await userEvent.click(await screen.findByRole('tab', { name: /Updates/ }));
     expect(screen.getByText('Everything is up to date.')).toBeTruthy();
@@ -232,7 +232,7 @@ describe('the row', () => {
           testId="r"
           icon="C"
           title="Chat"
-          id="waypointmu/chat"
+          id="c/waypointmu/chat"
           chips={[{ text: 'Update available', tone: 'update' }, { text: 'Pinned', tone: 'warn' }, { text: 'Failed', tone: 'bad' }]}
           line="The channels"
           version="0.2.2"
@@ -243,7 +243,7 @@ describe('the row', () => {
       </ul>,
     );
     const row = screen.getByTestId('r');
-    expect(row.textContent).toContain('waypointmu/chat');
+    expect(row.textContent).toContain('c/waypointmu/chat');
     expect(within(row).getByText('Update available').className).toContain('pkg-chip-update');
     expect(within(row).getByText('Pinned').className).toContain('pkg-chip-warn');
     expect(within(row).getByText('Failed').className).toContain('pkg-chip-bad');

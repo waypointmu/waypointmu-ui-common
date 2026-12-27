@@ -1640,7 +1640,109 @@ export interface DiagZipResult {
 /** One operation of the graphics scene protocol. */
 export type GfxOp = { op: string; scene?: string } & Record<string, unknown>;
 
-export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI {
+/** A key of a root in force; only one from repository.json can be removed. */
+export interface TrustRoot {
+  keyId: string;
+  version: number;
+  expires?: string;
+  reserved: string[];
+  from: 'built-in' | 'repository.json' | 'environment' | 'repository';
+}
+
+/** The trust list of the root in force. Times are RFC 3339, absent when there is none. */
+export interface TrustListStatus {
+  present: boolean;
+  sequence?: number;
+  generated?: string;
+  expires?: string;
+  /** Nothing runs on a certificate without asking. A missing or unusable list counts. */
+  expired: boolean;
+  problem?: string;
+}
+
+/** Who holds a name; movedFrom is set until the player accepts the change. */
+export interface TrustName {
+  namespace: string;
+  keyId: string;
+  movedFrom?: string;
+}
+
+export interface TrustRevocation {
+  keyId: string;
+  reason: string;
+  effective: string;
+  by: string;
+  game?: boolean;
+}
+
+/** A root whose list, names and revocations are remembered. */
+export interface TrustMemory {
+  id: string;
+  sequence: number;
+  current: boolean;
+}
+
+export interface TrustRepository {
+  name: string;
+  location: string;
+  fingerprint?: string;
+  trust_code?: boolean;
+  unverified?: boolean;
+  disabled?: boolean;
+}
+
+export interface TrustedGame {
+  /** host:port */
+  origin: string;
+  trusted: boolean;
+  originKey?: string;
+}
+
+export interface TrustedFile {
+  id: string;
+  keyId: string;
+}
+
+/** A TLS certificate the player accepted for an address. */
+export interface TrustedCertificate {
+  fingerprint: string;
+  host?: string;
+  port?: string;
+  added: string;
+}
+
+/** Everything packages and connections trust (the Package trust window). */
+export interface TrustSettings {
+  roots: TrustRoot[];
+  repository: string;
+  list: TrustListStatus;
+  names: TrustName[];
+  revoked: TrustRevocation[];
+  remembered: TrustMemory[];
+  repositories: TrustRepository[];
+  games: TrustedGame[];
+  files: TrustedFile[];
+  developer: boolean;
+  certificates: TrustedCertificate[];
+}
+
+/** Trust settings: for the player at the window only. Nothing here adds trust, except acceptName. */
+export interface TrustAPI {
+  trustSettings(): Promise<TrustSettings>;
+  /** Fetches the trust list and revocations again; warnings say what could not be had. */
+  refreshTrust(): Promise<{ settings: TrustSettings; warnings: string[] }>;
+  /** Agrees that a moved name now belongs to the key shown. */
+  acceptName(namespace: string, keyId: string): Promise<void>;
+  /** Drops what is remembered of a root; an older list for it is then no longer refused. */
+  forgetRoot(id: string): Promise<void>;
+  removeConfiguredRoot(keyId: string): Promise<void>;
+  forgetRepository(name: string): Promise<void>;
+  forgetGame(origin: string): Promise<void>;
+  forgetTrustedFile(id: string): Promise<void>;
+  forgetCertificate(host: string, port: string): Promise<void>;
+}
+
+export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI, TrustAPI {
   /** a line of the web view's own diagnostics (classified by its prefix) for the diagnostics log */
   clientLog(line: string): Promise<void>;
   /** The console's lines newer than afterSeq (0 = all that are kept): start-up output and whatever scripts print with no world. */

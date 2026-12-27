@@ -9,6 +9,7 @@ const ids = [
   'history',
   'about',
   'libraries',
+  'trust',
   'gplus',
   'packages',
   'mudletrepo',

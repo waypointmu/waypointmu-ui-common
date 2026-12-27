@@ -95,11 +95,11 @@ describe('items on a window', () => {
   });
 
   it('has a visible owner badge: hover or focus says From <package>', () => {
-    put(item({ package: 'typhon/quest' }));
+    put(item({ package: 'mu/typhon/quest' }));
     textport();
-    const badge = screen.getByLabelText('From typhon/quest');
-    expect(badge).toHaveAttribute('title', 'From typhon/quest');
-    expect(within(badge).getByText('From typhon/quest')).toBeInTheDocument();
+    const badge = screen.getByLabelText('From mu/typhon/quest');
+    expect(badge).toHaveAttribute('title', 'From mu/typhon/quest');
+    expect(within(badge).getByText('From mu/typhon/quest')).toBeInTheDocument();
     expect(badge.tabIndex).toBe(0);
   });
 
@@ -190,10 +190,10 @@ describe('items on a window', () => {
   });
 
   it('a widget body stands for every window its package owns', () => {
-    put(item({ window: 'pkg:waypointmu/chat/messages', target: 'window:pkg:waypointmu/chat/messages', mode: 'edge', anchor: 's' }));
+    put(item({ window: 'pkg:c/waypointmu/chat/messages', target: 'window:pkg:c/waypointmu/chat/messages', mode: 'edge', anchor: 's' }));
     render(
       <>
-        <WindowItems session="s1" windowKey="pkg:waypointmu/chat" ownerOnly>
+        <WindowItems session="s1" windowKey="pkg:c/waypointmu/chat" ownerOnly>
           <p>chat</p>
         </WindowItems>
         <WindowItems session="s1" windowKey="pkg:other/pkg" ownerOnly>
@@ -283,7 +283,7 @@ describe('third-party warning and label', () => {
   it('the permission prompt carries the warning, harder for the blank form; none without one', async () => {
     render(<PermissionPromptHost />);
     act(() => {
-      engine.askPermission({ world: 'w', subject: 'typhon/x', kind: 'package', signer: '', cap: 'ui:slot:status.right', why: 'a gauge', wording: 'put things in the status.right place on your screen', warning: 'This package is not from WaypointMU. It will be able to put things on your screen (status.right). Only allow it if you trust it.', warnLevel: 1 });
+      engine.askPermission({ world: 'w', subject: 'mu/typhon/x', kind: 'package', signer: '', cap: 'ui:slot:status.right', why: 'a gauge', wording: 'put things in the status.right place on your screen', warning: 'This package is not from WaypointMU. It will be able to put things on your screen (status.right). Only allow it if you trust it.', warnLevel: 1 });
     });
     const w = await screen.findByTestId('perm-warning');
     expect(w).toHaveTextContent('This package is not from WaypointMU. It will be able to put things on your screen (status.right).');
@@ -291,7 +291,7 @@ describe('third-party warning and label', () => {
     cleanup();
     render(<PermissionPromptHost />);
     act(() => {
-      engine.askPermission({ world: 'w', subject: 'typhon/y', kind: 'package', signer: '', cap: 'ui:overlay.other', why: '', warning: 'This package is not from WaypointMU. It asks to draw over ANY window of ANY other package', warnLevel: 2 });
+      engine.askPermission({ world: 'w', subject: 'mu/typhon/y', kind: 'package', signer: '', cap: 'ui:overlay.other', why: '', warning: 'This package is not from WaypointMU. It asks to draw over ANY window of ANY other package', warnLevel: 2 });
     });
     const hard = (await screen.findAllByTestId('perm-warning')).at(-1)!;
     expect(hard).toHaveTextContent(/broad permission/);
@@ -301,7 +301,7 @@ describe('third-party warning and label', () => {
   it('a permission with no warning shows none', async () => {
     render(<PermissionPromptHost />);
     act(() => {
-      engine.askPermission({ world: 'w', subject: 'typhon/x', kind: 'package', signer: '', cap: 'ui:overlay', why: '' });
+      engine.askPermission({ world: 'w', subject: 'mu/typhon/x', kind: 'package', signer: '', cap: 'ui:overlay', why: '' });
     });
     await screen.findByText(/asks to/);
     expect(screen.queryByTestId('perm-warning')).toBeNull();
@@ -312,21 +312,21 @@ describe('third-party warning and label', () => {
     const mk = (id: string, extra: Record<string, unknown>) =>
       ({ ...(base[0] ?? {}), id, title: id, kind: 'wpk', version: '1', scope: 'world', scopes: ['world'], trust: 'user', state: 'active', stateText: 'Running', where: 'w', activeIn: ['w'], worlds: [], versions: ['1'], canWorld: true, canGlobal: false, ...extra }) as never;
     vi.spyOn(engine, 'library').mockResolvedValue([
-      mk('typhon/quest', { screen: { level: 1, label: 'third party: can draw on screen', warning: 'This package is not from WaypointMU.', caps: ['ui:overlay.cover'] }, screenItems: true }),
-      mk('typhon/any', { screen: { level: 2, label: 'third party: can draw ANYWHERE on screen', warning: 'ANY part of your screen', caps: ['ui:slot'] }, screenItems: true }),
-      mk('typhon/own', { screenItems: true }),
+      mk('mu/typhon/quest', { screen: { level: 1, label: 'third party: can draw on screen', warning: 'This package is not from WaypointMU.', caps: ['ui:overlay.cover'] }, screenItems: true }),
+      mk('mu/typhon/any', { screen: { level: 2, label: 'third party: can draw ANYWHERE on screen', warning: 'ANY part of your screen', caps: ['ui:slot'] }, screenItems: true }),
+      mk('mu/typhon/own', { screenItems: true }),
     ]);
     render(<PackageManager />);
     expect(await screen.findByText('third party: can draw on screen')).toBeInTheDocument();
     expect(screen.getByText('third party: can draw ANYWHERE on screen').className).toContain('pkg-badge-screen-2');
     expect(screen.getAllByText(/third party: can draw/)).toHaveLength(2);
     cleanup();
-    usePkgNav.setState({ world: '', selected: 'typhon/quest' });
+    usePkgNav.setState({ world: '', selected: 'mu/typhon/quest' });
     render(<PackageManager />);
     const sw = await screen.findByRole('checkbox', { name: /Allow this package to put items on the screen/ });
     expect(sw).toBeChecked();
     await userEvent.setup().click(sw);
-    expect(engine.activations.at(-1)?.a).toMatchObject({ tree: SCREEN_ITEMS_TREE, value: { package: 'typhon/quest', on: false } });
+    expect(engine.activations.at(-1)?.a).toMatchObject({ tree: SCREEN_ITEMS_TREE, value: { package: 'mu/typhon/quest', on: false } });
     expect(sw).not.toBeChecked();
     usePkgNav.setState({ world: '', selected: '' });
   });

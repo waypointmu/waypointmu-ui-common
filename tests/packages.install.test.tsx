@@ -11,12 +11,12 @@ import { ApplyDialog, fromRegistry } from '../src/components/dialogs/PackageAppl
 
 let engine: MockEngine;
 const reg = (name: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
-  id: `waypointmu/${name}`, namespace: 'waypointmu', name, title: name, version: '0.1.6', kind: 'package', packageKind: 'world', scope: 'world', platforms: [], installed: false, ...over,
+  id: `c/waypointmu/${name}`, namespace: 'c/waypointmu', name, title: name, version: '0.1.6', kind: 'package', packageKind: 'world', scope: 'world', platforms: [], installed: false, ...over,
 });
 const bar = reg('waypoint-quickbar', {
   title: 'Quick Actions Bar',
   defaults: { scope: 'all', heard: true, reason: "The Quick Actions Bar puts the room's exits one click away in every world." },
-  requires: [{ id: 'waypointmu/waypoint-contrib', range: '^0.1.0' }],
+  requires: [{ id: 'c/waypointmu/waypoint-contrib', range: '^0.1.0' }],
 });
 const contrib = reg('waypoint-contrib', { title: 'waypoint-contrib', kind: 'library', packageKind: 'library', version: '0.1.1' });
 const emit = (ev: PackageStep): void => act(() => (engine as unknown as { emit(n: string, e: PackageStep): void }).emit('package-step', ev));
@@ -41,7 +41,7 @@ afterEach(() => {
 
 describe('where a package installs', () => {
   it('installs a package that belongs in every world with no world open, saying why', async () => {
-    const install = vi.spyOn(engine, 'packageInstall').mockResolvedValue('% Installed waypointmu/waypoint-quickbar 0.1.6. It is in your library.');
+    const install = vi.spyOn(engine, 'packageInstall').mockResolvedValue('% Installed c/waypointmu/waypoint-quickbar 0.1.6. It is in your library.');
     open(bar, [], '', [contrib]);
     expect(screen.queryByRole('combobox', { name: 'Install into world' })).toBeNull();
     expect(screen.getByTestId('pkg-install-defaults').textContent).toMatch(/^Installs for all worlds .*: The Quick Actions Bar puts the room's exits/);
@@ -50,7 +50,7 @@ describe('where a package installs', () => {
     await userEvent.click(go);
     await waitFor(() => expect(screen.getByTestId('pkg-done')).toBeTruthy());
     // the library comes first, no world is named for either
-    expect(install.mock.calls.map((c) => [c[0], c[1]])).toEqual([['', 'waypointmu/waypoint-contrib'], ['', 'waypointmu/waypoint-quickbar']]);
+    expect(install.mock.calls.map((c) => [c[0], c[1]])).toEqual([['', 'c/waypointmu/waypoint-contrib'], ['', 'c/waypointmu/waypoint-quickbar']]);
     expect(screen.getByTestId('pkg-done').textContent).toBe('Installed. Quick Actions Bar is now active in all worlds.');
   });
 
@@ -82,7 +82,7 @@ describe('where a package installs', () => {
     );
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Install into world' }), 'b'); // the saved worlds are listed, open or not
     await userEvent.click(screen.getByRole('button', { name: /^Install/ }));
-    await waitFor(() => expect(install).toHaveBeenCalledWith('b', 'waypointmu/plain', ''));
+    await waitFor(() => expect(install).toHaveBeenCalledWith('b', 'c/waypointmu/plain', ''));
   });
 
   it('a defaults declaration the client does not honour keeps the picker', () => {
@@ -110,23 +110,23 @@ describe('progress and outcome in the dialog', () => {
     const { onClose, onDone } = open(bar, [], '', [contrib]);
     await userEvent.click(screen.getByRole('button', { name: /^Install with 1 library/ }));
     // the library first: working, with the engine's steps
-    const lib = await screen.findByTestId('pkg-step-waypointmu/waypoint-contrib');
+    const lib = await screen.findByTestId('pkg-step-c/waypointmu/waypoint-contrib');
     expect(lib.dataset.state).toBe('working');
-    expect(screen.getByTestId('pkg-step-waypointmu/waypoint-quickbar').dataset.state).toBe('pending');
-    emit({ arg: 'waypointmu/waypoint-contrib', step: 'resolving' });
+    expect(screen.getByTestId('pkg-step-c/waypointmu/waypoint-quickbar').dataset.state).toBe('pending');
+    emit({ arg: 'c/waypointmu/waypoint-contrib', step: 'resolving' });
     expect(screen.getByText('Resolving what it needs…')).toBeTruthy();
-    emit({ arg: 'waypointmu/waypoint-contrib', step: 'downloaded', id: 'waypointmu/waypoint-contrib', version: '0.1.1', size: 7900 });
+    emit({ arg: 'c/waypointmu/waypoint-contrib', step: 'downloaded', id: 'c/waypointmu/waypoint-contrib', version: '0.1.1', size: 7900 });
     expect(lib.textContent).toContain('Downloaded and checked the signature of 0.1.1 (8 KiB)');
-    emit({ arg: 'waypointmu/waypoint-contrib', step: 'asking' });
+    emit({ arg: 'c/waypointmu/waypoint-contrib', step: 'asking' });
     expect(lib.dataset.state).toBe('asking');
     expect(screen.getByText(/Nothing is installed without your yes/)).toBeTruthy();
-    emit({ arg: 'waypointmu/waypoint-contrib', step: 'installing', id: 'waypointmu/waypoint-contrib', version: '0.1.1' });
+    emit({ arg: 'c/waypointmu/waypoint-contrib', step: 'installing', id: 'c/waypointmu/waypoint-contrib', version: '0.1.1' });
     expect(lib.textContent).toContain('Installing 0.1.1');
-    await act(async () => release('% Installed waypointmu/waypoint-contrib 0.1.1.'));
+    await act(async () => release('% Installed c/waypointmu/waypoint-contrib 0.1.1.'));
     await waitFor(() => expect(n).toBe(2));
     expect(lib.dataset.state).toBe('done');
-    expect(screen.getByTestId('pkg-step-waypointmu/waypoint-quickbar').dataset.state).toBe('working');
-    await act(async () => release('% Installed waypointmu/waypoint-quickbar 0.1.6.'));
+    expect(screen.getByTestId('pkg-step-c/waypointmu/waypoint-quickbar').dataset.state).toBe('working');
+    await act(async () => release('% Installed c/waypointmu/waypoint-quickbar 0.1.6.'));
     await waitFor(() => expect(screen.getByTestId('pkg-done')).toBeTruthy());
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled(); // it stays open until the player closes it
@@ -135,13 +135,13 @@ describe('progress and outcome in the dialog', () => {
   });
 
   it('shows the real error when a step fails, stops there, and Retry goes back to the question', async () => {
-    const install = vi.spyOn(engine, 'packageInstall').mockRejectedValue(new Error('waypointmu/layout-core is managed by the app and cannot be installed or changed here'));
+    const install = vi.spyOn(engine, 'packageInstall').mockRejectedValue(new Error('c/waypointmu/layout-core is managed by the app and cannot be installed or changed here'));
     const { onDone } = open(bar, [], '', [contrib]);
     await userEvent.click(screen.getByRole('button', { name: /^Install with 1 library/ }));
     const failed = await screen.findByTestId('pkg-failed');
-    expect(failed.textContent).toBe('Failed: waypointmu/layout-core is managed by the app and cannot be installed or changed here');
+    expect(failed.textContent).toBe('Failed: c/waypointmu/layout-core is managed by the app and cannot be installed or changed here');
     expect(install).toHaveBeenCalledTimes(1); // the package itself was not tried
-    expect(screen.getByTestId('pkg-step-waypointmu/waypoint-contrib').dataset.state).toBe('failed');
+    expect(screen.getByTestId('pkg-step-c/waypointmu/waypoint-contrib').dataset.state).toBe('failed');
     expect(screen.getByText(/not tried after the failure: Quick Actions Bar/)).toBeTruthy();
     expect(onDone.mock.calls[0][0][0].error).toContain('managed by the app');
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -155,7 +155,7 @@ describe('uninstall shows what it is doing and how it ended', () => {
     const op = vi.spyOn(engine, 'libraryOp').mockResolvedValueOnce('').mockRejectedValueOnce(new Error('the library is in use'));
     const onClose = vi.fn();
     render(
-      <RemoveDialog m={{ id: 'waypointmu/core', title: 'Core' } as never} dependents={[{ id: 'waypointmu/bar', title: 'Bar' }]} onClose={onClose} onDone={() => undefined} />,
+      <RemoveDialog m={{ id: 'c/waypointmu/core', title: 'Core' } as never} dependents={[{ id: 'c/waypointmu/bar', title: 'Bar' }]} onClose={onClose} onDone={() => undefined} />,
     );
     await userEvent.click(screen.getByRole('button', { name: /^Uninstall all 2/ }));
     const res = await screen.findByTestId('pkg-remove-result');

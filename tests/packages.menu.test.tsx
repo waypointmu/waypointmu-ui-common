@@ -12,10 +12,10 @@ import { PackageManager, usePkgNav } from '../src/components/dialogs/PackageDial
 const lib = (name: string, over: Partial<LibraryItem> = {}): LibraryItem =>
   ({
     kind: 'wpk', scope: 'world', scopes: ['world'], trust: 'official', version: '1.0.0', versions: ['1.0.0'], activeIn: [], worlds: [],
-    where: 'Nexus', canWorld: true, canGlobal: true, state: 'active', stateText: 'Running', id: `waypointmu/${name}`, title: name, ...over,
+    where: 'Nexus', canWorld: true, canGlobal: true, state: 'active', stateText: 'Running', id: `c/waypointmu/${name}`, title: name, ...over,
   }) as LibraryItem;
 const reg = (name: string, over: Partial<RegistryItem> = {}): RegistryItem => ({
-  id: `waypointmu/${name}`, namespace: 'waypointmu', name, title: name, version: '1.0.0', kind: 'package', packageKind: 'world', platforms: [], installed: false, ...over,
+  id: `c/waypointmu/${name}`, namespace: 'c/waypointmu', name, title: name, version: '1.0.0', kind: 'package', packageKind: 'world', platforms: [], installed: false, ...over,
 });
 
 let engine: MockEngine;
@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => act(() => useUi.setState({ engine: null, dialog: null })));
 
 const names = (): string[] => within(screen.getByRole('menu')).getAllByRole('menuitem').map((i) => i.textContent ?? '');
-const row = async (id: string): Promise<HTMLElement> => screen.findByTestId(`pkg-row-waypointmu/${id}`);
+const row = async (id: string): Promise<HTMLElement> => screen.findByTestId(`pkg-row-c/waypointmu/${id}`);
 
 describe('row menu', () => {
   it('opens on right-click with the actions of a running package, Uninstall last and in the danger style', async () => {
@@ -63,7 +63,7 @@ describe('row menu', () => {
     expect(names()).toContain('Update to 1.1.0');
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('tab', { name: 'Browse registry' }));
-    fireEvent.contextMenu(await screen.findByTestId('browse-row-waypointmu/new'));
+    fireEvent.contextMenu(await screen.findByTestId('browse-row-c/waypointmu/new'));
     expect(names()).toEqual(['Open details', 'Install', 'Copy id']);
   });
 
@@ -75,7 +75,7 @@ describe('row menu', () => {
     const name = within(r).getByRole('button', { name: 'Chat' });
     fireEvent.contextMenu(r);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Switch off' }));
-    expect(op).toHaveBeenCalledWith({ op: 'suspend', id: 'waypointmu/chat' });
+    expect(op).toHaveBeenCalledWith({ op: 'suspend', id: 'c/waypointmu/chat' });
     fireEvent.contextMenu(r);
     expect(screen.getByRole('menu')).toBeTruthy();
     await userEvent.keyboard('{Escape}');
@@ -106,7 +106,7 @@ describe('row menu', () => {
   });
 
   it('Uninstall… asks first, names who needs a library, and Cancel changes nothing', async () => {
-    setup([lib('core', { title: 'Core', kind: 'lib', dependents: ['waypointmu/chat'] }), lib('chat', { title: 'Chat', requires: [{ id: 'waypointmu/core' }] })]);
+    setup([lib('core', { title: 'Core', kind: 'lib', dependents: ['c/waypointmu/chat'] }), lib('chat', { title: 'Chat', requires: [{ id: 'c/waypointmu/core' }] })]);
     const op = vi.spyOn(engine, 'libraryOp').mockResolvedValue('% gone');
     render(<PackageManager />);
     fireEvent.contextMenu(await row('core'));
@@ -118,7 +118,7 @@ describe('row menu', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Uninstall…' }));
     await userEvent.click(screen.getByRole('button', { name: 'Uninstall all 2' }));
     await waitFor(() => expect(op).toHaveBeenCalledTimes(2));
-    expect(op.mock.calls.map((c) => c[0].id)).toEqual(['waypointmu/chat', 'waypointmu/core']);
+    expect(op.mock.calls.map((c) => c[0].id)).toEqual(['c/waypointmu/chat', 'c/waypointmu/core']);
   });
 
   it('a package that comes with WaypointMU can be switched off but has no Uninstall, and says why', async () => {

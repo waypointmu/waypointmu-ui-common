@@ -13,10 +13,10 @@ const offer = (id: number, pkg: string, extra: Partial<PackageConsent> = {}): Pa
   id,
   world: 'mud',
   session: 'mud',
-  title: `Update "${pkg}" 0.1.13 (typhon/${pkg}) in your library?`,
-  lines: ['From: game:127.0.0.1:24401', 'Replaces version 0.1.12', 'Signed with key abcdef0123456789 (game)', `Package: typhon/${pkg} 0.1.13`],
+  title: `Update "${pkg}" 0.1.13 (mu/typhon/${pkg}) in your library?`,
+  lines: ['From: game:127.0.0.1:24401', 'Replaces version 0.1.12', 'Signed with key abcdef0123456789 (game)', `Package: mu/typhon/${pkg} 0.1.13`],
   kind: 'std',
-  name: `typhon/${pkg}`,
+  name: `mu/typhon/${pkg}`,
   source: 'game:127.0.0.1:24401',
   size: 2048 * id,
   offer: true,
@@ -38,11 +38,11 @@ afterEach(() => {
 
 describe('the batched offers dialog', () => {
   it('parses the engine text', () => {
-    const r = parseOffer(offer(1, 'looks', { lines: ['Replaces version 0.1.12', 'Also installs typhon/core 0.1.13', 'May ask to send commands (allowed by installing): x', 'Fetched over plain http from this computer (developer mode): x'], warn: 'Nobody you trust vouches for typhon/looks: x' }));
+    const r = parseOffer(offer(1, 'looks', { lines: ['Replaces version 0.1.12', 'Also installs mu/typhon/core 0.1.13', 'May ask to send commands (allowed by installing): x', 'Fetched over plain http from this computer (developer mode): x'], warn: 'Nobody you trust vouches for mu/typhon/looks: x' }));
     expect(r.version).toBe('0.1.13');
     expect(r.replaces).toBe('0.1.12');
     expect(r.marks.map((m) => m.key).sort()).toEqual(['http', 'rights', 'signer']);
-    expect(installOrder([r, parseOffer(offer(2, 'core', { title: 'Update "core" 0.1.13 (typhon/core) in your library?' }))]).map((x) => x.id)).toEqual(['typhon/core', 'typhon/looks']);
+    expect(installOrder([r, parseOffer(offer(2, 'core', { title: 'Update "core" 0.1.13 (mu/typhon/core) in your library?' }))]).map((x) => x.id)).toEqual(['mu/typhon/core', 'mu/typhon/looks']);
   });
 
   it('lists every offer ticked, accepts all in dependency order, and shows a failure per row', async () => {
@@ -53,8 +53,8 @@ describe('the batched offers dialog', () => {
     });
     render(<PackageConsentHost />);
     act(() => {
-      usePackageConsents.getState().add(offer(1, 'looks', { lines: ['Also installs typhon/core 0.1.13'] }));
-      usePackageConsents.getState().add(offer(2, 'core', { title: 'Update "core" 0.1.13 (typhon/core) in your library?' }));
+      usePackageConsents.getState().add(offer(1, 'looks', { lines: ['Also installs mu/typhon/core 0.1.13'] }));
+      usePackageConsents.getState().add(offer(2, 'core', { title: 'Update "core" 0.1.13 (mu/typhon/core) in your library?' }));
     });
     expect(screen.getAllByTestId('batch-row')).toHaveLength(2);
     act(() => usePackageConsents.getState().add(offer(3, 'art', { warn: 'ITS AUTHOR KEY CHANGED since you last trusted it.' })));
