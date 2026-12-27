@@ -580,7 +580,14 @@ export function GplusFrame({ session, children }: { session: string; children: R
         }
       }}
     >
-      <div ref={setBody} className="gpf-body">
+      {/* a screen's own key for leaving it does what the hide key does; the bar's button brings it back */}
+      <div
+        ref={setBody}
+        className="gpf-body"
+        onClick={(e) => {
+          if ((e.target as Element).closest('[data-wpmu-action="hide-screen"]')) useGplus.getState().toggleHidden(session);
+        }}
+      >
         {screens && <Stage session={session} screens={screens} size={size} port={port} setPort={setPort} setStage={setStage} />}
         <div
           ref={setText}

@@ -35,6 +35,7 @@ export interface BaseProps {
   'data-node': string;
   'data-wpmu-region'?: string;
   'data-wpmu-inputline'?: string;
+  'data-wpmu-action'?: 'hide-screen';
   className: string;
   style: React.CSSProperties;
   title?: string;
