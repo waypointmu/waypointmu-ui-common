@@ -5,6 +5,7 @@ import type { GpModel, GpPresentation } from '../../packages/model-view/src/gplu
 import type { GplusWidgetInfo } from '../api/gplus';
 import { useUi } from '../state/stores';
 import { arrange } from './store';
+import { followUserWidgets, switchWidget, titleOf, useUserWidgets } from '../widgets/userWidgets';
 
 const VIEWS: [GpPresentation, string][] = [
   ['immersive', 'Immersive screen'],
@@ -157,6 +158,10 @@ export function LayoutButton({ session, model }: { session: string; model: GpMod
 function PickerList({ session, model, close, at }: { session: string; model: GpModel; close: () => void; at: { top: number; right: number } }) {
   const [list, read] = useCatalogue(session, model.rev);
   const ref = useRef<HTMLDivElement>(null);
+  // the player's own widgets (Chat, Room, Vitals, Map, whatever is installed) are switched here too:
+  // the widgets view shows them beside the game's
+  const mine = useUserWidgets((s) => s.by[session]?.widgets) ?? [];
+  useEffect(() => followUserWidgets(session), [session]);
   useEffect(() => {
     const away = (e: PointerEvent): void => {
       const t = e.target as Element;
@@ -184,7 +189,7 @@ function PickerList({ session, model, close, at }: { session: string; model: GpM
     };
   }, []);
   // the keyboard goes to the first box once the list has arrived
-  const filled = list.length > 0;
+  const filled = list.length > 0 || mine.length > 0;
   useEffect(() => {
     if (filled) ref.current?.querySelector('input')?.focus();
   }, [filled]);
@@ -195,6 +200,13 @@ function PickerList({ session, model, close, at }: { session: string; model: GpM
         <label key={w.id}>
           <input type="checkbox" checked={w.chosen} onChange={(e) => void arrange(session, toggleWidget(w, e.target.checked)).then(read)} />
           {w.name}
+        </label>
+      ))}
+      {list.length > 0 && mine.length > 0 && <hr />}
+      {mine.map((w) => (
+        <label key={`own:${w.id}`} title={w.missing || undefined}>
+          <input type="checkbox" checked={w.enabled} disabled={!!w.missing && !w.enabled} onChange={(e) => void switchWidget(session, w.id, e.target.checked, false)} />
+          {titleOf(w)}
         </label>
       ))}
     </div>
