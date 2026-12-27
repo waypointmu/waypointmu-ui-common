@@ -321,6 +321,7 @@ export function DockFrame({
     return ownTitle(layout.titles?.[w] || t?.surface.title || w, ownerOf(w));
   };
   const ownerOf = (w: string): string | null => packageOf(panels?.find((v) => v.window === w)?.owner);
+  const showOf = (w: string): boolean | undefined => panels?.find((v) => v.window === w)?.showPackage;
 
   const startTitle = (e: React.PointerEvent, p: Placement): void => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
@@ -430,7 +431,7 @@ export function DockFrame({
               </span>
             )}
             <span className="mw-title-text">{title}</span>
-            <PackageMark pkg={ownerOf(p.window)} />
+            <PackageMark pkg={ownerOf(p.window)} show={showOf(p.window)} />
             {mark && (
               <span role="img" className={`mw-attn ${mark.cls}`} title={mark.label} aria-label={mark.label}>
                 {mark.mark}
@@ -458,7 +459,7 @@ export function DockFrame({
         {bare && (
           // whose it is, and a way to close it when the package draws none
           <div className="mw-bare-tools">
-            <PackageMark pkg={ownerOf(p.window)} />
+            <PackageMark pkg={ownerOf(p.window)} show={showOf(p.window)} />
             <button type="button" className="mw-bare-close" aria-label="Close" title="Close (Esc)" onClick={place1('hide')}>
               ×
             </button>

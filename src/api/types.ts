@@ -903,6 +903,8 @@ export interface Settings {
   scriptStackTraces?: boolean;
   /** What a package a game offers (Client.GUI) does: never (default), ask or automatic. */
   mudletPush?: MudletPush | '';
+  /** Package name on panel titles: '' unverified packages only (default), 'always' or 'never'. */
+  panelPackageName?: '' | 'always' | 'never';
   /** Install this game's signed packages automatically: '' or 'on' (default), 'off'. */
   gameSignedInstall?: '' | 'on' | 'off';
   /** What a game's new panel does (waypointmu docs/design/19 §5.3): allow, ask or deny; '' follows the global setting. */
@@ -1017,6 +1019,8 @@ export interface WidgetChoice {
 
 /** A widget as one world sees it. */
 export interface UserWidget extends UserWidgetDef {
+  /** how it also shows in the world's Immersive View; absent: it does not */
+  immersive?: 'dock' | 'float';
   builtIn?: boolean;
   enabled: boolean;
   loaded: boolean;
@@ -2096,6 +2100,7 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI, TrustAPI {
   /** On or off in every world that made no choice of its own (never changes a world's own choice). */
   userWidgetSetDefault?(id: string, on: boolean): Promise<string>;
   userWidgetSwitch?(world: string, id: string, on: boolean, all: boolean): Promise<string>;
+  userWidgetImmersive?(world: string, id: string, mode: '' | 'dock' | 'float'): Promise<void>;
   userWidgetNewScript?(id: string, lang: 'js' | 'lua'): Promise<string>;
   userWidgetScriptRead?(path: string): Promise<string>;
   userWidgetScriptSave?(path: string, text: string): Promise<void>;

@@ -2,6 +2,7 @@ import { handleMenuAction } from '../../state/controller';
 import type { Controller } from '../../state/controller';
 import { useSessions, useUi } from '../../state/stores';
 import { openWidgetMenu } from '../../widgets/store';
+import { useWidgetList } from '../../widgets/widgetList';
 import type { ChromeCmd } from './commands';
 
 /** Run a registry command: a built-in through the menu actions, a package's through the engine. */
@@ -14,6 +15,10 @@ export function runChromeCmd(cmd: ChromeCmd, controller: Controller | null): voi
     return;
   }
   if (cmd.action === 'layout-menu') openWidgetMenu();
+  // the same list as "Widgets ▾"; a world with no view switch has only the player's own: the Manager
+  else if (cmd.action === 'widget-list') {
+    if (!useWidgetList.getState().show() && controller) handleMenuAction('widget-manager', controller);
+  }
   else if (cmd.action && controller) handleMenuAction(cmd.action, controller);
 }
 

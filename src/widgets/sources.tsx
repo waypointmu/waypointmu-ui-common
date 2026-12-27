@@ -105,7 +105,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           ...(panel?.width && panel.height ? { px: { w: panel.width, h: panel.height } } : {}),
           mark: (
             <>
-              {panel?.icon ? null : <PackageMark pkg={pkg} />}
+              {panel?.icon ? null : <PackageMark pkg={pkg} show={panel?.showPackage} />}
               {m && (
                 <span role="img" className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
                   {m.mark}

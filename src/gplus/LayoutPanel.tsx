@@ -5,7 +5,8 @@ import type { GpModel, GpPresentation } from '../../packages/model-view/src/gplu
 import type { GplusWidgetInfo } from '../api/gplus';
 import { useUi } from '../state/stores';
 import { arrange } from './store';
-import { followUserWidgets, switchWidget, titleOf, useUserWidgets } from '../widgets/userWidgets';
+import { followUserWidgets, setImmersive, switchWidget, titleOf, useUserWidgets } from '../widgets/userWidgets';
+import { useWidgetList } from '../widgets/widgetList';
 
 const VIEWS: [GpPresentation, string][] = [
   ['immersive', 'Immersive screen'],
@@ -162,6 +163,7 @@ function PickerList({ session, model, close, at }: { session: string; model: GpM
   // the widgets view shows them beside the game's
   const mine = useUserWidgets((s) => s.by[session]?.widgets) ?? [];
   useEffect(() => followUserWidgets(session), [session]);
+  const keeps = !!useUi((s) => s.engine)?.userWidgetImmersive; // a host without the choice shows none
   useEffect(() => {
     const away = (e: PointerEvent): void => {
       const t = e.target as Element;
@@ -189,26 +191,50 @@ function PickerList({ session, model, close, at }: { session: string; model: GpM
     };
   }, []);
   // the keyboard goes to the first box once the list has arrived
-  const filled = list.length > 0 || mine.length > 0;
+  const immersive = model.presentation === 'immersive';
+  const offered = immersive ? [] : list; // the game's own screen lays its widgets out itself
+  const filled = offered.length > 0 || mine.length > 0;
   useEffect(() => {
     if (filled) ref.current?.querySelector('input')?.focus();
   }, [filled]);
   return (
     <div className="gpf-panel gpf-picker" role="dialog" aria-label="Widgets shown here" style={at} ref={ref}>
       {!filled && <p className="gp-why">No widgets are offered here.</p>}
-      {list.map((w) => (
+      {offered.map((w) => (
         <label key={w.id}>
           <input type="checkbox" checked={w.chosen} onChange={(e) => void arrange(session, toggleWidget(w, e.target.checked)).then(read)} />
           {w.name}
         </label>
       ))}
-      {list.length > 0 && mine.length > 0 && <hr />}
+      {offered.length > 0 && mine.length > 0 && <hr />}
       {mine.map((w) => (
-        <label key={`own:${w.id}`} title={w.missing || undefined}>
-          <input type="checkbox" checked={w.enabled} disabled={!!w.missing && !w.enabled} onChange={(e) => void switchWidget(session, w.id, e.target.checked, false)} />
-          {titleOf(w)}
-        </label>
+        <div key={`own:${w.id}`} className="gpf-own">
+          <label title={w.missing || undefined}>
+            <input type="checkbox" checked={w.enabled} disabled={!!w.missing && !w.enabled} onChange={(e) => void switchWidget(session, w.id, e.target.checked, false)} />
+            {titleOf(w)}
+          </label>
+          {keeps && <select
+            aria-label={`Also show ${titleOf(w)} in Immersive View`}
+            title="Also show in Immersive View"
+            value={w.immersive ?? ''}
+            disabled={!!w.missing && !w.enabled}
+            onChange={(e) => void setImmersive(session, w.id, e.target.value as '' | 'dock' | 'float')}
+          >
+            <option value="">Immersive: off</option>
+            <option value="dock">Immersive: docked</option>
+            <option value="float">Immersive: floating</option>
+          </select>}
+        </div>
       ))}
+      <button
+        type="button"
+        onClick={() => {
+          close();
+          useUi.getState().openDialog('widget-manager');
+        }}
+      >
+        Widget Manager...
+      </button>
     </div>
   );
 }
@@ -218,12 +244,23 @@ function PickerList({ session, model, close, at }: { session: string; model: GpM
 export function WidgetsChoice({ session, model, active, offered, select }: { session: string; model: GpModel; active: boolean; offered: boolean; select: () => void }) {
   const [at, setAt] = useState<{ top: number; right: number }>();
   const close = useCallback(() => setAt(undefined), []);
+  // the list is offered in the widgets view and beside the game's own screen
+  const immersive = model.presentation === 'immersive';
+  const listed = active || immersive;
+  const button = useRef<HTMLButtonElement>(null);
+  const openList = useCallback(() => {
+    const r = button.current?.getBoundingClientRect();
+    if (r) setAt({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
+  }, []);
   useEffect(() => {
-    if (!active) close();
-  }, [active, close]);
+    if (!listed) close();
+  }, [listed, close]);
+  // the toolbar's Widgets button opens this list while there is a view switch to hang it on
+  useEffect(() => (listed ? useWidgetList.getState().offer(openList) : undefined), [listed, openList]);
   return (
     <>
       <button
+        ref={button}
         type="button"
         className="gpf-picker-button"
         aria-pressed={active}
@@ -239,12 +276,26 @@ export function WidgetsChoice({ session, model, active, offered, select }: { ses
       >
         Widgets
         {/* always takes its room: the switch must not move between views */}
-        <span aria-hidden="true" style={active ? undefined : { visibility: 'hidden' }}>
-          {' ▾'}
-        </span>
+        {!immersive && (
+          <span aria-hidden="true" style={active ? undefined : { visibility: 'hidden' }}>
+            {' ▾'}
+          </span>
+        )}
       </button>
+      {immersive && (
+        <button
+          type="button"
+          className="gpf-picker-button"
+          aria-label="Widgets in Immersive View"
+          aria-haspopup="dialog"
+          aria-expanded={!!at}
+          onClick={() => (at ? close() : openList())}
+        >
+          ▾
+        </button>
+      )}
       {/* out of the bar: the text region around it may be narrow and clips */}
-      {active && at && createPortal(<PickerList session={session} model={model} close={close} at={at} />, document.body)}
+      {listed && at && createPortal(<PickerList session={session} model={model} close={close} at={at} />, document.body)}
     </>
   );
 }

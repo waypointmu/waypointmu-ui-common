@@ -1972,6 +1972,10 @@ export class MockEngine implements EngineAPI {
     this.emit('widgets-changed', {});
     return `${id} is ${on ? 'on' : 'off'}.`;
   }
+  async userWidgetImmersive(_world: string, id: string, mode: '' | 'dock' | 'float'): Promise<void> {
+    this.widgetDefs = this.widgetDefs.map((w) => (w.id === id ? { ...w, immersive: mode || undefined, enabled: w.enabled || !!mode } : w));
+    this.emit('widgets-changed', {});
+  }
   async userWidgetNewScript(id: string, lang: 'js' | 'lua'): Promise<string> {
     const path = `/Users/you/.wpmu/${lang}/${id}.${lang}`;
     this.widgetScripts.set(path, lang === 'lua' ? `wpmu.echo("${id} is running")\n` : `export function start() {\n  wpmu.echo("${id} is running");\n}\n`);

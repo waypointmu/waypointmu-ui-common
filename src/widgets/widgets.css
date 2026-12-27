@@ -843,3 +843,10 @@ button.wse-name:focus-visible {
   vertical-align: middle;
   flex: none;
 }
+
+.ws-menu-from {
+  padding: 0.35em 0.75em;
+  opacity: 0.7;
+  font-size: 0.85em;
+  border-top: 1px solid var(--line, currentcolor);
+}

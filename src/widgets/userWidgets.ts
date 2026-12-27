@@ -61,6 +61,18 @@ export async function switchWidget(world: string, id: string, on: boolean, all: 
   await useUserWidgets.getState().load(world);
 }
 
+/** Whether, and how, a widget also shows in the world's Immersive View. */
+export async function setImmersive(world: string, id: string, mode: '' | 'dock' | 'float'): Promise<void> {
+  const e = useUi.getState().engine;
+  if (!e?.userWidgetImmersive) return;
+  try {
+    await e.userWidgetImmersive(world, id, mode);
+  } catch (err) {
+    say(err);
+  }
+  await useUserWidgets.getState().load(world);
+}
+
 /** On or off in every world that made no choice of its own. */
 export async function setWidgetDefault(world: string, id: string, on: boolean): Promise<void> {
   const e = useUi.getState().engine;

@@ -69,7 +69,8 @@ export function widgetMenu(o: {
   return out;
 }
 
-export function WidgetMenu({ name, groups, close, at }: { name: string; groups: [string, MenuEntry[]][]; close: () => void; at?: { x: number; y: number } }) {
+/** `from`: the package the widget comes from, named at the foot of the menu. */
+export function WidgetMenu({ name, groups, close, at, from }: { name: string; groups: [string, MenuEntry[]][]; close: () => void; at?: { x: number; y: number }; from?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<CSSProperties>(at ? { left: at.x, top: at.y } : {});
   useLayoutEffect(() => {
@@ -123,6 +124,7 @@ export function WidgetMenu({ name, groups, close, at }: { name: string; groups: 
           {items.map(item)}
         </div>
       ))}
+      {from && <div className="ws-menu-from">From package {from}</div>}
     </div>
   );
   // beside its button in a frame that clips nothing, else over everything at the given point

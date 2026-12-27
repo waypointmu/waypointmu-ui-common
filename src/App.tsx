@@ -80,6 +80,8 @@ import { DockFrame, hasPanels } from './model/ModelWindows';
 import { followModel, useModel } from './model/store';
 import { WidgetManager } from './widgets/WidgetManager';
 import { useWidgetSpace } from './widgets/owned';
+import { besideScreen } from './widgets/beside';
+import { useUserWidgets } from './widgets/userWidgets';
 import {
   isTitleBarDrag,
   syncTitleBarColours,
@@ -238,6 +240,8 @@ function Workspace({ engine }: { engine: EngineAPI }) {
   // a screen that says it is the whole console draws chat, room and the rest itself: while it shows,
   // nothing is docked beside it. Hiding the screen brings the player's widgets back as they were.
   const alone = useGplus((s) => !!fg && isAlone(s, fg));
+  // unless the player keeps a widget of their own beside it: then that one docks or floats there
+  const beside = useUserWidgets((s) => !!fg && besideScreen(s.by[fg]?.widgets).size > 0);
   const [strip, setStrip] = useState<HTMLDivElement | null>(null);
   // the screens' view switch lies over everything the workspace holds, docked widgets included
   const underBar = (view: ReactNode): ReactNode => (
@@ -260,7 +264,7 @@ function Workspace({ engine }: { engine: EngineAPI }) {
     </GplusFrame>
   );
   // the world's panels docked around its output and floating over it (waypointmu docs/design/19)
-  if (alone) {
+  if (alone && !(beside && space && WidgetSpace)) {
     const over = !hasWindows ? (
       main
     ) : (
@@ -283,7 +287,7 @@ function Workspace({ engine }: { engine: EngineAPI }) {
     />
   );
   // the desktop window keeps every docked widget, a package's or a game's, in the player's snap regions
-  return underBar(space && WidgetSpace ? <WidgetSpace session={fg} main={inner} /> : inner);
+  return underBar(space && WidgetSpace ? <WidgetSpace session={fg} main={inner} onlyBeside={alone} /> : inner);
 }
 
 export function App({ engine }: { engine: EngineAPI }) {

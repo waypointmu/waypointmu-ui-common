@@ -181,6 +181,8 @@ export const CONSOLE_WINDOW = 'console';
 
 /** One of a world's panels as the window lists it besides its layout (internal/engine panels.go PanelView). */
 export interface PanelView {
+  /** the engine's choice: the title names the package */
+  showPackage?: boolean;
   /** a data:image picture shown beside the title */
   icon?: string;
   window: string;

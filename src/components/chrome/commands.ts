@@ -30,7 +30,7 @@ export interface ChromeCmd {
 /** The toolbar's built-in commands, in toolbar order (Worlds and Quick are drawn by the shell itself). */
 export const BUILTIN_COMMANDS: readonly ChromeCmd[] = [
   { id: 'packages', label: 'Packages', icon: 'package', hint: 'Package Manager', order: 10, where: ['toolbar', 'palette'], source: '', action: 'packages' },
-  { id: 'widgets', label: 'Widgets', icon: 'widgets', hint: 'Widget Manager', order: 20, where: ['toolbar', 'palette'], source: '', action: 'widget-manager' },
+  { id: 'widgets', label: 'Widgets', icon: 'widgets', hint: 'Widget Manager', order: 20, where: ['toolbar', 'palette'], source: '', action: 'widget-list' },
   { id: 'layouts', label: 'Layouts', icon: 'layout', hint: 'Widget layout', order: 30, where: ['toolbar', 'palette'], source: '', action: 'layout-menu' },
   { id: 'files', label: 'Files', icon: 'folder', hint: 'File Manager', order: 40, where: ['toolbar', 'palette'], source: '', action: 'files' },
   { id: 'settings', label: 'Settings', icon: 'gear', hint: 'Ctrl+,', order: 50, where: ['toolbar', 'palette'], source: '', action: 'settings' },

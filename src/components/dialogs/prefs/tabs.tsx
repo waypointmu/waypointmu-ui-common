@@ -854,6 +854,25 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       ],
     },
     {
+      id: 'panel-titles',
+      title: 'Panel titles',
+      rows: [
+        {
+          id: 'panel-package-name',
+          label: 'Package name on panel titles',
+          keys: ['panelPackageName', 'panel', 'title', 'package', 'origin'],
+          control: (cid) => (
+            <Select
+              id={cid}
+              value={(s.panelPackageName || 'unverified') as 'unverified' | 'always' | 'never'}
+              options={[['unverified', 'Unverified packages only'], ['always', 'Always'], ['never', 'Never']]}
+              onChange={(v) => c.update({ panelPackageName: v === 'unverified' ? '' : v })}
+            />
+          ),
+        },
+      ],
+    },
+    {
       id: 'colour',
       title: 'Colour',
       rows: [
