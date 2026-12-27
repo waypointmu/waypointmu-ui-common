@@ -8,6 +8,7 @@ import { useUi } from "../../state/stores";
 import { hostHidesPackageAction } from "../../lib/host";
 import type { RegistryItem, RegistryListing } from "../../api/mudlet";
 import { MANAGED_HINT, shortName } from "../../lib/pkgState";
+import { shortNames } from "../../lib/shortName";
 import { Chip, PkgRow, SkeletonRows, type ChipSpec, type MenuItem } from "./PackageRow";
 import { fromRegistry, type ApplyEntry, type Verb } from "./PackageApply";
 
@@ -217,6 +218,7 @@ export function RegistryBrowse({
   const groups = useMemo(() => groupRegistry(shown), [shown]);
   const offline = !!err;
   const off = (why: string): string | undefined => (offline ? "Cannot reach the registry" : busy ? why : undefined);
+  const named = shortNames((list?.items ?? []).map((i) => i.id));
   return (
     <section className="pkg-pane" aria-label="Browse the registry" data-testid="pkg-browse">
       <div className="pkg-toolbar">
@@ -285,7 +287,7 @@ export function RegistryBrowse({
                   icon={i.kind === "library" ? "▦" : initial(i.title || i.name || shortName(i.id))}
                   lib={i.kind === "library"}
                   title={i.title || i.name || shortName(i.id)}
-                  id={i.id}
+                  id={named(i.id)}
                   chips={registryChips(i)}
                   onSelect={onSelect ? () => onSelect(i.id) : undefined}
                   selected={selected === i.id}

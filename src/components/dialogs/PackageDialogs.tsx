@@ -41,6 +41,7 @@ import { Chip, PkgRow, SkeletonRows, Tabs, panelIds, type ChipSpec, type MenuIte
 import { Ask, UpdateAll, VersionControls, type Question } from './PackageVersion';
 import { SCREEN_ITEMS_TREE } from '../../api/types';
 import { displayWorldName } from '../../lib/worldName';
+import { shortNames } from '../../lib/shortName';
 
 // ---------------------------------------------------------------- the install question
 
@@ -668,7 +669,9 @@ export function PackageManager() {
               p.worlds.some((w) => w.world === world) ||
               !!p.widgetOn?.includes(world) ||
               (!!p.global?.on && !p.global.excluded?.includes(world)) ||
-              !!p.global?.included?.includes(world)
+              !!p.global?.included?.includes(world) ||
+              // a game's library has no switch of its own: it is listed with the world whose game sent it
+              (p.trust === 'game' && !!p.originWorlds?.includes(world))
             );
           case 'widgets':
             return !!p.widget;
@@ -698,6 +701,7 @@ export function PackageManager() {
       </Dialog>
     );
   }
+  const named = shortNames((items ?? []).map((p) => p.id));
   const row = (p: LibraryItem, versionHere?: string): ReactNode => {
     const up = updateOf.get(p.id);
     const chips = libraryChips(p);
@@ -717,7 +721,7 @@ export function PackageManager() {
         icon={p.kind === 'lib' ? '▦' : (p.title.trim().charAt(0) || '?').toUpperCase()}
         lib={p.kind === 'lib'}
         title={p.title}
-        id={p.id}
+        id={named(p.id)}
         chips={chips}
         line={[problem(p) ? p.stateText : '', p.description, p.kind === 'lib' || problem(p) ? '' : p.stateText, p.kind === 'lib' || problem(p) ? '' : p.stateText.toLowerCase().includes(p.where.toLowerCase()) ? '' : p.where, use].filter(Boolean).join(' · ')}
         onSelect={() => (p.restorable ? select(p.id) : setPaneId(p.id))}
@@ -886,7 +890,7 @@ export function PackageManager() {
                     icon={e.kind === 'library' ? '▦' : (e.title.trim().charAt(0) || '?').toUpperCase()}
                     lib={e.kind === 'library'}
                     title={e.title}
-                    id={e.id}
+                    id={named(e.id)}
                     chips={[
                       { text: 'Update available', tone: 'update' },
                       ...(e.widget ? [{ text: 'Widget' }] : []),
