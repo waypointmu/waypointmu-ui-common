@@ -92,12 +92,31 @@
   white-space: nowrap;
   flex: 0 0 auto;
 }
-.gpf-panel button,
-
 .gpf-bar button[aria-pressed='true'],
 .gpf-panel button[aria-pressed='true'] {
   background: var(--ui-accent);
   color: var(--ui-accent-text);
+}
+/* the two views as one segmented control */
+.gpf-bar > .gpf-switch {
+  display: inline-flex;
+}
+.gpf-switch button {
+  margin: 0;
+  border-radius: 0;
+}
+.gpf-switch button + button {
+  border-left-width: 0;
+}
+.gpf-switch button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.gpf-switch button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.gpf-switch button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
 }
 /* the spacer is a span, so it must outrank `.gpf-bar > span` to grow */
 .gpf-bar > .gpf-space {
@@ -153,7 +172,19 @@
   background: var(--ui-panel);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-shadow) 45%, transparent);
 }
+/* the bar's widget list: at the body, so it is placed from the window */
+.gpf-panel.gpf-picker {
+  position: fixed;
+  z-index: 1000;
+  width: auto;
+  min-width: 200px;
+  max-width: 340px;
+  color: var(--fg);
+  font-size: 12.5px;
+  --wails-draggable: no-drag;
+}
 .gpf-panel fieldset {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -172,17 +203,36 @@
   flex-direction: column;
   gap: 6px;
 }
-.gpf-row {
-  display: flex;
+/* fixed columns, so that rows line up and nothing is drawn over a name: a long one wraps. The
+ * selectors outrank `.ws-menu button`, which makes every button in the header's menu full width. */
+.gpf-panel .gpf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 44px;
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
 }
-.gpf-row label {
-  flex: 1 1 auto;
+.gpf-panel .gpf-row label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gpf-panel .gpf-row input {
+  flex: 0 0 auto;
+}
+.gpf-panel .gpf-row select {
+  grid-column: 2;
+  width: 100%;
   min-width: 0;
 }
-.gpf-row select {
-  max-width: 100px;
+.gpf-panel .gpf-row button {
+  grid-column: 3;
+  width: 100%;
+  justify-content: center;
+  padding: 2px 0;
+  border: 1px solid var(--ui-border);
+}
+.gpf-panel .gpf-actions button {
+  width: auto;
+  border: 1px solid var(--ui-border);
 }
 .gpf-actions {
   display: flex;
@@ -542,8 +592,8 @@ body:has(.gpf-popped) {
 /* the same panel as a section of the header's Layout menu */
 .gpf-panel.gpf-panel-embedded {
   position: static;
-  width: auto;
-  max-width: 280px;
+  width: 340px;
+  max-width: 100%;
   max-height: none;
   margin: 2px 0 4px;
   box-shadow: none;

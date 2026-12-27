@@ -1,5 +1,6 @@
 // The corner "Layout" button: the view of this place, the widgets offered here, pins and styles.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { GpModel, GpPresentation } from '../../packages/model-view/src/gplus';
 import type { GplusWidgetInfo } from '../api/gplus';
 import { useUi } from '../state/stores';
@@ -11,19 +12,27 @@ const VIEWS: [GpPresentation, string][] = [
   ['text', 'Text only'],
 ];
 
-/** `embedded`: a section of the header's Layout menu, which closes itself. */
-export function Panel({ session, model, close, embedded }: { session: string; model: GpModel; close: () => void; embedded?: boolean }) {
+/** The widgets offered at this place, read again when the model changes. */
+function useCatalogue(session: string, rev: number): [GplusWidgetInfo[], () => void] {
   const engine = useUi((s) => s.engine);
-  const ref = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<GplusWidgetInfo[]>([]);
-  const [kind, setKind] = useState(false);
   const read = useCallback(() => {
     void engine
       ?.gplusCatalogue(session)
       .then(setList)
       .catch(() => setList([]));
   }, [engine, session]);
-  useEffect(read, [read, model.rev]);
+  useEffect(read, [read, rev]);
+  return [list, read];
+}
+
+const toggleWidget = (w: GplusWidgetInfo, on: boolean) => ({ op: on ? ('choose' as const) : ('remove' as const), id: w.id });
+
+/** `embedded`: a section of the header's Layout menu, which closes itself. */
+export function Panel({ session, model, close, embedded }: { session: string; model: GpModel; close: () => void; embedded?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [kind, setKind] = useState(false);
+  const [list, read] = useCatalogue(session, model.rev);
   useEffect(() => {
     if (embedded) return () => void arrange(session, { op: 'editKind', on: false });
     ref.current?.querySelector<HTMLElement>('input,button')?.focus();
@@ -92,7 +101,7 @@ export function Panel({ session, model, close, embedded }: { session: string; mo
             {ws.map((w) => (
               <div key={w.id} className="gpf-row">
                 <label>
-                  <input type="checkbox" checked={w.chosen} onChange={(e) => op({ op: e.target.checked ? 'choose' : 'remove', id: w.id })} />
+                  <input type="checkbox" checked={w.chosen} onChange={(e) => op(toggleWidget(w, e.target.checked))} />
                   {w.name}
                 </label>
                 {(w.styles?.length ?? 0) > 1 && (
@@ -142,5 +151,84 @@ export function LayoutButton({ session, model }: { session: string; model: GpMod
       </button>
       {open && <Panel session={session} model={model} close={close} />}
     </span>
+  );
+}
+
+function PickerList({ session, model, close, at }: { session: string; model: GpModel; close: () => void; at: { top: number; right: number } }) {
+  const [list, read] = useCatalogue(session, model.rev);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (e: PointerEvent): void => {
+      const t = e.target as Element;
+      if (!ref.current?.contains(t) && !t.closest('.gpf-picker-button')) close();
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    };
+    document.addEventListener('pointerdown', away, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', away, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, [close]);
+  // closed, the keyboard goes back to where it was (the input line)
+  useEffect(() => {
+    const was = document.activeElement as HTMLElement | null;
+    const own = ref.current;
+    return () => {
+      if (own?.contains(document.activeElement) || document.activeElement === document.body) was?.focus();
+    };
+  }, []);
+  // the keyboard goes to the first box once the list has arrived
+  const filled = list.length > 0;
+  useEffect(() => {
+    if (filled) ref.current?.querySelector('input')?.focus();
+  }, [filled]);
+  return (
+    <div className="gpf-panel gpf-picker" role="dialog" aria-label="Widgets shown here" style={at} ref={ref}>
+      {!filled && <p className="gp-why">No widgets are offered here.</p>}
+      {list.map((w) => (
+        <label key={w.id}>
+          <input type="checkbox" checked={w.chosen} onChange={(e) => void arrange(session, toggleWidget(w, e.target.checked)).then(read)} />
+          {w.name}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** The view switch's "Widgets": a plain button that goes to the widgets view and, in it, "Widgets ▾"
+ * opening the list. One element in both, so the keyboard stays on it. */
+export function WidgetsChoice({ session, model, active, offered, select }: { session: string; model: GpModel; active: boolean; offered: boolean; select: () => void }) {
+  const [at, setAt] = useState<{ top: number; right: number }>();
+  const close = useCallback(() => setAt(undefined), []);
+  useEffect(() => {
+    if (!active) close();
+  }, [active, close]);
+  return (
+    <>
+      <button
+        type="button"
+        className="gpf-picker-button"
+        aria-pressed={active}
+        aria-disabled={offered ? undefined : true}
+        aria-haspopup={active ? 'dialog' : undefined}
+        aria-expanded={active ? !!at : undefined}
+        title={active ? 'Choose the widgets shown' : offered ? 'Show widgets' : 'No widgets are offered here'}
+        onClick={(e) => {
+          if (!active) return select();
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt(at ? undefined : { top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
+        }}
+      >
+        Widgets{active && <span aria-hidden="true"> ▾</span>}
+      </button>
+      {/* out of the bar: the text region around it may be narrow and clips */}
+      {active && at && createPortal(<PickerList session={session} model={model} close={close} at={at} />, document.body)}
+    </>
   );
 }

@@ -14,7 +14,7 @@ import { WidgetBox } from './WidgetBox';
 import { Viewscreen } from './Viewscreen';
 import { useShape } from './shape';
 import { parts } from '../parts';
-import { LayoutButton } from './LayoutPanel';
+import { LayoutButton, WidgetsChoice } from './LayoutPanel';
 import { useWidgetsOwned } from '../widgets/owned';
 import { useContext } from 'react';
 import '../../packages/model-view/src/model.css';
@@ -200,14 +200,52 @@ function UndoNotice({ session, model }: { session: string; model: GpModel }) {
 
 const UNDO_MS = 12_000;
 
+/** "Immersive View | Widgets | Text Only": what is seen now is pressed. Text Only is what the hide
+ * key does (or the place's text view); in the widgets view, Widgets opens the list of them. */
+function ViewSwitch({ session, model }: { session: string; model: GpModel }) {
+  const hidden = useGplus((s) => isHidden(s, session));
+  const hideKey = useSettings((s) => s.settings.gplusOffKey || 'F4');
+  const textView = model.presentation === 'text';
+  const textOnly = textView || hidden;
+  const what = model.presentation === 'widgets' ? 'widgets' : 'screen';
+  const offered = (v: 'immersive' | 'widgets'): boolean => model.presentation === v || !!model.available?.includes(v);
+  const show = (v: 'immersive' | 'widgets'): void => {
+    if (!offered(v)) return;
+    // the store's own flag: a hide from before the text view must not survive it
+    if (useGplus.getState().hidden[session]) useGplus.getState().toggleHidden(session);
+    if (model.presentation !== v) void arrange(session, { op: 'view', value: v });
+  };
+  return (
+    <span className="gpf-switch" role="group" aria-label="View">
+      {/* aria-disabled, not disabled: the reason stays reachable by pointer and keyboard */}
+      <button
+        type="button"
+        aria-pressed={!textOnly && model.presentation === 'immersive'}
+        aria-disabled={offered('immersive') ? undefined : true}
+        title={offered('immersive') ? 'Show the game’s immersive screen' : 'This game offers no immersive screen here'}
+        onClick={() => show('immersive')}
+      >
+        Immersive View
+      </button>
+      <WidgetsChoice session={session} model={model} active={!textOnly && model.presentation === 'widgets'} offered={offered('widgets')} select={() => show('widgets')} />
+      <button
+        type="button"
+        aria-pressed={textOnly}
+        title={textView ? 'Only the game text is shown here' : hidden ? `Only the game text is shown (${hideKey} brings the ${what} back)` : `Hide the ${what} (${hideKey})`}
+        onClick={() => {
+          if (!textOnly) useGplus.getState().toggleHidden(session);
+        }}
+      >
+        Text Only
+      </button>
+    </span>
+  );
+}
+
 function Bar({ session, model }: { session: string; model: GpModel }) {
   // in the desktop window the header's Layout button holds all of this
   const owned = useWidgetsOwned();
-  const hidden = useGplus((s) => isHidden(s, session));
-  const hideKey = useSettings((s) => s.settings.gplusOffKey || 'F4');
-  const what = model.presentation === 'widgets' ? 'widgets' : 'screen';
   const nav = model.nav ?? [];
-  const drawn = model.presentation !== 'text';
   // the view buttons switch immersive screens: the widgets view has nothing for them to change
   const tabs = model.presentation === 'immersive' && nav.length > 1;
   return (
@@ -229,11 +267,7 @@ function Bar({ session, model }: { session: string; model: GpModel }) {
       )}
       <UndoNotice session={session} model={model} />
       <Offer session={session} model={model} />
-      {drawn && (
-        <button type="button" aria-pressed={hidden} title={`Hide or show the ${what} (${hideKey})`} onClick={() => useGplus.getState().toggleHidden(session)}>
-          {hidden ? 'Show' : 'Hide'} {what} {hideKey}
-        </button>
-      )}
+      <ViewSwitch session={session} model={model} />
       {!owned && <LayoutButton session={session} model={model} />}
     </div>
   );

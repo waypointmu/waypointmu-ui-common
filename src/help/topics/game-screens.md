@@ -18,7 +18,9 @@ Raise or lower the input line by dragging the grip on its top edge, or with `Alt
 The bar above a game's screen has:
 
 - **Views**: where you are offers more than one view (a console with several functions, the deck of your ship), a button for each. Only the views of where you are now are there; to see another, go to its console.
-- **Hide widgets** / **Hide screen** (`F4`): show the desktop. All widgets (also those in windows of their own), or the whole screen, go away so the text fills the window; press again and everything is back as it was. Data keeps arriving meanwhile.
+- **Immersive View | Widgets | Text Only**: the pressed one is what you see now; press another to change the view of this place. A choice the game does not offer here is greyed out.
+- **Widgets ▾** (when you are in the widgets view): press it for the list of widgets offered here and tick the ones to show; untick to take one away. The list stays open while you tick; `Esc` or a press outside closes it.
+- **Text Only** (`F4`): show the desktop. All widgets (also those in windows of their own), or the whole screen, go away so the text fills the window; `F4`, or the view's button, brings everything back as it was. Data keeps arriving meanwhile.
 - **Layout**: choose the view of this place (immersive screen, widgets, text only), tick the widgets you want, pin one to keep it everywhere, pick styles, reset. A dot means there are new widgets here.
 
 Control letters of a screen work with `Alt+Shift+letter`, or the letter alone while the keyboard is in the screen.
