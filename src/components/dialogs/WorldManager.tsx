@@ -537,12 +537,12 @@ export function WorldManager() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per request
   }, [worldsAdd]);
 
-  // the pinned certificate of the world being edited
+  // the certificate accepted for the host and port of the world being edited (it counts under verify too)
   const draftId = draft?.id ?? '';
   const pinMode = !!draft?.tls && draft.tlsVerify === 'pin';
   useEffect(() => {
     setPin(null);
-    if (!engine || !draftId || !pinMode) return;
+    if (!engine || !draftId) return;
     let live = true;
     void engine
       .worldPin(draftId)
@@ -689,7 +689,7 @@ export function WorldManager() {
     try {
       await engine.forgetWorldPin(draft.id);
       setPin(null);
-      setNote('The pinned certificate is forgotten: the next connection pins the one the game shows.');
+      setNote('The certificate is forgotten: the next connection shows the one the game sends and asks.');
     } catch (x) {
       fail(x);
     }
@@ -1026,10 +1026,10 @@ export function WorldManager() {
                             : 'strict'
                         }
                         onChange={(e) => set('tlsVerify', e.target.value as WorldConfig['tlsVerify'])}
-                        title="verify: the certificate must be valid for the host; pin: remember the first certificate and refuse a different one; insecure: no check"
+                        title="verify: the certificate must be valid for the host; pin: ask about the first certificate, remember it and warn about a different one; insecure: no check"
                       >
                         <option value="strict">verify</option>
-                        <option value="pin">pin (trust on first use)</option>
+                        <option value="pin">pin (ask once, then remember)</option>
                         <option value="insecure">insecure (no check)</option>
                       </select>
                     </label>
@@ -1043,7 +1043,7 @@ export function WorldManager() {
                     {appKind() !== 'desktop' ? 'Connect when the page opens' : 'Auto-connect at startup'}
                   </label>
                 </div>
-                {!hidden('tlsVerify') && pinMode && (
+                {!hidden('tlsVerify') && draft.tls && (pinMode || pin) && (
                   <p role="group" className="hint wide" aria-label="Pinned certificate">
                     {pin ? (
                       <>
@@ -1054,7 +1054,7 @@ export function WorldManager() {
                         </button>
                       </>
                     ) : (
-                      'No certificate pinned yet: the next connection pins the one the game shows.'
+                      'No certificate accepted yet: the next connection shows the one the game sends and asks.'
                     )}
                   </p>
                 )}

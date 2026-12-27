@@ -148,23 +148,35 @@ export function PackageConsentHost() {
         </div>
       </Dialog>
     );
+  // a web certificate (waypointmu pkg/mpkg/certask.go): "no" has the focus, and trusting a changed one is never
+  // the highlighted button
+  const isCert = q.question === 'certificate' || q.question === 'certificate-changed';
+  const safeNo = isCert || q.question === 'trust-game';
   if (q.question)
     // not an install: a choice whose answers say what they do ('lua-library': which Lua library a
     // Mudlet package runs on; waypointmu 25 4.5), so the buttons carry them
     return (
       <Dialog
         title={
-          q.question === 'lua-library' ? 'Which Lua library?' : q.question === 'trust-game' ? "Trust this game's packages?" : 'A package asks'
+          q.question === 'lua-library'
+            ? 'Which Lua library?'
+            : q.question === 'trust-game'
+              ? "Trust this game's packages?"
+              : q.question === 'certificate'
+                ? 'New certificate'
+                : q.question === 'certificate-changed'
+                  ? 'Certificate changed'
+                  : 'A package asks'
         }
         onClose={close}
         footer={
           <>
             {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
-            <button type="button" onClick={() => answer(false)} title={q.no} autoFocus={q.question === 'trust-game'}>
+            <button type="button" onClick={() => answer(false)} title={q.no} autoFocus={safeNo}>
               {buttonLabel(q.no, 'No')}
             </button>
             {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens with focus on its safe or primary control on purpose; the dialog restores focus when it closes */}
-            <button type="button" className="primary" onClick={() => answer(true)} title={q.yes} autoFocus={q.question !== 'trust-game'}>
+            <button type="button" className={q.question === 'certificate-changed' ? undefined : 'primary'} onClick={() => answer(true)} title={q.yes} autoFocus={!safeNo}>
               {buttonLabel(q.yes, 'Yes')}
             </button>
           </>
