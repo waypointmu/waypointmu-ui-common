@@ -35,6 +35,8 @@ export interface OfferedWidget {
   float?: { x: number; y: number; w: number; h: number };
   /** closes the script's window; without it the close button only hides the widget */
   dismiss?: () => void;
+  /** it floats and is never docked */
+  floatOnly?: boolean;
   /** what only its source can do for it, for the widget's menu */
   actions?: SourceActions;
   content: ReactNode;
@@ -97,6 +99,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
           icon: panel?.icon?.startsWith('data:image/') ? <img className="ws-icon" src={panel.icon} alt="" /> : undefined,
           bare: panel?.chrome === 'none' || untitled(t.root),
           ...(edgeOf(p) === 'float' ? { float: floatBox(layout, p), dismiss: () => void placePanel(win, 'hide') } : {}),
+          ...(panel?.floatOnly ? { floatOnly: true } : {}),
           mark: (
             <>
               {panel?.icon ? null : <PackageMark pkg={pkg} />}

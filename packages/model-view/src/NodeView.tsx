@@ -61,6 +61,13 @@ function popupMarks(p: Record<string, unknown>): string {
     .join('');
 }
 
+// A block of a whole-console screen where widgets may be docked: -wpmu-region: its name, then the
+// windows it is kept for ("*": what has no place of its own).
+function regionMark(p: Record<string, unknown>): string | undefined {
+  const css = isObj(p.style) && isObj(p.style.css) ? p.style.css['-wpmu-region'] : undefined;
+  return typeof css === 'string' && css.trim() ? css.trim() : undefined;
+}
+
 export function NodeView(props: NodeProps): ReactNode {
   const { tree, window, session, activate, parentDir = 'col', vars: outer } = props;
   const host = useContext(HostContext);
@@ -84,6 +91,7 @@ export function NodeView(props: NodeProps): ReactNode {
   const hovers = isObj(p.style) && isObj(p.style.hover);
   const base: BaseProps = {
     'data-node': node.id,
+    'data-wpmu-region': regionMark(p),
     className: `mw-w mw-w-${node.widget.replace(/\./g, '-')}${p.tone ? ` mw-tone-${String(p.tone)}` : ''}${
       p.enabled === false ? ' mw-disabled' : ''
     }${roles.map((r) => ` mw-r-${r}`).join('')}${popupMarks(p)}`,

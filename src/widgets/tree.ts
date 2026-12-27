@@ -60,6 +60,17 @@ export interface Arrangement {
   kept?: string[];
   /** a region filling its column: alone in it, the others of the column hidden while it is so */
   fill?: string;
+  /** what the player arranged on each whole-console screen (screenDock.ts) */
+  screens?: Record<string, ScreenArrangement>;
+}
+
+export interface ScreenArrangement {
+  /** widget to the screen block it is docked in */
+  docks: Record<string, string>;
+  /** block to its tab in front; "" the block's own face */
+  front: Record<string, string>;
+  floats: Record<string, Box>;
+  closed: string[];
 }
 
 export function setLook(a: Arrangement, id: string, change: Look): Arrangement {
@@ -73,6 +84,30 @@ export function setLook(a: Arrangement, id: string, change: Look): Arrangement {
   if (Object.keys(l).length) look[id] = l;
   else delete look[id];
   return { ...a, look };
+}
+
+function parseBoxes(v: unknown): Record<string, Box> {
+  const out: Record<string, Box> = {};
+  for (const [k, b] of Object.entries((v ?? {}) as Record<string, Box>)) {
+    if (b && [b.x, b.y, b.w, b.h].every((n) => typeof n === 'number' && Number.isFinite(n))) out[k] = { x: b.x, y: b.y, w: b.w, h: b.h };
+  }
+  return out;
+}
+
+function parseScreens(v: unknown): Record<string, ScreenArrangement> {
+  const out: Record<string, ScreenArrangement> = {};
+  const words = (o: unknown): Record<string, string> => Object.fromEntries(Object.entries((o ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
+  for (const [k, s] of Object.entries((v ?? {}) as Record<string, Partial<ScreenArrangement>>)) {
+    if (!s || typeof s !== 'object') continue;
+    out[k] = { docks: words(s.docks), front: words(s.front), floats: parseBoxes(s.floats), closed: Array.isArray(s.closed) ? s.closed.filter((x): x is string => typeof x === 'string') : [] };
+  }
+  return out;
+}
+
+/** Windows that only float are taken out of any region (a menu or a command may have put one there). */
+export function undock(a: Arrangement, boxes: Record<string, Box>): Arrangement {
+  const docked = new Set(regions(a.root).flatMap((r) => r.tabs));
+  return Object.entries(boxes).reduce((x, [id, box]) => (docked.has(id) ? floatAt(x, id, box) : x), a);
 }
 
 function parseLooks(v: unknown): Record<string, Look> {
@@ -652,11 +687,8 @@ export function parse(text: string): Arrangement {
     const seen = { text: 0, ids: new Set<string>() };
     if (o.v !== 1 || !validNode(o.root, 0, seen) || seen.text !== 1) return d;
     const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-    const floats: Record<string, Box> = {};
-    for (const [k, b] of Object.entries(o.floats ?? {})) {
-      if (b && [b.x, b.y, b.w, b.h].every((n) => typeof n === 'number' && Number.isFinite(n))) floats[k] = { x: b.x, y: b.y, w: b.w, h: b.h };
-    }
-    return { v: 1, mode: o.mode === 'free' ? 'free' : 'snap', locked: !!o.locked, root: normalize(o.root), floats, closed: strings(o.closed), collapsed: strings(o.collapsed), input: o.input === 'text' ? 'text' : o.input === 'float' ? 'float' : 'full', ...(parseInputBox(o.inputBox) ? { inputBox: parseInputBox(o.inputBox) } : {}), ...(Object.keys(parseLooks(o.look)).length ? { look: parseLooks(o.look) } : {}), ...(strings(o.migrated).length ? { migrated: strings(o.migrated) } : {}), ...(strings(o.kept).length ? { kept: strings(o.kept) } : {}), ...(typeof o.fill === 'string' && o.fill ? { fill: o.fill } : {}) };
+    const floats = parseBoxes(o.floats);
+    return { v: 1, mode: o.mode === 'free' ? 'free' : 'snap', locked: !!o.locked, root: normalize(o.root), floats, closed: strings(o.closed), collapsed: strings(o.collapsed), input: o.input === 'text' ? 'text' : o.input === 'float' ? 'float' : 'full', ...(parseInputBox(o.inputBox) ? { inputBox: parseInputBox(o.inputBox) } : {}), ...(Object.keys(parseLooks(o.look)).length ? { look: parseLooks(o.look) } : {}), ...(strings(o.migrated).length ? { migrated: strings(o.migrated) } : {}), ...(strings(o.kept).length ? { kept: strings(o.kept) } : {}), ...(typeof o.fill === 'string' && o.fill ? { fill: o.fill } : {}), ...(Object.keys(parseScreens(o.screens)).length ? { screens: parseScreens(o.screens) } : {}) };
   } catch {
     return d;
   }

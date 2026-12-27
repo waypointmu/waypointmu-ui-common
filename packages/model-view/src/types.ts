@@ -200,6 +200,8 @@ export interface PanelView {
   fixed?: boolean;
   /** not resizable */
   noResize?: boolean;
+  /** it floats and is never docked */
+  floatOnly?: boolean;
 }
 
 export interface PanelsMsg {
