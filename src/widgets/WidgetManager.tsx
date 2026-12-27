@@ -21,6 +21,7 @@ import type { UserWidget, UserWidgetDef } from '../api/types';
 import type { ExprNode } from '../components/expr/types';
 import { frontWorld, setWidgetDefault, switchWidget, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
 import { IconPicker } from './IconPicker';
+import { PackageDetail, PackagePanels, type Picked } from './PackagePanels';
 import type { WorldFact } from './ruleKinds';
 import { RulesEditor, rulesProblem } from './RulesEditor';
 import './userWidgets.css';
@@ -102,6 +103,7 @@ export function WidgetManager() {
   const [code, setCode] = useState<{ path: string; text: string; saved: string } | null>(null);
   const [error, setError] = useState('');
   const [sure, setSure] = useState(false);
+  const [panel, setPanel] = useState<Picked | null>(null); // a package's widget, in place of the form
   const [saved, setSaved] = useState<WorldFact[]>([]);
   useEffect(() => {
     let live = true;
@@ -122,6 +124,7 @@ export function WidgetManager() {
     setCode(null);
     setError('');
     setSure(false);
+    setPanel(null);
   };
   const set = (patch: Partial<Draft>): void => setDraft((d) => (d ? { ...d, ...patch } : d));
   const fail = (e: unknown): void => setError(String(e instanceof Error ? e.message : e));
@@ -317,13 +320,25 @@ export function WidgetManager() {
               </span>
             </button>
           ))}
+          <PackagePanels
+            world={world.id}
+            data={data}
+            picked={panel}
+            pick={(x) => {
+              setDraft(null);
+              setCode(null);
+              setPanel(x);
+            }}
+          />
           {list.length > 0 && (
             <button type="button" className="uw-more" onClick={() => usePkgNav.getState().open('', '', 'widgets')}>
               Get more widgets: open Package Manager
             </button>
           )}
         </div>
-        {!draft ? (
+        {panel ? (
+          <PackageDetail world={world.id} data={data} picked={panel} done={close} />
+        ) : !draft ? (
           <div className="uw-empty">
             {list.length === 0 ? (
               <>

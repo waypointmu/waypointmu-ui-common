@@ -353,10 +353,11 @@ export function place(a: Arrangement, offered: readonly string[]): Arrangement {
   const here = new Set(offered);
   let root = a.root;
   for (const id of fresh) {
-    let rs = ranked(root);
+    // the strip under the input is for what was put there
+    let rs = ranked(root).filter((r) => !isBelowId(r.id));
     if (rs.length === 0) {
       root = insertBeside(root, TEXT, 'right', region('right-top', 'Right top'), 0.3);
-      rs = ranked(root);
+      rs = ranked(root).filter((r) => !isBelowId(r.id));
     }
     const load = (r: Region): number => r.tabs.filter((t) => here.has(t)).length;
     const to = rs.reduce((best, r) => (load(r) < load(best) ? r : best), rs[0]);
@@ -494,6 +495,12 @@ export interface Solved {
 
 const hasText = (n: TreeNode): boolean => (n.kind === 'split' ? n.kids.some(hasText) : n.kind === 'text');
 
+/** A region of the strip under the input line: its id starts with "below". */
+/** The least height of a region below the input: its title bar and some hundred pixels of panel. */
+export const BELOW_MIN = 170;
+export const isBelowId = (id: string): boolean => /^below(-|$)/.test(id);
+const isBelow = (n: TreeNode): boolean => (n.kind === 'split' ? n.kids.every(isBelow) : n.kind === 'region' && isBelowId(n.id));
+
 /**
  * Where each leaf is in `space`. A region `shown` refuses takes no room; `fixed` gives one its height
  * in a column. The input bar takes `input.h` from the bottom: of the whole space, or of the game
@@ -516,7 +523,7 @@ export function solve(
   const walk = (n: TreeNode, at0: Box, path: number[]): void => {
     let b = at0;
     // a row split with several parts showing hands the bar on to the part with the text
-    if (inputDue && hasText(n) && !(n.kind === 'split' && n.dir === 'row')) {
+    if (inputDue && hasText(n) && !(n.kind === 'split' && (n.dir === 'row' || n.kids.some((k) => isBelow(k) && visible(k))))) {
       inputDue = false;
       out.input = { x: b.x, y: b.y + b.h - ih, w: b.w, h: ih };
       b = { ...b, h: Math.max(0, b.h - ih) };
@@ -534,10 +541,27 @@ export function solve(
     const fix = idx.map(([k]) => (!row && k.kind === 'region' ? fixed(k) : undefined));
     const taken = fix.reduce<number>((s, f) => s + (f ?? 0), 0);
     const flex = idx.reduce((s, [, i], x) => s + (fix[x] === undefined ? n.sizes[i] : 0), 0);
-    const room = Math.max(0, whole - taken);
+    // the column of the text with a strip below it: the input bar goes between them
+    const strip = inputDue && !row && hasText(n) ? idx.findIndex(([k]) => isBelow(k)) : -1;
+    if (strip > 0) inputDue = false;
+    const room = Math.max(0, whole - taken - (strip > 0 ? ih : 0));
+    const lens = idx.map(([, i], x) => fix[x] ?? (flex > 0 ? (room * n.sizes[i]) / flex : 0));
+    // a strip below the input is never too low for a panel to be read (BELOW_MIN): the text above
+    // gives the difference, as far as it keeps the larger part itself
+    const text = row ? -1 : idx.findIndex(([k]) => hasText(k));
+    idx.forEach(([k], x) => {
+      if (text < 0 || x === text || fix[x] !== undefined || !isBelow(k)) return;
+      const more = Math.max(0, Math.min(BELOW_MIN, room * 0.4) - lens[x]);
+      lens[x] += more;
+      lens[text] -= more;
+    });
     let at = row ? b.x : b.y;
     idx.forEach(([k, i], x) => {
-      const len = fix[x] ?? (flex > 0 ? (room * n.sizes[i]) / flex : 0);
+      if (x === strip && strip > 0) {
+        out.input = { x: b.x, y: Math.round(at), w: b.w, h: ih };
+        at += ih;
+      }
+      const len = lens[x];
       const a = Math.round(at);
       const z = Math.round(at + len);
       walk(k, row ? { x: a, y: b.y, w: z - a, h: b.h } : { x: b.x, y: a, w: b.w, h: z - a }, [...path, i]);

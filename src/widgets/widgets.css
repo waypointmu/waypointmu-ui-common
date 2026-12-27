@@ -747,3 +747,40 @@ button.wse-name:focus-visible {
   flex: 1 1 0;
   min-height: 0;
 }
+
+/* whose a package's widget is (attribution.tsx): a name in a title, a corner mark on a tab */
+.ws-pkg { display: inline-flex; align-items: center; flex: none; margin-inline-start: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 8px; font-size: 0.75em; line-height: 1.5; opacity: 0.6; white-space: nowrap; }
+.ws-tab .ws-pkg { margin-inline-start: 3px; padding: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; vertical-align: super; }
+.ws-tab .ws-pkg-name { display: none; }
+
+/* a package panel with a part that takes the height (WidgetBody fillsDown): every box down to it has the
+   panel's, through the frame round its content, so that part is not drawn 0 tall */
+.ws-body:has(.mw-root.mw-fill) {
+  justify-content: flex-start;
+}
+.ws-body:has(.mw-root.mw-fill) :is(.ws-content, .ov-frame, .ov-mid, .ov-content, .mw-root.mw-fill) {
+  display: flex;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.ws-body:has(.mw-root.mw-fill) :is(.ws-content, .ov-frame, .ov-content, .mw-root.mw-fill) {
+  flex-direction: column;
+}
+
+/* A bar too narrow for its names keeps the menu and close only (headFit.ts). Names are never cut
+   to a letter: a stack that still does not fit scrolls sideways. */
+.ws-crowded .ws-tools > button.ws-spare {
+  display: none;
+}
+.ws-crowded .ws-tabs > .ws-tab {
+  padding: 0 6px;
+}
+.ws-tabs > .ws-tab {
+  min-width: 54px;
+}
+.ws-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}

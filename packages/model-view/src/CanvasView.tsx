@@ -51,7 +51,9 @@ const trackKey = (tr: Track): string => `${tr.id}|${tr.run}`;
 
 const reducedMotion = (): boolean => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-const BASE = ':host{display:block}svg{display:block;overflow:hidden}';
+const BASE =
+  ':host{display:block}svg{display:block;overflow:hidden}' +
+  '@media (prefers-reduced-motion: reduce){svg,svg *{animation:none!important;transition:none!important}}';
 
 function SvgLayerView({
   svg,
@@ -88,6 +90,8 @@ function SvgLayerView({
     const m = anim ? movingSvg(anim, families) : null;
     const tree = m ? m.svg : safeSvg(svg, {}, families);
     built.current = { tree, m };
+    // a drawing's own SMIL animations are not reached by a style sheet
+    if (reducedMotion()) tree?.querySelectorAll('animate,animateTransform,animateMotion,set').forEach((a) => a.remove());
     shadow.replaceChildren(base, ...(tree ? [tree] : []));
     // svg and anim are what key and source stand for
   }, [key, source, families]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -226,6 +230,9 @@ export function CanvasView({
       {...base}
       className={`mw-canvas ${base?.className ?? ''}`.trim()}
       data-node={node.id}
+      data-fx={base?.['data-fx']}
+      onPointerEnter={base?.onPointerEnter}
+      onPointerLeave={base?.onPointerLeave}
       role="group"
       aria-label={base?.['aria-label'] ?? (String(p.alt ?? '') || undefined)}
       style={{ ...base?.style, position: base?.style.position ?? 'relative', width: base?.style.width ?? '100%', aspectRatio: `${vw} / ${vh}`, '--mw-aspect': vw / vh, ...(ships ? { overflow: 'hidden' } : {}), ...(deep ? { isolation: 'isolate' } : {}) } as CSSProperties}

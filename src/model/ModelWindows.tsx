@@ -41,13 +41,37 @@ import '../devtools/hints.css';
 export { NodeView, type Activate };
 
 /** The windows of a layout that this renderer draws: visible, not the console, not popped out into a window of their own, in drawing order. */
-export function modelWindows(l: Layout | undefined): Placement[] {
+export function modelWindows(l: Layout | undefined, unplaced = false): Placement[] {
+  return placed(l, unplaced).filter((p) => !isLayer(p));
+}
+
+/** Why the window manager hid a window when it was only out of room in the text area it was told of. */
+const NO_ROOM = new Set(['small', 'below-min', 'drawer']);
+
+/** A see-through layer over the main area (an owner's wpmu.ui.el elements there), never a panel:
+ * only what is drawn on it covers the game text. */
+function isLayer(p: Placement): boolean {
+  return p.role === 'layer' || p.window.startsWith('elmain:');
+}
+
+/** The room layers keep round the game text (wpmu.ui.el.reserve): the largest of each side, and
+ * never more than 30% of the main area, so most of the text always shows. Undefined: none. */
+function reserved(insets: unknown[]): React.CSSProperties | undefined {
+  const sides = ['top', 'right', 'bottom', 'left'] as const;
+  const px = sides.map((side) =>
+    Math.max(0, ...insets.map((i) => Number((i as Record<string, unknown> | undefined)?.[side]) || 0)),
+  );
+  if (!px.some((v) => v > 0)) return undefined;
+  return Object.fromEntries(sides.map((side, i) => [side, `min(${px[i]}px, 30%)`]));
+}
+
+function placed(l: Layout | undefined, unplaced = false): Placement[] {
   if (!l) return [];
   const popped = useModel.getState().popped;
   return (l.arrange?.windows ?? [])
     .filter(
       (p) =>
-        !p.hidden &&
+        (!p.hidden || (unplaced && NO_ROOM.has(p.reason ?? ''))) &&
         !popped.includes(poppedKey(l.session, p.window)) &&
         p.window !== CONSOLE_WINDOW &&
         !!l.trees?.[p.window] &&
@@ -112,6 +136,8 @@ export function DockFrame({
   useModel((s) => s.popped);
   const { focus, hints, arrangeWin, pending, menu } = useDevTools();
   const frame = useRef<HTMLDivElement>(null);
+  // worlds whose package overlays the player has put away to have the whole text back
+  const [putAway, setPutAway] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
@@ -360,6 +386,22 @@ export function DockFrame({
     );
   };
 
+  const overlay = (p: Placement): ReactNode => {
+    const tid = layout.trees?.[p.window] ?? '';
+    const t = treeById(trees, tid);
+    if (!t?.root) return null;
+    const themed = themeProps(layout.theme, layout.state);
+    return (
+      <div key={p.window} className="mw-layer-overlay" data-window={p.window}>
+        <div {...themed} className="mw-root">
+          <AppHost>
+            <NodeView node={t.root} tree={tid} window={p.window} session={session} activate={activate} />
+          </AppHost>
+        </div>
+      </div>
+    );
+  };
+
   const dock = (e: Edge): ReactNode => {
     const ws = onEdge(e);
     if (ws.length === 0) return null;
@@ -401,6 +443,10 @@ export function DockFrame({
     return section(p, { position: 'absolute', left: `${r.X * 100}%`, top: `${r.Y * 100}%`, width: `${r.W * 100}%`, height: `${r.H * 100}%`, zIndex: 20 + p.z });
   });
 
+  const layers = placed(layout).filter((p) => isLayer(p) && !p.hidden && !!treeById(trees, layout.trees?.[p.window] ?? '')?.root);
+  const away = !!putAway[session];
+  const kept = away ? undefined : reserved(layers.map((p) => treeById(trees, layout.trees?.[p.window] ?? '')?.root?.props?.inset));
+
   const titleDrag = drag?.kind === 'title' && drag.moved ? drag : null;
   let target: Drop = null;
   if (titleDrag && frame.current && !titleDrag.free) target = dropAt(frame.current.getBoundingClientRect(), titleDrag.x, titleDrag.y, titleRects(frame.current, titleDrag.window));
@@ -412,7 +458,18 @@ export function DockFrame({
         {dock('left')}
         <div className="dock-centre">
           {dock('top')}
-          <div className="dock-main">{main}</div>
+          <div className="dock-main">
+            {/* always wrapped, so reserving room never remounts the output */}
+            <div className={kept ? 'mw-main-kept' : 'mw-main-whole'} style={kept}>
+              {main}
+            </div>
+            {!away && layers.map(overlay)}
+            {layers.length > 0 && (
+              <button type="button" className="mw-layer-toggle" aria-pressed={away} onClick={() => setPutAway((s) => ({ ...s, [session]: !away }))}>
+                {away ? 'Show package overlays' : 'Hide package overlays'}
+              </button>
+            )}
+          </div>
           {dock('bottom')}
         </div>
         {dock('right')}
@@ -435,7 +492,7 @@ export function DockFrame({
 /** Whether a world has anything for the dock frame: a panel to draw or one pending. */
 export function hasPanels(session: string): boolean {
   const st = useModel.getState();
-  return modelWindows(st.layouts[session]).length > 0 || (st.panels[session] ?? []).some((p) => p.state === 'pending');
+  return placed(st.layouts[session]).length > 0 || (st.panels[session] ?? []).some((p) => p.state === 'pending');
 }
 
 /** The world's panels without its output (nothing when it has none). */

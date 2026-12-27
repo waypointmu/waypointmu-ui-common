@@ -24,6 +24,14 @@ export interface NodeLayout {
   order?: number;
   anchor?: string;
   only?: string[];
+  /** flex (waypointmu docs/design/41 section 4) */
+  grow?: number;
+  shrink?: number;
+  basis?: string;
+  justify?: string;
+  align?: string;
+  align_self?: string;
+  wrap?: boolean;
   gui?: NodeLayout;
   tui?: NodeLayout;
 }
@@ -108,6 +116,7 @@ export interface Placement {
   tabOf?: string;
   edge?: string; // a docked window's edge (left, right, top, bottom)
   tabs?: string[]; // its slot's windows when it holds several, in order
+  role?: string; // the window's role; a "layer" is see-through over the main area
 }
 
 export interface Arrangement {

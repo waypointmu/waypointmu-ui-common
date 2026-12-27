@@ -151,10 +151,17 @@ export function childStyle(node: Node, dir: Dir): CSSProperties {
   const cross = row ? l.h : l.w;
   const fr = frOf(l, main);
   const len = cssLength(main, row ? 'x' : 'y');
-  if (fr) st.flex = `${fr} 1 0px`;
+  if (l.align_self) st.alignSelf = ALIGN[l.align_self];
+  const basis = cssLength(l.basis, row ? 'x' : 'y')?.css;
+  if (l.grow || l.shrink !== undefined || basis) {
+    // as ui/flex.go: a basis, else the size, else (with a share to grow by) nothing, else content
+    const share = l.grow || (basis || len ? 0 : fr);
+    st.flex = `${share} ${l.shrink ?? 1} ${basis ?? len?.css ?? (fr ? '0px' : 'auto')}`;
+  } else if (fr) st.flex = `${fr} 1 0px`;
   else if (len)
     st.flex = `0 ${len.pct ? 4 : 1} ${len.css}`; // percentages give way before fixed sizes
-  else if ((row ? WIDE : TALL).has(node.widget)) st.flex = row ? '1 1 0px' : '1 1 auto';
+  // (one whose style already sizes it, an icon of 15px say, takes no share of what is left)
+  else if ((row ? WIDE : TALL).has(node.widget) && !(node.props?.style as { css?: Record<string, unknown> } | undefined)?.css?.[row ? 'width' : 'height']) st.flex = row ? '1 1 0px' : '1 1 auto';
   else st.flex = '0 1 auto';
   const c = cssLength(cross, row ? 'y' : 'x');
   if (c) st[row ? 'height' : 'width'] = c.css;
@@ -171,6 +178,24 @@ export function dirOf(node: Node): Dir {
   return 'col';
 }
 
+const ALIGN: Record<string, string> = {
+  stretch: 'stretch',
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+  baseline: 'baseline',
+};
+const JUSTIFY: Record<string, string> = {
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+  'space-between': 'space-between',
+  'space-around': 'space-around',
+  'space-evenly': 'space-evenly',
+};
+
+const PLACED = new Set(['box', 'row', 'col', 'grid', 'stack']);
+
 /** A container's own arrangement of its children. */
 export function containerStyle(node: Node, dir: Dir = dirOf(node)): CSSProperties {
   const l = effLayout(node.layout);
@@ -178,7 +203,8 @@ export function containerStyle(node: Node, dir: Dir = dirOf(node)): CSSPropertie
   const pad = cssLength(l.pad, 'x');
   if (pad) st.padding = `${cssLength(l.pad, 'y')?.css} ${pad.css}`;
   const gap = cssLength(l.gap, dir === 'row' ? 'x' : 'y')?.css;
-  if (dir === 'abs') return { ...st, position: 'relative' };
+  // children placed by x and y stay inside their container (Mudlet's own "layer" is left as it was)
+  if (dir === 'abs') return { ...st, position: 'relative', ...(PLACED.has(node.widget) ? { overflow: 'clip' } : {}) };
   if (dir === 'grid') {
     return {
       ...st,
@@ -190,12 +216,16 @@ export function containerStyle(node: Node, dir: Dir = dirOf(node)): CSSPropertie
   }
   if (dir === 'stack') return { ...st, display: 'grid' };
   // a row whose minimums do not fit stacks: wrapping does that
-  const wrap = dir === 'row' && (node.children ?? []).some((c) => effLayout(c.layout).min_w);
+  const wrap = l.wrap || (dir === 'row' && (node.children ?? []).some((c) => effLayout(c.layout).min_w));
   return {
     ...st,
     display: 'flex',
     flexDirection: dir === 'row' ? 'row' : 'column',
     flexWrap: wrap ? 'wrap' : undefined,
+    // wrapped lines pack at the start, as in a terminal
+    alignContent: l.wrap ? 'flex-start' : undefined,
+    justifyContent: l.justify ? JUSTIFY[l.justify] : undefined,
+    alignItems: l.align ? ALIGN[l.align] : undefined,
     gap: gap ?? 4,
   };
 }

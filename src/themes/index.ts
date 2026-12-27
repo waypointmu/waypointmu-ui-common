@@ -7,6 +7,9 @@ import { ensureContrast, readableOn, contrastRatio } from './contrast';
 import { rowTokens } from './rows';
 import { OUTPUT_COLOURS_DEFAULT, outputAnsi } from './outputColours';
 import type { OutputColours } from './outputColours';
+import { EFFECT_TOKENS, effectTokens } from './effects';
+import type { EffectOptions } from './effects';
+import { isPackageThemeId, packageReadable } from './packageReadable';
 
 export * from './schema';
 export { fallbackTheme } from './fallback';
@@ -24,7 +27,7 @@ export interface ThemeProblem {
 
 /** Replace the themes with what the engine has now. Returns the files it could not use. */
 export function setThemes(set: ThemeSet): ThemeProblem[] {
-  themes = set.themes?.length ? set.themes : [fallbackTheme];
+  themes = set.themes?.length ? set.themes.map((t) => (isPackageThemeId(t.id) ? packageReadable(t) : t)) : [fallbackTheme];
   useThemeVersion.setState((s) => ({ version: s.version + 1 }));
   return set.problems ?? [];
 }
@@ -39,6 +42,9 @@ export const allThemes = (): Theme[] => themes;
  * "waypointmu" by the engine, and the fallback here covers it too. */
 export const findTheme = (id: string): Theme =>
   themes.find((t) => t.id === id) ?? themes.find((t) => t.id === 'waypointmu') ?? fallbackTheme;
+
+/** The theme a world is shown in: its own while we still have it, else the All worlds theme. */
+export const themeIdFor = (own: string | undefined, all: string): string => (own && themes.some((t) => t.id === own) ? own : all);
 
 const hex6 = (c: string): string => (c.length === 4 ? `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}` : c);
 
@@ -154,7 +160,7 @@ function shapeTokens(theme: Theme): Record<string, string> {
     if (typeof v === 'string' && /^[\w ,'"-]{1,200}$/.test(v)) out[k] = v;
   };
   const s = theme.shape ?? {};
-  num('--ui-radius', s.radius, 0, 32);
+  num('--ui-radius', s.radius ?? theme.effects?.radius, 0, 32);
   num('--ui-border-width', s.borderWidth, 0, 6);
   num('--ui-space', s.spacing, 0.5, 2, '');
   font('--ui-font', s.font);
@@ -164,7 +170,7 @@ function shapeTokens(theme: Theme): Record<string, string> {
   paint('--w-title-text', w.titleBar?.text);
   paint('--w-card-bg', w.card?.background);
   paint('--w-card-border', w.card?.border);
-  num('--w-card-radius', w.card?.radius, 0, 40);
+  num('--w-card-radius', w.card?.radius ?? s.radius ?? theme.effects?.radius, 0, 40);
   num('--w-gauge-height', w.gauge?.height, 4, 40);
   num('--w-gauge-radius', w.gauge?.radius, 0, 999);
   num('--w-tab-radius', w.tab?.radius, 0, 999);
@@ -175,9 +181,17 @@ function shapeTokens(theme: Theme): Record<string, string> {
 }
 
 /** Apply a theme through CSS variables on `el` (default: <html>). Instant, no re-render needed for chrome. */
-export function applyTheme(theme: Theme, el: HTMLElement = document.documentElement): void {
-  for (const k of OPTIONAL_TOKENS) el.style.removeProperty(k);
-  for (const [k, v] of Object.entries(themeTokens(theme))) el.style.setProperty(k, v);
+export function applyTheme(theme: Theme, el: HTMLElement = document.documentElement, effects: EffectOptions = {}): void {
+  for (const k of [...OPTIONAL_TOKENS, ...EFFECT_TOKENS]) el.style.removeProperty(k);
+  const tokens = themeTokens(theme);
+  const fx = effectTokens(theme, tokens['--ui-text-dim']!, tokens['--ui-shadow']!, effects);
+  for (const [k, v] of Object.entries({ ...tokens, ...fx.tokens })) el.style.setProperty(k, v);
+  if (fx.glass) el.dataset.glass = '';
+  else delete el.dataset.glass;
+  if (fx.frosted) el.dataset.frosted = '';
+  else delete el.dataset.frosted;
+  if (theme.shape?.skin === 'machined') el.dataset.skin = 'machined';
+  else delete el.dataset.skin;
   el.dataset.theme = theme.id;
   el.dataset.rowVariant = theme.shape?.buttonRow === 'pills' ? 'pills' : 'blocks';
   el.dataset.themeKind = theme.kind; // the brand art and marks follow it (components/brand/brand.css)

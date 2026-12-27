@@ -1431,6 +1431,12 @@ export class MockEngine implements EngineAPI {
     return {};
   }
 
+  async scriptKeys(): Promise<string[]> {
+    return []; // the mock runs no scripts
+  }
+  async scriptKey(): Promise<boolean> {
+    return false;
+  }
   async tfKeyBindings(): Promise<string[]> {
     return [];
   }

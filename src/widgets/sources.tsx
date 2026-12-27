@@ -12,6 +12,7 @@ import { arrange, isHidden, removeWidget, useGplus } from '../gplus/store';
 import type { SourceActions } from './WidgetMenu';
 import { useUserWidgets } from './userWidgets';
 import { popOutPanel } from '../devtools/winnav';
+import { ownTitle, PackageMark, packageOf } from './attribution';
 import '../../packages/model-view/src/model.css';
 import '../model/model.css';
 import '../../packages/model-view/src/gplus/gplus.css';
@@ -22,6 +23,8 @@ export interface OfferedWidget {
   /** unique in the world, and the same next session: what the arrangement holds */
   id: string;
   title: string;
+  /** the package whose window it is */
+  pkg?: string;
   mark?: ReactNode;
   popOut?: () => void;
   /** what only its source can do for it, for the widget's menu */
@@ -38,7 +41,9 @@ export function containable(p: Placement, panels: readonly PanelView[] | undefin
 }
 
 export function containedWindows(layout: Layout | undefined, panels: readonly PanelView[] | undefined): Placement[] {
-  return modelWindows(layout).filter((p) => containable(p, panels));
+  // The window manager's room is the game text's size. The container places these itself, so a window it
+  // found no room for stays: dropping it would change that size, which brings it back, without end.
+  return modelWindows(layout, true).filter((p) => containable(p, panels));
 }
 
 export function useOfferedWidgets(session: string): OfferedWidget[] {
@@ -61,15 +66,23 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
         const t = treeById(trees, tid);
         if (!t?.root) continue;
         seen.add(win);
-        const title = layout.titles?.[win] || t.surface.title || win;
-        const m = attentionMark(panels?.find((v) => v.window === win));
+        const panel = panels?.find((v) => v.window === win);
+        const pkg = packageOf(panel?.owner);
+        const title = ownTitle(layout.titles?.[win] || t.surface.title || win, pkg);
+        const m = attentionMark(panel);
         out.push({
           id: `win:${win}`,
           title,
-          mark: m && (
-            <span role="img" className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
-              {m.mark}
-            </span>
+          pkg: pkg ?? undefined,
+          mark: (
+            <>
+              <PackageMark pkg={pkg} />
+              {m && (
+                <span role="img" className={`mw-attn ${m.cls}`} title={m.label} aria-label={m.label}>
+                  {m.mark}
+                </span>
+              )}
+            </>
           ),
           popOut: () => popOutPanel(session, win, title),
           content: <WidgetBody source={{ from: 'package', session, window: win, tree: tid, root: t.root, theme: layout.theme, state: layout.state }} />,

@@ -5,8 +5,9 @@ import { clamp, isObj, list, num, text } from '../values';
 import { MenuItems, menuKeys } from './menu';
 
 const merge = (...s: CSSProperties[]): CSSProperties => Object.assign({}, ...s) as CSSProperties;
+import { Runs, asRuns } from './runs';
 
-export function Button({ p, base, fire }: WidgetProps) {
+export function Button({ p, base, session, fire }: WidgetProps) {
   const hold = num(p.hold_ms, 0);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const cancel = (): void => clearTimeout(timer.current);
@@ -28,13 +29,22 @@ export function Button({ p, base, fire }: WidgetProps) {
           : undefined
       }
       onPointerUp={cancel}
-      onPointerLeave={cancel}
+      onPointerLeave={(e) => {
+        cancel();
+        base.onPointerLeave?.(e);
+      }}
       // a held button fires from the pointer only when held; the keyboard presses it at once
       onClick={(e) => {
         if (hold <= 0 || e.detail === 0) fire('click');
       }}
     >
-      {text(p.text)}
+      {Array.isArray(p.runs) ? (
+        <span className="mw-button-runs">
+          <Runs runs={asRuns(p.runs.flat())} session={session} onLink={() => fire('click')} />
+        </span>
+      ) : (
+        text(p.text)
+      )}
     </button>
   );
 }
@@ -42,11 +52,12 @@ export function Button({ p, base, fire }: WidgetProps) {
 export function Toggle({ node, p, base, fire }: WidgetProps) {
   const [on, setOn] = useSynced(!!p.value && p.value !== 'false');
   useDialogValue(node.id, 'value', on);
+  const check = p.look === 'check';
   return (
-    <label {...base} role={undefined} className={`mw-toggle ${base.className}`}>
+    <label {...base} role={undefined} className={`mw-toggle ${base.className}${check ? ' mw-check' : ''}`}>
       <input
         type="checkbox"
-        role="switch"
+        role={check ? undefined : 'switch'}
         checked={on}
         disabled={p.enabled === false}
         onChange={(e) => {
@@ -54,7 +65,7 @@ export function Toggle({ node, p, base, fire }: WidgetProps) {
           fire('change', e.target.checked);
         }}
       />
-      <span className="mw-switch" aria-hidden="true" />
+      {!check && <span className="mw-switch" aria-hidden="true" />}
       {text(p.text)}
     </label>
   );

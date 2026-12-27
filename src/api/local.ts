@@ -630,6 +630,8 @@ const rest: Rest = {
   sendGmcp: no,
   sendMsdp: no,
   tfKeyBindings: empty,
+  scriptKeys: empty,
+  scriptKey: value(false),
   tfVars: value({}),
   gfxSnapshot: empty,
   gfxEvent: nothing,

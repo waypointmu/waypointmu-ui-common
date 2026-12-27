@@ -3,6 +3,7 @@
 // already reduced to the subset the engine honours; it is applied as given, after the structured
 // fields (which carry what setBackgroundColor, setFgColor and the like set without a stylesheet).
 import type { CSSProperties } from 'react';
+import { safeColor } from './values';
 
 export interface QssValue {
   bg?: string;
@@ -33,6 +34,9 @@ export interface Run {
   size?: number;
   font?: string;
   link?: string;
+  ls?: number;
+  tt?: string;
+  op?: number;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -63,6 +67,14 @@ export function cssUrls(value: string): string[] {
 }
 
 const SAFE_URL = /^(data:image\/|https?:)/i;
+const URL_REF = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
+
+/** A value that could load something without a url() this file checks: an escape that spells one,
+ * another image function, or a url() left open (which CSS closes by itself). */
+function fetches(value: string): boolean {
+  const rest = value.replace(URL_REF, ' ');
+  return /url\s*\(|\\|image-set|cross-fade|expression\s*\(|javascript:|@import|(^|[^a-z-])(image|src|paint|element)\s*\(/i.test(rest);
+}
 
 /**
  * A style value as React style. resolve maps a url() path (a file of the world's Mudlet home) to
@@ -74,14 +86,14 @@ export function qssStyle(
 ): CSSProperties {
   const st: Record<string, string | number> = {};
   if (!v) return st as CSSProperties;
-  if (v.bg) st.backgroundColor = withAlpha(v.bg, v.bg_a);
-  if (v.fg) st.color = v.fg;
-  if (v.gradient && v.gradient.length > 1) {
+  if (safeColor(v.bg)) st.backgroundColor = withAlpha(v.bg!, v.bg_a);
+  if (safeColor(v.fg)) st.color = v.fg!;
+  if (v.gradient && v.gradient.length > 1 && v.gradient.every((g) => safeColor(g.color))) {
     st.backgroundImage = `linear-gradient(to bottom, ${v.gradient.map((g) => `${g.color} ${Math.round(g.at * 100)}%`).join(', ')})`;
   }
   if (v.border) {
     if (v.border.w)
-      st.border = `${v.border.w}px ${v.border.style || 'solid'} ${v.border.color || 'currentColor'}`;
+      st.border = `${v.border.w}px ${/^[a-z]+$/.test(v.border.style ?? '') ? v.border.style : 'solid'} ${safeColor(v.border.color) ?? 'currentColor'}`;
     if (v.border.radius) st.borderRadius = `${v.border.radius}px`;
   }
   if (v.size) st.fontSize = `${v.size}pt`;
@@ -93,6 +105,7 @@ export function qssStyle(
   for (const [k, raw] of Object.entries(v.css ?? {})) {
     if (typeof raw !== 'string') continue;
     let val = raw;
+    if (fetches(val)) continue;
     if (/url\(/i.test(val)) {
       let ok = true;
       val = val.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (_m, _q: string, p: string) => {
@@ -105,7 +118,6 @@ export function qssStyle(
       });
       if (!ok && /^background/i.test(k)) continue;
     }
-    if (/expression\(|javascript:/i.test(val)) continue;
     st[camel(k)] = val;
   }
   return st as CSSProperties;
@@ -123,6 +135,10 @@ export function runStyle(r: Run): CSSProperties {
   else if (r.s) st.textDecorationLine = 'line-through';
   if (r.size) st.fontSize = `${r.size}pt`;
   if (r.font) st.fontFamily = r.font;
+  // letter spacing in px, text transform, opacity 0..1: what a dim, spaced or capital word needs
+  if (typeof r.ls === 'number' && Math.abs(r.ls) <= 50) st.letterSpacing = `${r.ls}px`;
+  if (r.tt === 'uppercase' || r.tt === 'lowercase' || r.tt === 'capitalize') st.textTransform = r.tt;
+  if (typeof r.op === 'number' && r.op >= 0 && r.op < 1) st.opacity = r.op;
   return st;
 }
 

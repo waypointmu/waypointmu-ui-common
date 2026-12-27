@@ -4,23 +4,59 @@ import {
   useRef,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
 } from 'react';
+import type { Node } from '../types';
 import type { WidgetProps } from '../NodeView';
 import { containerStyle, dirOf, frOf, effLayout, shown } from '../layout';
 import { paint } from '../theme';
 import { useSynced } from '../hooks';
 import { clamp, fill, isObj, list, num, text } from '../values';
 import { useImage } from './useImage';
+import { useFitArt } from '../fitArt';
 
 const merge = (...s: CSSProperties[]): CSSProperties => Object.assign({}, ...s) as CSSProperties;
 
-export function Group({ node, p, base, children }: WidgetProps) {
+const CONTROL = 'button, a[href], input, select, textarea, label, [data-clickable], [role="button"], [tabindex]';
+const CONTROLS = new Set(['button', 'toggle', 'select', 'slider', 'input', 'link', 'cmdline', 'menu', 'list', 'table']);
+const holdsControls = (n: Node): boolean =>
+  (n.children ?? []).some((c) => CONTROLS.has(c.widget) || !!c.on?.click || holdsControls(c));
+
+/** A container that listens for "click" keeps its own layout and is pressed as a whole; a control
+ * (or another clickable container) inside it keeps its own clicks. */
+function pressable({ node, base, fire }: WidgetProps) {
+  if (!node.on?.click) return {};
+  const inner = (e: { target: EventTarget; currentTarget: Element }): boolean => {
+    const hit = (e.target as Element).closest(CONTROL);
+    return !!hit && hit !== e.currentTarget && e.currentTarget.contains(hit);
+  };
+  return {
+    onClick: (e: MouseEvent<HTMLElement>) => {
+      if (!inner(e)) fire('click');
+    },
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      fire('click');
+    },
+    tabIndex: 0,
+    // a button's content is read as its name, so one that holds controls stays a group
+    role: base.role ?? (holdsControls(node) ? 'group' : 'button'),
+    'data-clickable': '',
+  };
+}
+
+export function Group(w: WidgetProps) {
+  const { node, p, base, children } = w;
   const dir = dirOf(node);
   const title = text(p.title);
+  const fit = useFitArt(node);
   return (
     <div
+      ref={fit}
       {...base}
+      {...pressable(w)}
       className={`mw-box ${base.className}`}
       style={merge(base.style, containerStyle(node, dir))}
     >
@@ -30,16 +66,21 @@ export function Group({ node, p, base, children }: WidgetProps) {
   );
 }
 
-export function Box({ node, p, base, fire, children }: WidgetProps) {
+export function Box(w: WidgetProps) {
+  const { node, p, base, fire, children } = w;
+  const press = pressable(w);
   const dir = dirOf(node);
   const title = text(p.title);
   const collapsible = p.collapsible === true;
   const [open, setOpen] = useSynced(p.open !== false);
   const border = text(p.border);
+  const fit = useFitArt(node);
   return (
     <div
+      ref={fit}
       {...base}
-      role={base.role ?? 'group'}
+      {...press}
+      role={press.role ?? base.role ?? 'group'}
       aria-label={base['aria-label'] ?? (title || undefined)}
       className={`mw-box ${base.className}${border ? ` mw-border-${border}` : ''}`}
       style={merge(base.style, { display: 'flex', flexDirection: 'column' })}

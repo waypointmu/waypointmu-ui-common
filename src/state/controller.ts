@@ -145,7 +145,22 @@ export async function startController(
   engine: EngineAPI,
   opts: { raf?: (cb: () => void) => void } = {},
 ): Promise<Controller> {
-  const raf = opts.raf ?? ((cb: () => void): void => void requestAnimationFrame(() => cb()));
+  // The next frame, or a short while later when no frame comes: a web view stops giving animation
+  // frames to a window that is completely covered (WKWebView does), and the game's lines must not
+  // wait for it to be uncovered.
+  const raf =
+    opts.raf ??
+    ((cb: () => void): void => {
+      let done = false;
+      const run = (): void => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cb();
+      };
+      const timer = setTimeout(run, 100);
+      requestAnimationFrame(run);
+    });
   pendingFg = null;
   const ui = useUi.getState();
   ui.setEngine(engine);

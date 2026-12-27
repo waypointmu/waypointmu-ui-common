@@ -5,6 +5,7 @@ import type { Activation, Node } from './types';
 import { HostContext, type BaseProps } from './host';
 import { childStyle, effLayout, shown, type Dir } from './layout';
 import { drawnStyle, nodeStyle } from './theme';
+import { hasEffects } from './effects';
 import { isObj, list, text } from './values';
 import { WIDGETS, unknownWidget } from './widgets';
 import { MenuPopup } from './widgets/menu';
@@ -53,6 +54,7 @@ export function NodeView(props: NodeProps): ReactNode {
   const { tree, window, session, activate, parentDir = 'col', vars: outer } = props;
   const host = useContext(HostContext);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [hovered, setHovered] = useState(false);
   const node = withVariants(props.node);
   const p = node.props ?? {};
   const layout = effLayout(node.layout);
@@ -68,6 +70,7 @@ export function NodeView(props: NodeProps): ReactNode {
   const a11y = isObj(p.a11y) ? p.a11y : {};
   const live = text(p.live) || text(a11y.announce);
   const roles = partRoles(p.role);
+  const hovers = isObj(p.style) && isObj(p.style.hover);
   const base: BaseProps = {
     'data-node': node.id,
     className: `mw-w mw-w-${node.widget.replace(/\./g, '-')}${p.tone ? ` mw-tone-${String(p.tone)}` : ''}${
@@ -75,9 +78,14 @@ export function NodeView(props: NodeProps): ReactNode {
     }${roles.map((r) => ` mw-r-${r}`).join('')}`,
     style: {
       ...childStyle(node, parentDir),
-      ...nodeStyle(node, resolve),
+      ...nodeStyle(node, resolve, hovered),
       ...drawnStyle(p.drawn),
     } as CSSProperties,
+    // the parent of a node whose style can paint outside it clips it (model.css)
+    'data-fx': hasEffects(p.style) ? '' : undefined,
+    // pointer events, which no widget's own mouse handlers replace
+    onPointerEnter: hovers ? () => setHovered(true) : undefined,
+    onPointerLeave: hovers ? () => setHovered(false) : undefined,
     title: typeof p.tip === 'string' ? p.tip : undefined,
     'aria-label': typeof p.label === 'string' && p.label ? p.label : undefined,
     'aria-live': live === 'polite' || live === 'assertive' || live === 'off' ? live : undefined,

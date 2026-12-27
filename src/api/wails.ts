@@ -416,6 +416,8 @@ export class WailsEngine implements EngineAPI {
     }));
   sendGmcp = (id: string, pkg: string, json: string) => call<void>('SendGmcp', id, pkg, json);
   tfKeyBindings = () => list(call<string[] | null>('TfKeyBindings'));
+  scriptKeys = (id: string) => list(call<string[] | null>('ScriptKeys', sid(id)));
+  scriptKey = (id: string, chord: string) => call<boolean>('ScriptKey', sid(id), chord);
   tfVars = () => call<Record<string, string> | null>('TfVars').then((v) => v ?? {});
   tfKey = (id: string, seq: string, text: string, cursor: number) =>
     call<TFKeyResult>('TfKey', sid(id), seq, text, cursor);

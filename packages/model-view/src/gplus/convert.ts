@@ -115,6 +115,15 @@ export function convert(n: GpNode, ctx: ConvertContext, ix: Index, parentDir = '
   const pad = unit(src.pad, ctx.scale);
   if (pad) layout.pad = pad;
   if (n.anchor) layout.anchor = n.anchor;
+  // flex, sent only for a layout that requires it (waypointmu docs/design/41 section 9)
+  if (num(src.grow, 0) > 0) layout.grow = num(src.grow, 0);
+  if (src.shrink !== undefined) layout.shrink = Math.max(0, num(src.shrink, 1));
+  const basis = unit(src.basis, ctx.scale);
+  if (basis) layout.basis = basis;
+  if (src.justify !== undefined) layout.justify = text(src.justify);
+  if (src.align !== undefined) layout.align = text(src.align);
+  if (src['align-self'] !== undefined) layout.align_self = text(src['align-self']);
+  if (src.wrap === true) layout.wrap = true;
 
   const props: Record<string, unknown> = {};
   for (const k of ['tone', 'color', 'fill', 'stroke']) if (src[k] !== undefined) props[k] = src[k];

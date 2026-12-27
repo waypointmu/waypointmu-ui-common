@@ -53,7 +53,7 @@ export function Text(w: WidgetProps) {
       {...clickable(w)}
       className={`mw-text ${base.className}${p.mono ? ' mw-mono' : ''}`}
       style={merge(base.style, {
-        textAlign: align(p.align),
+        ...(align(p.align) ? { textAlign: align(p.align) } : {}),
         whiteSpace: p.wrap === false ? 'pre' : 'pre-wrap',
       })}
     >
@@ -123,6 +123,12 @@ export function Label(w: WidgetProps) {
     shear.length === 2 ? `skew(${Math.atan(num(shear[0], 0))}rad, ${Math.atan(num(shear[1], 0))}rad)` : '',
   ].join(' ');
   const click = clickable(w);
+  // only what the label itself says: an unset prop must not take away what its style says
+  const own: CSSProperties = {};
+  if (p.valign) own.justifyContent = JUSTIFY[String(p.valign)];
+  if (align(p.align)) own.textAlign = align(p.align);
+  if (typeof p.cursor === 'string' && /^[a-z-]+$/.test(p.cursor)) own.cursor = p.cursor;
+  else if (node.on?.click) own.cursor = 'pointer';
   const lines = Array.isArray(p.runs) ? p.runs : null;
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer or key handling delegated to a container whose focusable children carry the semantics; there is a keyboard route (Esc, arrows) for every action here
@@ -135,14 +141,7 @@ export function Label(w: WidgetProps) {
         {
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: p.valign ? JUSTIFY[String(p.valign)] : undefined,
-          textAlign: align(p.align),
-          cursor:
-            typeof p.cursor === 'string' && /^[a-z-]+$/.test(p.cursor)
-              ? p.cursor
-              : node.on?.click
-                ? 'pointer'
-                : undefined,
+          ...own,
         },
         over,
       )}
