@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { WorldConfig } from '../../api/types';
 import { useSessions, useUi } from '../../state/stores';
+import { isPinned } from '../../lib/pinned';
 
 /*
  * The launcher's RECENT list. The data source is one function so it can move (to the Quick access
@@ -20,7 +21,7 @@ export interface RecentWorld {
 
 export interface RecentInput {
   sessions: { id: string; worldId?: string; name: string; unread: number; state: string }[];
-  saved: Pick<WorldConfig, 'id' | 'name'>[];
+  saved: (Pick<WorldConfig, 'id' | 'name'> & Partial<Pick<WorldConfig, 'host' | 'port'>>)[];
   /** the Quick palette's recent item ids ("world:<id>") */
   recentIds: string[];
 }
@@ -30,8 +31,15 @@ export type RecentSource = (input: RecentInput, limit: number) => RecentWorld[];
 export const defaultRecentSource: RecentSource = (input, limit) => {
   const out: RecentWorld[] = [];
   const seen = new Set<string>();
+  // the pinned world leads, open or not
+  const pin = input.saved.find((w) => isPinned(w));
+  if (pin) {
+    const s = input.sessions.find((x) => x.worldId === pin.id && x.state !== 'ended');
+    out.push({ worldId: pin.id, name: pin.name, session: s?.id, unread: s?.unread ?? 0, open: !!s });
+    seen.add(pin.id);
+  }
   for (const s of input.sessions) {
-    if (s.state === 'ended') continue;
+    if (s.state === 'ended' || (pin && s.worldId === pin.id)) continue;
     out.push({ worldId: s.worldId ?? '', name: s.name, session: s.id, unread: s.unread, open: true });
     if (s.worldId) seen.add(s.worldId);
   }

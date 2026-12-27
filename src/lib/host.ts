@@ -14,6 +14,8 @@ export interface HostAdapter {
   relay?: string;
   /** The worlds the browser build starts with (Typhon Accords first). */
   firstWorlds?: WorldConfig[];
+  /** A world listed first everywhere, whatever the sorting (lib/pinned.ts). */
+  pinnedWorld?: { name: string; host: string; port: number };
   /** Where a world's password is kept, when not in the OS keychain. */
   passwordHint?: string;
   /** Package Manager actions this host hides (any of 'install-file', 'link', 'data-folder'). */

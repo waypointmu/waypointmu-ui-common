@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { pinnedFirst } from '../../lib/pinned';
 import type { FormEvent } from 'react';
 import { GAME_TYPES } from '../../lib/modules';
 import type { RelayBook, RelayWorld, SquatterConfig, WorldConfig } from '../../api/types';
@@ -24,7 +25,7 @@ export function groupRelayWorlds(book: RelayBook | undefined, filter: string): [
   const f = filter.trim().toLowerCase();
   const groups = new Map<string, RelayWorld[]>();
   if (!f) for (const g of book.groups) groups.set(g, []);
-  for (const w of book.worlds) {
+  for (const w of pinnedFirst(book.worlds)) {
     if (w.temp) continue;
     const g = w.group || RELAY_NO_GROUP;
     if (f && !`${w.name} ${w.host} ${g} ${w.gameType ?? ''}`.toLowerCase().includes(f)) continue;

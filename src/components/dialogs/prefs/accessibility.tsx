@@ -1,4 +1,5 @@
 /** Preferences > Accessibility: a plain form, every control labelled by its row. See docs/accessibility-mode.md. */
+import { pinnedFirst } from '../../../lib/pinned';
 import { useEffect, useState } from 'react';
 import type { A11yPrefs, DetectMode, TimestampMode } from '../../../a11y/store';
 import { LIMITS, useA11y } from '../../../a11y/store';
@@ -176,7 +177,7 @@ function WorldList() {
     let live = true;
     void engine
       ?.listWorlds()
-      .then((w) => live && setNames([...new Set(w.map((x) => x.name))].sort((a, b) => a.localeCompare(b))))
+      .then((w) => live && setNames([...new Set(pinnedFirst([...w].sort((a, b) => a.name.localeCompare(b.name))).map((x) => x.name))]))
       .catch(() => undefined);
     return () => {
       live = false;

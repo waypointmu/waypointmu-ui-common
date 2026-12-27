@@ -1,4 +1,5 @@
 import { appKind, can } from '../../lib/caps';
+import { pinnedFirst } from '../../lib/pinned';
 import { WorldPackagesSection } from './WorldPackagesSection';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -98,9 +99,10 @@ export function groupWorlds(
     if (f && !hay.toLowerCase().includes(f)) continue;
     groups.set(g, [...(groups.get(g) ?? []), w]);
   }
-  return [...groups.entries()]
+  const sorted: [string, WorldConfig[]][] = [...groups.entries()]
     .sort(([a], [b]) => (a === DEFAULT_GROUP ? -1 : b === DEFAULT_GROUP ? 1 : a.localeCompare(b)))
-    .map(([g, ws]) => [g, ws.sort((x, y) => x.name.localeCompare(y.name))]);
+    .map(([g, ws]) => [g, pinnedFirst(ws.sort((x, y) => x.name.localeCompare(y.name)))]);
+  return pinnedFirst(sorted, ([, ws]) => ws[0]);
 }
 
 /** The TinyFugue name a world gets (internal/config TFWorldName): two worlds with the same one collide. */

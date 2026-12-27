@@ -4,6 +4,7 @@
 // the client-level prompt (7.2), and the browser of Mudlet's package repository. Everything
 // installs on this computer, for attached (relayed) worlds too (5.3); what a relay itself runs is
 // listed read only, with "Install on this computer".
+import { pinnedFirst } from '../../lib/pinned';
 import { can } from '../../lib/caps';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -440,7 +441,8 @@ function useLibrary(): {
     void Promise.all([engine.library(), engine.packageWorlds()])
       .then(([l, w]) => {
         setItems(l);
-        setWorlds(w);
+        const saved = useUi.getState().worlds;
+        setWorlds(pinnedFirst(w, (n) => saved.find((x) => x.name === n || x.id === n)));
         setErr('');
       })
       .catch((e: unknown) => setErr(errText(e)));
@@ -1542,7 +1544,11 @@ export function PackageDetails({
   const ext = p.kind === 'extension';
   const lib = p.kind === 'lib';
   const allWorlds = useMemo(
-    () => [...new Set([...worlds, ...p.worlds.map((w) => w.world)])].sort((a, b) => a.localeCompare(b)),
+    () =>
+      pinnedFirst(
+        [...new Set([...worlds, ...p.worlds.map((w) => w.world)])].sort((a, b) => a.localeCompare(b)),
+        (n) => useUi.getState().worlds.find((x) => x.name === n || x.id === n),
+      ),
     [worlds, p.worlds],
   );
   const activate = async (world: string): Promise<void> => {
