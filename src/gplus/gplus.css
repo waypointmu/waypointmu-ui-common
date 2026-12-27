@@ -552,3 +552,8 @@ body:has(.gpf-popped) {
 /* the input line placed by a screen in its own command strip: it takes the strip's look and height */
 [data-wpmu-inputline] .inputdock { padding: 0; border: 0; background: transparent; }
 [data-wpmu-inputline] .inputline textarea { height: 28px; min-height: 28px; background: transparent; border: 0; font: inherit; color: inherit; }
+[data-wpmu-inputline] .resize-handle { display: none; }
+[data-wpmu-inputline] .inputline { margin: 0; padding: 0; min-height: 0; align-items: center; border: 0; background: transparent; }
+[data-wpmu-inputline] .inputline textarea { height: 28px !important; padding-top: 4px; padding-bottom: 4px; }
+[data-wpmu-inputline] .inputline .ibtns, [data-wpmu-inputline] .inputline .ibtns-row { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+[data-wpmu-inputline] .inputline .ibtns button { height: 24px; min-height: 0; padding-top: 0; padding-bottom: 0; }
