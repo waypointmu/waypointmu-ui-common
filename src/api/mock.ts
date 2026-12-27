@@ -16,7 +16,7 @@ import type {
   LibraryItem,
   LibraryOp,
   PackageAction,
-  PackageConsent,
+  PackageConsent, PackageTransferOp, PackageTransfer,
   PackageData,
   PackageInfo,
   PackageUpdate,
@@ -1910,6 +1910,10 @@ export class MockEngine implements EngineAPI {
   async pendingPackageConsents(): Promise<PackageConsent[]> {
     return this.mudlet.pending();
   }
+  async packageTransfers(): Promise<PackageTransfer[]> {
+    return [];
+  }
+  async packageTransferOp(_session: string, _op: PackageTransferOp): Promise<void> {}
   async answerPackageConsent(id: number, yes: boolean): Promise<void> {
     this.mudlet.answer(id, yes);
   }

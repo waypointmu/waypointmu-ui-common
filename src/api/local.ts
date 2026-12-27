@@ -738,6 +738,8 @@ const rest: Rest = {
   packageInstallData: no,
   packageLink: no,
   pendingPackageConsents: empty,
+  packageTransfers: empty,
+  packageTransferOp: no,
   answerPackageConsent: no,
   pickPackageFile: no,
   packageWhere: no,

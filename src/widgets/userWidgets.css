@@ -389,3 +389,13 @@ button[role='switch']:disabled {
 .uw-head h3 {
   margin: 0;
 }
+
+/* the same list inside the Layout menu: it keeps that menu's width and place */
+.uw-menu.uw-inline { position: static; box-shadow: none; }
+
+/* the manager's detail pane: on or off here first, the rest folded */
+.uw-here { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.uw-here .uw-state { margin: 0; flex: 1; font-size: 15px; }
+.uw-here .uw-note { flex-basis: 100%; }
+.uw-more-part > summary { cursor: pointer; padding: 4px 0; font-weight: 600; }
+.ws-menu:has(.uw-inline) { max-height: calc(100vh - 110px); overflow-y: auto; }

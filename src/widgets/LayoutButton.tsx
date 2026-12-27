@@ -6,6 +6,7 @@ import { useSessions, useUi } from '../state/stores';
 import { useWidgets } from './store';
 import { switchWidget, turnedOffHere, useUserWidgets } from './userWidgets';
 import { useOfferedWidgets } from './sources';
+import { WidgetChoices } from './AddWidgetButton';
 import { usePackageLayout } from './packageLayout';
 import { INPUT_MODES, defaultArrangement, edgeName, edgeOn, EDGES, place, reopen, setEdge } from './tree';
 import { useGplus } from '../gplus/store';
@@ -26,6 +27,9 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
   const theirs = usePackageLayout(session);
   const a = useWidgets((s) => s.by[session]) ?? defaultArrangement();
   const [sub, setSub] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const name = useSessions((s) => s.sessions[session]?.name || session);
+  const widgets = useSessions(() => !!useUi.getState().engine?.userWidgets);
   const [game, setGame] = useState(false);
   const model = useGplus((s) => s.by[session]?.model);
   const change = useWidgets.getState().change;
@@ -119,6 +123,22 @@ function Menu({ session, close, at }: { session: string; close: () => void; at: 
             </button>
           ))}
         </div>
+      )}
+      {widgets && (
+        <>
+          <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+            <span className="ws-check" aria-hidden="true" />
+            Add a widget
+            <span className="ws-more" aria-hidden="true">
+              {adding ? '▾' : '▸'}
+            </span>
+          </button>
+          {adding && (
+            <div className="ws-sub uw-menu uw-inline" role="menu" aria-label={`Add to ${name}`}>
+              <WidgetChoices world={session} name={name} close={close} />
+            </div>
+          )}
+        </>
       )}
       {theirs?.differs && item(`Use the layout of package ${theirs.package}`, theirs.use)}
       {item('Reset layout', () => change(session, (x) => ({ ...defaultArrangement(), ...(x.migrated ? { migrated: x.migrated } : {}) })))}

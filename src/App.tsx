@@ -32,6 +32,7 @@ import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
 import { FocusTips } from './a11y/FocusTips';
 import { focusInput } from './a11y/forward';
 import { applyBusy, followConnecting } from './state/busy';
+import { followTransfers } from './state/transfer';
 import { getOutput } from './components/output/handle';
 import { ConsoleView } from './components/console/ConsoleView';
 import { SessionView } from './components/session/SessionView';
@@ -314,6 +315,7 @@ export function App({ engine }: { engine: EngineAPI }) {
     const off = engine.on('quit', () => window.close());
     const offBusy = engine.on('busy', applyBusy);
     const offConnecting = followConnecting();
+    const offTransfers = followTransfers(engine);
     const offHelp = engine.on('help', (p) => openHelp(p.topic));
     const offInput = engine.on('input', (p) => insertIntoInput(p.text));
     const offDialog = engine.on('dialog', handleDialogEvent);
@@ -346,6 +348,7 @@ export function App({ engine }: { engine: EngineAPI }) {
       off();
       offBusy();
       offConnecting();
+      offTransfers();
       offHelp();
       offInput();
       offDialog();

@@ -74,7 +74,7 @@ import type {
   LibraryOp,
   PackageUpdate,
   PackageAction,
-  PackageConsent,
+  PackageConsent, PackageTransferOp, PackageTransfer,
   PackageData,
   PackageInfo,
   PkgSettingsView,
@@ -221,6 +221,8 @@ export class WailsEngine implements EngineAPI {
     list(call<PackageConsent[] | null>('PendingPackageConsents')).then((qs) =>
       qs.map((q) => ({ ...q, lines: q.lines ?? [] })),
     );
+  packageTransfers = () => list(call<PackageTransfer[] | null>('PackageTransfers'));
+  packageTransferOp = (session: string, op: PackageTransferOp) => call<void>('PackageTransferOp', sid(session), op);
   answerPackageConsent = (id: number, yes: boolean) => call<void>('AnswerPackageConsent', id, yes);
   mudletRepo = (world: string, refresh: boolean) =>
     call<RepoListing>('MudletRepo', sid(world), refresh).then((r) => ({ ...r, packages: r.packages ?? [] }));

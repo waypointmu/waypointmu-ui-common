@@ -3,7 +3,7 @@
 // is listed too. The client's own widgets are listed by the Widget Manager already.
 import type { PackagePanel, PackageScreen, RoleState } from '../api/types';
 
-const CORE = 'waypointmu/';
+const CORE = 'c/waypointmu/';
 
 export interface PanelRow {
   /** the arrangement's id; '' while the package has not opened it */

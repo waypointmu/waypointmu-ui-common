@@ -47,7 +47,7 @@ export function screenPlace(
   for (const w of offered) {
     if (s.closed.includes(w.id)) continue;
     const chosen = s.docks[w.id];
-    const own = !w.pkg || w.pkg === screenPackage || w.pkg.startsWith('waypointmu/');
+    const own = !w.pkg || w.pkg === screenPackage || w.pkg.startsWith('c/waypointmu/');
     if (chosen && !w.floatOnly && blocks.some((b) => b.name === chosen)) add(chosen, w.id);
     else if (s.floats[w.id]) floats[w.id] = s.floats[w.id]!;
     else if (w.float) floats[w.id] = w.float;

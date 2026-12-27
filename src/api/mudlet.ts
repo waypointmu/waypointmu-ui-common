@@ -214,6 +214,10 @@ export interface LibraryItem {
   /** ids of the installed packages that need it, where the package report has them */
   dependents?: string[];
   permissions?: PkgPermission[];
+  /** signed by WaypointMU: it holds what it asks for without a question */
+  signedByWaypointMU?: boolean;
+  /** which of its permissions the player took away */
+  switchedOff?: string[];
   /** worlds where a widget of this package is on (the engine's record) */
   widgetOn?: string[];
   /** what the package's defaults resolved to, with the reason (manifest defaults, game-type rules, the player's settings): the engine's record */
@@ -447,6 +451,29 @@ export interface RegistryListing {
 export type PackageAction = 'enable' | 'disable' | 'reload' | 'uninstall' | 'update';
 
 /** What a game offers its players (Client.GUI) does: Preferences > Security. */
+/** The stages of a game's package download (the engine's mpkg.Transfer); '' there is nothing to show. */
+export type PackageTransferStage =
+  | '' | 'connecting' | 'downloading' | 'retrying' | 'checking' | 'waiting' | 'installing' | 'installed' | 'failed' | 'cancelled';
+
+export interface PackageTransfer {
+  session: string;
+  world: string;
+  stage: PackageTransferStage;
+  /** The package being fetched, n of the set's `of`. */
+  name?: string;
+  n?: number;
+  of?: number;
+  /** Bytes of the whole set; total 0 when the game did not give every size. */
+  done: number;
+  total: number;
+  /** One short line; never an address. */
+  message?: string;
+  canCancel?: boolean;
+  canRetry?: boolean;
+}
+
+export type PackageTransferOp = 'cancel' | 'retry' | 'dismiss';
+
 export type MudletPush = 'never' | 'ask' | 'automatic';
 
 export interface MudletEvents {
@@ -458,6 +485,8 @@ export interface MudletEvents {
   'package.consent.gone': { id: number };
   /** A step of an install the engine is running (resolving, downloaded, asking, installing, activating, done, failed). */
   'package-step': PackageStep;
+  /** How the download and installation of a game's packages stands. */
+  'package-transfer': PackageTransfer;
   /** What an attached engine is doing for a package request. */
   'packages.progress': { world: string; text: string };
   /** The keys ([Qt key code, modifiers]) a world's Mudlet key bindings take, after they changed. */
@@ -486,6 +515,9 @@ export interface MudletAPI {
   /** Run a folder or .xml in place as a package (edits show at its reload). */
   packageLink(world: string, path: string): Promise<string>;
   pendingPackageConsents(): Promise<PackageConsent[]>;
+  /** The game package downloads under way or failed, for a window that has just loaded. */
+  packageTransfers(): Promise<PackageTransfer[]>;
+  packageTransferOp(session: string, op: PackageTransferOp): Promise<void>;
   answerPackageConsent(id: number, yes: boolean): Promise<void>;
   mudletRepo(world: string, refresh: boolean): Promise<RepoListing>;
   mudletRepoIcon(world: string, name: string): Promise<string>;

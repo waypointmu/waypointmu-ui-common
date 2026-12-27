@@ -3,6 +3,7 @@ import { useSessions, useSettings, useUi } from '../../state/stores';
 import { WorldMuteButton } from '../SoundButtons';
 import { formatClock, formatElapsed } from '../../lib/humanize';
 import { charsetStatus } from '../../lib/charsets';
+import { useTransfers } from '../../state/transfer';
 import { BeaconLoader, StatusGlyph } from '../brand/Brand';
 import { useA11yOn } from '../../a11y/store';
 import { sayAt } from '../../a11y/strings';
@@ -30,12 +31,15 @@ function SummaryStatus() {
   const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
   const level = useLevel();
   const ctl = useControl((s) => (cur ? shownControl(s.views[cur.id]) : undefined));
+  // only a failure stays in the line; the rest is said once, when it happens (state/transfer.ts)
+  const failed = useTransfers((s) => (cur && s.bySession[cur.id]?.stage === 'failed' ? s.bySession[cur.id]?.message : undefined));
   // the name leads; the normal state (connected) is said only at Detailed, as is the long form of the rest
   const parts = [
     cur ? displayWorldName(cur.name) : 'Home',
     cur && (level === 'detailed' || cur.state !== 'connected') ? (cur.state === 'ended' ? 'disconnected' : STATE_LABEL[cur.state]) : '',
     cur?.link && cur.link !== 'attached' ? `link ${LINK_LABEL[cur.link].toLowerCase()}` : '',
     ctl ? controlSpeech(ctl) : '',
+    failed ?? '',
     paused?.paused ? sayAt(level, 'foot.paused', { n: paused.unread }) ?? '' : '',
     activity > 0 ? sayAt(level, 'foot.active', { n: activity, worlds: activity === 1 ? 'world' : 'worlds', have: activity === 1 ? 'has' : 'have' }) ?? '' : '',
   ].filter(Boolean);
@@ -70,6 +74,7 @@ function FullStatusBar() {
   };
   const activity = Object.values(sessions).filter((s) => s.id !== fg && s.unread > 0).length;
   const ctl = useControl((s) => (cur ? shownControl(s.views[cur.id]) : undefined));
+  const transfer = useTransfers((s) => (cur ? s.bySession[cur.id] : undefined));
 
   return (
     <footer className="statusbar" role="contentinfo" aria-label="Status">
@@ -101,6 +106,11 @@ function FullStatusBar() {
           {squatters.find((q) => q.id === cur.via)
             ? ` ${cur.link === 'attached' ? 'to' : 'from'} ${squatters.find((q) => q.id === cur.via)?.name}`
             : ''}
+        </span>
+      )}
+      {cur && transfer?.message && (
+        <span className={`seg transfer ${transfer.stage}`} data-testid="transfer-state" title={transfer.message}>
+          {transfer.message}
         </span>
       )}
       {ctl && (

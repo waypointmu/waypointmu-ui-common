@@ -367,11 +367,17 @@ export function DetailPane({
       {m.permissions && m.permissions.length > 0 && (
         <section className="pkg-detail-sec" aria-label="What it may do">
           <h4>Allowed to</h4>
+          {m.lib?.signedByWaypointMU && (
+            <p className="dim" data-testid="pkg-perms-signed">
+              Signed by WaypointMU: allowed without asking. Switching one off keeps it off.
+            </p>
+          )}
           <ul className="pkg-detail-list pkg-perms" data-testid="pkg-perms">
             {m.permissions.map((p) => (
               <li key={p.name}>
                 <code>{p.name}</code>
                 {p.reason && <span className="dim"> {p.reason}</span>}
+                {m.lib?.switchedOff?.includes(p.name) && <strong> (switched off)</strong>}
               </li>
             ))}
           </ul>

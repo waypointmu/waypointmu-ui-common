@@ -17,9 +17,10 @@ const PlusIcon = () => (
   </svg>
 );
 
-function Menu({ world, name, at }: { world: string; name: string; at: { top: number; right: number } }) {
+/** "Add to <world>": a switch per widget, closed windows, what this game suggests, and the Widget Manager.
+ *  The header's + menu and the Layout menu hold the same list. */
+export function WidgetChoices({ world, name, close }: { world: string; name: string; close: () => void }) {
   const list = useUserWidgets((s) => s.by[world]?.widgets);
-  const close = (): void => useUserWidgets.getState().setMenu(false);
   const all = list ?? [];
   const suggested = all.filter((w) => w.suggested);
   const rest = all.filter((w) => !w.suggested);
@@ -53,8 +54,7 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
     </button>
   );
   return (
-    <div className="ws-menu uw-menu" role="menu" aria-label={`Add to ${name}`} style={at}>
-      <div className="ws-menu-head">Add to {name}</div>
+    <>
       {list && rest.length === 0 && suggested.length === 0 && <p className="ws-menu-empty">No widgets yet. Define one in the Widget Manager.</p>}
       {rest.map(row)}
       {closed.length > 0 && (
@@ -100,12 +100,21 @@ function Menu({ world, name, at }: { world: string; name: string; at: { top: num
       >
         Widget Manager...
       </button>
+    </>
+  );
+}
+
+function Menu({ world, name, at }: { world: string; name: string; at: { top: number; right: number } }) {
+  return (
+    <div className="ws-menu uw-menu" role="menu" aria-label={`Add to ${name}`} style={at}>
+      <div className="ws-menu-head">Add to {name}</div>
+      <WidgetChoices world={world} name={name} close={() => useUserWidgets.getState().setMenu(false)} />
     </div>
   );
 }
 
 export function AddWidgetButton({ iconClass = 'dh-icon' }: { iconClass?: string }) {
-  const fg = useSessions((s) => (s.fg && s.sessions[s.fg] && !s.fg.startsWith('@') ? s.fg : ''));
+  const fg = useSessions((s) => (s.fg && s.sessions[s.fg] ? s.fg : ''));
   const name = useSessions((s) => s.sessions[fg]?.name || fg);
   const consoleOpen = useUi((s) => s.consoleOpen);
   const engine = useUi((s) => s.engine);

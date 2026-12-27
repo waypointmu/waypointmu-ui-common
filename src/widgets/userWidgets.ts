@@ -84,7 +84,8 @@ export function openAddMenu(): void {
 /** The world the + menu and the manager's "this world" act on: the tab in front. */
 export function frontWorld(): { id: string; name: string } {
   const s = useSessions.getState();
-  const id = s.fg && s.sessions[s.fg] && !s.fg.startsWith('@') ? s.fg : '';
+  // a world on a relay ("@relay/id") too: the engine reads and writes its widgets under its relay key
+  const id = s.fg && s.sessions[s.fg] ? s.fg : '';
   return { id, name: id ? s.sessions[id]!.name || id : '' };
 }
 

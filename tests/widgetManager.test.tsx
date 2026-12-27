@@ -165,29 +165,30 @@ describe('Widget Manager: on for', () => {
     data = { world: 'dune', widgets: [removedHere], packages: [], choices: [] };
     useUi.setState({ engine } as never);
   };
-  it('removed here with the default on: Turn on in this world works, and the lit option still acts', async () => {
+  it('leads with this world: one button adds it; the default for other games is folded and separate', async () => {
     setup();
     render(<WidgetManager />);
     await open('Chat');
-    expect(screen.getAllByText(/Turned off in Dune/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'All other worlds (default): On' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'This world (Dune): Off' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Turn on in Dune' }));
+    expect(screen.getByRole('group', { name: 'In Dune' }).textContent).toContain('In Dune: Off');
+    expect(screen.getByText('Off in Dune')).toBeTruthy(); // the list
+    expect(screen.getByText('Other games (default: On)').closest('details')!.open).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Dune' }));
     await waitFor(() => expect(engine.userWidgetSwitch).toHaveBeenCalledWith('dune', 'chat', true, false));
     // the already-highlighted default option is applied again, and it never touches this world
-    fireEvent.click(screen.getByRole('button', { name: 'All other worlds (default): On' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other games: On', hidden: true }));
     await waitFor(() => expect(engine.userWidgetSetDefault).toHaveBeenCalledWith('chat', true));
     expect(engine.userWidgetSwitch).toHaveBeenCalledTimes(1);
   });
 
-  it('two controls: this world off and the default off are separate calls', async () => {
+  it('two controls: removing here and the default off are separate calls; loads and suggestions are folded', async () => {
     setup();
     data.widgets = [{ ...removedHere, enabled: true, activation: { known: true, active: true, byDefault: true, choice: 'on' } }];
     render(<WidgetManager />);
     await open('Chat');
-    fireEvent.click(screen.getByRole('button', { name: 'This world (Dune): Off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from Dune' }));
     await waitFor(() => expect(engine.userWidgetSwitch).toHaveBeenCalledWith('dune', 'chat', false, false));
-    fireEvent.click(screen.getByRole('button', { name: 'All other worlds (default): Off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other games: Off', hidden: true }));
     await waitFor(() => expect(engine.userWidgetSetDefault).toHaveBeenCalledWith('chat', false));
+    for (const title of ['What it loads', 'Suggestions']) expect(screen.getByText(title).closest('details')!.open).toBe(false);
   });
 });

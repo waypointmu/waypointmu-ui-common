@@ -9,7 +9,7 @@ import { packageGroups } from '../src/widgets/providedPanels';
 const offered = [
   { id: 'win:mf-comms', title: 'Comms', pkg: 'game' },
   { id: 'win:mf-quest-cp', title: 'Campaign', pkg: 'game' },
-  { id: 'win:waypoint-chat', title: 'Chat', pkg: 'waypointmu/waypoint-chat' },
+  { id: 'win:waypoint-chat', title: 'Chat', pkg: 'c/waypointmu/waypoint-chat' },
   { id: 'win:mine', title: 'Mine', pkg: 'old/plain' },
 ];
 vi.mock('../src/widgets/sources', () => ({ useOfferedWidgets: () => offered }));
@@ -40,7 +40,7 @@ describe('the widgets a package provides', () => {
     useUi.setState({ engine: { activate } } as never);
     useWidgets.setState({ by: { dune: defaultArrangement() } } as never);
     const pick = vi.fn();
-    const data = { world: 'dune', widgets: [], packages: [], screens, roles: [{ role: 'chat', owner: 'game', providers: ['waypointmu/waypoint-chat', 'game'] }] };
+    const data = { world: 'dune', widgets: [], packages: [], screens, roles: [{ role: 'chat', owner: 'game', providers: ['c/waypointmu/waypoint-chat', 'game'] }] };
     const ui = render(<PackagePanels world="dune" data={data} picked={null} pick={pick} />);
     expect(screen.getByRole('switch', { name: 'Loot' })).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByRole('switch', { name: 'Comms' }));
@@ -52,6 +52,6 @@ describe('the widgets a package provides', () => {
     fireEvent.click(screen.getByRole('button', { name: /bottom/i }));
     expect(useWidgets.getState().by.dune!.closed).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Use ours' }));
-    expect(activate).toHaveBeenCalledWith('', expect.objectContaining({ value: { event: 'choose', session: 'dune', role: 'chat', package: 'waypointmu/waypoint-chat' } }));
+    expect(activate).toHaveBeenCalledWith('', expect.objectContaining({ value: { event: 'choose', session: 'dune', role: 'chat', package: 'c/waypointmu/waypoint-chat' } }));
   });
 });

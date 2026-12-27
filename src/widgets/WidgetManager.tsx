@@ -19,12 +19,23 @@ import { useUi } from '../state/stores';
 import { usePkgNav } from '../components/dialogs/PackageDialogs';
 import type { UserWidget, UserWidgetDef } from '../api/types';
 import type { ExprNode } from '../components/expr/types';
-import { frontWorld, setWidgetDefault, switchWidget, titleOf, useUserWidgets, widgetStatusText } from './userWidgets';
+import { frontWorld, setWidgetDefault, switchWidget, titleOf, turnedOffHere, useUserWidgets, widgetStatusText } from './userWidgets';
 import { IconPicker } from './IconPicker';
 import { PackageDetail, PackagePanels, type Picked } from './PackagePanels';
 import type { WorldFact } from './ruleKinds';
 import { RulesEditor, rulesProblem } from './RulesEditor';
 import './userWidgets.css';
+
+/** A part of the form that a saved widget folds away. */
+function Part({ folded, title, open, onToggle, children }: { folded: boolean; title: string; open: boolean; onToggle: (v: boolean) => void; children: React.ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return (
+    <details className="uw-more-part" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+      <summary>{title}</summary>
+      {children}
+    </details>
+  );
+}
 
 type Loads = 'script' | 'package' | 'new';
 type Scope = 'off' | 'world' | 'all';
@@ -105,6 +116,8 @@ export function WidgetManager() {
   const [sure, setSure] = useState(false);
   const [panel, setPanel] = useState<Picked | null>(null); // a package's widget, in place of the form
   const [saved, setSaved] = useState<WorldFact[]>([]);
+  const [openPart, setOpenPart] = useState<Record<string, boolean>>({}); // the folded parts the player opened
+  const keepOpen = (k: string, v: boolean): void => setOpenPart((o) => (!!o[k] === v ? o : { ...o, [k]: v }));
   useEffect(() => {
     let live = true;
     void engine?.listWorlds?.().then((l) => live && setSaved(l.map((w) => ({ id: w.id, name: w.name, gameType: w.gameType, type: w.type }))), () => undefined);
@@ -227,39 +240,48 @@ export function WidgetManager() {
     await setWidgetDefault(world.id, draft.was, on);
     await refresh();
   };
-  const OnFor = () => {
-    const wname = world.name || 'this world';
-    const pair = (label: string, on: boolean, run: (v: boolean) => Promise<void>, disabled: boolean) => (
-      <div className="uw-row" role="group" aria-label={label}>
-        <span className="uw-label">{label}</span>
-        <div className="uw-seg" role="group">
-          <button type="button" aria-pressed={on} disabled={disabled} aria-label={`${label}: On`} onClick={() => void run(true)}>
-            On
-          </button>
-          <button type="button" aria-pressed={!on} disabled={disabled} aria-label={`${label}: Off`} onClick={() => void run(false)}>
-            Off
-          </button>
-        </div>
-      </div>
-    );
+  const wname = world.name || 'this world';
+  /** first in the pane: whether it is on in the world in front, and the one button that changes that */
+  const Here = () => {
+    if (!cur) return null;
+    const on = !!world.id && !!cur.enabled;
+    const why = !world.id ? 'Open a world first, then add it there.' : locked ? widgetStatusText(cur, wname) : '';
     return (
-      <div className="uw-field" role="group" aria-label="On for">
-        <span className="uw-label">On for</span>
-        {cur && world.id && (
-          <>
-            {pair(`This world (${wname})`, !!cur.enabled, here, locked)}
-            {!cur.enabled && !locked && (
-              <button type="button" className="primary" onClick={() => void here(true)}>
-                Turn on in {wname}
-              </button>
-            )}
-          </>
-        )}
-        {cur && pair('All other worlds (default)', !!cur.all, everywhere, locked)}
-        {cur && <p className="uw-note">{widgetStatusText(cur, wname)}. The default is for worlds that did not choose for themselves; a world's own choice is kept.</p>}
+      <div className="uw-here" role="group" aria-label={world.id ? `In ${wname}` : 'No world open'}>
+        <p className="uw-state" role="status">
+          {world.id ? (
+            <>
+              In {wname}: <strong>{on ? 'On' : 'Off'}</strong>
+            </>
+          ) : (
+            'No world is open'
+          )}
+        </p>
+        <button type="button" className="primary" disabled={!!why} onClick={() => void here(!on)}>
+          {!world.id ? 'Add to a world' : on ? `Remove from ${wname}` : `Add to ${wname}`}
+        </button>
+        {(why || turnedOffHere(cur) || (cur.enabled ? cur.auto : cur.source !== 'off' && cur.label)) && <p className="uw-note">{why || widgetStatusText(cur, wname)}</p>}
       </div>
     );
   };
+  const OtherGames = () =>
+    cur ? (
+      <details className="uw-more-part" open={openPart.other} onToggle={(e) => keepOpen('other', e.currentTarget.open)}>
+        <summary>Other games (default: {cur.all ? 'On' : 'Off'})</summary>
+        <div className="uw-row" role="group" aria-label="Games that have not chosen">
+          <span className="uw-label">Games that have not chosen</span>
+          <div className="uw-seg" role="group">
+            <button type="button" aria-pressed={!!cur.all} disabled={locked} aria-label="Other games: On" onClick={() => void everywhere(true)}>
+              On
+            </button>
+            <button type="button" aria-pressed={!cur.all} disabled={locked} aria-label="Other games: Off" onClick={() => void everywhere(false)}>
+              Off
+            </button>
+          </div>
+        </div>
+        <p className="uw-note">This does not change a game where you added or removed it yourself.</p>
+      </details>
+    ) : null;
   const changed = (f: Field): boolean => !!draft && !!cur?.defaults && !sameField(f, draft, cur);
   const resetField = (f: Field): void => {
     const a = cur?.defaults;
@@ -302,6 +324,17 @@ export function WidgetManager() {
       fail(e);
     }
   };
+  const showIn = draft && (
+    <div className="uw-field">
+      <span className="uw-label">Show in</span>
+      {mark('region')}
+      {seg<string>(
+        draft.region,
+        REGIONS.map((r) => [r, cap(r)] as const),
+        (region) => set({ region }),
+      )}
+    </div>
+  );
   return (
     <Dialog title="Widget Manager" onClose={close} wide>
       <div className="uw-manager">
@@ -316,7 +349,7 @@ export function WidgetManager() {
               </span>
               <span className="uw-name">
                 {titleOf(w)}
-                <small>{widgetStatusText(w, world.name)}</small>
+                <small>{!world.id || w.missing ? widgetStatusText(w, world.name) : `${w.enabled ? 'On' : 'Off'} in ${world.name}`}</small>
               </span>
             </button>
           ))}
@@ -366,6 +399,8 @@ export function WidgetManager() {
                 </button>
               </div>
             )}
+            {draft.was && Here()}
+            {draft.was && showIn}
             <div className="uw-field">
               <label htmlFor="uw-name">Name</label>
               {mark('name')}
@@ -376,6 +411,19 @@ export function WidgetManager() {
               {mark('icon')}
               <IconPicker id="uw-icon" value={draft.icon} fallback={(draft.name || draft.id || '?').slice(0, 1).toUpperCase()} onChange={(icon) => set({ icon })} />
             </div>
+            {!draft.was && showIn}
+            {!draft.was && (
+              <div className="uw-field">
+                <span className="uw-label">On for</span>
+                {seg<Scope>(
+                  draft.scope,
+                  [['off', 'Off'], ...(world.id ? ([['world', `This world (${world.name})`]] as const) : []), ['all', 'All worlds']],
+                  (scope) => set({ scope }),
+                )}
+              </div>
+            )}
+            {draft.was && OtherGames()}
+            <Part folded={!!draft.was} title="What it loads" open={openPart.loads} onToggle={(v) => keepOpen('loads', v)}>
             <div className="uw-field">
               <span className="uw-label">Loads</span>
               {seg<Loads>(
@@ -438,33 +486,15 @@ export function WidgetManager() {
                 </div>
               )}
             </div>
-            <div className="uw-field">
-              <span className="uw-label">Show in</span>
-              {mark('region')}
-              {seg<string>(
-                draft.region,
-                REGIONS.map((r) => [r, cap(r)] as const),
-                (region) => set({ region }),
-              )}
-            </div>
-            {!draft.was ? (
-              <div className="uw-field">
-                <span className="uw-label">On for</span>
-                {seg<Scope>(
-                  draft.scope,
-                  [['off', 'Off'], ...(world.id ? ([['world', `This world (${world.name})`]] as const) : []), ['all', 'All worlds']],
-                  (scope) => set({ scope }),
-                )}
-              </div>
-            ) : (
-              OnFor()
-            )}
+            </Part>
+            <Part folded={!!draft.was} title="Suggestions" open={openPart.rules || changed('when') || changed('never')} onToggle={(v) => keepOpen('rules', v)}>
             <div className="uw-field">
               <span className="uw-label">Suggest this widget when</span>
               {mark('when')}
               {mark('never')}
               <RulesEditor name={draft.name || draft.was} when={draft.when} never={draft.never} choices={data?.choices ?? []} worlds={saved} onWhen={(when) => set({ when })} onNever={(never) => set({ never })} />
             </div>
+            </Part>
             {error && (
               <p className="uw-note" role="alert">
                 {error}

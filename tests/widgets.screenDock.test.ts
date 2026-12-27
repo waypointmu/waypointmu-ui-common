@@ -30,3 +30,15 @@ describe('widgets on a whole-console screen', () => {
     expect(JSON.stringify(a.root)).not.toContain('win:pad');
   });
 });
+
+describe('the client\'s own widgets on a whole-console screen', () => {
+  it('are placed under their c/waypointmu ids, once; another package\'s stay away', () => {
+    const got = screenPlace(
+      { docks: {}, front: {}, floats: {}, closed: [] },
+      [{ id: 'win:waypoint-chat', pkg: 'c/waypointmu/waypoint-chat' }, { id: 'win:theirs', pkg: 'dev/someone/thing' }],
+      [{ name: 'side', takes: ['*'] }],
+      'mu/typhon/core',
+    );
+    expect(got.docked).toEqual({ side: ['win:waypoint-chat'] });
+  });
+});

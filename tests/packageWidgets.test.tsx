@@ -14,7 +14,7 @@ describe('a package widget’s title', () => {
     render(<PackageMark pkg={pkg} />);
     expect(screen.getByRole('img', { name: 'From package converted/aardwolf' }).getAttribute('title')).toBe('From package converted/aardwolf');
     cleanup();
-    expect(render(<PackageMark pkg="waypointmu/waypoint-chat" />).container.innerHTML).toBe('');
+    expect(render(<PackageMark pkg="c/waypointmu/waypoint-chat" />).container.innerHTML).toBe('');
   });
 });
 

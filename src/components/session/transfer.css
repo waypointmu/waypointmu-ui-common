@@ -1,0 +1,64 @@
+/* The package download strip over the input line: one row of one height, whatever it holds. */
+.transferstrip {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 12px;
+  background: var(--ui-panel);
+  border-top: 1px solid var(--ui-border);
+}
+.transfer-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.transferstrip.failed .transfer-name {
+  flex: 1;
+  color: var(--ui-danger);
+}
+.transfer-bar {
+  flex: 1;
+  min-width: 48px;
+  height: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.transfer-bar > div {
+  height: 100%;
+  background: var(--ui-accent);
+}
+/* no measure: a still, striped bar (nothing moves for those who turned motion off, or anyone) */
+.transfer-bar.unknown {
+  background: repeating-linear-gradient(135deg, var(--ui-accent) 0 4px, transparent 4px 10px);
+}
+.transfer-bytes {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.transferstrip button {
+  flex: none;
+  font: inherit;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .transfer-bytes {
+    display: none;
+  }
+}
+.statusbar .seg.transfer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.statusbar .seg.transfer.failed {
+  color: var(--ui-danger);
+}

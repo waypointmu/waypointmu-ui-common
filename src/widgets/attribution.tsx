@@ -2,7 +2,7 @@
 // so a title cannot: the widget's own title goes first and the package is a small mark beside it.
 // Packages in the client's own namespace are the client's and carry no mark.
 
-const OFFICIAL = 'waypointmu/';
+const OFFICIAL = 'c/waypointmu/';
 
 /** The package id of a window's owner ("pkg:ns/name"), null for the player's own and the client's. */
 export function packageOf(owner: string | undefined): string | null {

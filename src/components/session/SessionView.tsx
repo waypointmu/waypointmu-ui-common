@@ -7,6 +7,7 @@ import { GfxPane, useGfxPortStore } from '../../gfx/GfxHost';
 import { canType } from '../../lib/tfcontrol';
 import { useUi } from '../../state/stores';
 import { InputLine } from '../input/InputLine';
+import { TransferStrip } from './TransferStrip';
 import { WindowItems } from '../../surfaces/WindowItems';
 import { OutputPane } from '../output/OutputPane';
 import { SearchBar } from '../search/SearchBar';
@@ -72,6 +73,8 @@ export function SessionOutput({ session }: { session: SessionInfo }) {
         </WindowItems>
       </div>
       {review && <ReviewPane key={`review:${session.id}`} sessionId={session.id} />}
+      {/* the accessible shell lays out this output and the input line itself: the strip goes with the output */}
+      {a11y && <TransferStrip key={`transfer:${session.id}`} sessionId={session.id} />}
     </div>
   );
 }
@@ -84,6 +87,7 @@ export function SessionView({ session }: { session: SessionInfo }) {
       <SessionOutput session={session} />
       {/* an ended world keeps its command window, as in TinyFugue: /connect (or anything) runs right here */}
       {!a11y && <HintStrip />}
+      {!a11y && <TransferStrip key={session.id} sessionId={session.id} />}
       <InputLine
         sessionId={session.id}
         remoteEcho={session.remoteEcho}
