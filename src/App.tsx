@@ -1,6 +1,7 @@
 import { can } from './lib/caps';
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GplusFrame } from './gplus/GplusFrame';
+import { BarSlot } from './gplus/barSlot';
 import { LayoutSettings } from './gplus/LayoutSettings';
 import { followGplus, isAlone, useGplus } from './gplus/store';
 import { followPopouts } from './gplus/popouts';
@@ -236,6 +237,14 @@ function Workspace({ engine }: { engine: EngineAPI }) {
   // a screen that says it is the whole console draws chat, room and the rest itself: while it shows,
   // nothing is docked beside it. Hiding the screen brings the player's widgets back as they were.
   const alone = useGplus((s) => !!fg && isAlone(s, fg));
+  const [strip, setStrip] = useState<HTMLDivElement | null>(null);
+  // the screens' view switch lies over everything the workspace holds, docked widgets included
+  const underBar = (view: ReactNode): ReactNode => (
+    <BarSlot.Provider value={strip}>
+      <div ref={setStrip} className="gpf-strip" />
+      {view}
+    </BarSlot.Provider>
+  );
 
   // the Console is the screen while no world is open, and whenever its tab is picked
   if (consoleOpen || !fg || !session) return <ConsoleView />;
@@ -261,7 +270,7 @@ function Workspace({ engine }: { engine: EngineAPI }) {
         activate={(sid, a) => void engine.activate(sid, a).catch(() => undefined)}
       />
     );
-    return space && WidgetSpace ? <WidgetSpace session={fg} main={over} floatsOnly /> : over;
+    return underBar(space && WidgetSpace ? <WidgetSpace session={fg} main={over} floatsOnly /> : over);
   }
   const inner = !hasWindows ? (
     main
@@ -273,7 +282,7 @@ function Workspace({ engine }: { engine: EngineAPI }) {
     />
   );
   // the desktop window keeps every docked widget, a package's or a game's, in the player's snap regions
-  return space && WidgetSpace ? <WidgetSpace session={fg} main={inner} /> : inner;
+  return underBar(space && WidgetSpace ? <WidgetSpace session={fg} main={inner} /> : inner);
 }
 
 export function App({ engine }: { engine: EngineAPI }) {

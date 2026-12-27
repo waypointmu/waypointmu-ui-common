@@ -280,6 +280,8 @@ export interface WorldConfig {
   luaForceMudlet?: string;
   /** What a package this game offers (Client.GUI) does: '' follows the global setting. */
   mudletPush?: MudletPush | '';
+  /** Whether what this game signed installs without asking: '' follows the global setting. */
+  gameSignedInstall?: '' | 'on' | 'off';
   /** What a game's new panel does (waypointmu docs/design/19 §5.3): allow, ask or deny; '' follows the global setting. */
   uiPlace?: UIPlace | '';
   /** Who may add addon commands in this world, by scope; a scope left out follows the global setting. */
@@ -901,6 +903,8 @@ export interface Settings {
   scriptStackTraces?: boolean;
   /** What a package a game offers (Client.GUI) does: never (default), ask or automatic. */
   mudletPush?: MudletPush | '';
+  /** Install this game's signed packages automatically: '' or 'on' (default), 'off'. */
+  gameSignedInstall?: '' | 'on' | 'off';
   /** What a game's new panel does (waypointmu docs/design/19 §5.3): allow, ask or deny; '' follows the global setting. */
   uiPlace?: UIPlace | '';
   /** Who may add addon commands (toolbar buttons and menu items), by scope (waypointmu 06 "Addon commands"). */

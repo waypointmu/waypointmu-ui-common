@@ -225,7 +225,11 @@ export function WidgetsChoice({ session, model, active, offered, select }: { ses
           setAt(at ? undefined : { top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
         }}
       >
-        Widgets{active && <span aria-hidden="true"> ▾</span>}
+        Widgets
+        {/* always takes its room: the switch must not move between views */}
+        <span aria-hidden="true" style={active ? undefined : { visibility: 'hidden' }}>
+          {' ▾'}
+        </span>
       </button>
       {/* out of the bar: the text region around it may be narrow and clips */}
       {active && at && createPortal(<PickerList session={session} model={model} close={close} at={at} />, document.body)}

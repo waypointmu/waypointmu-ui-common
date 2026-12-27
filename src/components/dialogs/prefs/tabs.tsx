@@ -1307,6 +1307,31 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       title: 'Code the game sends',
       rows: [
         {
+          id: 'game-signed',
+          label: 'Install this game’s signed packages automatically',
+          hint: 'Packages approved by the certificate of the very game address you are connected to install and update without a question, and a line in the world says what arrived. Anything else is asked about: unsigned or other signers, an expired or revoked certificate, more than the sandbox allows, a changed publisher key, or a package you removed or declined.',
+          keys: ['gameSignedInstall', 'signed', 'automatic', 'package', 'offer', 'certificate'],
+          per: 'both',
+          overridden: inWorld && !!w?.gameSignedInstall,
+          reset: () => c.updateWorld({ gameSignedInstall: '' }),
+          control: (cid) =>
+            inWorld ? (
+              <Select
+                id={cid}
+                value={(w?.gameSignedInstall ?? '') as '' | 'on' | 'off'}
+                options={[['', `As in all worlds (${s.gameSignedInstall || 'on'})`], ['on', 'On'], ['off', 'Off (ask first)']]}
+                onChange={(v) => c.updateWorld({ gameSignedInstall: v })}
+              />
+            ) : (
+              <Select
+                id={cid}
+                value={(s.gameSignedInstall || 'on') as 'on' | 'off'}
+                options={[['on', 'On'], ['off', 'Off (ask first)']]}
+                onChange={(v) => c.update({ gameSignedInstall: v })}
+              />
+            ),
+        },
+        {
           id: 'mudlet-push',
           label: 'Mudlet packages a game offers',
           hint: 'A game may offer its players a Mudlet interface package (Client.GUI). Such packages are unsigned; Ask shows where it comes from, its size and sha256 before anything is installed.',

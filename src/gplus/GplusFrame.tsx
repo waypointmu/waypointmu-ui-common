@@ -7,6 +7,8 @@ import { GpScreenView, type GpModel, type GpWidget, type GpZone } from '../../pa
 import { useSessions, useSettings, useUi } from '../state/stores';
 import { activate, arrange, isAlone, isHidden, placeKey, undoRemove, useGplus, type WorldScreens } from './store';
 import { DockSlot } from './dockSlot';
+import { BarSlot } from './barSlot';
+import { createPortal } from 'react-dom';
 import { dockSize, groups, inTextport, indexAt, playerPlaces, snap, textMinimum, textPlacement, tooSmall, zoneAt, type Box } from './geometry';
 import { inputPixels } from '../lib/inputsize';
 import { worldKey } from '../lib/worldkey';
@@ -354,7 +356,9 @@ function Stage({
   });
   const cell = settings.fontSize * 0.6;
   const lineHeight = Math.round(settings.fontSize * 1.4);
-  const room = { w: size.w, h: Math.max(0, size.h - BAR) };
+  const slot = useContext(BarSlot);
+  const room = { w: size.w, h: Math.max(0, size.h - (slot === undefined ? BAR : 0)) };
+  const bar = compact ? null : <Bar session={session} model={model} />;
   const chosen = textMinimum(settings, room, inputPixels(settings, world), lineHeight, cell);
   // a screen's script may raise the text: it gets most of the window, the screen stays in reach
   const raised = !!model.textport.expanded && !away;
@@ -510,7 +514,7 @@ function Stage({
 
   return (
     <div className="gpf-stage" ref={setStage}>
-      {!compact && <Bar session={session} model={model} />}
+      {slot === undefined ? bar : slot && bar && createPortal(bar, slot)}
       <div className={`gpf-area${away ? ' gpf-away' : ''}`} ref={area}>
         {zone('top', top)}
         <div className="gpf-middle" style={{ minHeight: least.h }}>
@@ -590,10 +594,12 @@ export function GplusFrame({ session, children }: { session: string; children: R
     return () => clearTimeout(t);
   }, [moving, state, ms]);
 
+  // the bar takes room from the frame only when the frame draws it itself
+  const barHeight = useContext(BarSlot) === undefined ? BAR : 0;
   // in a screen's own textport the text is that rectangle, grown only as the player asks
   const rect =
     found && port?.classList.contains('gp-textport')
-      ? inTextport(found, settings, size.h - BAR, input, Math.round(settings.fontSize * 1.4), raised, BAR, size.w)
+      ? inTextport(found, settings, size.h - barHeight, input, Math.round(settings.fontSize * 1.4), raised, barHeight, size.w)
       : found;
   const placed = !!screens && !!rect && rect.w > 0 && rect.h > 0;
   return (

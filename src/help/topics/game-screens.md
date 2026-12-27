@@ -5,7 +5,7 @@ keywords: gmcp+, gmcp plus, screens, widgets, immersive, layout button, packages
 aliases: /widget, widget, widgets, game screens, gmcp+, layout settings
 ---
 
-A game that speaks **GMCP+** can offer a package with screens and widgets. You are asked before one is installed. Your game text and input line are drawn where the screen places them; they are never hidden. A screen with no place for them gets them beside or under it. **Layout Settings** (Preferences > Display > GMCP+, or `/widget settings`) can put them left, right or below instead.
+A game that speaks **GMCP+** can offer a package with screens and widgets. What the game you are connected to signed with its own certificate installs and updates by itself, with a line in the world saying what arrived (**Preferences > Security > Install this game’s signed packages automatically**, on by default). You are asked about anything else: unsigned or signed by others, an expired or revoked certificate, more than the sandbox allows, a changed publisher key, or a package you removed or declined before. Your game text and input line are drawn where the screen places them; they are never hidden. A screen with no place for them gets them beside or under it. **Layout Settings** (Preferences > Display > GMCP+, or `/widget settings`) can put them left, right or below instead.
 
 ## Your text and input line
 

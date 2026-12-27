@@ -77,6 +77,10 @@
   min-height: 0;
   background: var(--bg);
 }
+.gpf-strip {
+  flex: 0 0 auto;
+  min-width: 0;
+}
 .gpf-bar {
   display: flex;
   align-items: center;
