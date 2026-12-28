@@ -76,6 +76,7 @@ import { DockHome } from '../../gplus/dockSlot';
 import { useShape } from '../../gplus/shape';
 import { useGplus } from '../../gplus/store';
 import { InputModeChip, InputModePreview, inputModeCommand, useInputModes } from './inputModes';
+import { typingAt, typingHelp, useAutocorrect, type TypingPlace } from '../../../packages/model-view/src/typing';
 
 const NATIVE_DELETE = new Set(['Backspace', 'Delete', 'C-h', 'C-d']);
 const DEFAULT_EDITOR_H = 240;
@@ -1062,14 +1063,22 @@ export function InputLine({
     }
   };
 
+  useAutocorrect();
+  // a phone has its own Cmd/Say/Pose chip: Cmd is the mode that sends a line as typed
+  const sends = document.documentElement.dataset.wpmuForm === 'phone' ? parts().outgoing : undefined;
+  const cmd = sends ? sends('a', sessionId, session?.name ?? '') === 'a' : modes.shown && !modes.active;
+  const place: TypingPlace = cmd ? 'cmd' : 'talk';
+  // the chip is drawn and kept by the phone parts: look again after a press in the dock
+  const [, pressed] = useState(0);
+  // a mode picked in the box is where the player now is, typed in or not
+  useEffect(() => typingAt(place), [place]);
   const common = {
     ref,
+    onFocus: () => typingAt(place),
     value: st.text,
     disabled,
-    spellCheck: false,
     autoComplete: 'off',
-    autoCapitalize: 'off',
-    autoCorrect: 'off',
+    ...typingHelp(st.text, place),
   } as const;
 
   const openHistory = (): void => useUi.getState().openDialog('history');
@@ -1177,7 +1186,7 @@ export function InputLine({
 
   return (
     <DockHome>
-    <div className={compact ? 'inputdock compact' : 'inputdock'}>
+    <div className={compact ? 'inputdock compact' : 'inputdock'} onClick={() => pressed((n) => n + 1)}>
       {handle}
       {compact && LoginCard && <LoginCard session={sessionId} />}
       <div className="inputline">

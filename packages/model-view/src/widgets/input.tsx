@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import type { WidgetProps } from '../NodeView';
 import { useDebounced, useDialogValue, useSynced } from '../hooks';
+import { typingAt, typingHelp, useAutocorrect } from '../typing';
 import { clamp, isObj, list, num, text } from '../values';
 import { MenuItems, menuKeys } from './menu';
 
@@ -138,6 +139,7 @@ export function Slider({ node, p, base, fire }: WidgetProps) {
 export function Input({ node, p, base, fire }: WidgetProps) {
   const [value, setValue] = useSynced(text(p.value));
   const later = useDebounced(300);
+  useAutocorrect();
   useDialogValue(node.id, 'value', value);
   return (
     <label {...base} className={`mw-field ${base.className}`}>
@@ -149,7 +151,8 @@ export function Input({ node, p, base, fire }: WidgetProps) {
         disabled={p.enabled === false}
         aria-label={base['aria-label'] ?? (text(p.placeholder) || node.id)}
         autoComplete="off"
-        spellCheck={false}
+        {...typingHelp(value, 'chat', p.secret === true)}
+        onFocus={() => typingAt('chat')}
         onChange={(e) => {
           const v = e.target.value;
           setValue(v);

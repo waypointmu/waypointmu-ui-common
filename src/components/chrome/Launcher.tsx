@@ -1,3 +1,4 @@
+import { AutocorrectButton } from '../input/AutocorrectButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { handleMenuAction, showConnected } from '../../state/controller';
@@ -231,6 +232,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
           <b>WaypointMU</b>
           {line && <small>{line}</small>}
         </div>
+        <AutocorrectButton />
       </div>
 
       <div className="lp-world" aria-label="This world">
