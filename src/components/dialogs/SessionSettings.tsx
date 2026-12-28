@@ -9,6 +9,7 @@ import { squatterLabel } from '../../lib/tfcontrol';
 import type { RelayBook, WorldConfig } from '../../api/types';
 import { isGameTypeChoice } from '../../api/types';
 import { detectedLabel } from './WorldManager';
+import { TranslateSettings } from './TranslateSettings';
 import { useGplus } from '../../gplus/store';
 import { worldOf } from '../../lib/worldof';
 import { displayWorldName } from '../../lib/worldName';
@@ -202,6 +203,8 @@ export function SessionSettings() {
               : "Changing it affects this connection only; a world's own setting is in Worlds."}
           </p>
         </fieldset>
+
+        <TranslateSettings session={s} />
 
         {gplus && (
           <p>

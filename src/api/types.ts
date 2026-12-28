@@ -245,6 +245,13 @@ export interface WorldConfig {
   type?: string;
   tls: boolean;
   tlsVerify: 'strict' | 'pin' | 'insecure';
+  /** How to connect: 'auto' detects (TLS, WebSocket, plain); '' or absent: as `tls` says; else that kind only. */
+  connect?: '' | 'auto' | 'tls' | 'wss' | 'plain' | 'ws';
+  /** More than one address (the engine tries the encrypted ones first). */
+  endpoints?: { kind: 'tls' | 'wss' | 'plain' | 'ws'; host?: string; port?: number; url?: string }[];
+  /** Kept by the client: what connected last, and that an encrypted connection has worked. */
+  lastEndpoint?: string;
+  encryptedSeen?: boolean;
   /** An override of the connection's charset: 'auto' (default: negotiated, then detected, then UTF-8), 'utf-8', 'latin1' or any charset name the engine knows. */
   encoding: string;
   via: 'direct' | string;

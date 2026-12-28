@@ -1,0 +1,30 @@
+/* a translated row: the translation takes its own line under the original */
+.row.translated {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+/* left out of selection and copy, which give what the game sent */
+.row .tr-line {
+  flex: 0 0 100%;
+  color: var(--ui-text-dim);
+  padding-left: 2ch;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.output-wrap .tr-status {
+  position: absolute;
+  top: 4px;
+  right: 18px;
+  max-width: calc(100% - 36px);
+  padding: 4px 8px;
+  background: var(--ui-panel, Canvas);
+  color: var(--ui-text, CanvasText);
+  border: 1px solid var(--ui-border, GrayText);
+  border-radius: 6px;
+  font-family: var(--ui-font);
+  font-size: 0.85rem;
+  z-index: 3;
+}
+.sset .tr-status {
+  margin: 6px 0 0;
+}

@@ -7,6 +7,7 @@ import { INITIAL_PAUSE, isAtBottom, pauseReducer } from '../../lib/pause';
 import type { PauseEvent, PauseState } from '../../lib/pause';
 import type { HighlightRange } from '../../lib/runs';
 import { LineRow } from './LineRow';
+import { TranslatedLine, TranslationStatus, useTabTranslation } from './Translation';
 import { registerOutput } from './handle';
 import { measureCells, paneCells } from '../../lib/measure';
 import { blockAt, classify, MAX_COLS } from '../../lib/widelines';
@@ -366,6 +367,18 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     [],
   );
 
+  // a translation that arrives makes its row taller: at the live end, stay there
+  const translation = useTabTranslation(sessionId);
+  const followFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(followFrame.current), []);
+  const onTranslated = useCallback(() => {
+    if (followFrame.current) return;
+    followFrame.current = requestAnimationFrame(() => {
+      followFrame.current = 0;
+      if (!pauseRef.current.paused) followRef.current();
+    });
+  }, []);
+
   // Tell the engine our size (NAWS), debounced.
   const engine = useUi((s) => s.engine);
   const mudlet = useSessions((s) => !!s.sessions[sessionId]?.mudlet);
@@ -515,7 +528,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
                 data-seq={line.seq}
                 data-block={w.block}
                 ref={virtualizer.measureElement}
-                className={`row k-${line.kind}${line.prompt ? ' prompt' : ''}`}
+                className={`row k-${line.kind}${line.prompt ? ' prompt' : ''}${translation ? ' translated' : ''}`}
                 style={{ transform: `translateY(${vi.start}px)` }}
               >
                 <LineRow
@@ -527,6 +540,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
                   zoom={w.zoom}
                   ruleCols={w.ruleCols}
                 />
+                {translation && <TranslatedLine line={line} pair={translation} onShown={onTranslated} />}
               </div>
             );
           })}
@@ -535,6 +549,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       {borderCss && <style>{borderCss}</style>}
       {MudletOverlay && <MudletOverlay session={sessionId} />}
       <BusyLine />
+      {translation && <TranslationStatus pair={translation} />}
       {pause.paused && (
         <button
           type="button"

@@ -71,6 +71,7 @@ export const blank = (): WorldConfig => ({
   host: '',
   port: 4201,
   tls: false,
+  connect: 'auto',
   tlsVerify: 'strict',
   encoding: 'auto',
   via: 'direct',
@@ -124,7 +125,8 @@ export function validateWorld(w: WorldConfig, others: readonly WorldConfig[]): s
   const host = w.host.trim();
   if (!host) return "Give the game's host name or address.";
   if (/\s/.test(host)) return 'The host cannot contain spaces.';
-  if (host.includes('://')) return 'Give the host name only, without telnet:// or another scheme.';
+  if (host.includes('://') && !/^(telnets?|tls|ssl|wss?|https?):\/\/[^/]/i.test(host))
+    return 'An address starts with telnet://, telnets://, ws://, wss://, http:// or https://.';
   if (!Number.isInteger(w.port) || w.port < 1 || w.port > 65535)
     return 'The port is a whole number from 1 to 65535.';
   const delay = w.login?.delayMs ?? 0;
@@ -1003,11 +1005,35 @@ export function WorldManager() {
                 )}
                 <div className="checks">
                   <label className="check">
+                    Connection{' '}
+                    <select
+                      aria-label="Connection"
+                      disabled={locked('tls')}
+                      value={draft.connect ?? ''}
+                      onChange={(e) => {
+                        const v = e.target.value as NonNullable<WorldConfig['connect']>;
+                        set('connect', v);
+                        if (v && v !== 'auto') set('tls', v === 'tls');
+                      }}
+                    >
+                      {!draft.connect && <option value="">As the TLS box says</option>}
+                      <option value="auto">Auto</option>
+                      <option value="tls">TLS</option>
+                      <option value="plain">Plain (not encrypted)</option>
+                      <option value="wss">Secure WebSocket</option>
+                      <option value="ws">WebSocket (not encrypted)</option>
+                    </select>
+                  </label>
+                  <label className="check">
                     <input
                       type="checkbox"
                       checked={draft.tls}
                       disabled={locked('tls')}
-                      onChange={(e) => set('tls', e.target.checked)}
+                      onChange={(e) => {
+                        set('tls', e.target.checked);
+                        // a chosen kind follows the box; unticked, it is found out
+                        if (draft.connect) set('connect', e.target.checked ? 'tls' : 'auto');
+                      }}
                     />{' '}
                     {!can('directConnect') ? (
                       <span title={WEB_TLS_HINT}>Use TLS to the game</span>
@@ -1021,7 +1047,7 @@ export function WorldManager() {
                       Certificate{' '}
                       <select
                         aria-label="Certificate"
-                        disabled={!draft.tls}
+                        disabled={!draft.tls && draft.connect !== 'auto'}
                         value={
                           draft.tlsVerify === 'pin' || draft.tlsVerify === 'insecure'
                             ? draft.tlsVerify
