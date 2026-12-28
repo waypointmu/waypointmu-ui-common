@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { WorldConfig } from '../api/types';
+import type { SessionInfo, WorldConfig } from '../api/types';
 
 /** What the World manager gives an extension of it. */
 export interface WorldManagerContext {
@@ -42,6 +42,11 @@ export interface UIOverrides {
   Preferences?: ComponentType;
   /** Adds to the World manager. */
   worldManager?: WorldManagerExtension;
+  /**
+   * A hook: set while another of the player's devices has this session's game, with what that device
+   * is ('' when not known). The input line then gives way to a button that takes the game back.
+   */
+  useElsewhere?: (session: SessionInfo) => { label: string } | null;
 }
 
 let overrides: UIOverrides = {};

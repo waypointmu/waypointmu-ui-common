@@ -17,7 +17,9 @@ export function runChromeCmd(cmd: ChromeCmd, controller: Controller | null): voi
   if (cmd.action === 'layout-menu') openWidgetMenu();
   // the same list as "Widgets ▾"; a world with no view switch has only the player's own: the Manager
   else if (cmd.action === 'widget-list') {
-    if (!useWidgetList.getState().show() && controller) handleMenuAction('widget-manager', controller);
+    // a phone hides the view switch the list hangs from, so it gets the Manager
+    const phone = document.documentElement.dataset.wpmuForm === 'phone';
+    if ((phone || !useWidgetList.getState().show()) && controller) handleMenuAction('widget-manager', controller);
   }
   else if (cmd.action && controller) handleMenuAction(cmd.action, controller);
 }

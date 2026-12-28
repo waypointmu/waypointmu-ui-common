@@ -399,3 +399,33 @@ button[role='switch']:disabled {
 .uw-here .uw-note { flex-basis: 100%; }
 .uw-more-part > summary { cursor: pointer; padding: 4px 0; font-weight: 600; }
 .ws-menu:has(.uw-inline) { max-height: calc(100vh - 110px); overflow-y: auto; }
+
+/* back to the list: shown on phones only, where the list and the form take turns */
+.uw-manager button.uw-back { display: none; }
+html[data-wpmu-form='phone'] .uw-manager { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; height: auto; }
+html[data-wpmu-form='phone'] .uw-list { overflow: visible; border-right: 0; padding-right: 0; }
+html[data-wpmu-form='phone'] .uw-item { min-height: 48px; }
+html[data-wpmu-form='phone'] .uw-manager:has(> .uw-form) > .uw-list { display: none; }
+html[data-wpmu-form='phone'] .uw-manager > button.uw-back {
+  display: block;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius, 8px);
+  background: transparent;
+  color: var(--ui-text, var(--fg));
+  font: inherit;
+}
+html[data-wpmu-form='phone'] .uw-form { overflow: visible; }
+html[data-wpmu-form='phone'] .uw-empty { margin: 8px 0 0; }
+html[data-wpmu-form='phone'] .uw-form button,
+html[data-wpmu-form='phone'] .uw-form input[type='text'],
+html[data-wpmu-form='phone'] .uw-form select,
+html[data-wpmu-form='phone'] .uw-form summary,
+html[data-wpmu-form='phone'] .uw-icon-btn { min-height: 44px; }
+html[data-wpmu-form='phone'] .uw-icon-btn { width: 44px; }
+html[data-wpmu-form='phone'] .uw-form select,
+html[data-wpmu-form='phone'] .uw-form input[type='text'],
+html[data-wpmu-form='phone'] .uw-form .expr-recipes { max-width: 100%; min-width: 0; box-sizing: border-box; }
+html[data-wpmu-form='phone'] .uw-form .expr-recipes { flex-wrap: wrap; }

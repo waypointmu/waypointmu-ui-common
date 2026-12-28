@@ -110,3 +110,13 @@
   height: 0;
   overflow: hidden;
 }
+
+/* phones: the » menu is fixed to the screen, or .tb-items' overflow clips it out of sight */
+html[data-wpmu-form='phone'] .tb-menu {
+  position: fixed;
+  top: calc(var(--wpmu-vvt, 0px) + env(safe-area-inset-top) + 50px);
+  right: max(8px, env(safe-area-inset-right));
+  max-height: calc(var(--wpmu-vvh, 100dvh) - env(safe-area-inset-top) - 58px);
+}
+html[data-wpmu-form='phone'] .tb-menu button { min-height: 44px; }
+html[data-wpmu-form='phone'] .tb-menu .tb-key { display: none; }

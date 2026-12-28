@@ -369,6 +369,19 @@ export function WidgetManager() {
             </button>
           )}
         </div>
+        {(panel || draft) && (
+          <button
+            type="button"
+            className="uw-back"
+            onClick={() => {
+              setDraft(null);
+              setCode(null);
+              setPanel(null);
+            }}
+          >
+            ← All widgets
+          </button>
+        )}
         {panel ? (
           <PackageDetail world={world.id} data={data} picked={panel} done={close} />
         ) : !draft ? (

@@ -2540,3 +2540,38 @@ html[data-a11y='on'] .output .blink {
 .review-keys summary {
   cursor: pointer;
 }
+
+/* ---- phones: connection settings and scrollback search fit the width ---- */
+html[data-wpmu-form='phone'] .sset,
+html[data-wpmu-form='phone'] .sset fieldset { min-width: 0; }
+html[data-wpmu-form='phone'] .sset-row { flex-wrap: wrap; }
+html[data-wpmu-form='phone'] .sset-value { min-width: 0; flex: 1 1 10em; overflow-wrap: anywhere; }
+html[data-wpmu-form='phone'] .sset select,
+html[data-wpmu-form='phone'] .sset input:not([type='checkbox']):not([type='radio']) { max-width: 100%; min-width: 0; }
+/* search: the field and Close on the first line, options and arrows on the second */
+html[data-wpmu-form='phone'] .searchbar { flex-wrap: wrap; gap: 4px; }
+html[data-wpmu-form='phone'] .searchbar input[type='search'] { flex: 1 1 calc(100% - 52px); max-width: none; min-width: 0; }
+html[data-wpmu-form='phone'] .searchbar button { flex: none; min-width: 44px; min-height: 44px; }
+html[data-wpmu-form='phone'] .searchbar button[aria-label='Close search'] { order: 1; font-size: 22px; }
+html[data-wpmu-form='phone'] .searchbar label,
+html[data-wpmu-form='phone'] .searchbar .count,
+html[data-wpmu-form='phone'] .searchbar button:not([aria-label='Close search']) { order: 2; }
+html[data-wpmu-form='phone'] .searchbar label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; }
+html[data-wpmu-form='phone'] .searchbar label input { width: 20px; height: 20px; min-height: 0; margin: 0; }
+html[data-wpmu-form='phone'] .searchbar .count { flex: 1; min-width: 0; text-align: right; }
+@media (max-height: 500px) and (pointer: coarse) {
+  html[data-wpmu-form='phone'] .searchbar input[type='search'] { flex: 1 1 12em; }
+  html[data-wpmu-form='phone'] .searchbar button[aria-label='Close search'] { order: 3; }
+  html[data-wpmu-form='phone'] .searchbar .count { flex: none; min-width: 70px; }
+}
+
+/* command history: the keyboard hint means nothing to a finger */
+@media (hover: none) and (pointer: coarse) {
+  .dialog:has(.hbrowser) .dfoot .hint { display: none; }
+}
+html[data-wpmu-form='phone'] .dialog:has(.hbrowser) .dfoot { flex-wrap: wrap; }
+html[data-wpmu-form='phone'] .dialog:has(.hbrowser) .dfoot > button { flex: 1 0 auto; min-height: 44px; }
+
+/* dialog heads: no taller than the close button needs */
+html[data-wpmu-form='phone'] .dialog .dhead { padding: max(4px, env(safe-area-inset-top)) 12px 4px; }
+html[data-wpmu-form='phone'] .hbrowser button { min-width: 44px; }

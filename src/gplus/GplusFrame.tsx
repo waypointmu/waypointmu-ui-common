@@ -17,7 +17,7 @@ import { Viewscreen } from './Viewscreen';
 import { useShape } from './shape';
 import { parts } from '../parts';
 import { LayoutButton, WidgetsChoice } from './LayoutPanel';
-import { useWidgetsOwned } from '../widgets/owned';
+import { useWidgetSpace, useWidgetsOwned } from '../widgets/owned';
 import { useContext } from 'react';
 import '../../packages/model-view/src/model.css';
 import '../../packages/model-view/src/gplus/gplus.css';
@@ -200,6 +200,13 @@ function UndoNotice({ session, model }: { session: string; model: GpModel }) {
   );
 }
 
+/** Whether the widget container (snap regions) holds the view. A phone's or tablet's sheet also owns
+ * the model windows, but it draws no package widgets and pins no input line: those stay the screen's. */
+function useContainerOwns(): boolean {
+  const space = useWidgetSpace((s) => s.on);
+  return useWidgetsOwned() && space;
+}
+
 const UNDO_MS = 12_000;
 
 /** "Immersive View | Widgets | Text Only": what is seen now is pressed. Text Only is what the hide
@@ -246,7 +253,7 @@ function ViewSwitch({ session, model }: { session: string; model: GpModel }) {
 
 function Bar({ session, model }: { session: string; model: GpModel }) {
   // in the desktop window the header's Layout button holds all of this
-  const owned = useWidgetsOwned();
+  const owned = useContainerOwns();
   const nav = model.nav ?? [];
   // the view buttons switch immersive screens: the widgets view has nothing for them to change
   const tabs = model.presentation === 'immersive' && nav.length > 1;
@@ -342,7 +349,7 @@ function Stage({
 
   // what the player hid stays mounted, unseen, so that it comes back as it was
   // in the desktop window the widgets are the widget container's (src/widgets), in the player's snap regions
-  const owned = useWidgetsOwned();
+  const owned = useContainerOwns();
   const alone = useGplus((s) => isAlone(s, session));
   const widgets = owned || alone || model.presentation === 'text' ? [] : (model.widgets ?? []).filter((w) => !w.window);
   const dock = (z: GpZone): GpWidget[][] => (compact ? [] : groups(widgets, z));
@@ -559,7 +566,7 @@ const BAR = 31;
 export function GplusFrame({ session, children }: { session: string; children: ReactNode }) {
   const screens = useGplus((s) => s.by[session]);
   // the widget container pins the input bar itself; without one a screen's input goes under the screen
-  const owned = useWidgetsOwned();
+  const owned = useContainerOwns();
   const pinned = useContext(DockSlot);
   const away = useGplus((s) => isHidden(s, session));
   const [stage, setStage] = useState<HTMLElement | null>(null);
