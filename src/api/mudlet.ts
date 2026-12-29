@@ -310,6 +310,8 @@ export interface WorldPkg {
   adoptedFrom?: string[];
   trust?: string;
   excluded?: boolean;
+  /** part of the app: switched on and off, never removed, moved or updated */
+  managed?: boolean;
   /** set when the world lists the package itself */
   ver?: PkgVersion;
 }
@@ -322,6 +324,8 @@ export interface WorldPackages {
   every: WorldPkg[];
   extensions: WorldPkg[];
   attached?: boolean;
+  /** what this client's section does not do: it leaves those controls out */
+  without?: ('data' | 'versions')[];
 }
 
 /** One package of Mudlet's repository (engine.RepoPackage). */

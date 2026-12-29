@@ -244,7 +244,7 @@ export function InputLine({
   // a phone or a tablet held upright (web only): the plain input alone, which grows with what is
   // typed. The multi-line editor the player had is kept for a window with room.
   const compact = useShape(can('adaptiveLayout')) !== 'wide';
-  const { EditorPane, LoginCard, PhoneKeys } = parts();
+  const { EditorPane, LoginCard, PhoneKeys, ExtrasButton } = parts();
   const [wantsEditor, setEditor] = useState(false);
   const editor = wantsEditor && !compact && !!EditorPane && !a11y; // no code editor in Accessibility mode
   // the game's widgets, where their show/hide button belongs beside the input
@@ -1232,7 +1232,7 @@ export function InputLine({
           </span>
         )}
         <span className="ibtns">
-          {(speechOn || (flags.setting && !compact) || hasWidgets) && (
+          {(speechOn || (flags.setting && !compact) || hasWidgets || (compact && !!ExtrasButton)) && (
             <span className="ibtns-row">
               {speechOn && (
                 <>
@@ -1262,7 +1262,8 @@ export function InputLine({
                   )}
                 </>
               )}
-              {hasWidgets && (
+              {compact && ExtrasButton && <ExtrasButton session={sessionId} />}
+              {hasWidgets && !ExtrasButton && (
                 <button
                   type="button"
                   className="widgetsbtn"

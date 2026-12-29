@@ -15,6 +15,7 @@ import { MANAGED_HINT } from '../../lib/pkgState';
 const KIND: Record<string, string> = {
   mudlet: 'Mudlet',
   wpk: 'WaypointMU',
+  mudcpk: 'WaypointMU',
   extension: 'Extension',
   lib: 'Library',
 };
@@ -109,7 +110,7 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
   const row = (p: WorldPkg, i: number) => {
     const active = p.state !== 'inactive';
     // part of the app: it is switched on and off here, never updated, pinned or switched to another version
-    const managed = lib.some((x) => x.managed && x.id.toLowerCase() === p.id.toLowerCase());
+    const managed = !!p.managed || lib.some((x) => x.managed && x.id.toLowerCase() === p.id.toLowerCase());
     return [
       <tr key={p.id} data-testid={`wm-pkg-${p.id}`}>
         <td>{i + 1}</td>
@@ -121,6 +122,7 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
             </span>
           )}
           {p.rule && <span className="dim small"> (added by rule)</span>}
+          {p.trust === 'game' && !p.adoptedFrom?.length && <span className="dim small"> (from the game)</span>}
           {p.adoptedFrom?.length ? (
             <span className="dim small"> (from {p.adoptedFrom.join(', ')}’s game)</span>
           ) : null}
@@ -135,7 +137,7 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
           <button
             type="button"
             aria-label={`Move ${p.id} up`}
-            disabled={busy || i === 0}
+            disabled={busy || i === 0 || managed}
             onClick={() => void op({ op: 'order', id: p.id, pos: i })}
           >
             ▲
@@ -143,7 +145,7 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
           <button
             type="button"
             aria-label={`Move ${p.id} down`}
-            disabled={busy || i === list.length - 1}
+            disabled={busy || i === list.length - 1 || managed || list[i + 1]?.managed}
             onClick={() => void op({ op: 'order', id: p.id, pos: i + 2 })}
           >
             ▼
@@ -163,13 +165,15 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
             </button>
           )}
           {p.ver && !managed && versionButton(p)}
-          <button
-            type="button"
-            aria-expanded={dataOf === p.id}
-            onClick={() => setDataOf(dataOf === p.id ? '' : p.id)}
-          >
-            Data…
-          </button>
+          {!wp?.without?.includes('data') && (
+            <button
+              type="button"
+              aria-expanded={dataOf === p.id}
+              onClick={() => setDataOf(dataOf === p.id ? '' : p.id)}
+            >
+              Data…
+            </button>
+          )}
           <button type="button" onClick={() => usePkgNav.getState().open(world, p.id)}>
             Details…
           </button>
@@ -249,7 +253,7 @@ export function WorldPackagesSection({ worldId }: { worldId: string }) {
           <ul className="wm-pkg-shared">{wp!.extensions.map(shared)}</ul>
         </>
       )}
-      {wp && list.length + wp.every.filter((p) => p.ver).length > 0 && (
+      {wp && !wp.without?.includes('versions') && list.length + wp.every.filter((p) => p.ver).length > 0 && (
         <UpdateAll key={world} world={world} disabled={busy} />
       )}
       <div className="actions">

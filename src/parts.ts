@@ -38,6 +38,8 @@ export interface MobileParts {
   /** What is sent for a line typed on a phone, after the Cmd / Say / Pose choice. */
   outgoing: (text: string, session: string, world: string) => string;
   CompactWidgets: Part;
+  /** The button beside the input that shows and hides what is around the game text; given { session }. */
+  ExtrasButton: Part;
   worlds: {
     Card: Part;
     GroupHead: Part;
