@@ -302,6 +302,8 @@ export interface WorldConfig {
    * "<package id>.<field id>": text, or a boolean for a toggle. Kept and exported with the world.
    */
   ext?: Record<string, string | boolean>;
+  /** Marked by the player in the phone app's world list. */
+  favourite?: boolean;
 }
 
 /** One entry of a contributed brand-menu section. */
