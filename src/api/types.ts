@@ -877,6 +877,8 @@ export interface Settings {
   warnUnbalanced: boolean;
   /** Bring a lost link to a squatter back by itself (laptop sleep, network drop). */
   autoReconnectSquatters: boolean;
+  /** The phone app reconnects ended sessions when the player returns to it (absent = on). */
+  reconnectOnReturn?: boolean;
   /** Offer relays per-message DEFLATE compression (wire feature zlink); off by default, applies at the next connect. */
   relayCompression: boolean;
   /** The player's own name for this device ("Home Mac"), shown to their other sessions when this one takes control from them. Empty unless typed; never a host name. */
