@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { SessionInfo, WorldConfig } from '../api/types';
+import type { InputLineProps } from '../components/input/InputLine';
 
 /** What the World manager gives an extension of it. */
 export interface WorldManagerContext {
@@ -38,6 +39,11 @@ export interface WorldManagerExtension {
 export interface UIOverrides {
   /** Replaces the menu bar (the web shell's brand button + drawer). */
   TopChrome?: ComponentType;
+  /**
+   * Replaces the input line (a shell with a native input bar). It may draw nothing; it drives
+   * components/input/useInputDriver.ts and mounts what the line carried (parts().LoginCard).
+   */
+  inputBar?: ComponentType<InputLineProps>;
   /** Replaces the Preferences dialog with a host-specific view. */
   Preferences?: ComponentType;
   /** Adds to the World manager. */

@@ -31,7 +31,7 @@ import { scriptingSections } from './scripting';
 import { UpdatesControl } from './Updates';
 import { extensionsSections } from './extensions';
 import { describeCap } from '../PermissionPrompt';
-import { SHOW_MUDLET } from '../../../lib/features';
+import { showMudlet } from '../../../lib/features';
 import type { RowDef, SectionDef, TabDef } from './model';
 import type { MudletPush } from '../../../api/mudlet';
 import type { UIPlace } from '../../../api/types';
@@ -1264,7 +1264,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
               <button type="button" onClick={() => useUi.getState().openDialog('packages')}>
                 Package Manager...
               </button>
-              {SHOW_MUDLET && (
+              {showMudlet() && (
                 <button type="button" onClick={() => useUi.getState().openDialog('mudletrepo')}>
                   Mudlet repository...
                 </button>

@@ -1,3 +1,4 @@
+import { can } from '../lib/caps';
 import { toggleDevTools, winnav } from '../devtools/winnav';
 import { purgeDraftOfClosed } from '../lib/draftPurge';
 import { actionUnavailable, UNAVAILABLE_TEXT, unavailableName } from '../a11y/gate';
@@ -21,7 +22,7 @@ import { useScreens } from '../screens/store';
 import { runUndoRedo } from '../lib/editcommands';
 import { setThemes } from '../themes';
 import { lineText } from '../lib/runs';
-import { SHOW_MUDLET } from '../lib/features';
+import { showMudlet } from '../lib/features';
 import { parts } from '../parts';
 import { applyLocalWorld, refreshLinks, useRelayLinks } from './relayLinks';
 import { applyLostEvent, useLost } from './lost';
@@ -712,10 +713,10 @@ export function handleMenuAction(action: string, controller: Controller): void {
       u.openDialog('widget-manager');
       break;
     case 'files': // the File Manager: only where a shell registered it and turned it on
-      if (parts().filesEnabled?.()) u.openDialog('files');
+      if (can('fileBrowser') && parts().filesEnabled?.()) u.openDialog('files');
       break;
     case 'mudletrepo':
-      if (SHOW_MUDLET) u.openDialog('mudletrepo');
+      if (showMudlet()) u.openDialog('mudletrepo');
       break;
 
       break;

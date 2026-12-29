@@ -12,7 +12,7 @@ const make = (o: ConstructorParameters<typeof MockEngine>[0] = {}): MockEngine =
 };
 afterEach(() => engines.splice(0).forEach((e) => e.dispose()));
 
-const API_METHODS: (keyof EngineAPI)[] = [
+const API_METHODS: Exclude<keyof EngineAPI, 'sendSecret'>[] = [
   'listWorlds',
   'saveWorld',
   'deleteWorld',

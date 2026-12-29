@@ -19,6 +19,7 @@ export const NO_ROOM = 'The Object Editor needs a larger screen than this one.';
 export function openObjectEditor(arg = ''): void {
   const ui = useUi.getState();
   const fg = useSessions.getState().fg;
+  if (!can('codeEditor')) return;
   // a phone or a tablet held upright (web only) has no editor; its entry points are not shown either
   if (currentShape(can('adaptiveLayout')) !== 'wide') {
     ui.toast('info', NO_ROOM);
@@ -58,5 +59,5 @@ export function editorOffered(offers: ScreenInfo[], s: Pick<SessionInfo, 'id' | 
 export const useEditorOffered = (): boolean => {
   const offers = useScreens((s) => s.offers);
   const fg = useSessions((s) => (s.fg ? s.sessions[s.fg] : undefined));
-  return editorOffered(offers, fg);
+  return can('codeEditor') && editorOffered(offers, fg);
 };

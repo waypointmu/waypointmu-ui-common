@@ -12,7 +12,7 @@ import { create } from 'zustand';
 import { Dialog } from './Dialog';
 import { useSessions, useUi } from '../../state/stores';
 import { openExternal } from '../../api/wails';
-import { SHOW_MUDLET } from '../../lib/features';
+import { showMudlet } from '../../lib/features';
 import { hostHidesPackageAction, packagesWhere } from '../../lib/host';
 import type {
   LibraryItem,
@@ -1170,7 +1170,7 @@ function InstallBar({ worlds, initial, after }: { worlds: string[]; initial: str
             Install from file…
           </button>
         )}
-        {SHOW_MUDLET && (
+        {showMudlet() && (
           <button
             type="button"
             disabled={!!busy}

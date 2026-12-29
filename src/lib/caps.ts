@@ -23,12 +23,25 @@ export type Capability =
   /** Showing a file in the file manager, or opening it in its default app. */
   | 'revealFile'
   /** Updating itself from the releases page and restarting (/update, /restart, Settings > Updates). */
-  | 'appUpdate';
+  | 'appUpdate'
+  /** The code editor: the multi-line editor, script editing and the Object Editor. */
+  | 'codeEditor'
+  /** The developer tools panel. */
+  | 'devTools'
+  /** The File Manager. */
+  | 'fileBrowser'
+  /** The UI for Mudlet scripts and packages (still hidden everywhere: lib/features). */
+  | 'mudletScripts'
+  /** Packages' immersive screens. */
+  | 'immersiveScreens';
 
 export type AppKind = 'desktop' | 'web' | 'phone';
 
+const screens: readonly Capability[] = ['codeEditor', 'devTools', 'fileBrowser', 'mudletScripts', 'immersiveScreens'];
+
 const byKind: Record<AppKind, readonly Capability[]> = {
   desktop: [
+    ...screens,
     'nativeWindow',
     'directConnect',
     'pairedRelays',
@@ -39,7 +52,7 @@ const byKind: Record<AppKind, readonly Capability[]> = {
     'revealFile',
     'appUpdate',
   ],
-  web: ['adaptiveLayout'],
+  web: ['adaptiveLayout', ...screens],
   phone: ['adaptiveLayout', 'directConnect'],
 };
 

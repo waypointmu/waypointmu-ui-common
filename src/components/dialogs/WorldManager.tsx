@@ -21,7 +21,7 @@ import { squatterLabel } from '../../lib/tfcontrol';
 import { Dialog, Field } from './Dialog';
 import { fieldValue, selectOptions, withFieldValue } from '../../lib/worldFields';
 import { host, hostSupport } from '../../lib/host';
-import { SHOW_MUDLET } from '../../lib/features';
+import { showMudlet } from '../../lib/features';
 import { EmptyArt } from '../brand/Brand';
 import { useShape } from '../../gplus/shape';
 import { uiOverrides } from '../../lib/ui';
@@ -1280,7 +1280,7 @@ export function WorldManager() {
               </Section>
 
               <Section title="Scripting">
-                {SHOW_MUDLET && !hidden('luaMode') && (<>
+                {showMudlet() && !hidden('luaMode') && (<>
                 <Choice
                   label="Lua mode"
                   value={draft.luaMode}
@@ -1318,7 +1318,7 @@ export function WorldManager() {
                     onChange={(v) => set('js', v)}
                   />
                 )}
-                {SHOW_MUDLET && !hidden('mudletPush') && (
+                {showMudlet() && !hidden('mudletPush') && (
                 <Choice
                   label="Mudlet interfaces from the game"
                   value={draft.mudletPush}

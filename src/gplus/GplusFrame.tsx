@@ -227,7 +227,7 @@ function ViewSwitch({ session, model }: { session: string; model: GpModel }) {
   return (
     <span className="gpf-switch" role="group" aria-label="View">
       {/* aria-disabled, not disabled: the reason stays reachable by pointer and keyboard */}
-      <button
+      {can('immersiveScreens') && <button
         type="button"
         aria-pressed={!textOnly && model.presentation === 'immersive'}
         aria-disabled={offered('immersive') ? undefined : true}
@@ -235,7 +235,7 @@ function ViewSwitch({ session, model }: { session: string; model: GpModel }) {
         onClick={() => show('immersive')}
       >
         Immersive View
-      </button>
+      </button>}
       <WidgetsChoice session={session} model={model} active={!textOnly && model.presentation === 'widgets'} offered={offered('widgets')} select={() => show('widgets')} />
       <button
         type="button"
@@ -344,7 +344,8 @@ function Stage({
   const { CompactWidgets } = parts();
   const engine = useUi((s) => s.engine);
   useEffect(() => {
-    void engine?.gplusCompact?.(compact)?.catch(() => undefined);
+    // an app without immersive screens has the engine treat its window as a small one for this
+    void engine?.gplusCompact?.(compact || !can('immersiveScreens'))?.catch(() => undefined);
   }, [engine, compact]);
 
   // what the player hid stays mounted, unseen, so that it comes back as it was

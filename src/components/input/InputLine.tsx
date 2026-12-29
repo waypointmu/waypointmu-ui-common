@@ -1,4 +1,7 @@
 import { can } from '../../lib/caps';
+import { uiOverrides } from '../../lib/ui';
+import { blockOpts, useInputDriver } from './useInputDriver';
+import type { InputField } from './useInputDriver';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { spansToRuns } from '../../lib/runs';
 import { useRenderOptions, useRenderTheme } from '../../state/hooks';
@@ -11,14 +14,10 @@ import { checkBalance } from '../../lib/mushcode';
 import type { BalanceIssue } from '../../lib/mushcode';
 import type { CodeEditorHandle, CursorInfo } from '../codeeditor/types';
 import { Dialog } from '../dialogs/Dialog';
-import { parseUploadCommand } from '../../lib/upload/command';
-import { beginUpload } from '../../lib/upload/store';
-import type { EditState, Keymap } from '../../lib/keymap';
+import type { Keymap } from '../../lib/keymap';
 import { useKeyboard, useResolvedStyle, useStyleKeymap } from '../../lib/keyboardStyle';
 import { browserOwnedKey } from '../../lib/browserKeys';
 import { currentChunk, lineCol, prepareBlock } from '../../lib/softcode';
-import { sendBlock } from '../../lib/blocksender';
-import type { BlockProgress, BlockSend } from '../../lib/blocksender';
 import {
   MAX_LINES,
   MIN_LINES,
@@ -28,23 +27,15 @@ import {
   storedHeight,
   withHeight,
 } from '../../lib/inputsize';
-import { loadDraft, loadEditorPrefs, saveDraft, saveEditorPrefs } from '../../lib/drafts';
-import { stashHandoff, takeHandoff } from '../../lib/inputHandoff';
-import type { EditorPrefs, InputDraft } from '../../lib/drafts';
-import { HISTORY_USE_EVENT, TOGGLE_EDITOR_EVENT } from '../../lib/inputevents';
-import type { HistoryUseDetail } from '../../lib/inputevents';
-import { worldKey } from '../../lib/worldkey';
+import { loadEditorPrefs, saveEditorPrefs } from '../../lib/drafts';
+import type { EditorPrefs } from '../../lib/drafts';
 import { worldOf } from '../../lib/worldof';
-import { LineProvenance, wasEntered } from '../../lib/provenance';
-import { getHistory, recordHistory, seedHistory } from '../../state/history';
-import { CONSOLE_ID, useSessions, useSettings, useUi } from '../../state/stores';
-import { INSERT_EVENT, openHelp, parseHelpCommand } from '../../help/command';
-import type { InsertDetail } from '../../help/command';
+import { getHistory, recordHistory } from '../../state/history';
+import { useSessions, useSettings, useUi } from '../../state/stores';
 import { modLabel } from '../../lib/modLabel';
 import { parts } from '../../parts';
 import { useA11y } from '../../a11y/store';
 import { announce } from '../../a11y/announce';
-import { parseAccessibilityCommand, runAccessibilityCommand } from '../../a11y/commands';
 import { PasswordInput } from './PasswordInput';
 import { ResizeHandle } from './ResizeHandle';
 import { isMudletBound, mudletTakes, qtKeyAny, qtKeyOf, setMudletBindings } from '../../mudlet/keys';
@@ -60,22 +51,16 @@ import {
 } from '../../lib/emoji';
 import type { EmojiEntry, EmojiMatch, EmojiTable } from '../../lib/emoji';
 import {
-  SPEECH_INSERT_EVENT,
   listeningFor,
-  parseSpeechCommand,
   speechAction,
-  speechStatusText,
-  takePending,
   useSpeech,
 } from '../../state/speech';
-import type { SpeechInsertDetail } from '../../state/speech';
 import { EmojiPicker, loadRecent, loadTone } from './EmojiPicker';
 import { MicIcon, SmileyIcon, WidgetsIcon } from './icons';
 import './emoji-speech.css';
 import { DockHome } from '../../gplus/dockSlot';
-import { useShape } from '../../gplus/shape';
 import { useGplus } from '../../gplus/store';
-import { InputModeChip, InputModePreview, inputModeCommand, useInputModes } from './inputModes';
+import { InputModeChip, InputModePreview } from './inputModes';
 import { typingAt, typingHelp, useAutocorrect, type TypingPlace } from '../../../packages/model-view/src/typing';
 
 const NATIVE_DELETE = new Set(['Backspace', 'Delete', 'C-h', 'C-d']);
@@ -106,10 +91,6 @@ const tonedEmoji = (e: EmojiEntry): string => {
   return t > 0 ? withSkinTone(e.emoji, t) : e.emoji;
 };
 
-/** Text inserted at a position, with a space before it when it would run into a word. */
-const spaced = (text: string, at: number, ins: string): string =>
-  at > 0 && !/\s/.test(text[at - 1] ?? '') ? ` ${ins}` : ins;
-
 export interface InputLineProps {
   sessionId: string;
   remoteEcho: boolean;
@@ -118,24 +99,6 @@ export interface InputLineProps {
   disabledReason?: string;
   keymap?: Keymap;
 }
-
-const blockOpts = (): { join: boolean; stripBlank: boolean } => {
-  const s = useSettings.getState().settings;
-  return { join: s.softcodeJoin, stripBlank: s.stripBlankLines };
-};
-
-/** What survives a tab switch, a /dc and a restart: the text (one line or many), the editor flag, the caret and the selection. */
-const draftOf = (editor: boolean, text: string, sel?: [number, number]): InputDraft => {
-  if (!editor && text === '') return { editor: false, text: '' };
-  const d: InputDraft = { editor, text };
-  if (sel) {
-    const a = Math.min(sel[0], text.length);
-    const b = Math.min(sel[1], text.length);
-    d.cursor = Math.min(a, b);
-    if (a !== b) d.selEnd = Math.max(a, b);
-  }
-  return d;
-};
 
 interface UnbalancedConfirm {
   issues: BalanceIssue[];
@@ -192,7 +155,13 @@ function UnbalancedDialog({
   );
 }
 
-export function InputLine({
+/** The input line: the shell's own bar where it supplies one, else the text field of this page. */
+export function InputLine(props: InputLineProps) {
+  const Bar = uiOverrides().inputBar;
+  return Bar ? <Bar {...props} /> : <WebInputLine {...props} />;
+}
+
+function WebInputLine({
   sessionId,
   remoteEcho,
   disabled,
@@ -224,131 +193,56 @@ export function InputLine({
     () => (promptSpans?.length ? spansToRuns(promptSpans, promptTheme, promptOpts) : null),
     [promptSpans, promptTheme, promptOpts],
   );
-  const key = session ? worldKey(session) : sessionId;
   const worlds = useUi((s) => s.worlds);
   const world = worldOf(session) ? worlds.find((w) => w.id === worldOf(session)) : undefined;
   const flags = emojiFlags(settings, world, session);
-  // this input bar is the one in front (the talk key belongs to it)
-  const fg = useSessions((s) => s.fg);
-  const anyTabs = useSessions((s) => s.order.length > 0);
-  const consoleOpen = useUi((s) => s.consoleOpen);
   const view = useUi((s) => s.view);
   const dialogOpen = useUi((s) => s.dialog !== null);
-  const showingConsole = consoleOpen || !anyTabs || !fg;
-  const inFront = sessionId === CONSOLE_ID ? showingConsole : !showingConsole && fg === sessionId;
   const speechOn = useSpeech((s) => !!s.info?.available);
   const listening = useSpeech((s) => listeningFor(s, sessionId));
   const partial = useSpeech((s) => s.partial[sessionId] ?? '');
 
-  const [st, setSt] = useState<EditState>(() => initialEdit());
-  // a phone or a tablet held upright (web only): the plain input alone, which grows with what is
-  // typed. The multi-line editor the player had is kept for a window with room.
-  const compact = useShape(can('adaptiveLayout')) !== 'wide';
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const edRef = useRef<CodeEditorHandle>(null);
+  const selRef = useRef<[number, number] | null>(null);
+  const field = useRef<InputField>({
+    // where the caret and selection of the plain input are (a CodeMirror editor keeps its own)
+    selection: (text) => {
+      const el = ref.current;
+      return el && el.value === text && el.selectionStart !== null
+        ? [el.selectionStart, el.selectionEnd ?? el.selectionStart]
+        : undefined;
+    },
+    select: (sel) => {
+      selRef.current = sel;
+    },
+    caret: (focusedOnly) => {
+      const el = ref.current;
+      return el && (!focusedOnly || document.activeElement === el) ? el.selectionStart : null;
+    },
+    focus: () => ref.current?.focus(),
+    editor: () => edRef.current,
+  });
+  const driver = useInputDriver({ sessionId, remoteEcho, disabled, field });
+  const { key, st, setSt, own, compact, wantsEditor, setEditor, editor, progress, blockRef, inFront, modes } = driver;
+  const { record, run, send, sendOne, sendInMode } = driver;
   const { EditorPane, LoginCard, PhoneKeys, ExtrasButton } = parts();
-  const [wantsEditor, setEditor] = useState(false);
-  const editor = wantsEditor && !compact && !!EditorPane && !a11y; // no code editor in Accessibility mode
   // the game's widgets, where their show/hide button belongs beside the input
   const gp = useGplus((s) => s.by[sessionId]?.model);
   const hasWidgets = compact && !!gp && gp.presentation !== 'text' && !!gp.widgets?.some((w) => !w.window);
   const widgetsHidden = useGplus((s) => !!s.hidden[sessionId]);
   const [prefs, setPrefs] = useState<EditorPrefs>(() => loadEditorPrefs());
-  const [progress, setProgress] = useState<BlockProgress | null>(null);
   const [winH, setWinH] = useState(() => window.innerHeight);
   const [problems, setProblems] = useState(0);
   const [confirm, setConfirm] = useState<UnbalancedConfirm | null>(null);
-  const ref = useRef<HTMLTextAreaElement>(null);
   const popId = `emoji-pop-${useId().replace(/:/g, '')}`;
-  const edRef = useRef<CodeEditorHandle>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const selRef = useRef<[number, number] | null>(null);
-  const blockRef = useRef<BlockSend | null>(null);
-  const loadedKey = useRef('');
   const [table, setTable] = useState<EmojiTable | null>(emojiTableNow);
   const [pop, setPop] = useState<{ start: number; index: number } | null>(null);
   const [picker, setPicker] = useState(false);
   const pickerBtn = useRef<HTMLSpanElement>(null);
   const undoRef = useRef<UndoRecord | null>(null);
   const pressRef = useRef<Press | null>(null);
-  const latest = useRef<{ editor: boolean; wantsEditor: boolean; compact: boolean; text: string; sel?: [number, number] }>({
-    editor,
-    wantsEditor,
-    compact,
-    text: st.text,
-  });
-  /** Where the caret and selection of the plain input are (a CodeMirror editor keeps its own). */
-  const selOf = (): [number, number] | undefined => {
-    const el = ref.current;
-    return el && el.value === latest.current.text && el.selectionStart !== null
-      ? [el.selectionStart, el.selectionEnd ?? el.selectionStart]
-      : undefined;
-  };
-  // is what the line holds the player's own (lib/provenance.ts)?
-  const own = useRef(new LineProvenance());
-
-  useEffect(() => {
-    latest.current = { editor, wantsEditor, compact, text: st.text };
-  });
-
-  // Switching sessions: park the outgoing draft, load the world's draft, seed recall from the persistent history.
-  useEffect(() => {
-    const d = loadDraft(key);
-    loadedKey.current = key;
-    own.current.taint(); // a kept draft may hold what a script wrote
-    setEditor(d.editor);
-    const text = d.text || takeHandoff(key); // text half typed in the other shell comes across
-    setSt({ ...initialEdit(text), cursor: d.text && d.cursor !== undefined ? d.cursor : text.length });
-    if (d.text && d.selEnd !== undefined && d.cursor !== undefined) selRef.current = [d.cursor, d.selEnd];
-    if (engine) void seedHistory(engine, sessionId);
-    return () => {
-      const l = latest.current;
-      saveDraft(key, draftOf(l.wantsEditor, l.text, selOf() ?? l.sel));
-      if (!l.wantsEditor) stashHandoff(key, l.text);
-    };
-    // selOf only reads refs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, key, engine]);
-
-  // Scripts read the input box (wpmu.input.get, Mudlet's getCmdLine): the engine keeps what it
-  // holds. Nothing typed at a password prompt is reported.
-  useEffect(() => {
-    if (!engine || sessionId === CONSOLE_ID || editor) return;
-    void engine.inputText(sessionId, remoteEcho ? '' : st.text).catch(() => undefined);
-  }, [engine, sessionId, editor, remoteEcho, st.text]);
-
-  // A script set the text (wpmu.input.set, Mudlet's printCmdLine and friends); select: all of it.
-  useEffect(() => {
-    if (!engine) return;
-    return engine.on('input-set', (p) => {
-      if (p.session !== sessionId || editor) return;
-      own.current.taint();
-      setSt(initialEdit(p.text));
-      if (p.select) selRef.current = [0, p.text.length];
-    });
-  }, [engine, sessionId, editor]);
-
-  // Keep the draft on disk (debounced) while editing.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (loadedKey.current === key) saveDraft(key, draftOf(wantsEditor, st.text, selOf()));
-    }, 250);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, wantsEditor, st.text, st.cursor]);
-  // a reload or the window closing inside the debounce: write the draft now
-  useEffect(() => {
-    const flush = (): void => {
-      const l = latest.current;
-      if (loadedKey.current === key) saveDraft(key, draftOf(l.wantsEditor, l.text, selOf()));
-    };
-    window.addEventListener('pagehide', flush);
-    window.addEventListener('beforeunload', flush);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      window.removeEventListener('beforeunload', flush);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
   // Not by itself on a touch screen: focus opens the keyboard over the page, before anybody asked to type.
   useEffect(() => {
     if (!remoteEcho && !window.matchMedia?.('(pointer: coarse)').matches) (editor ? edRef.current : ref.current)?.focus();
@@ -388,10 +282,7 @@ export function InputLine({
   useEffect(() => {
     const onResize = (): void => setWinH(window.innerHeight);
     window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      blockRef.current?.cancel();
-    };
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useLayoutEffect(() => {
@@ -578,100 +469,6 @@ export function InputLine({
 
   // ---- sending
 
-  const sendOne = useCallback(
-    (sid: string, l: string, byPlayer = false): void => {
-      // /help is a UI feature: open the help browser instead of sending it.
-      const help = parseHelpCommand(l);
-      // `/help copyright` is tf-lib's own notice: the engine prints it with the library's attribution
-      if (help !== null && help.toLowerCase() !== 'copyright') {
-        openHelp(help);
-        return;
-      }
-      // /upload is a UI feature too: the picker / upload dialog, never sent to the game itself.
-      const up = parseUploadCommand(l);
-      if (up !== null) {
-        void beginUpload(engine, sid, up);
-        return;
-      }
-      // /accessibility is a UI feature too: never sent
-      const ac = parseAccessibilityCommand(l);
-      if (ac !== null) {
-        runAccessibilityCommand(ac);
-        return;
-      }
-      // /speech is the microphone of this input bar (docs/design/18 B7): never sent.
-      const sp = parseSpeechCommand(l);
-      if (sp !== null) {
-        if (sp === '') useUi.getState().toast('info', speechStatusText());
-        else if (sp === 'bad') useUi.getState().toast('info', 'Usage: /speech [on | off | toggle | cancel]');
-        else speechAction(engine, sid, sp);
-        return;
-      }
-      // /inputmode: the player's own switch for package input modes, never sent
-      const im = inputModeCommand(l, sid, useSessions.getState().sessions[sid]?.name ?? '');
-      if (im !== null) {
-        useUi.getState().toast('info', im);
-        return;
-      }
-      if (!engine) return;
-      useSessions.getState().setPrompt(sid, ''); // answered: the prompt goes (the engine says so for its own sessions, a relay's world does not)
-      void (byPlayer ? engine.inputTyped(sid, l) : engine.input(sid, l)).catch((e: unknown) =>
-        useUi.getState().toast('error', String(e)),
-      );
-    },
-    [engine],
-  );
-
-  const run = useCallback(
-    (lines: string[], byPlayer = false): void => {
-      if (lines.length === 0) return;
-      const sid = sessionId;
-      const delay = useSettings.getState().settings.sendLineDelayMs;
-      if (delay > 0 && lines.length > 1) {
-        setProgress({ sent: 0, total: lines.length });
-        const b = sendBlock(lines, delay, (l) => sendOne(sid, l, byPlayer), setProgress);
-        blockRef.current = b;
-        void b.done.then((r) => {
-          setProgress(null);
-          if (blockRef.current === b) blockRef.current = null;
-          if (r.cancelled && r.sent < r.total)
-            useUi
-              .getState()
-              .toast('info', `Block cancelled: ${r.total - r.sent} of ${r.total} lines not sent`);
-        });
-      } else {
-        sendBlock(lines, 0, (l) => sendOne(sid, l, byPlayer));
-      }
-    },
-    [sessionId, sendOne],
-  );
-
-  const record = (text: string): void => recordHistory(engine, sessionId, text.replace(/\s+$/, ''));
-
-  const modes = useInputModes(sessionId, session?.name ?? '', session?.state === 'connected');
-  /** Sends with the chosen mode's prefix (the engine adds it). False: no mode, or a command line. */
-  const sendInMode = (text: string, byPlayer: boolean): boolean => {
-    if (remoteEcho || !modes.line || !engine?.inputModeSend || text.startsWith('/')) return false;
-    useSessions.getState().setPrompt(sessionId, '');
-    void engine.inputModeSend(sessionId, text, modes.line, byPlayer).catch((e: unknown) => {
-      // nothing went: give the line back
-      setSt((s) => (s.text === '' ? { ...s, text, cursor: text.length, nav: NO_NAV } : s));
-      useUi.getState().toast('error', String(e));
-    });
-    return true;
-  };
-
-  const submit = (text: string): void => {
-    const byPlayer = own.current.isMine(text);
-    own.current.submitted(text, byPlayer);
-    if (parseUploadCommand(text) === null) record(text); // an upload is recorded by its dialog, as `/upload <file name>`
-    const phone = document.documentElement.dataset.wpmuForm === 'phone';
-    const outgoing = parts().outgoing;
-    if (sendInMode(text, byPlayer)) return;
-    const sent = phone && outgoing ? outgoing(text, sessionId, session?.name ?? '') : text;
-    for (const l of sent.split('\n')) sendOne(sessionId, l, byPlayer);
-  };
-
   /** Check the code for bracket problems first (setting warnUnbalanced); `go` runs when it is fine or confirmed. */
   const guarded = (code: string, at: number, go: () => void): void => {
     if (!useSettings.getState().settings.warnUnbalanced) return go();
@@ -707,102 +504,6 @@ export function InputLine({
       run(lines);
     });
   };
-
-  // Hooks for events registered once: always call the newest closures.
-  const api = useRef({ run, record, toggle: (): void => undefined, load: (_t: string): void => undefined });
-  useEffect(() => {
-    api.current = {
-      run,
-      record,
-      toggle: () => {
-        if (!remoteEcho && !disabled && !latest.current.compact) setEditor((e) => !e);
-      },
-      load: (text) => {
-        if (!wasEntered(text)) own.current.taint();
-        else own.current.edit('', text);
-        if (text.includes('\n') && !latest.current.compact) setEditor(true);
-        setSt((s) => ({ ...initialEdit(text), kill: s.kill }));
-        setTimeout(() => (latest.current.editor ? edRef.current : ref.current)?.focus(), 0);
-      },
-    };
-  });
-
-  useEffect(() => {
-    const onToggle = (): void => api.current.toggle();
-    const onUse = (ev: Event): void => {
-      const d = (ev as CustomEvent<HistoryUseDetail>).detail;
-      if (!d || d.handled || d.sessionId !== sessionId || remoteEcho || disabled) return;
-      d.handled = true;
-      if (d.send) {
-        api.current.record(d.text);
-        api.current.run(
-          d.text.includes('\n') ? prepareBlock(d.text, blockOpts()) : [d.text],
-          wasEntered(d.text),
-        );
-      } else api.current.load(d.text);
-    };
-    // "Insert into input" from the help browser: put text at the cursor, never send it.
-    const onInsert = (ev: Event): void => {
-      const d = (ev as CustomEvent<InsertDetail>).detail;
-      if (remoteEcho || disabled || !d || d.handled) return;
-      d.handled = true;
-      own.current.taint();
-      if (latest.current.editor && edRef.current) {
-        edRef.current.insertAtCursor(d.text);
-        return;
-      }
-      const at = ref.current?.selectionStart ?? null;
-      setSt((s) => {
-        const c = Math.min(at ?? s.cursor, s.text.length);
-        return {
-          ...s,
-          text: s.text.slice(0, c) + d.text + s.text.slice(c),
-          cursor: c + d.text.length,
-          nav: NO_NAV,
-        };
-      });
-    };
-    // a phrase spoken into this input bar (speech to text, route "input"): at the cursor, never sent
-    const speak = (text: string): void => {
-      own.current.taint();
-      if (latest.current.editor && edRef.current) {
-        edRef.current.insertAtCursor(text);
-        return;
-      }
-      const el = ref.current;
-      const at = el && document.activeElement === el ? el.selectionStart : null;
-      setSt((s) => {
-        const c = Math.min(at ?? s.cursor, s.text.length);
-        const ins = spaced(s.text, c, text);
-        return {
-          ...s,
-          text: s.text.slice(0, c) + ins + s.text.slice(c),
-          cursor: c + ins.length,
-          nav: NO_NAV,
-        };
-      });
-    };
-    const onSpeech = (ev: Event): void => {
-      const d = (ev as CustomEvent<SpeechInsertDetail>).detail;
-      if (!d || d.handled || d.sessionId !== sessionId || remoteEcho || disabled) return;
-      d.handled = true;
-      speak(d.text);
-    };
-    if (!remoteEcho && !disabled) {
-      const waiting = takePending(sessionId);
-      if (waiting) speak(waiting);
-    }
-    window.addEventListener(TOGGLE_EDITOR_EVENT, onToggle);
-    window.addEventListener(HISTORY_USE_EVENT, onUse);
-    window.addEventListener(INSERT_EVENT, onInsert);
-    window.addEventListener(SPEECH_INSERT_EVENT, onSpeech);
-    return () => {
-      window.removeEventListener(TOGGLE_EDITOR_EVENT, onToggle);
-      window.removeEventListener(HISTORY_USE_EVENT, onUse);
-      window.removeEventListener(INSERT_EVENT, onInsert);
-      window.removeEventListener(SPEECH_INSERT_EVENT, onSpeech);
-    };
-  }, [sessionId, remoteEcho, disabled]);
 
   // ---- size
 
@@ -1033,7 +734,7 @@ export function InputLine({
         return;
       }
       setSt(res.state);
-      submit(res.submit);
+      send(res.submit);
       return;
     }
     if (res.state.text !== st.text) {
@@ -1114,12 +815,7 @@ export function InputLine({
         <PasswordInput
           disabled={disabled}
           keymap={keymap}
-          onSubmit={(t) => {
-            if (engine)
-              void engine
-                .inputTyped(sessionId, t)
-                .catch((e: unknown) => useUi.getState().toast('error', String(e)));
-          }}
+          onSubmit={driver.sendPassword}
         />
       </div>
       </DockHome>
@@ -1143,13 +839,13 @@ export function InputLine({
     />
   );
 
-  if (editor) {
+  if (editor && EditorPane) {
     return (
       <DockHome>
       <div className="inputdock">
         {handle}
         <div className="inputline editor">
-          EditorPane && <EditorPane
+          <EditorPane
             editorRef={edRef}
             bodyRef={bodyRef}
             text={st.text}
@@ -1310,7 +1006,7 @@ export function InputLine({
           >
             History
           </button>
-          {!compact && !a11y && (
+          {!compact && !a11y && EditorPane && can('codeEditor') && (
             <button
               type="button"
               onClick={() => setEditor(true)}

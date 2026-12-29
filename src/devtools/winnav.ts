@@ -1,6 +1,7 @@
 // Panel focus in the WaypointMU Client: the same operations as wpmu's /winnav (waypointmu
 // docs/design/13-ui-api.md, "Panel focus"), the same keys (Ctrl-O, ^X n/p, the Ctrl-X family, Esc
 // Esc), the View menu's items, and wpmu.ui.focus from scripts (the engine's "winnav" event).
+import { can } from '../lib/caps';
 import { dtApi } from './api';
 import { DT_TABS, cycles, focusRing, panelWindows, useDevTools, type Place } from './store';
 import { useHints } from './hints';
@@ -42,6 +43,7 @@ export function focusPlace(p: Place, keepFocus = false): boolean {
 /** Opens (focus: and focuses) or closes the docked panel. Opening leaves the focus on the world. */
 export function openDevTools(open = true, focus = false): void {
   const s = useDevTools.getState();
+  if (open && !can('devTools')) return;
   if (s.popped) {
     void dtApi.popOut(); // already its own window: bring it forward
     return;
@@ -55,6 +57,7 @@ export function openDevTools(open = true, focus = false): void {
 
 /** Tools > Developer Tools: open (the focus stays on the world; ^X n moves in) or close. */
 export function toggleDevTools(): void {
+  if (!can('devTools')) return;
   const s = useDevTools.getState();
   if (s.popped) {
     void dtApi.popOut();

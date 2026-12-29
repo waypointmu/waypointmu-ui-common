@@ -9,10 +9,11 @@
 import { useEffect, useState } from 'react';
 import { Dialog } from '../components/dialogs/Dialog';
 import { parts } from '../parts';
+import { can } from '../lib/caps';
 
 // the desktop's code editor where there is one, a plain box where there is not
 const CodeEditor: React.ComponentType<any> = (p) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const C = parts().CodeEditor;
+  const C = can('codeEditor') ? parts().CodeEditor : undefined;
   return C ? <C {...p} /> : <textarea value={p.value} rows={9} aria-label={p.ariaLabel} spellCheck={false} onChange={(e) => p.onChange(e.target.value)} />;
 };
 import { useUi } from '../state/stores';

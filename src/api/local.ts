@@ -490,7 +490,8 @@ const nothing: Answer = { nothing: true };
 const empty: Answer = { value: [] };
 const value = (v: unknown): Answer => ({ value: v });
 
-type Rest = { [K in Exclude<keyof EngineAPI, keyof LocalBase>]-?: Answer };
+// sendSecret stays absent: the login card is offered only by an engine that has it
+type Rest = { [K in Exclude<keyof EngineAPI, keyof LocalBase | 'sendSecret'>]-?: Answer };
 
 const rest: Rest = {
   // the app and its window

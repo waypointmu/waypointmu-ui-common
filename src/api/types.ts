@@ -355,7 +355,9 @@ export interface ChromeCommandSet {
 
 /** What wpmu.ui.chrome.info tells packages about the window chrome. */
 export interface ChromeInfo {
-  platform: 'mac' | 'windows' | 'linux' | 'web';
+  platform: 'mac' | 'windows' | 'linux' | 'web' | 'ios' | 'android';
+  /** Phone apps say which they are on; a host that says nothing is a desktop. */
+  device?: 'phone' | 'tablet' | 'desktop';
   titleBar: 'system' | 'themed' | 'integrated' | 'none';
   menuStyle: 'menubar' | 'hamburger' | 'native';
   widthClass: 'narrow' | 'medium' | 'wide';
@@ -2070,6 +2072,8 @@ export interface EngineAPI extends ScriptingAPI, MudletAPI, GplusAPI, TrustAPI {
   foreground(sessionId: string): Promise<void>;
   /** Runs a line that is not wholly the player's own: it cannot raise what code may do. */
   input(sessionId: string, text: string): Promise<void>;
+  /** Sends without echo or history (a password at a connect screen), where the engine can. */
+  sendSecret?(sessionId: string, text: string): Promise<void>;
   /** A line the player entered in the input box, every character their own (lib/provenance.ts). */
   inputTyped(sessionId: string, text: string): Promise<void>;
   /** The input line modes packages offer in a session's world; absent in hosts without them. */

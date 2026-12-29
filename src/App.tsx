@@ -160,7 +160,7 @@ function Dialogs() {
     case 'a11y-table':
       return a11y ? <TableDialog /> : null;
     case 'files': {
-      const Files = parts().FileManager;
+      const Files = can('fileBrowser') ? parts().FileManager : undefined;
       return Files ? <Files onClose={() => useUi.getState().openDialog(null)} /> : null;
     }
     default:
