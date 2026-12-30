@@ -443,6 +443,28 @@ export interface Activity {
   status_checks: boolean;
   summary?: { checks: number; uptime: number; average_online: number | null; peak_online: number | null; active_share: number | null } | null;
   unique_players_30d?: number;
+  /** how many days the figures cover */
+  days?: number;
+  /** the busiest hours (UTC) and weekday (0 = Sunday); null until there is enough to say */
+  busy?: { from: number | null; to: number | null; weekday: number | null } | null;
+}
+
+/** When the game is busiest, in the reader's own time. */
+function busyFacts(busy: Activity['busy'], now = new Date()): [string, string][] {
+  if (!busy) return [];
+  const at = (hour: number, weekday?: number) => {
+    const ahead = weekday === undefined ? 0 : (weekday - now.getUTCDay() + 7) % 7;
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ahead, hour));
+  };
+  const clock = (h: number) => at(h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const facts: [string, string][] = [
+    ['Usually busiest', busy.from == null || busy.to == null ? 'About the same all day' : `${clock(busy.from)} to ${clock(busy.to)} your time`],
+  ];
+  if (busy.weekday != null) {
+    const middle = busy.from == null ? 12 : (busy.from + 1) % 24;
+    facts.push(['Busiest day', at(middle, busy.weekday).toLocaleDateString([], { weekday: 'long' })]);
+  }
+  return facts;
 }
 
 export function activityFacts(a: Activity | null): [string, string][] {
@@ -452,11 +474,12 @@ export function activityFacts(a: Activity | null): [string, string][] {
   if (s.checks < 10) return [['Activity', 'still collecting']];
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   return [
-    ['Uptime', `${percent(s.uptime)} of ${s.checks} ${s.checks === 1 ? 'check' : 'checks'}`],
+    ['Uptime', `${percent(s.uptime)}${!a?.days ? '' : a.days >= 30 ? ' over the last 30 days' : a.days === 1 ? ' over the last day' : ` over the last ${a.days} days`}`],
     ['Average online', s.average_online == null ? '' : String(s.average_online)],
     ['Most online', s.peak_online == null ? '' : String(s.peak_online)],
     ['Active players', s.active_share == null ? '' : `${percent(s.active_share)} idle under 30 minutes`],
     ['Players in 30 days', a?.unique_players_30d ? String(a.unique_players_30d) : ''],
+    ...busyFacts(a?.busy),
   ];
 }
 
