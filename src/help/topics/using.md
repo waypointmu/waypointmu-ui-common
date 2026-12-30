@@ -128,7 +128,7 @@ Each world has a tab. Use Alt-1 to Alt-9 or Ctrl-Tab to switch. Unread lines in 
 
 ## The Home tab
 
-The first tab is **Home**, the client's own command window. It is what you see before any world is open, and it is always one tab away. It shows the client's banner, the messages of loading TinyFugue's library and your startup files (with any errors they report), and whatever your scripts print when no world is in front. You can type any `/command` into it, for example `/help`, `/addworld` or `/connect world`; they run with no current world, so a command that needs a world says so. Text that is not a command is not sent anywhere.
+The first tab is **Home**, the client's own command window. It is what you see before any world is open, and it is always one tab away. It shows the client's banner, the messages of loading the libraries and your startup files (with any errors they report), and whatever your scripts print when no world is in front. You can type any `/command` into it, for example `/help`, `/addworld` or `/connect world`; they run with no current world, so a command that needs a world says so. Text that is not a command is not sent anywhere.
 
 ## Themes
 

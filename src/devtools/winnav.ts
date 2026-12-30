@@ -361,7 +361,7 @@ function runSeq(seq: string): boolean {
 
 /**
  * The panel keys, before anything else sees the key: Esc Esc (two within half a second) always
- * gives the focus back to the world; Ctrl-O and the Ctrl-X chords run TF's bindings (cairn-tf's
+ * gives the focus back to the world; Ctrl-O and the Ctrl-X chords run TF's bindings (cairn-gtf's
  * cairn-kbbind.tf) or the built-in defaults; a Ctrl-X chord neither knows is dropped, never typed.
  * While the panel numbers show, a digit jumps there. Returns true when the key was used.
  */

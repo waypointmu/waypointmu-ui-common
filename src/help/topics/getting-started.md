@@ -21,17 +21,19 @@ The client's script libraries are not built into the program. On the first start
 
 | Library    | What it gives you                                                 |
 | ---------- | ----------------------------------------------------------------- |
-| cairn-tf   | WaypointMU's own TfScript-style library: the client's start-up   |
-| tf-lib     | TinyFugue's standard library                                      |
+| cairn-gtf  | WaypointMU's own script library: the client's start-up            |
+| help       | The help pages, the same as in wpmu                               |
 | mudlet-lua | Mudlet's Lua library, for Mudlet-style Lua scripts (offered when a Mudlet package chooses it) |
 
 The dialog shows each library's version, size, licence and source. It asks your consent to download; it is not a licence agreement.
 
-- **Download** fetches them into `~/.wpmu/libs`. Each one is signed and its checksum (sha256) is checked before it is installed, and it is used at once: TinyFugue's library loads.
+- **Download** fetches them into `~/.wpmu/libs`. Each one is signed and its checksum (sha256) is checked before it is installed, and it is used at once.
 - **Not now** is remembered (in `~/.wpmu/libs.declined`, shared with wpmu), so you are not asked at every start.
 - Later, choose **Tools > Libraries...** or type `/fetch_libs` to download what is missing.
 
-Without tf-lib, TinyFugue compatibility is limited and the Home tab says so.
+The standard script library is built into the client. Without cairn-gtf the client starts with it, your startup files and your worlds, but without WaypointMU's additions.
+
+Coming from 0.4.x: your own copies of tf-lib or cairn-tf files (`/override`) are no longer loaded. They are kept; copy the definitions you changed into `~/.wpmurc`.
 
 ## Quick connect
 

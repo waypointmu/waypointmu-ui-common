@@ -187,7 +187,7 @@ export function useInputDriver({ sessionId, remoteEcho, disabled, field }: Input
     (sid: string, l: string, byPlayer = false): void => {
       // /help is a UI feature: open the help browser instead of sending it.
       const help = parseHelpCommand(l);
-      // `/help copyright` is tf-lib's own notice: the engine prints it with the library's attribution
+      // `/help copyright`: the engine prints the standard library's notice and opens the page
       if (help !== null && help.toLowerCase() !== 'copyright') {
         openHelp(help);
         return;

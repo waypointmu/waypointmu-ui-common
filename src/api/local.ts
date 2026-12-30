@@ -244,7 +244,7 @@ class LocalBase {
       types: [
         t('', 'No type: TinyMUD-style login (connect <name> <password>); flags unchanged.'),
         t('tiny', 'TinyMUD family: logs in with connect <name> <password>; lp off.'),
-        t('tiny.mush', "MUSH: tiny's login and flags; tf-lib's MUSH commands use MUSH syntax."),
+        t('tiny.mush', "MUSH: tiny's login and flags; the MUSH commands use MUSH syntax."),
         t('tiny.muck', "MUCK: tiny's login and flags."),
         t('lp', 'LPMud: name and password on separate lines; lp on.'),
         t('lpp', 'LPMud with end-of-prompt markers: name and password on separate lines; lp off.'),

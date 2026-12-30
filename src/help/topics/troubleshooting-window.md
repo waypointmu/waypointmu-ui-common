@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting the window
 order: 13
-keywords: problem, error, cannot connect, colours, colors, password, history, ctrl-b, ctrl-f, garbled, accents, not working, libraries, tf-lib, disconnected, tfrc, startup
+keywords: problem, error, cannot connect, colours, colors, password, history, ctrl-b, ctrl-f, garbled, accents, not working, libraries, tf-lib, override, disconnected, tfrc, startup
 aliases: window problems, window troubleshooting, errors
 ---
 

@@ -576,7 +576,7 @@ function desktopScriptingSections(c: PrefsCtx): SectionDef[] {
           hint: !can('localFiles')
             ? 'The libraries built into this page.'
             : 'Downloaded from the WaypointMU registry and shared with wpmu (wpmu --libs shows the same).',
-          keys: ['library', 'tf-lib', 'mudlet-lua', 'update'],
+          keys: ['library', 'cairn-gtf', 'help', 'mudlet-lua', 'update'],
           group: true,
           wide: true,
           control: () => <LibrariesTable openFolder={c.openFolder} />,

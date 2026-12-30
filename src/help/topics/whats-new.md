@@ -9,13 +9,13 @@ The WaypointMU Client is the graphical client of WaypointMU, on the desktop and 
 
 ## The engine
 
-- **TinyFugue-compatible commands** on the gtfparser engine, which runs TinyFugue's own library unchanged. See [Commands](help:command-reference).
+- **TinyFugue-compatible commands** on the gtfparser2 engine, with its standard library built in. tf-lib and cairn-tf are no longer used: move your own changes to their files into `~/.wpmurc`. See [Commands](help:command-reference).
 - **Lua and JavaScript** with the `wpmu` API: `/lua`, `/loadlua`, `/lua_reload`, `/js`, `/loadjs`, and `/scripts on|off` to switch scripts off for one world or all. Lua scripts written for the old `squat` table still run (it is a deprecated name for `wpmu`). See [Lua and JavaScript](help:lua).
 - **MXP and Pueblo links**: a send link is sent as if you typed it, a prompt link fills the input line. See [Links in the output](help:using#links-in-the-output).
 
 ## Shared with wpmu
 
-- **Libraries**: tf-lib and cairn-tf are offered at the first start; mudlet-lua is offered when a world needs it. Each is signed and checked, and downloaded from the Libraries dialog (later: Tools > Libraries... or `/fetch_libs`). See [Getting started](help:getting-started#the-libraries).
+- **Libraries**: cairn-gtf and help are offered at the first start; mudlet-lua is offered when a world needs it. Each is signed and checked, and downloaded from the Libraries dialog (later: Tools > Libraries... or `/fetch_libs`). See [Getting started](help:getting-started#the-libraries).
 - **One data folder**, `~/.wpmu`: the world list `worlds.tf`, the libraries and your scripts are the same in both clients. Startup files: the shared `~/.wpmurc`, then the client's own `~/.wpmu/clientrc`. See [Startup files](help:startup).
 
 ## Relays

@@ -677,7 +677,7 @@ function WebInputLine({
     // keys a TinyFugue script bound (/bind, /def -b) run its macro, which may edit this very line
     const seq = hasTfBindings() ? tfKeySeq(e.nativeEvent) : null;
     // select all: the style's key is the widget's own. TinyFugue's stock ^A (start of line) does not take it; a binding of the player's does
-    // once the cairn-tf keyboard profile has cleared the stock ones. In a browser the browser's shortcuts are never taken
+    // once the cairn-gtf keyboard profile has cleared the stock ones. In a browser the browser's shortcuts are never taken
     const selectAll = keymap[name] === 'select-all';
     const tfMayTake = !(selectAll && !profileLoaded) && !(style === 'web' && browserOwnedKey(e));
     if (seq && isTfBound(seq) && engine && tfMayTake) {

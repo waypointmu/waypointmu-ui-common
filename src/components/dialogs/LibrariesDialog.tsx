@@ -7,8 +7,8 @@ import { BeaconLoader, BrandArt } from '../brand/Brand';
 
 /** What each library is for, in a line. */
 const PURPOSE: Record<string, string> = {
-  'cairn-tf': "WaypointMU's own TF library: the client's start-up (it offers tf-lib with it)",
-  'tf-lib': "TinyFugue's own library: its standard macros, key bindings and help",
+  'cairn-gtf': "WaypointMU's own script library: the client's start-up",
+  help: 'The help pages, the same as in wpmu',
   // the on-demand ones (waypointmu 25 4.5) are offered when a feature first needs them, never at start
   'mudlet-lua': "Mudlet's Lua library, for Mudlet packages (offered when one chooses it)",
 };
@@ -147,8 +147,8 @@ export function LibrariesDialog() {
 }
 
 /**
- * At start: open the dialog when cairn-tf, the start-up library, is missing and the player has not said
- * "Not now". With cairn-tf installed, the start-up itself asks about the other libraries (AskPrompt).
+ * At start: open the dialog when cairn-gtf, the start-up library, is missing and the player has not said
+ * "Not now". With cairn-gtf installed, the start-up itself asks about the other libraries (AskPrompt).
  */
 export async function checkLibrariesAtStart(engine: EngineAPI): Promise<void> {
   try {

@@ -308,7 +308,7 @@ type Ask = { text: string; yes: string; run: () => void };
 const OTHER_TYPE = '\u0000other';
 
 /**
- * The world's TinyFugue type (/addworld -T): a fixed list of the types tf-lib knows, with what the
+ * The world's TinyFugue type (/addworld -T): a fixed list of the types the standard library knows, with what the
  * chosen one does, and Other... for a type of one's own (TinyFugue allows any).
  */
 function TypeField({
@@ -325,7 +325,7 @@ function TypeField({
   const listed = types.types.find((t) => t.type.toLowerCase() === value.toLowerCase());
   const custom = other || !listed;
   const summary = custom
-    ? "A type of your own: tf-lib's hooks match it as a pattern, so tiny.anything is a tiny world."
+    ? "A type of your own: the standard library's hooks match it as a pattern, so tiny.anything is a tiny world."
     : listed.summary;
   return (
     <Field label="Type" hint={summary}>

@@ -33,7 +33,7 @@ interface KeyboardState {
   pref: KeyboardStyle;
   /** What a startup file set (%keyboard_style), '' when nothing did. */
   tf: KeyboardStyle | '';
-  /** The cairn-tf keyboard profile is loaded: it took the colliding keys off TinyFugue's bindings, so what TinyFugue still binds is the player's. */
+  /** The cairn-gtf keyboard profile is loaded: it took the colliding keys off TinyFugue's bindings, so what TinyFugue still binds is the player's. */
   profile: boolean;
 }
 

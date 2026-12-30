@@ -13,15 +13,15 @@ The web client runs the same engine in your browser and reaches games through a 
 
 ## TinyFugue compatibility
 
-The client's command language is TinyFugue-compatible: it runs on **gtfparser**, a TinyFugue-language implementation of its own, and loads TinyFugue's standard library (**tf-lib**, downloaded on first run) unchanged. How it compares is described in [TinyFugue Script Compatibility](help:compat).
+The client's command language is TinyFugue-compatible: it runs on **gtfparser**, a TinyFugue-language implementation of its own, with a standard library of its own (**gtflib**) built in. How it compares is described in [TinyFugue Script Compatibility](help:compat).
 
-tf-lib is TinyFugue's standard library and carries its own copyright notice. `/help copyright` shows it, introduced by a line saying that the notice belongs to the tf-lib library.
+gtflib is part of gtfparser2 (MIT licence); `/help copyright` says so.
 
 ## Licence
 
 The WaypointMU Client is free software, licensed under the **GNU General Public License, version 3 or (at your option) any later version** (GPL-3.0-or-later). You may use, study, share and modify it under those terms. The full licence text is in the source repository linked below.
 
-The libraries (tf-lib, cairn-tf, mudlet-lua) each come with their own licence, shown in the Libraries dialog before you download them.
+The libraries (cairn-gtf, help, mudlet-lua) each come with their own licence, shown in the Libraries dialog before you download them.
 
 ## Open-source software used
 

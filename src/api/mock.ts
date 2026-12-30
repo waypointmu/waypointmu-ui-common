@@ -905,7 +905,7 @@ export class MockEngine implements EngineAPI {
         {
           type: 'tiny.mush',
           label: 'tiny.mush',
-          summary: "MUSH: tiny's login and flags; tf-lib's MUSH commands use MUSH syntax.",
+          summary: "MUSH: tiny's login and flags; the MUSH commands use MUSH syntax.",
         },
         { type: 'tiny.muck', label: 'tiny.muck', summary: "MUCK: tiny's login and flags." },
         { type: 'lp', label: 'lp', summary: 'LPMud: name and password on separate lines; lp on.' },

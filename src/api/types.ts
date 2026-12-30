@@ -217,7 +217,7 @@ export interface WorldLogin {
   delayMs?: number;
 }
 
-/** A TinyFugue world type (/addworld -T) that tf-lib knows. */
+/** A TinyFugue world type (/addworld -T) that the standard library knows. */
 export interface WorldTypeInfo {
   type: string;
   label: string;
