@@ -10,6 +10,7 @@ import { LineRow } from './LineRow';
 import { TranslatedLine, TranslationStatus, useTabTranslation } from './Translation';
 import { registerOutput } from './handle';
 import { measureCells, paneCells } from '../../lib/measure';
+import { noteZoom } from '../../lib/fitNotes';
 import { blockAt, classify, MAX_COLS } from '../../lib/widelines';
 import { useSearchHighlights } from '../search/search-state';
 import { useControllerRef } from '../../state/controller-context';
@@ -23,6 +24,7 @@ import type { MoreState } from '../../lib/more';
 import { useTfMore } from '../../lib/tfvars';
 import { useA11yOn } from '../../a11y/store';
 import { focusInput, forwardKeyToInput } from '../../a11y/forward';
+import { useTextScale } from '../../state/textScale';
 
 const OVERSCAN = 20;
 const EMPTY_HIGHLIGHTS: readonly HighlightRange[] = [];
@@ -33,7 +35,8 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
   const timestamps = useSettings((s) => s.settings.timestamps);
   const pauseEnabled = useSettings((s) => s.settings.pauseOnScroll);
   const a11y = useA11yOn();
-  const fontSize = useSettings((s) => s.settings.fontSize);
+  const textScale = useTextScale((s) => s.scale);
+  const fontSize = useSettings((s) => s.settings.fontSize) * textScale;
   const theme = useRenderTheme();
   const opts = useRenderOptions();
   const highlights = useSearchHighlights(sessionId);
@@ -337,11 +340,20 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
           if ((await loadOlder()) === 0) break;
         }
         const idx = getBuffer(sessionId).lines.findIndex((l) => l.seq >= seq);
-        if (idx >= 0) virtualizer.scrollToIndex(idx, { align: 'center' });
+        if (idx < 0) return;
+        // the player asked for this line: a phone must not take the move for the text's own and snap back
+        finger.current = { down: false, at: Date.now() };
+        virtualizer.scrollToIndex(idx, { align: 'center' });
+        // hold there, also when the keyboard or the search bar changes the pane's height
+        requestAnimationFrame(() => {
+          const el = parentRef.current;
+          if (el && !isAtBottom(el, 6))
+            dispatch({ type: 'scroll', atBottom: false, movedUp: true, enabled: pauseEnabled });
+        });
       },
     });
     return () => registerOutput(null);
-  }, [dispatch, scrollToBottom, loadOlder, sessionId, virtualizer, pageMore]);
+  }, [dispatch, scrollToBottom, loadOlder, sessionId, virtualizer, pageMore, pauseEnabled]);
 
   // a pane made lower (a game screen taking the room, a smaller window) stays at the live end
   const followRef = useRef(followLive);
@@ -378,6 +390,10 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       if (!pauseRef.current.paused) followRef.current();
     });
   }, []);
+
+  // translation only: the lines the player tapped to see as they came
+  const [revealed, setRevealed] = useState<ReadonlySet<number>>(() => new Set());
+  useEffect(() => setRevealed(new Set()), [sessionId]);
 
   // Tell the engine our size (NAWS), debounced.
   const engine = useUi((s) => s.engine);
@@ -456,6 +472,12 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
     if (!fit) return {};
     const cols = Math.floor(fit.px / fit.cw);
     const t = textAt(i) ?? '';
+    if ('wpmuFitNotes' in document.documentElement.dataset && (sessionId === CONSOLE_ID || t.startsWith('% '))) {
+      const zoom = noteZoom(t, fit.px, fit.cw);
+      const seq = lines[i].seq;
+      // a tap shows it wrapped at full size, as with a block
+      if (zoom) return unscaled.has(seq) ? { block: seq } : { block: seq, zoom };
+    }
     const kind = classify(t);
     if (kind === 'prose' && t.length > 40) return {};
     const b = blockAt(i, textAt);
@@ -477,6 +499,26 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
       if (!next.delete(seq)) next.add(seq);
       return next;
     });
+  };
+
+  // a tap on a translated line shows what the game sent above it, and a second tap puts it away
+  const tapTranslated = (e: React.MouseEvent): boolean => {
+    const target = e.target as HTMLElement;
+    const row = target.closest<HTMLElement>('.row');
+    if (!row?.querySelector(':scope > .tr-line') || target.closest('a, button, [role="button"]') || window.getSelection()?.toString())
+      return false;
+    const seq = Number(row.dataset.seq);
+    setRevealed((old) => {
+      const next = new Set(old);
+      if (!next.delete(seq)) next.add(seq);
+      return next;
+    });
+    return true;
+  };
+  const only = !!translation?.only;
+  const onTap = (e: React.MouseEvent): void => {
+    if (only && tapTranslated(e)) return;
+    if (fit) tapBlock(e);
   };
 
   const items = virtualizer.getVirtualItems();
@@ -515,7 +557,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
         style={{ lineHeight: `${lineHeight}px` }}
       >
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer shortcut; the keyboard route is the owning listbox, tree or palette (aria-activedescendant or roving focus) */}
-        <div className="output-inner" style={style} onClick={fit ? tapBlock : undefined}>
+        <div className="output-inner" style={style} onClick={fit || only ? onTap : undefined}>
           {startArt && <WorldStartArt />}
           {items.map((vi) => {
             const line = lines[vi.index];
@@ -528,7 +570,7 @@ export function OutputPane({ sessionId }: { sessionId: string }) {
                 data-seq={line.seq}
                 data-block={w.block}
                 ref={virtualizer.measureElement}
-                className={`row k-${line.kind}${line.prompt ? ' prompt' : ''}${translation ? ' translated' : ''}`}
+                className={`row k-${line.kind}${line.prompt ? ' prompt' : ''}${translation ? ' translated' : ''}${only && !revealed.has(line.seq) && !highlights?.has(line.seq) ? ' tr-only' : ''}`}
                 style={{ transform: `translateY(${vi.start}px)` }}
               >
                 <LineRow

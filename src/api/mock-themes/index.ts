@@ -7,8 +7,9 @@ import highContrast from './high-contrast.json';
 import light from './light.json';
 import parchment from './parchment.json';
 import sciFi from './sci-fi.json';
+import vampire from './vampire.json';
 import waypointmu from './waypointmu.json';
 
-const all = [waypointmu, dark, light, highContrast, dungeon, sciFi, parchment] as Theme[];
+const all = [waypointmu, dark, light, highContrast, dungeon, sciFi, parchment, vampire] as Theme[];
 
 export const standardThemes = (): Theme[] => all;

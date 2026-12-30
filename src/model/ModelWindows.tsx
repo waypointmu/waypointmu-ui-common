@@ -161,6 +161,7 @@ export function DockFrame({
   // worlds whose package overlays the player has put away to have the whole text back
   const [putAway, setPutAway] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<Drag | null>(null);
+  const touch = ['phone', 'tablet'].includes(document.documentElement.dataset.wpmuForm ?? '');
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
   // docked widgets are the widget container's where there is one (src/widgets)
@@ -451,7 +452,8 @@ export function DockFrame({
                 {btn('⧉', 'Float', place1('float'))}
               </>
             )}
-            {btn('⇱', 'Pop out', () => popOutPanel(session, p.window, title))}
+            {/* a phone or tablet app has one window: there is nothing to pop out into */}
+            {!touch && btn('⇱', 'Pop out', () => popOutPanel(session, p.window, title))}
             {btn('×', 'Hide', place1('hide'))}
           </header>
         )}

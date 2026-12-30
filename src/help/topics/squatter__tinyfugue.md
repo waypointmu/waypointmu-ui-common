@@ -1,8 +1,8 @@
 ---
-title: TinyFugue on a relay
+title: TfScript on a relay
 parent: squatter
 order: 2
-keywords: tinyfugue, tf-squatterd, remote, attach, wpmu, headless, relay
+keywords: tinyfugue, tfscript, tf-squatterd, remote, attach, wpmu, headless, relay
 aliases: tf-squatterd
 ---
 

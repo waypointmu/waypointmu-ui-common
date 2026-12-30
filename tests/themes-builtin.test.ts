@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clientTheme, parseTheme } from '../src/themes';
-import { BUILTIN_THEMES, dungeon, parchment, sciFi } from './themes-fixture';
+import { BUILTIN_THEMES, dungeon, parchment, sciFi, vampire } from './themes-fixture';
 
 const lum = (hex: string): number => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -14,7 +14,7 @@ const contrast = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe.each([dungeon, sciFi, parchment])('built-in theme $id', (t) => {
+describe.each([dungeon, sciFi, parchment, vampire])('built-in theme $id', (t) => {
   it('is listed and valid', () => {
     expect(BUILTIN_THEMES).toContain(t);
     expect(parseTheme(t)).toEqual(t);

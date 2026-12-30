@@ -32,13 +32,13 @@ export function RenameDialog() {
     }
   };
   return (
-    <Dialog title={temp ? 'Save as a world in TinyFugue' : 'Rename'} onClose={close}>
+    <Dialog title={temp ? 'Save as a world in TfScript' : 'Rename'} onClose={close}>
       <form className="form" onSubmit={(e) => void submit(e)}>
         <p className="hint">
           {temp
-            ? 'This connection was opened by address. Naming it makes it a world in TinyFugue (kept after the connection closes) and a world in your list, and the tab follows.'
+            ? 'This connection was opened by address. Naming it makes it a world in TfScript (kept after the connection closes) and a world in your list, and the tab follows.'
             : s.tf
-              ? 'Renames the world in TinyFugue too. The tab, and a world of yours routed through TinyFugue, follow.'
+              ? 'Renames the world in TfScript too. The tab, and a world of yours routed through TfScript, follow.'
               : worldOf(s)
                 ? 'Renames the saved world and this connection.'
                 : 'Renames this tab only. Use Save as world to keep the connection in your list.'}

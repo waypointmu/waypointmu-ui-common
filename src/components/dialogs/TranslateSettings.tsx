@@ -14,7 +14,7 @@ export function TranslateSettings({ session }: { session: SessionInfo }) {
   const choice = (label: string, field: 'source' | 'target') => (
     <label>
       {label}{' '}
-      <select value={v[field]} onChange={(e) => set({ [field]: e.target.value })}>
+      <select value={v[field]} onChange={(e) => set({ [field]: e.target.value, ...(field === 'source' ? { auto: false } : {}) })}>
         {!v[field] && <option value="">Choose a language</option>}
         {LANGUAGES.map((l) => (
           <option key={l} value={l}>

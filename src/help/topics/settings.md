@@ -60,7 +60,7 @@ Extensions lists the client extensions, with their version, where they are loade
 
 ## Other places that hold settings
 
-Worlds ([Connecting and worlds](help:worlds-window)), your startup files and scripts ([the scripting language](help:lang-overview)), and TinyFugue variables set with `/set`.
+Worlds ([Connecting and worlds](help:worlds-window)), your startup files and scripts ([the scripting language](help:lang-overview)), and TfScript variables set with `/set`.
 
 ## What next
 

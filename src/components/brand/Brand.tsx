@@ -316,6 +316,8 @@ export const WORLD_START_ART_HEIGHT = 112;
 
 /** The Relay Beacon and the wordmark at the top of a new world's output; decorative, scrolls away with it. */
 export function WorldStartArt() {
+  // a phone has the plain wordmark, with letters of the same size: the app there is not the "MU CLIENT"
+  const phone = document.documentElement.dataset.wpmuForm === 'phone';
   return (
     <div
       className="world-start-art"
@@ -324,7 +326,7 @@ export function WorldStartArt() {
       data-testid="world-start-art"
     >
       <BeaconMark size={84} />
-      <Wordmark height={44} sub />
+      {phone ? <Wordmark height={29} /> : <Wordmark height={44} sub />}
     </div>
   );
 }

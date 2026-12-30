@@ -61,6 +61,15 @@ export const TAB_IDS = [
 ] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
+/** How a row stands in a scope: dimmed where it cannot be set there, and why. */
+export function rowState(row: RowDef, scope: 'global' | 'world'): { per: Per; dim: boolean; why: string; showControl: boolean } {
+  const per = row.per ?? 'global';
+  const inWorld = scope === 'world';
+  const dim = inWorld ? per === 'global' : per === 'world';
+  const why = dim ? (inWorld ? 'The same in every world.' : 'Set per world: choose This world above.') : '';
+  return { per, dim, why, showControl: !row.notYet && !!row.control && !(dim && per === 'world') };
+}
+
 /** Whether a row matches the search text (label, explanation, setting keys, its section's title). */
 export function rowMatches(row: RowDef, section: SectionDef, q: string): boolean {
   if (!q) return true;

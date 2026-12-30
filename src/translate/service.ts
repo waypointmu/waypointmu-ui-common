@@ -27,6 +27,21 @@ interface Waiting {
   /** the earliest line asking */
   seq: number;
   done: Set<(out: string) => void>;
+  /** the worlds asking, for a saved store */
+  worlds: Set<string>;
+}
+
+/** Translations a host keeps across runs, by world, pair and original text. Without one they last as long as the page. */
+export interface SavedTranslations {
+  get(world: string, pair: string, text: string): string | undefined;
+  put(world: string, pair: string, text: string, out: string): void;
+  /** resolves once `get` can answer for this world */
+  load(world: string): Promise<void>;
+}
+
+let saved: SavedTranslations | null = null;
+export function setSavedTranslations(s: SavedTranslations | null): void {
+  saved = s;
 }
 
 interface Channel {
@@ -42,8 +57,18 @@ const cache = new Map<string, string>();
 const cacheKey = (key: string, text: string): string => `${key}\n${text}`;
 
 /** A translation already made ('' when there is nothing to show), or undefined. */
-export function cached(pair: LangPair, text: string): string | undefined {
-  return cache.get(cacheKey(pairKey(pair), text));
+export function cached(pair: LangPair, text: string, world = ''): string | undefined {
+  const key = pairKey(pair);
+  const kept = world ? saved?.get(world, key, text) : undefined;
+  if (kept !== undefined) return kept;
+  const out = cache.get(cacheKey(key, text));
+  if (out !== undefined && world) saved?.put(world, key, text, out);
+  return out;
+}
+
+/** Forgets what is held in memory (a host clearing its saved translations). */
+export function clearCachedTranslations(): void {
+  cache.clear();
 }
 
 function remember(key: string, text: string, out: string): void {
@@ -114,13 +139,32 @@ export function disposeChannel(key: string): void {
 }
 
 /** Ask for a line's translation. Returns how to withdraw (the row left the screen). */
-export function requestTranslation(pair: LangPair, text: string, seq: number, done: (out: string) => void): () => void {
+export function requestTranslation(pair: LangPair, text: string, seq: number, done: (out: string) => void, world = ''): () => void {
+  if (world && saved) {
+    // wait for the world's saved translations before asking the engine
+    let withdrawn = false;
+    let withdraw = (): void => {
+      withdrawn = true;
+    };
+    void saved.load(world).then(() => {
+      if (withdrawn) return;
+      const kept = cached(pair, text, world);
+      if (kept !== undefined) return done(kept);
+      withdraw = queue(pair, text, seq, done, world);
+    });
+    return () => withdraw();
+  }
+  return queue(pair, text, seq, done, world);
+}
+
+function queue(pair: LangPair, text: string, seq: number, done: (out: string) => void, world: string): () => void {
   const key = pairKey(pair);
   const c = channel(key);
   let w = c.waiting.get(text);
   if (w) w.seq = Math.min(w.seq, seq);
-  else c.waiting.set(text, (w = { seq, done: new Set() }));
+  else c.waiting.set(text, (w = { seq, done: new Set(), worlds: new Set() }));
   w.done.add(done);
+  if (world) w.worlds.add(world);
   if (c.waiting.size > QUEUE_MAX) c.waiting.delete(oldest(c)!);
   void pump(key, c);
   return () => {
@@ -166,6 +210,7 @@ async function pump(key: string, c: Channel): Promise<void> {
     if (!failed) remember(key, text, out);
     const w = c.waiting.get(text);
     c.waiting.delete(text);
+    if (!failed) w?.worlds.forEach((world) => saved?.put(world, key, text, out));
     w?.done.forEach((f) => f(out));
     if (c.fails >= MAX_FAILS) {
       c.translator.dispose();

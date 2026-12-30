@@ -271,9 +271,12 @@ export async function startController(
       }
       // a line sent to the game (from this window or another device) answers the prompt
       if (l.kind === 'echo' && promptInInput() && useSessions.getState().prompts[l.session]) useSessions.getState().setPrompt(l.session, '');
-      if (l.a11y) onLiveLine(l, l.session === useSessions.getState().fg ? undefined : sessionName(l.session));
-      flashTaskbar(engine, l.kind);
-      if (l.kind === 'game') notifyLine(engine, l);
+      // a replayed line is shown like any other; nobody is told of it
+      if (!l.replay) {
+        if (l.a11y) onLiveLine(l, l.session === useSessions.getState().fg ? undefined : sessionName(l.session));
+        flashTaskbar(engine, l.kind);
+        if (l.kind === 'game') notifyLine(engine, l);
+      }
       const arr = pending.get(l.session);
       if (arr) arr.push(l);
       else pending.set(l.session, [l]);
@@ -397,7 +400,7 @@ export async function startController(
       void engine.listWorlds().then((w) => useUi.getState().setWorlds(w));
     }),
     engine.on('control-pending', (p) => {
-      const name = displayWorldName(useSessions.getState().sessions[p.session]?.name) || 'TinyFugue';
+      const name = displayWorldName(useSessions.getState().sessions[p.session]?.name) || 'TfScript';
       useUi
         .getState()
         .toast('info', `Waiting for TinyFugue's user to allow ${p.axis} = ${p.mode} on ${name}…`);

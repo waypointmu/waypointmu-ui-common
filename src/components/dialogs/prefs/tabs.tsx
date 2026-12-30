@@ -896,7 +896,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
           label: 'Show what I type',
           hint: inWorld
             ? 'Echo your commands in this world’s output.'
-            : 'Echo your commands in the output (TinyFugue’s %kecho; /kecho changes it everywhere).',
+            : 'Echo your commands in the output (TfScript’s %kecho; /kecho changes it everywhere).',
           keys: ['localEcho', 'kecho', 'local echo'],
           per: 'both',
           overridden: inWorld && !!w?.localEcho,
@@ -1037,7 +1037,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
               {
                 id: 'speech-key',
                 label: 'Talk key',
-                hint: 'Hold it to talk, tap it to start or stop listening. A key your TinyFugue bindings use keeps working for them.',
+                hint: 'Hold it to talk, tap it to start or stop listening. A key your TfScript bindings use keeps working for them.',
                 keys: ['speechKey', 'speech', 'hotkey', 'push to talk', 'F8'],
                 control: (cid: string) => (
                   <KeyCapture id={cid} value={s.speechKey || 'F8'} onChange={(k) => c.update({ speechKey: k })} />

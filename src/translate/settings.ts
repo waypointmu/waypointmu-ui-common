@@ -6,6 +6,14 @@ import type { LangPair } from './types';
 
 export interface WorldTranslate extends LangPair {
   on: boolean;
+  /** the from-language is detected: `source` is empty until it has been (the phone app) */
+  auto?: boolean;
+  /** what the player types is translated into the world's language too (the phone app) */
+  typed?: boolean;
+  /** the translation takes the original's place, not a line under it; a tap on the line shows both */
+  only?: boolean;
+  /** the player said no when asked (the phone app) */
+  declined?: boolean;
 }
 
 const STORE = 'waypointmu.translate';
@@ -42,8 +50,11 @@ export const useTranslateSettings = create<{ worlds: Record<string, WorldTransla
 /** Is there something to translate with this choice? */
 export const active = (v: WorldTranslate | undefined): v is WorldTranslate => !!v?.on && !!v.source && !!v.target && v.source !== v.target;
 
-/** Change a world's choice. Call straight from the click: it may start a model download. */
-export function setWorldTranslate(key: string, value: WorldTranslate): void {
+/**
+ * Change a world's choice. Call straight from the click: it may start a model download. `start` false
+ * (nobody clicked) leaves the engine to the pane, which asks before downloading.
+ */
+export function setWorldTranslate(key: string, value: WorldTranslate, start = true): void {
   const worlds = { ...useTranslateSettings.getState().worlds, [key]: value };
   useTranslateSettings.setState({ worlds });
   try {
@@ -53,5 +64,5 @@ export function setWorldTranslate(key: string, value: WorldTranslate): void {
   }
   const wanted = new Set(Object.values(worlds).filter(active).map(pairKey));
   for (const k of Object.keys(useChannels.getState().by)) if (!wanted.has(k)) disposeChannel(k);
-  if (active(value)) void startChannel(value, true);
+  if (start && active(value)) void startChannel(value, true);
 }

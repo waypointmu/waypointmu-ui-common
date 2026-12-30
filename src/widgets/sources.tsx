@@ -19,6 +19,9 @@ import '../../packages/model-view/src/gplus/gplus.css';
 import '../gplus/gplus.css';
 import './userWidgets.css';
 
+/** A phone or tablet app has one window: there is nothing for a widget to pop out into. */
+const oneWindow = (): boolean => document.documentElement.hasAttribute('data-wpmu-tablet') || ['phone', 'tablet'].includes(document.documentElement.dataset.wpmuForm ?? '');
+
 export interface OfferedWidget {
   /** unique in the world, and the same next session: what the arrangement holds */
   id: string;
@@ -113,7 +116,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
               )}
             </>
           ),
-          popOut: () => popOutPanel(session, win, title),
+          popOut: oneWindow() ? undefined : () => popOutPanel(session, win, title),
           content: <WidgetBody source={{ from: 'package', session, window: win, tree: tid, root: t.root, theme: layout.theme, state: layout.state }} />,
         });
       }
@@ -137,7 +140,7 @@ export function useOfferedWidgets(session: string): OfferedWidget[] {
             setPinned: (on) => void arrange(session, { op: 'pin', id: w.id, on }),
             remove: () => void removeWidget(session, w.id),
           },
-          popOut: () => void arrange(session, { op: 'options', id: w.id, window: true }),
+          popOut: oneWindow() ? undefined : () => void arrange(session, { op: 'options', id: w.id, window: true }),
           content: <ServerWidgetBody session={session} widget={w} />,
         });
       }

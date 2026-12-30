@@ -19,7 +19,7 @@ On the web, a game that will not connect may be one the site's relay cannot reac
 4. If a world that needs a password fails at once, your operating system keychain may be locked. Unlock it and try again.
 5. A tab that says **Disconnected** shows why the connection ended. Press **Reconnect**, or type `/connect` in that tab. See [When a connection ends](help:worlds-window#when-a-connection-ends).
 
-## TinyFugue commands are missing
+## TfScript commands are missing
 
 The libraries were not downloaded yet (the Home tab says so). Choose **Tools > Libraries...** or type `/fetch_libs`. See [The libraries](help:getting-started#the-libraries).
 

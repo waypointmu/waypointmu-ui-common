@@ -47,6 +47,17 @@
   flex: none;
   overflow: visible;
 }
+/* the marks take the theme's colours (themes/index.ts themeTokens holds them readable); high contrast keeps
+   its own above. :where keeps the specificity low: art with fixed colours (.about-art) still wins. */
+:where(:root:not([data-theme='high-contrast'])) :where(.brand-mark, .brand-wordmark, .brand-loader) {
+  --brand-beacon-a: var(--ui-accent, #2ee6d6);
+  --brand-beacon-b: color-mix(in srgb, var(--ui-accent, #19a7ce) 72%, var(--ui-text, #19a7ce));
+  --brand-core: var(--ui-warn, #ffb547);
+  --brand-text: var(--ui-text, #eaf2ff);
+  --brand-text-dim: var(--ui-text-dim, #9fb3cc);
+  --brand-route: var(--ui-text-dim, #6f8da8);
+}
+
 .brand-mark .bm-core,
 .brand-wordmark .bm-core,
 .brand-loader .bm-core {

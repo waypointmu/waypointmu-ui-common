@@ -89,7 +89,7 @@ export const FILE_TYPES: FileType[] = [
   {
     // highlighting only: TF text is never reformatted or preprocessed here
     id: 'tf',
-    name: 'TinyFugue',
+    name: 'TfScript',
     extensions: ['tf', 'tfrc', 'world'],
     fileNames: ['tfrc'],
     load: () => stream(async (m) => m.tf),

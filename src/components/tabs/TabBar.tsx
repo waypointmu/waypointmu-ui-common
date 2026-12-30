@@ -117,7 +117,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
               id={tabId(id)}
               aria-selected={active}
               aria-controls={TABPANEL_ID}
-              aria-label={tabName(s, active, controls[id]) + (s.tf ? ', through TinyFugue' : '')}
+              aria-label={tabName(s, active, controls[id]) + (s.tf ? ', through TfScript' : '')}
               tabIndex={stop(id)}
               className="tabmain"
               title={tabTitle(s, i, squatters)}
@@ -139,7 +139,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
               <span className="tabname">{displayWorldName(s.name)}</span>
               {micOwner === id && <MicMark />}
               {s.tf && (
-                <span role="img" className="tfmark" aria-label="through TinyFugue">
+                <span role="img" className="tfmark" aria-label="through TfScript">
                   (tf)
                 </span>
               )}
@@ -152,7 +152,7 @@ function WorldTabs({ variant }: { variant?: 'header' } = {}) {
                 <span
                   className={`badge tf ${clientActive(s.tf) ? 'mine' : 'theirs'}`}
                   title={describeControl(s.tf)}
-                  aria-label={`TinyFugue connection. ${describeControl(s.tf)}`}
+                  aria-label={`TfScript connection. ${describeControl(s.tf)}`}
                   data-testid={`tfbadge-${id}`}
                 >
                   {inputShort(s.tf)}

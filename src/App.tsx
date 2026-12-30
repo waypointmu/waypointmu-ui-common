@@ -27,6 +27,7 @@ import { SCREEN_READER_DIALOGS, ScreenReaderContext, useScreenReaderLoader, useS
 import { RulesDialog } from './a11y/rules/RulesDialog';
 import { TableDialog } from './a11y/tables/TableDialog';
 import { useA11y } from './a11y/store';
+import { useTextScale } from './state/textScale';
 import { windowTitle } from './a11y/title';
 import { TABPANEL_ID, tabId } from './a11y/AccessibleTabs';
 import { FocusTips } from './a11y/FocusTips';
@@ -297,7 +298,8 @@ export function App({ engine }: { engine: EngineAPI }) {
   usePublishTheme(engine);
   const view = useUi((s) => s.view);
   const fontFamily = useSettings((s) => s.settings.fontFamily);
-  const fontSize = useSettings((s) => s.settings.fontSize);
+  const textScale = useTextScale((s) => s.scale);
+  const fontSize = useSettings((s) => s.settings.fontSize) * textScale;
   const unread = useSessions((s) =>
     Object.values(s.sessions).reduce((n, x) => n + (x.id === s.fg ? 0 : x.unread), 0),
   );

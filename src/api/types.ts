@@ -82,6 +82,8 @@ export interface Line {
   kind: LineKind;
   spans: Span[];
   prompt?: true;
+  /** Sent again or kept back while nobody was looking: shown, and not news. */
+  replay?: true;
   a11y?: A11yNote;
 }
 
@@ -234,6 +236,8 @@ export interface WorldConfig {
   id: string;
   name: string;
   group?: string;
+  /** The player's place for it within its group, from 1; absent: not placed, after the placed ones by name. */
+  order?: number;
   /**
    * A shortcut to a world defined on a relay (the World manager's relay groups): `via` is the relay and this
    * names its world there; connecting opens that world on the relay. A rename there renames it here.

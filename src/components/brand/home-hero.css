@@ -1,0 +1,67 @@
+/* The Home art in SVG (HomeHero.tsx). Placed, sized and dimmed exactly as the picture was. Not in use until
+   the console view shows it: then it stands in for the raster in .brand-home::before. */
+.home-hero {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: min(72%, 900px);
+  height: auto;
+  pointer-events: none;
+  opacity: var(--brand-art-backdrop);
+  /* a layer's own colour (--hh) wins over these: the original's colours, or the theme's */
+  --hero-accent: #2ac7c4;
+  --hero-line: #397582;
+  --hero-warm: #e8a641;
+  --hero-far: #c79078;
+  --hero-corner-a: #8d7fa8;
+  --hero-corner-b: #e89c88;
+}
+:root:not([data-theme='waypointmu']) .home-hero {
+  --hero-accent: var(--ui-accent);
+  --hero-line: color-mix(in srgb, var(--ui-accent) 55%, #2a3a50);
+  --hero-warm: var(--ui-warn);
+  --hero-far: color-mix(in srgb, var(--ui-warn) 70%, #8a8090);
+  --hero-corner-a: color-mix(in srgb, var(--ui-accent) 55%, #8d7fa8);
+  --hero-corner-b: color-mix(in srgb, var(--ui-warn) 70%, #b0909c);
+}
+.home-hero .hh-rings { color: var(--hero-accent); }
+.home-hero .hh-coreGlow { color: var(--hero-warm); }
+.home-hero .hh-far { color: var(--hero-far); }
+.home-hero .hh-stop { stop-color: var(--hh, currentColor); }
+.home-hero .hh-streak { stop-color: color-mix(in srgb, var(--hero-accent) 50%, #0b1c2c); }
+.home-hero .hh-streaks .hh-streak,
+.home-hero .hh-route .hh-streak { stop-color: var(--hh, color-mix(in srgb, var(--hero-accent) 50%, #0b1c2c)); }
+.home-hero .hh-dots { fill: var(--hh, color-mix(in srgb, var(--hero-accent) 60%, #fff)); }
+.home-hero .hh-disc { fill: #030a19; stroke: color-mix(in srgb, var(--hh, var(--hero-line)) 30%, #030a19); stroke-width: 3; }
+.home-hero .hh-faint,
+.home-hero .hh-bright { stroke: var(--hh, var(--hero-line)); }
+.home-hero .hh-second { stroke: color-mix(in srgb, var(--hh, var(--hero-line)) 62%, #0b1425); }
+.home-hero .hh-beam-a { stop-color: var(--hh, var(--hero-accent)); }
+.home-hero .hh-beam-b { stop-color: var(--hh, color-mix(in srgb, var(--hero-accent) 72%, #0a6fc0)); }
+.home-hero .hh-core { fill: var(--hh, var(--hero-warm)); }
+.home-hero .hh-lit { fill: var(--hh, var(--hero-far)); }
+.home-hero .hh-ring { stroke: var(--hh, var(--hero-far)); }
+.home-hero .hh-corner-a { stop-color: var(--hh, var(--hero-corner-a)); }
+.home-hero .hh-corner-b { stop-color: var(--hh, var(--hero-corner-b)); }
+.home-hero .hd-main { fill: var(--hh, var(--hero-far)); }
+.home-hero .hd-alt { fill: var(--hh, color-mix(in srgb, var(--hero-warm) 60%, var(--hero-far))); }
+.home-hero .hd-line { fill: none; stroke: var(--hh, var(--hero-far)); }
+.home-hero .hd-altline { fill: none; stroke: var(--hh, var(--hero-accent)); }
+.home-hero .hd-night { fill: var(--bg); }
+.home-hero .hd-nightline { fill: none; stroke: var(--bg); }
+/* scenes whose decorator is better in the theme's accent than in its warm colour */
+:root:is([data-theme='sci-fi'], [data-theme='cyberpunk'], [data-theme='deep-sea'], [data-theme='forest']) .home-hero {
+  --hero-far: color-mix(in srgb, var(--ui-accent) 75%, #6a7080);
+}
+/* Parchment is light: the art has no night of its own there, and is fainter */
+:root[data-theme='parchment'] .home-hero {
+  opacity: 0.34;
+  --hero-line: color-mix(in srgb, var(--ui-accent) 70%, var(--bg));
+  --hero-far: var(--ui-text-dim);
+}
+:root[data-theme-kind='light'] .home-hero :is(.hh-night, .hh-dots) { display: none; }
+:root[data-theme-kind='light'] .home-hero .hh-disc { fill: none; }
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='waypointmu'] .home-hero { display: none; }
+}

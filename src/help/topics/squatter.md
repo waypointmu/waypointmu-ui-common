@@ -72,4 +72,4 @@ The connection is TLS with the relay's certificate pinned by the fingerprint you
 
 These run in the wpmu that is the relay: `/relay on` and `/relay off`, `/relay pair`, `/relay list` (connected clients and paired devices), `/relay who` (the displays attached to its sessions), `/relay kick`, `/relay unpair`, `/relay fingerprint`, and `/relay port`, `/relay bind` and `/relay name` for its settings. `/relay` alone shows its state.
 
-See also [Relays and routing](help:squatter/routing) and [TinyFugue on a relay](help:squatter/tinyfugue).
+See also [Relays and routing](help:squatter/routing) and [TfScript on a relay](help:squatter/tinyfugue).

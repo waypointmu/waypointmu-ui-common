@@ -46,6 +46,8 @@ export interface UIOverrides {
   inputBar?: ComponentType<InputLineProps>;
   /** Replaces the Preferences dialog with a host-specific view. */
   Preferences?: ComponentType;
+  /** What the About dialog says in place of this client's own name and licence lines. */
+  about?: { name: string; lines: string[] };
   /** Adds to the World manager. */
   worldManager?: WorldManagerExtension;
   /**

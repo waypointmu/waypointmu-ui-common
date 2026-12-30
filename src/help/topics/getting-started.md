@@ -21,7 +21,7 @@ The client's script libraries are not built into the program. On the first start
 
 | Library    | What it gives you                                                 |
 | ---------- | ----------------------------------------------------------------- |
-| cairn-tf   | WaypointMU's own TinyFugue-style library: the client's start-up   |
+| cairn-tf   | WaypointMU's own TfScript-style library: the client's start-up   |
 | tf-lib     | TinyFugue's standard library                                      |
 | mudlet-lua | Mudlet's Lua library, for Mudlet-style Lua scripts (offered when a Mudlet package chooses it) |
 

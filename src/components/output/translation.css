@@ -11,6 +11,30 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* translation only: it takes the original's place once it is there; until then the original shows */
+.row.tr-only:has(> .tr-line) > .text {
+  display: none;
+}
+.row.tr-only > .tr-line {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 0;
+  color: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* which lines are translations, and so have an original to tap for */
+.row.tr-only:has(> .tr-line)::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ui-accent, currentColor);
+  opacity: 0.55;
+}
 .output-wrap .tr-status {
   position: absolute;
   top: 4px;

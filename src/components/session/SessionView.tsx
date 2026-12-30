@@ -106,7 +106,7 @@ export function SessionView({ session }: { session: SessionInfo }) {
           disabledReason={
             canType(session)
               ? undefined
-              : 'TinyFugue has the keyboard. Use the control in the status bar to type from here.'
+              : 'TfScript has the keyboard. Use the control in the status bar to type from here.'
           }
         />
       )}

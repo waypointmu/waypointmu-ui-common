@@ -90,7 +90,7 @@ export function RulesEditor({ name, when, never, choices, worlds, onWhen, onNeve
                         </option>
                       ))}
                   </select>
-                  <label htmlFor={`${uid}-tf`}>TinyFugue world type</label>
+                  <label htmlFor={`${uid}-tf`}>TfScript world type</label>
                   <input id={`${uid}-tf`} type="text" value={tf} placeholder="tiny.mush" onChange={(e) => setTf(e.target.value)} />
                 </div>
                 <div className="uw-row">

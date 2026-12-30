@@ -41,9 +41,9 @@ The editor has sections. Everything marked "follow" uses the matching setting in
 | | Sounds off in this world | mute this world only |
 | | Emoji, Typed emoticons | emoji shortcodes and the picker, and faces such as `:)` turned into emoji |
 | Scripting | Lua mode | **Automatic** (Mudlet once a Mudlet package is installed), **Native** or **Mudlet** |
-| | Lua, JavaScript | switch a language on or off for this world (TinyFugue scripts always run) |
+| | Lua, JavaScript | switch a language on or off for this world (TfScript scripts always run) |
 | | Mudlet interfaces from the game, New panels from the game | what happens when the game offers an interface or a new panel |
-| | Macro file | the TinyFugue file kept with the world (`/addworld`'s file); a `CONNECT` hook can `/load` it |
+| | Macro file | the TfScript file kept with the world (`/addworld`'s file); a `CONNECT` hook can `/load` it |
 | | Script limits | this world's limits for Lua and JavaScript; blank follows Preferences |
 | Packages | | the world's packages in order (move, turn on or off, remove), packages added to every world, client extensions with **Exclude this world**, and **Add a package** from the library |
 | Notes | Notes | free text for yourself; shown when you point at the world in the list |
@@ -66,7 +66,7 @@ The client finds each connection's charset itself: first by telnet CHARSET negot
 
 ## Login templates
 
-With a character and password and no template, the client logs in the TinyFugue way, sending `connect {name} {password}`. A game that wants something else gets a **login template** in the world editor: one line per line to send, `{name}` and `{password}` filled in, a short delay between lines. For example:
+With a character and password and no template, the client logs in the TfScript way, sending `connect {name} {password}`. A game that wants something else gets a **login template** in the world editor: one line per line to send, `{name}` and `{password}` filled in, a short delay between lines. For example:
 
 ```
 {name}

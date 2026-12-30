@@ -33,7 +33,7 @@ export function widgetKinds(choices: WidgetChoice[], worlds: { id: string; name:
   const familyOf = (kind: string): string => byValue.get(kind)?.family ?? '';
   const names = new Map(worlds.map((w) => [w.id, w.name]));
   const list = (v: string[]): string => `${v.length > 1 ? 'any of ' : ''}${v.join(', ')}`;
-  const group = (g: WidgetChoice['group']): string => (g === 'family' ? 'Families' : g === 'kind' ? 'Game types' : 'TinyFugue world types');
+  const group = (g: WidgetChoice['group']): string => (g === 'family' ? 'Families' : g === 'kind' ? 'Game types' : 'TfScript world types');
   const isKnownKind = (v: string): boolean => byValue.get(v)?.group !== 'tf' && byValue.has(v);
   return [
     {
@@ -47,13 +47,13 @@ export function widgetKinds(choices: WidgetChoice[], worlds: { id: string; name:
     },
     {
       kind: 'game',
-      label: 'The game is (kind, family or TinyFugue type)',
+      label: 'The game is (kind, family or TfScript type)',
       editor: 'multi',
       options: choices.map((c) => ({ value: c.value, label: c.label, short: c.short, group: group(c.group) })),
       allowCustom: true,
       placeholder: 'tiny.mush',
       phrase: (c) => `the game is ${c.not ? 'not ' : ''}${list(c.values.map(short))}`,
-      problem: (c) => (c.values.some((v) => !typeOk.test(v)) ? 'Choose game types from the list, or type a TinyFugue world type like tiny.mush.' : ''),
+      problem: (c) => (c.values.some((v) => !typeOk.test(v)) ? 'Choose game types from the list, or type a TfScript world type like tiny.mush.' : ''),
       test: (c, f) => {
         let unknown = false;
         for (const v of c.values) {

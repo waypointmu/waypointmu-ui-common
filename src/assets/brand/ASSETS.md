@@ -21,11 +21,24 @@ same outlines for the inline React marks in `components/brand/Brand.tsx`). Licen
 | `svg/status-connected.svg`, `status-idle.svg`, `status-detached.svg`, `status-unreachable.svg` | Connection glyphs: the lit core, the dimmed core, the empty outline, the broken outline |
 | `svg/loader.svg` | "Transmitting": the arcs pulse out of the gap (CSS; still with reduced motion) |
 | `geometry.ts` | The beacon's and wordmark's path data |
+| `../../components/brand/HomeHero.tsx` | The Home hero: the beacon (from `geometry.ts`) in sensor rings, the route to a far object, speed streaks and a console corner, in layers tinted by the theme. Redrawn by hand from a Gemini raster it replaced |
 | `build/icon-source/appicon-a.svg`, `appicon-b.svg`, `appicon-c.svg` | App icon finalists (b is in use: the beacon with an elbowed console frame) |
 | `build/icon-source/appicon-small.svg` | The icon drawn for 16 to 32 px (no route, arcs or frame) |
 
 All colours in the SVGs are CSS variables with the dark palette as fallback, so the same files work as
 `<img>` and follow the theme inline (`components/brand/brand.css`).
+
+`svg/splash/*.svg` is the same scene in portrait (1000 x 1600) for the apps' splash: one single-colour file a
+layer, all on the same box, to be stacked in this order and tinted by the theme's tokens (in brackets): `rings`,
+`streaks`, `route` (accent, faint), `elbows` (warn and accent), `far` (warn; a theme's own picture goes in its
+place), `beacon` (accent), `core` (warn), `wordmark-letters` (text), `wordmark-o` (accent), `wordmark-core`
+(warn), `wordmark-sub` (muted text). Their generator is not kept: edit the files.
+
+`../../components/brand/HomeHero.tsx` is the Home art as SVG and CSS, matched by hand to `art/home-hero`
+(`homeScenes.tsx` has a small decorator for some themes in the planet's place). It is not shown yet: the console
+view still draws the picture. A theme changes it with `widgets.homeArt`: `scene` (a name in `homeScenes.tsx`),
+`layers.<name>` (`hidden`, `color`, `image`) or `farObject`; pictures are `data:` URIs only, so nothing is
+fetched and an SVG cannot run script.
 
 ## Font
 
@@ -47,7 +60,6 @@ on top and saved as webp at @1x and @2x.
 
 | File (@1x, @2x) | Prompt summary | Pick and clean-up |
 | --- | --- | --- |
-| `art/home-hero` (1200, 2400 wide) | Wide deep-space panorama, sensor rings round an empty disc for the logo, dotted route to a ringed planet, lavender and peach console elbows in two corners | 3 of 4: the clearest empty disc and the most console-like frame. The hand-made beacon (no route) was set into the disc |
 | `art/home-backdrop` (1280, 2560) | Almost-black full-screen backdrop: sparse stars, deflector haze in a corner, faint grid, nothing bright near the centre | 1 of 3: the darkest centre |
 | `art/about-art` (640, 1280; 8:3) | Calm deep space, deflector nebula glow, warp streaks converging on a ringed planet, empty left half, console line along the bottom | 2 of 3: warm and cool streaks, room for the wordmark |
 | `art/libraries-header` (640, 1280; 4:1) | Wide banner: an amber source sending cyan arcs and data dots along a route to a relay star, console bars along the top | 1 of 3: the simplest; another was too close to a known console layout |

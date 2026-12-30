@@ -1,5 +1,5 @@
 // The translation under a game line, and what the pane says while there cannot be one yet.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Line } from '../../api/types';
 import { useSessions } from '../../state/stores';
 import { worldKey } from '../../lib/worldkey';
@@ -19,25 +19,25 @@ import type { LangPair, WorldTranslate } from '../../translate';
 import './translation.css';
 
 /** The pair this tab's world is translated with, or null (off, or nothing here can translate). */
-export function useTabTranslation(sessionId: string): WorldTranslate | null {
+export function useTabTranslation(sessionId: string): (WorldTranslate & { world: string }) | null {
   const key = useSessions((s) => {
     const info = s.sessions[sessionId];
     return info ? worldKey(info) : '';
   });
   const v = useTranslateSettings((s) => (key ? s.worlds[key] : undefined));
-  return active(v) && translationSupported() ? v : null;
+  return useMemo(() => (active(v) && translationSupported() ? { ...v, world: key } : null), [v, key]);
 }
 
-export function TranslatedLine({ line, pair, onShown }: { line: Line; pair: LangPair; onShown: () => void }) {
+export function TranslatedLine({ line, pair, onShown }: { line: Line; pair: LangPair & { world?: string }; onShown: () => void }) {
   const text = translatableText(line);
   const key = pairKey(pair);
   const id = `${key}\n${text}`;
   const [got, setGot] = useState<{ id: string; out: string } | null>(null);
   // the cache first, so a row drawn again after scrolling has its full height at once
-  const out = text === null ? '' : (cached(pair, text) ?? (got?.id === id ? got.out : ''));
+  const out = text === null ? '' : (cached(pair, text, pair.world) ?? (got?.id === id ? got.out : ''));
   useEffect(() => {
-    if (text === null || cached(pair, text) !== undefined) return;
-    return requestTranslation(pair, text, line.seq, (o) => setGot({ id, out: o }));
+    if (text === null || cached(pair, text, pair.world) !== undefined) return;
+    return requestTranslation(pair, text, line.seq, (o) => setGot({ id, out: o }), pair.world);
     // `id` stands for the pair and the text
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, line.seq]);

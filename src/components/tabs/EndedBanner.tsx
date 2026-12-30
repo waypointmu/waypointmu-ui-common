@@ -23,7 +23,7 @@ export function EndedBanner({ session }: { session: SessionInfo }) {
   const endedCount = useSessions((s) => s.order.filter((id) => s.sessions[id]?.state === 'ended').length);
   // a relay's "localhost" is the relay's own computer: offer this one too (a browser cannot dial
   // raw TCP itself, so the web host has no 'direct' feature)
-  const hereToo = !!session.via && isLoopback(session.host) && hostSupport('direct');
+  const hereToo = !!session.via && session.via !== 'direct' && isLoopback(session.host) && hostSupport('direct');
 
   // a new disconnect shows the strip again
   useEffect(() => {
@@ -57,12 +57,21 @@ export function EndedBanner({ session }: { session: SessionInfo }) {
     open(() => engine!.connect({ host: session.host, port: session.port, tls: session.tls, via: 'direct' }));
 
   if (hidden) return null;
+  // the phone and tablet apps' form: there is no "computer" and there are no tabs to speak of
+  const touch = ['phone', 'tablet'].includes(document.documentElement.dataset.wpmuForm ?? '');
   return (
     <div className="endstrip" role="status" data-testid="ended-banner">
       <StatusGlyph status={session.link === 'unreachable' ? 'unreachable' : 'detached'} />
       <span className="what">{humanizeReason(session.endReason)}</span>
       {session.endedAt !== undefined && <span className="dim"> · {formatTime(session.endedAt)}</span>}
-      {session.endDetail && <span className="dim detail"> · {session.endDetail}</span>}
+      {session.endDetail && (
+        // cut to two lines where the strip is a card; a tap shows the rest
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only sight is cut short, a reader hears it all
+        <span className="dim detail" onClick={(e) => e.currentTarget.classList.toggle('open')}>
+          {' '}
+          · {session.endDetail}
+        </span>
+      )}
       {why && (
         <span className="err why" role="alert" data-testid="reconnect-error">
           {' · '}
@@ -77,17 +86,17 @@ export function EndedBanner({ session }: { session: SessionInfo }) {
           <button
             type="button"
             disabled={busy}
-            title={`Connect to ${session.host}:${session.port} on this computer, without ${session.viaName ?? 'the relay'}`}
+            title={`Connect to ${session.host}:${session.port} ${touch ? 'from this device' : 'on this computer'}, without ${session.viaName ?? 'the relay'}`}
             onClick={() => void connectHere()}
           >
-            Connect from this computer
+            {touch ? 'Connect directly' : 'Connect from this computer'}
           </button>
         )}
-        <button type="button" onClick={() => void controller?.closeEnded(session.id)}>
-          Close tab
+        <button type="button" className="close-tab" onClick={() => void controller?.closeEnded(session.id)}>
+          {touch ? 'Close world' : 'Close tab'}
         </button>
         {endedCount > 1 && (
-          <button type="button" onClick={() => void controller?.dismissEnded()}>
+          <button type="button" className="close-tab" onClick={() => void controller?.dismissEnded()}>
             Close all ended ({endedCount})
           </button>
         )}

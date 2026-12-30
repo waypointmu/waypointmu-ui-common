@@ -13,6 +13,7 @@ describe('themes', () => {
       'dungeon',
       'sci-fi',
       'parchment',
+      'vampire',
     ]);
     for (const t of BUILTIN_THEMES) {
       expect(t.ansi).toHaveLength(16);

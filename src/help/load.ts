@@ -80,8 +80,12 @@ export function installHelp(pkg: HelpPackage | undefined, extraAuthored: [string
     return false;
   }
   try {
+    // a host's page stands in for this client's own page of the same file name
+    const replaced = new Set(extraAuthored.map(([name]) => name));
     const authoredFiles: [string, string][] = [
-      ...Object.entries(own).map(([p, text]) => [p.replace(/^.*\//, ''), text] as [string, string]),
+      ...Object.entries(own)
+        .map(([p, text]) => [p.replace(/^.*\//, ''), text] as [string, string])
+        .filter(([name]) => !replaced.has(name)),
       ...extraAuthored,
     ];
     const out = buildHelp({

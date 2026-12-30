@@ -5,7 +5,7 @@ export function canType(s: Pick<SessionInfo, 'tf'> | undefined): boolean {
   return !s?.tf || s.tf.input !== 'tf';
 }
 
-const INPUT_LABEL: Record<TFInput, string> = { tf: 'TinyFugue', remote: 'You', both: 'Both' };
+const INPUT_LABEL: Record<TFInput, string> = { tf: 'TfScript', remote: 'You', both: 'Both' };
 const INPUT_SHORT: Record<TFInput, string> = { tf: 'TF', remote: 'You', both: 'Both' };
 
 /** Who holds the keyboard, in words: "TinyFugue", "You" (this client) or "Both". */
@@ -20,7 +20,7 @@ export function inputShort(tf: TFInfo): string {
 
 /** Who runs triggers and macros: "TinyFugue" or "This app". */
 export function automationLabel(tf: TFInfo): string {
-  return tf.automation === 'client' ? 'This app' : 'TinyFugue';
+  return tf.automation === 'client' ? 'This app' : 'TfScript';
 }
 
 /** True when this client is doing something on the connection (typing or running triggers). */
@@ -32,11 +32,11 @@ export function clientActive(tf: TFInfo): boolean {
 export function describeControl(tf: TFInfo): string {
   const typing =
     tf.input === 'tf'
-      ? 'TinyFugue has the keyboard; this client only watches'
+      ? 'TfScript has the keyboard; this client only watches'
       : tf.input === 'remote'
-        ? 'this client has the keyboard; TinyFugue’s own keyboard is off'
-        : 'you and TinyFugue can both type';
-  const auto = tf.automation === 'client' ? 'this client runs triggers' : 'TinyFugue runs triggers';
+        ? 'this client has the keyboard; TfScript’s own keyboard is off'
+        : 'you and TfScript can both type';
+  const auto = tf.automation === 'client' ? 'this client runs triggers' : 'TfScript runs triggers';
   return `${typing}; ${auto}`;
 }
 
@@ -50,12 +50,12 @@ export function currentPreset(tf: TFInfo): TFPreset | undefined {
 }
 
 export const PRESETS: { id: TFPreset; label: string; hint: string }[] = [
-  { id: 'viewer', label: 'Watch only', hint: 'TinyFugue keeps the keyboard and runs triggers' },
-  { id: 'copilot', label: 'Type too', hint: 'Both of you can type; TinyFugue runs triggers' },
+  { id: 'viewer', label: 'Watch only', hint: 'TfScript keeps the keyboard and runs triggers' },
+  { id: 'copilot', label: 'Type too', hint: 'Both of you can type; TfScript runs triggers' },
   {
     id: 'takeover',
     label: 'Take the keyboard',
-    hint: 'Only this client types; TinyFugue still runs triggers',
+    hint: 'Only this client types; TfScript still runs triggers',
   },
   { id: 'full', label: 'Take over fully', hint: 'Only this client types and runs triggers' },
 ];

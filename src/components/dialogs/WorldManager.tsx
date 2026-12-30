@@ -85,6 +85,10 @@ export const DEFAULT_GROUP = 'My Worlds';
 export const gameTypeName = (t: string | undefined): string =>
   !t ? '' : t === 'other' ? 'Something else' : (GAME_TYPES.find((g) => g.type === t)?.name ?? t);
 
+/** The player's order within a group, then by name. */
+const inGroup = (x: WorldConfig, y: WorldConfig): number =>
+  (x.order || Number.MAX_SAFE_INTEGER) - (y.order || Number.MAX_SAFE_INTEGER) || x.name.localeCompare(y.name);
+
 /** Worlds by group, the default group first. `extra` are empty groups made in this dialog (shown as drop targets, never filtered out). */
 export function groupWorlds(
   worlds: readonly WorldConfig[],
@@ -102,7 +106,7 @@ export function groupWorlds(
   }
   const sorted: [string, WorldConfig[]][] = [...groups.entries()]
     .sort(([a], [b]) => (a === DEFAULT_GROUP ? -1 : b === DEFAULT_GROUP ? 1 : a.localeCompare(b)))
-    .map(([g, ws]) => [g, pinnedFirst(ws.sort((x, y) => x.name.localeCompare(y.name)))]);
+    .map(([g, ws]) => [g, pinnedFirst(ws.sort(inGroup))]);
   return pinnedFirst(sorted, ([, ws]) => ws[0]);
 }
 
@@ -118,7 +122,7 @@ export function validateWorld(w: WorldConfig, others: readonly WorldConfig[]): s
   const name = w.name.trim();
   if (!name) return 'Give the world a name.';
   if (name.toLowerCase() === 'default')
-    return '"default" is the name TinyFugue keeps for the defaults of every world; choose another name.';
+    return '"default" is the name TfScript keeps for the defaults of every world; choose another name.';
   if (name.startsWith('(')) return 'A world name cannot start with "(".';
   const clash = others.find((o) => o.id !== w.id && tfName(o.name) === tfName(name));
   if (clash) return `A world named "${clash.name}" exists already.`;
@@ -643,10 +647,10 @@ export function WorldManager() {
     const w = worlds.find((x) => x.id === id);
     if (!engine || !w || (w.group || DEFAULT_GROUP) === group) return;
     try {
-      await engine.saveWorld({ ...w, group });
+      await engine.saveWorld({ ...w, group, order: 0 });
       await refresh();
-      setDraft((d) => (d && d.id === id ? { ...d, group } : d));
-      setOrig((d) => (d && d.id === id ? { ...d, group } : d));
+      setDraft((d) => (d && d.id === id ? { ...d, group, order: 0 } : d));
+      setOrig((d) => (d && d.id === id ? { ...d, group, order: 0 } : d));
       setErr('');
     } catch (x) {
       fail(x);
@@ -1308,7 +1312,7 @@ export function WorldManager() {
                   value={draft.lua}
                   options={FOLLOW_ON_OFF}
                   onChange={(v) => set('lua', v)}
-                  hint="TinyFugue scripts always run."
+                  hint="TfScript scripts always run."
                 />
                 {can('directConnect') && (
                   <Choice
@@ -1345,7 +1349,7 @@ export function WorldManager() {
                 {!hidden('macrosFile') && (
                 <Field
                   label="Macro file"
-                  hint="A TinyFugue file kept with the world (its /addworld file). Not loaded by itself: a CONNECT hook can /load it."
+                  hint="A TfScript file kept with the world (its /addworld file). Not loaded by itself: a CONNECT hook can /load it."
                 >
                   <input
                     value={draft.macrosFile ?? ''}

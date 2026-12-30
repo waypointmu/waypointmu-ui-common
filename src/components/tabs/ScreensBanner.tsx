@@ -3,6 +3,9 @@ import { useUi } from '../../state/stores';
 import { useGplus } from '../../gplus/store';
 import { usePackageConsents } from '../dialogs/PackageDialogs';
 
+/** Refusals the player closed the strip for; a new connection brings a new one. */
+const dismissed = new WeakSet<object>();
+
 /**
  * The strip across the top of a world's output while its game's screens wait for the player's answer
  * ("Review" opens the question again; it answers nothing itself), or when they were not installed: why,
@@ -14,9 +17,8 @@ export function ScreensBanner({ sessionId }: { sessionId: string }) {
     s.queue.find((q) => q.offer && (q.session ?? q.world) === sessionId),
   );
   const refused = useGplus((s) => s.refused[sessionId]);
-  const [hidden, setHidden] = useState(false);
+  const [, redraw] = useState(0);
   const [developer, setDeveloper] = useState(false);
-  useEffect(() => setHidden(false), [sessionId, refused]);
   useEffect(() => {
     if (!engine || refused?.why !== 'http') return undefined;
     void engine
@@ -38,12 +40,12 @@ export function ScreensBanner({ sessionId }: { sessionId: string }) {
         </span>
       </div>
     );
-  if (!refused || hidden) return null;
+  if (!refused || dismissed.has(refused)) return null;
   const why =
     refused.why === 'http'
       ? developer
         ? 'developer mode is on now: reconnect to get them'
-        : 'it serves them over plain http, taken only in developer mode (a game on this computer): turn it on, then reconnect'
+        : `it serves them over plain http, taken only in developer mode (a game on this ${['phone', 'tablet'].includes(document.documentElement.dataset.wpmuForm ?? '') ? 'network' : 'computer'}): turn it on, then reconnect`
       : refused.why === 'declined'
         ? 'you said no: reconnect to be asked again'
         : refused.why === 'off'
@@ -62,7 +64,15 @@ export function ScreensBanner({ sessionId }: { sessionId: string }) {
             Developer mode…
           </button>
         )}
-        <button type="button" className="x" aria-label="Hide" title="Hide" onClick={() => setHidden(true)}>
+        {refused.why === 'http' && developer && (
+          <button type="button" onClick={() => void engine?.reconnect(sessionId).catch((x: unknown) => useUi.getState().toast('error', String(x)))}>
+            Reconnect
+          </button>
+        )}
+        <button type="button" className="x" aria-label="Hide" title="Hide" onClick={() => {
+          dismissed.add(refused);
+          redraw((n) => n + 1);
+        }}>
           &times;
         </button>
       </span>

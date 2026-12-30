@@ -209,7 +209,7 @@ export const TEMPLATES: RuleTemplate[] = [
   {
     id: 'connection',
     label: 'Connection lost or restored',
-    description: 'Says when the connection drops and comes back. Uses TinyFugue hooks.',
+    description: 'Says when the connection drops and comes back. Uses TfScript hooks.',
     sample: '',
     fields: [
       { id: 'lost', label: 'What to say when it is lost', kind: 'text', default: 'Connection lost' },

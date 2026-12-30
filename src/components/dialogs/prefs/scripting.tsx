@@ -441,9 +441,9 @@ function desktopScriptingSections(c: PrefsCtx): SectionDef[] {
       rows: [
         {
           id: 'tf',
-          label: 'TinyFugue',
+          label: 'TfScript',
           hint: 'Always on: TF runs your macros, triggers, key bindings and /commands, and cannot be turned off.',
-          keys: ['tf', 'tinyfugue'],
+          keys: ['tf', 'tfscript', 'tinyfugue'],
           per: 'both',
           control: (cid) => <input id={cid} type="checkbox" checked disabled readOnly />,
         },
@@ -488,7 +488,7 @@ function desktopScriptingSections(c: PrefsCtx): SectionDef[] {
         {
           id: 'limits-about',
           label: 'What the limits stop',
-          hint: 'A runaway Lua or JavaScript package, extension or script of your own. TinyFugue is exempt. A world may set its own values (This world), as /worldset does in wpmu.',
+          hint: 'A runaway Lua or JavaScript package, extension or script of your own. TfScript is exempt. A world may set its own values (This world), as /worldset does in wpmu.',
           keys: ['limits', 'tf', 'exempt'],
         },
         ...limitRows,

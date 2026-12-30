@@ -390,7 +390,7 @@ export function RulesDialog() {
             })}
           </ul>
         )}
-        <p className="hint">Rules are TinyFugue triggers named a11y_1, a11y_2 and so on. They are in /list and stay with the world&apos;s scripts.</p>
+        <p className="hint">Rules are TfScript triggers named a11y_1, a11y_2 and so on. They are in /list and stay with the world&apos;s scripts.</p>
       </>
     );
   } else if (view === 'pick') {
@@ -752,7 +752,7 @@ function TestStep({
     try {
       await navigator.clipboard.writeText(defs);
       setCopied(true);
-      announce('Copied the TinyFugue text.');
+      announce('Copied the TfScript text.');
     } catch {
       announce('Copying is not available here. The text is in the box: select it and copy.');
     }
@@ -794,13 +794,13 @@ function TestStep({
         Speak preview
       </button>
       <div className="rules-field">
-        <label htmlFor={`${descId}-tf`}>TinyFugue text for {drafts.length === 1 ? 'this rule' : 'these rules'} (read only)</label>
+        <label htmlFor={`${descId}-tf`}>TfScript text for {drafts.length === 1 ? 'this rule' : 'these rules'} (read only)</label>
         <textarea id={`${descId}-tf`} readOnly rows={Math.min(8, drafts.length * 2 + 1)} value={defs} aria-describedby={`${descId}-tf-h`} />
         <span className="hint" id={`${descId}-tf-h`}>
           Stored in the world as {drafts.length === 1 ? 'a trigger' : 'triggers'}. Change it with /def.
         </span>
         <button type="button" onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy TinyFugue text'}
+          {copied ? 'Copied' : 'Copy TfScript text'}
         </button>
       </div>
     </div>

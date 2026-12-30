@@ -14,7 +14,7 @@ const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904
 beforeEach(() => clearReadableCache());
 
 describe('the lightness move', () => {
-  it('there are 7 built-in themes', () => expect(BUILTIN_THEMES).toHaveLength(7));
+  it('there are 8 built-in themes', () => expect(BUILTIN_THEMES).toHaveLength(8));
   it('hsl round trip keeps a colour within one step', () => {
     for (const c of ['#e8391c', '#00ca00', '#3a21d6', '#808080', '#0b1020']) {
       const back = hexToRgb(hslToRgb(rgbToHsl(c)));

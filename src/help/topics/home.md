@@ -27,7 +27,7 @@ This help is installed with the app as the help package, so it works offline, up
 - [Preferences](help:settings), [Accessibility mode](help:accessibility)
 - [Relays](help:squatter): keep your games connected while you are away, and attach from this window.
 - [Commands in the window](help:window-commands): what the window adds, and the [Command reference](help:command-reference): every command, each with its own page.
-- [The scripting language](help:lang-overview): macros, triggers, expressions, hooks, startup files; [Functions](help:fn-index) and [the TinyFugue library](help:lib-overview).
+- [The scripting language](help:lang-overview): macros, triggers, expressions, hooks, startup files; [Functions](help:fn-index) and [the TfScript library](help:lib-overview).
 - [Lua scripting](help:lua) and [JavaScript scripting](help:javascript): the `wpmu` functions for larger scripts.
 - [TinyFugue compatibility](help:compat): how the scripting language compares with TinyFugue.
 - [What's new](help:whats-new), [Troubleshooting](help:troubleshooting), [Troubleshooting the window](help:troubleshooting-window), [Reporting a bug](help:bugreport-window), [Diagnostics](help:diagnostics), [Glossary](help:glossary)

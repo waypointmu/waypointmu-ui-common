@@ -14,7 +14,7 @@ export function logFilterOutput(r: Ready, spoken: readonly string[]): void {
     raw: r.out.raw,
     spoken: spoken.join('\n'),
     rules: ruleIds(r.out),
-    explain: explain(r.out) + (r.line.a11y ? '\nA TinyFugue /a11y annotation applies to this line.' : ''),
+    explain: explain(r.out) + (r.line.a11y ? '\nA TfScript /a11y annotation applies to this line.' : ''),
     silenced,
     category: r.line.a11y?.category ?? r.out.category,
   });

@@ -56,6 +56,8 @@ export interface ThemeWidgets {
   card?: { background?: Paint; border?: Paint; radius?: number };
   gauge?: { height?: number; radius?: number };
   tab?: { radius?: number; activeBackground?: Paint; activeText?: Paint; indicator?: Paint };
+  /** The Home art's layers (homeArt.ts): recoloured, hidden or replaced by a data: URI picture. */
+  homeArt?: { scene?: string; farObject?: string; layers?: Record<string, { hidden?: boolean; color?: string; image?: string }> };
 }
 /** Where things start in a world the player has not arranged. false turns a side's snap regions off; a number is its share. */
 export interface ThemeLayout {

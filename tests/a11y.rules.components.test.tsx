@@ -136,12 +136,12 @@ describe('the announcement rules dialog', () => {
     expect(screen.getByRole('textbox', { name: 'Test with a sample line' })).toHaveValue('Dana pages: are you there?');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Would say: Page from Dana (important).'));
     expect(screen.getAllByRole('status')).toHaveLength(1);
-    const tf = screen.getByRole('textbox', { name: /TinyFugue text for this rule/ });
+    const tf = screen.getByRole('textbox', { name: /TfScript text for this rule/ });
     expect(tf).toHaveAttribute('readonly');
     expect((tf as HTMLTextAreaElement).value).toBe(
       "/def -F -mregexp -t'^(?:From afar, )?(.+?) pages(?: \\([^)]*\\))?: ' -wmoo a11y_1 = /a11y category page %; /a11y say -i Page from %{P1}",
     );
-    expect(screen.getByRole('button', { name: 'Copy TinyFugue text' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy TfScript text' })).toBeInTheDocument();
     expect(await axe(document.body, AXE)).toHaveNoViolations();
     // a sample that does not match
     const sample = screen.getByRole('textbox', { name: 'Test with a sample line' });

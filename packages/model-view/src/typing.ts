@@ -13,6 +13,15 @@ const MODE_KEY = 'wpmu.autocorrect';
 const placeKey = (p: TypingPlace): string => `wpmu.autocorrect.${p}`;
 const DEFAULTS: Record<TypingPlace, boolean> = { cmd: false, talk: true, chat: true };
 
+// The phone app: the one-tap switch lasts only until the player types somewhere else, and only the setting
+// (automatic, always on, always off) changes what happens by default. Nothing is remembered per place.
+let temporaryOnly = false;
+let tapped: boolean | null = null;
+export function temporarySwitch(on = true): void {
+  temporaryOnly = on;
+  tapped = null;
+}
+
 const read = (k: string): string | null => {
   try {
     return localStorage.getItem(k);
@@ -42,18 +51,27 @@ export function autocorrectMode(): AutocorrectMode {
   return v === 'on' || v === 'off' ? v : 'auto';
 }
 
-export const setAutocorrectMode = (m: AutocorrectMode): void => write(MODE_KEY, m);
+export function setAutocorrectMode(m: AutocorrectMode): void {
+  tapped = null;
+  write(MODE_KEY, m);
+}
 
 export function autocorrectOn(place: TypingPlace): boolean {
+  if (tapped !== null && place === here) return tapped;
   const mode = autocorrectMode();
   if (mode !== 'auto') return mode === 'on';
-  const v = read(placeKey(place));
+  const v = temporaryOnly ? null : read(placeKey(place));
   return v === null ? DEFAULTS[place] : v === '1';
 }
 
 /** The one-tap switch: this place when automatic, else the forced choice. */
 export function flipAutocorrect(place: TypingPlace): void {
   const on = autocorrectOn(place);
+  if (temporaryOnly) {
+    tapped = !on;
+    changed();
+    return;
+  }
   if (autocorrectMode() === 'auto') write(placeKey(place), on ? '0' : '1');
   else setAutocorrectMode(on ? 'off' : 'on');
 }
@@ -63,6 +81,7 @@ export const typingPlace = (): TypingPlace => here;
 export function typingAt(place: TypingPlace): void {
   if (here === place) return;
   here = place;
+  tapped = null;
   changed();
 }
 

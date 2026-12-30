@@ -48,7 +48,7 @@ describe('Preferences > Scripting', () => {
     const panel = openTab('Scripting');
     expect(within(panel).queryByText(/Not available yet/)).toBeNull();
     expect(within(panel).queryByText(/Part of the install/)).toBeNull();
-    const tf = screen.getByLabelText('TinyFugue');
+    const tf = screen.getByLabelText('TfScript');
     expect(tf).toBeChecked();
     expect(tf).toBeDisabled();
     expect(within(panel).getByText(/cannot be turned off/)).toBeTruthy();
@@ -95,7 +95,7 @@ describe('Preferences > Scripting', () => {
     ])
       expect(screen.getByLabelText(n)).toBeTruthy();
     expect((screen.getByLabelText('Windows per world') as HTMLInputElement).placeholder).toBe('1000');
-    expect(within(panel).getByText(/TinyFugue is exempt/)).toBeTruthy();
+    expect(within(panel).getByText(/TfScript is exempt/)).toBeTruthy();
     expect(within(panel).getByText(/Default 3 \(script_breach_max\)/)).toBeTruthy();
     const win = screen.getByLabelText('Windows per world');
     fireEvent.change(win, { target: { value: '200' } });
