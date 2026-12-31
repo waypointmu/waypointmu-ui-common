@@ -14,6 +14,9 @@ describe('themes', () => {
       'sci-fi',
       'parchment',
       'vampire',
+      'cyberpunk',
+      'deep-sea',
+      'forest',
     ]);
     for (const t of BUILTIN_THEMES) {
       expect(t.ansi).toHaveLength(16);
