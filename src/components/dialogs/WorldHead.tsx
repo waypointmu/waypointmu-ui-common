@@ -3,9 +3,10 @@ import './worldHead.css';
 
 /**
  * The top of a selected world, which stays put while its settings scroll: what it is on the left,
- * Connect (and Save) on the right. `children` are those buttons; `note` takes a line of its own.
+ * Connect (and Save) on the right. `children` are those buttons; `aside` sits between the two and
+ * `note` takes a line of its own.
  */
-export function WorldHead({ name, sub, lead, note, children }: { name: ReactNode; sub: string; lead?: ReactNode; note?: ReactNode; children: ReactNode }) {
+export function WorldHead({ name, sub, lead, aside, note, children }: { name: ReactNode; sub: string; lead?: ReactNode; aside?: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
     <div className="wm-head">
       {lead}
@@ -13,6 +14,7 @@ export function WorldHead({ name, sub, lead, note, children }: { name: ReactNode
         <h3>{name}</h3>
         {sub && <p>{sub}</p>}
       </div>
+      {aside}
       <div className="wm-head-actions">{children}</div>
       {note && <div className="wm-head-note">{note}</div>}
     </div>
