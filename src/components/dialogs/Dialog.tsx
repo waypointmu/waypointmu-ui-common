@@ -34,7 +34,7 @@ export interface DialogProps {
 export type DialogSizeName = 'prefs' | 'large' | 'medium' | 'small';
 
 /** Keep (or with w = 0, forget) the size the user gave a resizable dialog. */
-function saveDialogSize(key: string, w: number, h: number): void {
+export function saveDialogSize(key: string, w: number, h: number): void {
   const cur = useSettings.getState().settings;
   const sizes = { ...(cur.dialogSizes ?? {}) };
   if (w > 0 && h > 0) sizes[key] = { w, h };
@@ -55,9 +55,6 @@ interface Pos {
 
 /** Where each dialog was last left, kept for the lifetime of the app window (not saved to disk). */
 const rememberedPos = new Map<string, Pos>();
-/** Keep at least this much of a dragged dialog inside the window. */
-const KEEP_X = 80;
-const KEEP_Y = 40;
 const NUDGE = 24;
 
 /** Elements this module made inert, with how many open dialogs asked for it (stacked dialogs). */
@@ -83,7 +80,7 @@ function isolateBackground(dialog: HTMLElement | null): () => void {
   const mine = new Set<Element>();
   // `later`: what came after the dialog opened (a dialog drawn over this one is not background; it isolates this one itself)
   const hold = (c: Element, later = false): void => {
-    if ((later && (c.matches('.backdrop,[role="dialog"]') || c.querySelector('[role="dialog"]'))) || path.has(c) || mine.has(c) || c.classList.contains('toasts') || c.classList.contains('sr-only') || c.classList.contains('focus-tip')) return;
+    if ((later && (c.matches('.backdrop,[role="dialog"]') || c.querySelector('[role="dialog"]'))) || path.has(c) || mine.has(c) || c.classList.contains('toasts') || c.classList.contains('route-menu') || c.classList.contains('sr-only') || c.classList.contains('focus-tip')) return;
     mine.add(c);
     isolated.set(c, (isolated.get(c) ?? 0) + 1);
     c.setAttribute('inert', '');
@@ -156,23 +153,32 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
     bl: number;
     bt: number;
     w: number;
+    h: number;
   } | null>(null);
   const posRef = useRef(pos);
   posRef.current = pos;
 
-  /** Clamp a translation so the title bar stays reachable. `bl`/`bt` = untranslated left/top. */
-  const clampTo = (x: number, y: number, bl: number, bt: number, w: number): Pos => {
+  /** Clamp a translation so the whole dialog stays inside the window. `bl`/`bt` = untranslated left/top. */
+  const clampTo = (x: number, y: number, bl: number, bt: number, w: number, h: number): Pos => {
     if (w === 0) return { x, y }; // no layout (e.g. tests): nothing to clamp against
-    const minX = KEEP_X - (bl + w);
-    const maxX = window.innerWidth - bl - KEEP_X;
-    const minY = -bt;
-    const maxY = window.innerHeight - bt - KEEP_Y;
-    return { x: Math.min(maxX, Math.max(minX, x)), y: Math.min(maxY, Math.max(minY, y)) };
+    // the near edge wins: a dialog that cannot fit still shows its title and its left side
+    const within = (v: number, at: number, size: number, room: number): number => Math.max(-at, Math.min(room - at - size, v));
+    return { x: within(x, bl, w, window.innerWidth), y: within(y, bt, h, window.innerHeight) };
   };
-  const baseOf = (): { bl: number; bt: number; w: number } => {
+  const baseOf = (): { bl: number; bt: number; w: number; h: number } => {
     const r = ref.current?.getBoundingClientRect();
-    if (!r) return { bl: 0, bt: 0, w: 0 };
-    return { bl: r.left - posRef.current.x, bt: r.top - posRef.current.y, w: r.width };
+    if (!r) return { bl: 0, bt: 0, w: 0, h: 0 };
+    return { bl: r.left - posRef.current.x, bt: r.top - posRef.current.y, w: r.width, h: r.height };
+  };
+
+  // a remembered place, a smaller app window or a new size must not leave part of it outside
+  const keepInside = (): void => {
+    const b = baseOf();
+    const at = posRef.current;
+    const next = clampTo(at.x, at.y, b.bl, b.bt, b.w, b.h);
+    if (next.x === at.x && next.y === at.y) return;
+    posRef.current = next;
+    setPos(next);
   };
 
   const startDrag = (e: ReactMouseEvent<HTMLDivElement>): void => {
@@ -187,7 +193,7 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
     const move = (e: MouseEvent): void => {
       const d = drag.current;
       if (!d) return;
-      setPos(clampTo(d.ox + e.clientX - d.sx, d.oy + e.clientY - d.sy, d.bl, d.bt, d.w));
+      setPos(clampTo(d.ox + e.clientX - d.sx, d.oy + e.clientY - d.sy, d.bl, d.bt, d.w, d.h));
     };
     const up = (): void => {
       drag.current = null;
@@ -241,6 +247,19 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
     };
   }, [title, resizable]);
 
+  // after the size is restored (above), and whenever the window or the dialog changes size
+  useLayoutEffect(() => {
+    keepInside();
+    window.addEventListener('resize', keepInside);
+    const watch = typeof ResizeObserver === 'undefined' || !ref.current ? null : new ResizeObserver(() => keepInside());
+    if (ref.current) watch?.observe(ref.current);
+    return () => {
+      window.removeEventListener('resize', keepInside);
+      watch?.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reads only refs and the window
+  }, []);
+
   useEffect(() => {
     // where the focus goes back to: the control that had it, which is body when it was removed as the dialog opened (a menu
     // that closed); then what the opener asked for (data-focus-return="pending", set by the accessible shell's menu), then the input
@@ -286,7 +305,7 @@ export function Dialog({ title, onClose, children, wide, footer, resizable = wid
       const dx = e.key === 'ArrowLeft' ? -NUDGE : e.key === 'ArrowRight' ? NUDGE : 0;
       const dy = e.key === 'ArrowUp' ? -NUDGE : e.key === 'ArrowDown' ? NUDGE : 0;
       const b = baseOf();
-      const next = clampTo(pos.x + dx, pos.y + dy, b.bl, b.bt, b.w);
+      const next = clampTo(pos.x + dx, pos.y + dy, b.bl, b.bt, b.w, b.h);
       setPos(next);
       rememberedPos.set(title, next);
       return;

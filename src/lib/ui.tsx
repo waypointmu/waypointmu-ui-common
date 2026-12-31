@@ -1,3 +1,4 @@
+import type { OnlineHost } from './online';
 import type { ComponentType } from 'react';
 import type { SessionInfo, WorldConfig } from '../api/types';
 import type { InputLineProps } from '../components/input/InputLine';
@@ -46,8 +47,15 @@ export interface UIOverrides {
   inputBar?: ComponentType<InputLineProps>;
   /** Replaces the Preferences dialog with a host-specific view. */
   Preferences?: ComponentType;
+  /** A notice bar under the top of the window (the desktop app: a newer version is out). */
+  TopNotice?: ComponentType;
   /** What the About dialog says in place of this client's own name and licence lines. */
   about?: { name: string; lines: string[] };
+  /**
+   * The Worlds window keeps a header with Connect over the selected world while its settings scroll,
+   * and each world in its list has a one-click connect.
+   */
+  pinnedHeader?: boolean;
   /** Adds to the World manager. */
   worldManager?: WorldManagerExtension;
   /**
@@ -55,6 +63,8 @@ export interface UIOverrides {
    * is ('' when not known). The input line then gives way to a button that takes the game back.
    */
   useElsewhere?: (session: SessionInfo) => { label: string } | null;
+  /** A sign-in to Waypoint Online and its public relay (lib/online.ts). */
+  online?: OnlineHost;
 }
 
 let overrides: UIOverrides = {};

@@ -1,0 +1,38 @@
+/* the Worlds window with a fixed header over the selected world (UIOverrides.pinnedHeader) */
+.wm-pinned .wm-quickbar { flex: none; }
+.wm-pinned .worldlist > * { flex-shrink: 0; }
+@media (min-width: 601px) {
+  .dialog.wm-pinned .worldedit { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .wm-pinned .wm-pinform { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .wm-pinned .wm-scroll { flex: 1; min-height: 0; overflow-y: auto; align-content: start; padding-right: 6px; }
+}
+/* the sections give way to a narrow pane, rather than being cut off */
+.wm-pinned .wm-scroll fieldset { min-width: 0; }
+.wm-pinned .wm-scroll :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+
+.wm-head { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--ui-border); }
+.wm-head-name { flex: 1 1 150px; min-width: 0; }
+.wm-head-name h3, .dialog .wm-head-name h3 { margin: 0; font-size: 18px; color: var(--ui-text); overflow-wrap: anywhere; }
+.wm-head-name p { margin: 2px 0 0; font-size: 12px; color: var(--ui-text-dim); overflow-wrap: anywhere; }
+.wm-head-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 180px; }
+.wm-head-actions .split { display: flex; width: 100%; }
+.wm-head-actions .split > button:first-child { flex: 1 1 auto; }
+.wm-head-actions .split-via, .wm-head-actions .hint, .wm-head-actions .wpc-hint { margin: 0; font-size: 12px; color: var(--ui-text-dim); text-align: center; overflow-wrap: anywhere; }
+.wm-head-note { flex-basis: 100%; }
+.wm-head-note > p { margin: 0; }
+
+/* the row's one-click connect: a column of its own, seen on the row in use */
+.worldlist li.wm-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: center; gap: 2px; }
+.worldlist li.wm-row > button.wm-go { width: 30px; min-width: 0; padding: 3px 0; text-align: center; font-size: 12px; color: var(--ui-accent); opacity: 0; }
+.worldlist li.wm-row:hover > button.wm-go, .worldlist li.wm-row:focus-within > button.wm-go, .worldlist li.wm-row:has(> button.sel) > button.wm-go { opacity: 1; }
+.worldlist li.wm-row > button.wm-go:hover, .worldlist li.wm-row > button.wm-go:focus-visible { border-color: var(--ui-accent); }
+
+/* one column: the list, then the world, in one scroll, with the header held at its top */
+@media (max-width: 600px) {
+  .dialog.fixed.wm-pinned > .body:has(> .worlds) { display: block; overflow: auto; }
+  .dialog.fixed.wm-pinned .worlds { grid-template-rows: none; min-height: 0; }
+  .dialog.fixed.wm-pinned .worldlist { max-height: 40vh; }
+  .dialog.fixed.wm-pinned .worldedit { overflow: visible; }
+  .wm-pinned .worldedit > .wm-pinform > .wm-head { position: sticky; top: -12px; z-index: 1; background: var(--ui-panel); padding-top: 8px; }
+}
+@media (max-width: 600px) { .dialog.wm-pinned .wm-scroll { grid-template-columns: minmax(0, 1fr); } }

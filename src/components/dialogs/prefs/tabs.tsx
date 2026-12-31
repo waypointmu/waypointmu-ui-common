@@ -595,7 +595,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
       title: 'Start-up',
       rows: [
         notYet('reopen', 'Reopen the last worlds', 'Not available yet.'),
-        notYet('updates', 'Check for updates', 'Not available yet.'),
+        ...(can('appUpdate') ? [] : [notYet('updates', 'Check for updates', 'Not available yet.')]),
       ],
     },
     ...(can('appUpdate')
@@ -607,7 +607,7 @@ export function buildTabs(c: PrefsCtx): TabDef[] {
               {
                 id: 'updates',
                 label: 'Updates',
-                hint: 'The program updates itself from the releases page. /update and /restart do the same typed.',
+                hint: 'Looks for newer releases; where the program cannot install one itself, it says where to download it. /update does the same typed.',
                 keys: ['update', 'upgrade', 'restart', 'version', 'channel', 'release'],
                 group: true,
                 wide: true,

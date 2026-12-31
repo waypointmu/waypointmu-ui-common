@@ -84,6 +84,8 @@ export interface ScreenReaderHost {
       suggestions: Pick<typeof FilterSuggestions, 'useSuggestions' | 'allSuggestions'>;
     };
   };
+  /** The host's own menu entries (a sign-in, an account), read each time the menu is drawn. */
+  menuExtra?(): readonly { label: string; run(): void }[];
   app: {
     DEFAULT_SETTINGS: typeof ApiTypes.DEFAULT_SETTINGS;
     worlds: Pick<typeof WorldManager, 'DEFAULT_TEMPLATE' | 'blank' | 'validateWorld'>;

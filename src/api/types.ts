@@ -619,6 +619,8 @@ export interface SquatterConfig {
   port: number;
   fingerprint?: string;
   paired: boolean;
+  /** The listing this relay was paired from, for one paired from the player's account. */
+  accountRelay?: string;
   /** "squatterd" (default, absent in old records) or "tf-squatterd" (a TinyFugue bridge). */
   kind?: SquatterKind;
   /** "gtf": a tf-squatterd that is GoTinyFugue's built-in squatter (own worlds, own triggers, no scripts upload). */

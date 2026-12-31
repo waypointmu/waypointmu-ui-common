@@ -399,6 +399,8 @@ export function App({ engine }: { engine: EngineAPI }) {
   const integratedRow = tb.known && tb.mode === 'integrated' && tb.os !== 'darwin';
   // the browser build supplies its own top chrome (brand button + drawer) via the web package
   const TopChrome = uiOverrides().TopChrome;
+  const OnlineDialogs = uiOverrides().online?.Dialogs;
+  const { TopNotice } = uiOverrides();
   const { DesktopHeader, MenuBar, WindowControls, RemoteControl, DevToolsRow: DevRow = Pass } = parts();
   const DevToolsRow = a11yOn ? Pass : DevRow; // no developer tools row in Accessibility mode
   // the desktop's single-row header (components/chrome); the browser build keeps its own (TopChrome / host adapter)
@@ -484,6 +486,7 @@ export function App({ engine }: { engine: EngineAPI }) {
               )}
             </>
           )}
+          {TopNotice && <TopNotice />}
           {error ? (
             <p role="alert" className="err pad">
               Failed to start: {error}
@@ -512,6 +515,7 @@ export function App({ engine }: { engine: EngineAPI }) {
           <BusyAnnouncer />
           <Toasts />
           <Dialogs />
+          {OnlineDialogs && <OnlineDialogs />}
           <FormHost />
           <UploadHost />
           <PackageConsentHost />

@@ -5,6 +5,7 @@ const h = host();
 
 export const { Dialog, InputLine, SessionOutput, ConsoleView, StatusBar, WindowChrome } = h.components;
 export const capabilities = h.capabilities;
+export const menuExtra = () => h.menuExtra?.() ?? [];
 export const quickAccessModifier = h.app.quickAccessModifier;
 export const { useSessions, useUi, useSettings } = h.stores;
 export const { showConnected, handleMenuAction, useControllerRef } = h.controller;

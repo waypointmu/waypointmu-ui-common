@@ -8,7 +8,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { announce, capabilities, handleMenuAction, openManager, useControllerRef, useUi } from './deps';
+import { announce, capabilities, handleMenuAction, menuExtra, openManager, useControllerRef, useUi } from './deps';
 import { say, useLevel } from './strings';
 
 const ALL_ITEMS = ['Saved worlds', 'Preferences', 'Accessibility manager', 'Help', 'About WaypointMU', 'Check for updates', 'Quit'] as const;
@@ -137,11 +137,27 @@ export function ShellMenu() {
       {open && (
         // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus is managed by the owner (the menu items take it); the container only implements the pattern keys
         <div id={id} ref={root} role="menu" aria-label={say('sh.menu')} onKeyDown={onKey}>
-          {menuItems().map((m) => (
+          {menuItems().flatMap((m) => [
             <button key={m} type="button" role="menuitem" onClick={run[m]}>
               {m}
-            </button>
-          ))}
+            </button>,
+            // the host's own entries follow the worlds
+            ...(m === 'Saved worlds'
+              ? menuExtra().map((x) => (
+                  <button
+                    key={x.label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      leave();
+                      x.run();
+                    }}
+                  >
+                    {x.label}
+                  </button>
+                ))
+              : []),
+          ])}
         </div>
       )}
     </div>

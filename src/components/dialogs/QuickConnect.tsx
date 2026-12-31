@@ -5,6 +5,9 @@ import { useUi } from '../../state/stores';
 import { showConnected } from '../../state/controller';
 import { isLoopback } from '../../lib/loopback';
 import { Dialog, Field } from './Dialog';
+import { onlineHost, PUBLIC_RELAY, PUBLIC_VIA, routeName } from '../../lib/online';
+import { RouteMenu, useRouteChoice } from '../online/RouteMenu';
+import { useQuickRoute } from '../online/useQuickRoute';
 
 export function QuickConnect() {
   const engine = useUi((s) => s.engine);
@@ -17,7 +20,7 @@ export function QuickConnect() {
   const prefill = useUi.getState().quickPrefill;
   const [host, setHost] = useState(prefill?.host ?? '');
   const [port, setPort] = useState(prefill ? String(prefill.port) : '4201');
-  const [tls, setTls] = useState(false);
+  const [tls, setTls] = useState(prefill?.tls ?? false);
   const [character, setCharacter] = useState('');
   const [password, setPassword] = useState('');
   // where the world opens: '' = this computer, else a relay's id: the default its relay group sets ("Open new
@@ -25,7 +28,15 @@ export function QuickConnect() {
   const [relayDefault, setOn] = useState('');
   // localhost and 127.x always open here, whatever the default relay is
   const here = isLoopback(host);
-  const on = here ? '' : relayDefault;
+  // a host with a sign-in has the route on the Connect button instead
+  const online = onlineHost();
+  const signIn = online?.useInfo().relay !== 'ready';
+  const [route, pickRoute] = useQuickRoute();
+  const chosen = online ? (route === 'direct' ? '' : route) : relayDefault;
+  const on = here ? '' : chosen;
+  const choice = useRouteChoice(online, here ? 'direct' : route);
+  // a paired relay logs in from its own world; the public relay's worlds log in from here
+  const held = on !== '' && on !== PUBLIC_VIA;
   const [err, setErr] = useState('');
   const portNum = Number(port);
   const valid = host.trim() !== '' && Number.isInteger(portNum) && portNum > 0 && portNum < 65536;
@@ -48,6 +59,11 @@ export function QuickConnect() {
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     if (!engine || !valid) return;
+    if (online && on === PUBLIC_VIA && signIn) {
+      setErr(`Sign in to use the ${PUBLIC_RELAY}, or choose another route.`);
+      online.signIn();
+      return;
+    }
     try {
       // with a character, TinyFugue's login hook logs in (and logs in again on Reconnect)
       const info = await engine.connect({
@@ -55,7 +71,7 @@ export function QuickConnect() {
         port: portNum,
         tls,
         ...(on ? { via: on } : {}),
-        ...(!on && character.trim() ? { character: character.trim(), password } : {}),
+        ...(!held && character.trim() ? { character: character.trim(), password } : {}),
       });
       close();
       showConnected(engine, info); // the world you connected to is the one in front
@@ -88,7 +104,7 @@ export function QuickConnect() {
             {!can('directConnect') ? 'TLS to game' : 'Use TLS'}
           </span>
         </label>
-        {relays.length > 0 && (
+        {!online && relays.length > 0 && (
           <p className="hint" data-testid="quick-where">
             {here && relayDefault ? 'This address is this computer, so it ' : ''}
             {here && relayDefault ? 'opens on' : 'Opens on'}{' '}
@@ -105,7 +121,7 @@ export function QuickConnect() {
             </button>
           </p>
         )}
-        {on ? (
+        {held ? (
           <p className="hint">
             The relay holds the connection and keeps it while this computer sleeps. To log in there, define
             the world on the relay (its group in the World manager).
@@ -134,9 +150,31 @@ export function QuickConnect() {
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button type="submit" className="primary" disabled={!valid}>
-            Connect
-          </button>
+          {online && choice ? (
+            <>
+              {on !== '' && <span className="split-via">via {routeName(on, squatters)}</span>}
+              <span className="split">
+                <button type="submit" className="primary" disabled={!valid}>
+                  Connect now
+                </button>
+                <RouteMenu
+                  host={online}
+                  arrow
+                  label="Connect through"
+                  value={here ? 'direct' : route}
+                  onPick={pickRoute}
+                  onManage={() => {
+                    useUi.setState({ quickPrefill: null });
+                    useUi.getState().openRelays();
+                  }}
+                />
+              </span>
+            </>
+          ) : (
+            <button type="submit" className="primary" disabled={!valid}>
+              {online ? 'Connect now' : 'Connect'}
+            </button>
+          )}
         </div>
       </form>
     </Dialog>

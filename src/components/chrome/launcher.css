@@ -90,11 +90,17 @@
   border: 1px solid var(--ui-border);
   text-align: center;
 }
-.lp-cta .lp-primary {
+/* (.lp first: a host's header styles every button under it, and the launcher hangs there) */
+.lp .lp-cta .lp-primary {
   background: var(--ui-accent);
   color: var(--ui-accent-text, var(--ui-panel));
   border-color: var(--ui-accent);
   font-weight: 600;
+}
+/* the filled button keeps its fill under the pointer and the focus: the faint wash of the others would leave
+   the accent's text on a dark ground */
+.lp .lp-cta .lp-primary:hover {
+  filter: brightness(1.08);
 }
 .lp-lab {
   padding: 6px 14px 0;
@@ -114,7 +120,7 @@
 .lp-row:hover,
 .lp-row:focus-visible,
 .lp-foot button:hover,
-.lp-cta button:hover {
+.lp-cta button:not(.lp-primary):hover {
   background: var(--ui-hover, color-mix(in srgb, var(--ui-text) 10%, transparent));
 }
 .lp-ico {

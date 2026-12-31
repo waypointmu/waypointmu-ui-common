@@ -306,11 +306,13 @@ export function freeName(name: string, worlds: readonly WorldConfig[]): string {
 
 // ---- activity, as the status checks saw it
 
-/** Players counted in the last few hours, or null when nobody has looked lately. */
+/** The latest count of players while it is fresh (30 hours, as on the website), else null. */
 export function onlineNow(e: Pick<Entry, 'players_online' | 'last_seen_up'>): number | null {
   if (e.players_online == null || !e.last_seen_up) return null;
-  return Date.now() - Date.parse(e.last_seen_up) < 24 * 3600_000 ? e.players_online : null;
+  return Date.now() - Date.parse(e.last_seen_up) < 30 * 3600_000 ? e.players_online : null;
 }
+
+const players = (n: number): string => `${n} ${n === 1 ? 'player' : 'players'}`;
 
 /** How long ago a count was taken: null while it is still "now" (5 minutes), '' within the past hour. */
 const countAge = (seen: string): string | null => {
@@ -318,31 +320,25 @@ const countAge = (seen: string): string | null => {
   return ms < 5 * 60_000 ? null : ms <= 75 * 60_000 ? '' : `${Math.max(1, Math.floor(ms / 3600_000))}h ago`;
 };
 
-/** The same in the few words a row of results has room for; nothing when nothing is known. */
+/** The first part of statusText, for a row of results: the website's words for who was counted and when. */
 export function playersText(e: Parameters<typeof statusText>[0]): string {
   const n = onlineNow(e);
-  if (n != null) {
-    const age = countAge(e.last_seen_up!);
-    return age == null ? `${n} online` : age ? `${n} seen ${age}` : `${n} seen this hour`;
-  }
-  if (!e.last_seen_up) return e.seed_online != null ? `${e.seed_online} at last check` : '';
-  const seen = Date.parse(e.last_seen_up);
-  if (e.last_check_up && Date.now() - seen < 7 * 86400_000) return 'Active';
-  return `Last seen ${new Date(seen).toLocaleDateString()}`;
+  if (n == null) return statusText(e);
+  const age = countAge(e.last_seen_up!);
+  return `${players(n)} ${age == null ? 'online now' : `seen online ${age || 'in the past hour'}`}`;
 }
 
-/** What the card says about players: a count up to a day old with its age, else whether the last check reached the game. */
+/** What the card says about players: a fresh count with its age, else whether the last check reached the game. */
 export function statusText(e: Pick<Entry, 'players_online' | 'active_percent' | 'typical_online' | 'typical_weekly' | 'average_online' | 'last_seen_up' | 'last_check_up' | 'seed_online' | 'seed_online_at'>): string {
   const n = onlineNow(e);
   if (n != null) {
-    const age = countAge(e.last_seen_up!);
     const day = e.typical_weekly ? ` on ${new Date(e.last_seen_up!).toLocaleDateString('en-US', { weekday: 'long' })}s` : '';
     return [
-      `${n} ${n === 1 ? 'player' : 'players'} ${age == null ? 'online now' : `seen online ${age || 'in the past hour'}`}`,
+      playersText(e),
       n > 0 && e.active_percent != null && `${e.active_percent}% active`,
       e.typical_online != null
-        ? `usually ${e.typical_online} players at this time${day}`
-        : e.average_online != null && `currently average ${Math.round(e.average_online)} players online`,
+        ? `usually ${players(e.typical_online)} at this time${day}`
+        : e.average_online != null && `currently average ${players(Math.round(e.average_online))} online`,
     ].filter(Boolean).join(' · ');
   }
   if (!e.last_seen_up)
@@ -443,6 +439,8 @@ export interface Activity {
   status_checks: boolean;
   summary?: { checks: number; uptime: number; average_online: number | null; peak_online: number | null; active_share: number | null } | null;
   unique_players_30d?: number;
+  collecting?: boolean;
+  by_hour?: { weekday: number }[];
   /** how many days the figures cover */
   days?: number;
   /** the busiest hours (UTC) and weekday (0 = Sunday); null until there is enough to say */
@@ -457,8 +455,11 @@ function busyFacts(busy: Activity['busy'], now = new Date()): [string, string][]
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ahead, hour));
   };
   const clock = (h: number) => at(h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const zone = (h: number) => new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(at(h)).find((p) => p.type === 'timeZoneName')?.value;
   const facts: [string, string][] = [
-    ['Usually busiest', busy.from == null || busy.to == null ? 'About the same all day' : `${clock(busy.from)} to ${clock(busy.to)} your time`],
+    busy.from == null || busy.to == null
+      ? ['Usually busiest', 'About the same all day']
+      : [`Usually busiest (your time${zone(busy.from) ? `, ${zone(busy.from)}` : ''})`, `${clock(busy.from)} to ${clock(busy.to)}`],
   ];
   if (busy.weekday != null) {
     const middle = busy.from == null ? 12 : (busy.from + 1) % 24;
@@ -467,18 +468,20 @@ function busyFacts(busy: Activity['busy'], now = new Date()): [string, string][]
   return facts;
 }
 
+/** The website's labels and its rule for when there is enough to say (data/labels.mjs activityRows). */
 export function activityFacts(a: Activity | null): [string, string][] {
   const s = a?.summary;
+  if (a?.collecting || (s && (s.checks < 10 || (a?.by_hour != null && new Set(a.by_hour.map((h) => h.weekday)).size < 3)))) {
+    return [['Activity figures', 'Still collecting']];
+  }
   if (!s) return [];
-  // a handful of checks says little: no figures yet
-  if (s.checks < 10) return [['Activity', 'still collecting']];
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   return [
     ['Uptime', `${percent(s.uptime)}${!a?.days ? '' : a.days >= 30 ? ' over the last 30 days' : a.days === 1 ? ' over the last day' : ` over the last ${a.days} days`}`],
     ['Average online', s.average_online == null ? '' : String(s.average_online)],
-    ['Most online', s.peak_online == null ? '' : String(s.peak_online)],
-    ['Active players', s.active_share == null ? '' : `${percent(s.active_share)} idle under 30 minutes`],
-    ['Players in 30 days', a?.unique_players_30d ? String(a.unique_players_30d) : ''],
+    ['Peak online', s.peak_online == null ? '' : String(s.peak_online)],
+    ['Share of players active (idle under 30 minutes)', s.active_share == null ? '' : percent(s.active_share)],
+    ['Different players, 30 days', a?.unique_players_30d ? String(a.unique_players_30d) : ''],
     ...busyFacts(a?.busy),
   ];
 }

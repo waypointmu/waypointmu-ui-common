@@ -4,7 +4,7 @@
 // through FileBackend and to its shell only through ShellCapabilities. File names and contents are untrusted and are only ever
 // rendered as text.
 import { useHoldSideways } from './holdSideways';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent , type ReactNode, useSyncExternalStore } from 'react';
 import { useContextMenu, type MenuItem } from './ContextMenu';
 import { FileList, sizeText, sortEntries, type ListMode, type Sort, type SortKey } from './FileList';
 import { IconButton } from './IconButton';
@@ -50,6 +50,7 @@ import {
 } from './project';
 import { noCapabilities, type ShellCapabilities } from './capabilities';
 import { filesExtensions, projectPlugin, type Finding, type WorkbenchHost, type WorkbenchParts } from './extensions';
+import { useWindowFrame, type WindowSize } from './useWindowFrame';
 import './files.css';
 
 export interface FilesPanelProps {
@@ -67,15 +68,24 @@ export interface FilesPanelProps {
    */
   pick?: { title: string; accept: string[]; choose(path: string): void; cancel(): void };
   /** Shows this folder (a new n is a new request): a shell that made a project there points the panel at it. */
-  openFolder?: { path: string; n: number };
+  openFolder?: { path: string; n: number; /** the path is a file: open it */ file?: boolean };
   /**
    * A key for the backend (the shell's folder id). With it the panel comes back where it was when it is closed and
    * opened again: folder, selection, search, open tabs with their unsaved edits, cursors and scroll. Closing then never
    * asks about unsaved edits: they are kept. (Nothing survives an app restart beyond what the panel always kept.)
    */
   stateKey?: string;
+  /**
+   * A window inside the app instead of the whole of it: centred, moved by its heading, resized from the bottom
+   * right corner and kept inside the app window. The host keeps the size the user gives it.
+   */
+  windowed?: WindowSize;
+  /** The host's own controls, in a bar at the bottom of the panel. */
+  footer?: ReactNode;
 }
 
+const noChanges = (): (() => void) => () => {};
+const noVersion = (): number => 0;
 const EDIT_BYTES = 2 << 20;
 const WALK_LIMIT = 5000;
 export const PASSWORD_NOTE = 'Files can contain game passwords (tiny.world does). Keep an exported zip private.';
@@ -257,10 +267,11 @@ function CodeTabs({
   );
 }
 
-export function FilesPanel({ backend, onClose, capabilities = noCapabilities, title = 'Files', blurb, pick: chooser, openFolder, stateKey }: FilesPanelProps) {
+export function FilesPanel({ backend, onClose, capabilities = noCapabilities, title = 'Files', blurb, pick: chooser, openFolder, stateKey, windowed, footer }: FilesPanelProps) {
   // what was kept when this panel was last closed (in this session), else what survived the last run
   const [snap] = useState(() => (stateKey ? memory.get(stateKey) : undefined));
   const caps = capabilities;
+  useSyncExternalStore(caps.marks?.subscribe ?? noChanges, caps.marks?.version ?? noVersion);
   const rootLabel = caps.rootLabel ?? 'Home';
   const crumbText = (dir: string): string => crumbPath(dir, rootLabel);
   // the shell's app-data folder, if it has one: shown like any folder, but changing it is asked about
@@ -285,7 +296,10 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const writeTransfer = transfer && !readOnly;
   const plugin = projectPlugin();
   const [entries, setEntries] = useState<FileEntry[]>([]);
-  const [showHidden, setShowHiddenState] = useState(() => stored(HIDDEN_KEY) === '1');
+  // the user's own choice, once made; until then the host's (its app folder shows its dot files)
+  const [hiddenChoice, setHiddenChoice] = useState(() => stored(HIDDEN_KEY));
+  const showHidden = hiddenChoice === null ? !!caps.showHidden : hiddenChoice === '1';
+  const setShowHiddenState = (on: boolean): void => setHiddenChoice(on ? '1' : '0');
   // the folder being looked at, remembered for the session; "" is home
   const [cwd, setCwdState] = useState(() => {
     const dir = snap?.cwd ?? stored(CWD_KEY) ?? '';
@@ -317,6 +331,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   // the layout follows the width the dialog has, not the window's or the device's
   const card = useRef<HTMLDivElement>(null);
   const box = useBox(card);
+  const frame = useWindowFrame(windowed, title);
   const layout = layoutOf(box.width);
   const phone = layout === 'phone';
   const short = box.height < SHORT_BELOW;
@@ -372,6 +387,9 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   // nothing open: the file list has the whole window (and the details columns); the editor appears with the first file
   const bare = tabs.length === 0 && !phone;
   const wide = (expanded || bare) && !phone;
+  // a `windowed` host: the window is for browsing; with a file open the panel fills the app window,
+  // and the window comes back, size and place as they were, when the last file is closed
+  const full = !!windowed && tabs.length > 0;
 
   const tabsRef = useRef<Tab[]>(snap?.tabs ?? []);
   const [activeId, setActiveState] = useState<number | null>(snap?.active ?? null);
@@ -517,6 +535,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     setSelected('');
     setQuery('');
   };
+  /** The folder above; from the top, the host's (when it can show one). */
+  const goUp = (): void => (cwdRef.current ? goTo(parentOf(cwdRef.current)) : caps.above?.());
   const goHome = (): void => goTo(caps.gotoPath?.resolve('~', cwdRef.current) ?? '');
   /** A folder inside a hidden one is not listable with hidden folders off: turn them on, as the typed path bar does. */
   const revealHidden = (dir: string): void => {
@@ -541,7 +561,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   useEffect(() => {
     if (!openFolder || openFolder.n === wentTo.current) return;
     wentTo.current = openFolder.n;
-    goTo(openFolder.path);
+    if (openFolder.file) openFile(openFolder.path);
+    else goTo(openFolder.path);
     void refreshRef.current?.();
     setWorkspaceTick((n) => n + 1);
   }, [openFolder?.n]);
@@ -549,6 +570,11 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   const goToTyped = (typed: string): void =>
     void run(async () => {
       const dir = caps.gotoPath?.resolve(typed.trim(), cwdRef.current) ?? null;
+      if (dir === null && caps.gotoPath?.outside) {
+        await caps.gotoPath.outside.go(typed.trim(), cwdRef.current);
+        setTyping(null);
+        return;
+      }
       if (dir === null) throw new Error('That folder is not available here.');
       const there = dir === '' ? { dir: true } : safePath(dir) ? await backend.stat(dir) : null;
       if (!there) throw new Error(`There is no folder ${shown(typed)}.`);
@@ -723,7 +749,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     }
     activate(tab.id);
     setShowEditor((n) => n + 1);
-    if (expandedRef.current && collapseRef.current) setExpanded(false);
+    // a windowed host's expanded list hides the editor, so an opened file always brings it back
+    if (expandedRef.current && (collapseRef.current || windowed)) setExpanded(false);
   };
 
   // ---- files changed behind the panel's back (a workspace pane rewrote them): the open tabs follow. A tab with nothing
@@ -1985,7 +2012,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
     if (act === 'goto') setGoing(true);
     else if (act === 'back') stepHistory(-1);
     else if (act === 'forward') stepHistory(1);
-    else if (act === 'parent') goTo(parentOf(cwdRef.current));
+    else if (act === 'parent') goUp();
     else if (act === 'home') goHome();
     else setKeysHelp(true);
   };
@@ -2094,7 +2121,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       [...(root.current?.querySelectorAll<HTMLElement>('[data-path]') ?? [])].find((n) => n.getAttribute('data-path') === next.path)?.focus();
     } else if (e.key === 'Backspace' || (e.altKey && e.key === 'ArrowUp')) {
       e.preventDefault();
-      goTo(parentOf(cwdRef.current));
+      goUp();
     } else if (e.key === 'Enter' && sel && at >= 0 && rows[at].path === sel.path) {
       e.preventDefault();
       enter(sel);
@@ -2199,7 +2226,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
               <IconButton icon={<IconForward size={16} />} label="Forward" text="Forward" keys={keyOf('Ctrl+]')} disabled={!history.current?.canForward} onClick={() => stepHistory(1)} />
             </>
           )}
-          <IconButton icon={<I.IconUp size={16} />} label="Up one folder" text="Up" keys="Alt+↑" disabled={!cwd} onClick={() => goTo(parentOf(cwd))} />
+          <IconButton icon={<I.IconUp size={16} />} label="Up one folder" text="Up" keys="Alt+↑" disabled={!cwd && !caps.above} onClick={goUp} />
         </div>
         {typing !== null && caps.gotoPath ? (
           <form
@@ -2316,7 +2343,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
         )}
       </div>
       <FileList
-        onUp={cwd && !needle ? () => goTo(parentOf(cwd)) : undefined}
+        mark={caps.marks?.of}
+        onUp={(cwd || caps.above) && !needle ? goUp : undefined}
         rows={rows}
         mode={mode}
         selection={multi}
@@ -2360,7 +2388,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- key handling for a composite widget (dialog, region, toolbar, splitter); focus stays on its children and this only implements the pattern keys
     <div
-      className={`wpf wpf-l-${layout}${short ? ' wpf-short' : ''}${dropping ? ' wpf-dropping' : ''}${expanded && !phone ? ' wpf-expanded' : ''}${bare ? ' wpf-bare' : ''}${animate ? ' wpf-anim' : ''}`}
+      className={`wpf wpf-l-${layout}${short ? ' wpf-short' : ''}${dropping ? ' wpf-dropping' : ''}${expanded && !phone ? ' wpf-expanded' : ''}${bare ? ' wpf-bare' : ''}${animate ? ' wpf-anim' : ''}${windowed ? (full ? ' wpf-hosted' : ' wpf-hosted wpf-windowed') : ''}`}
       ref={root}
       tabIndex={-1}
       role="dialog"
@@ -2384,7 +2412,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
       }}
       onDrop={onDrop}
     >
-      <div className="wpf-card" ref={card}>
+      <div className="wpf-card" ref={card} style={full ? undefined : frame.style}>
         {chooser && (
           <div className="wpf-pick" role="status">
             <span>{chooser.title}</span>
@@ -2396,7 +2424,7 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             </button>
           </div>
         )}
-        <div className="wpf-head">
+        <div className="wpf-head" {...(full ? {} : frame.head)}>
           <div className="wpf-heading">
             <h2>{title}</h2>
             {blurb && <p title={blurb}>{blurb}</p>}
@@ -2635,6 +2663,8 @@ export function FilesPanel({ backend, onClose, capabilities = noCapabilities, ti
             </button>
           </p>
         )}
+        {footer && <div className="wpf-footer">{footer}</div>}
+        {!full && frame.grip}
       </div>
 
       {writeTransfer && (<>

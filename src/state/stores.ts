@@ -251,8 +251,8 @@ export interface UiState {
   setView(v: AppView): void;
   openDialog(d: DialogId): void;
   /** open Quick connect with the host and port filled in (nothing connects until the player presses Connect) */
-  openQuick(host: string, port: number): void;
-  quickPrefill: { host: string; port: number } | null;
+  openQuick(host: string, port: number, tls?: boolean): void;
+  quickPrefill: { host: string; port: number; tls?: boolean } | null;
   /** the diagnostics log is part of this build (false when compiled out): the Help menu entry is hidden otherwise */
   diagAvailable: boolean;
   setSearch(open: boolean): void;
@@ -322,9 +322,9 @@ export const useUi = create<UiState>((set) => ({
     diagLog('ui', `dialog ${dialog ?? 'closed'}`);
     set({ dialog });
   },
-  openQuick: (host, port) => {
+  openQuick: (host, port, tls) => {
     diagLog('ui', `dialog quick (prefilled ${host}:${port})`);
-    set({ quickPrefill: { host, port }, dialog: 'quick' });
+    set({ quickPrefill: { host, port, tls }, dialog: 'quick' });
   },
   setSearch: (searchOpen) => set({ searchOpen }),
   setWorlds: (worlds) => set({ worlds }),

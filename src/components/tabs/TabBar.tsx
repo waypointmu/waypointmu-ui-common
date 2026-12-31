@@ -17,12 +17,13 @@ import { useA11yOn } from '../../a11y/store';
 import { controlBadge, shownControl, useControl } from '../../state/control';
 import { AccessibleTabs, TABPANEL_ID, tabId, tabName } from '../../a11y/AccessibleTabs';
 import { displayWorldName } from '../../lib/worldName';
+import { onlineHost, PUBLIC_RELAY, PUBLIC_VIA } from '../../lib/online';
 
 /** The hover text of a tab: the world, its address and where it lives (this computer, or the relay that holds it). */
 export function tabTitle(s: SessionInfo, i: number, squatters: SquatterConfig[]): string {
   if (s.via && s.via !== 'direct') {
     const q = squatters.find((x) => x.id === s.via);
-    const relay = q?.name ?? s.viaName ?? s.via;
+    const relay = onlineHost() && s.via === PUBLIC_VIA ? PUBLIC_RELAY : (q?.name ?? s.viaName ?? s.via);
     const where = q ? ` (${q.host}:${q.port})` : '';
     return `${displayWorldName(s.name)} \u2022 runs on the relay ${relay}${where}, connected from there to ${s.host}:${s.port} - Alt-${i + 1}`;
   }

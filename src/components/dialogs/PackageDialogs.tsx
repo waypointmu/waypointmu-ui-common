@@ -404,9 +404,11 @@ interface PkgNav {
   filter: '' | 'widgets';
   /** a tab to open on ('updates': the update strip's Review) */
   tab: '' | 'updates';
+  /** a registry package to show on the Browse tab (a wpmu://package link) */
+  browse?: string;
   /** Opens the Package Manager on a world (its filter) or a package's page, or on the widget packages. */
   open(world?: string, selected?: string, filter?: '' | 'widgets'): void;
-  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter' | 'tab'>>): void;
+  set(p: Partial<Pick<PkgNav, 'world' | 'selected' | 'filter' | 'tab' | 'browse'>>): void;
 }
 
 export const usePkgNav = create<PkgNav>((set) => ({
@@ -415,7 +417,7 @@ export const usePkgNav = create<PkgNav>((set) => ({
   filter: '',
   tab: '',
   open: (world = '', selected = '', filter = '') => {
-    set({ world, selected, filter, tab: '' });
+    set({ world, selected, filter, tab: '', browse: '' });
     useUi.getState().openDialog('packages');
   },
   set: (p) => set(p),
@@ -626,6 +628,12 @@ export function PackageManager() {
       setTab('installed');
     }
   }, [nav.filter]);
+  useEffect(() => {
+    if (!nav.browse) return;
+    setTab('browse');
+    setPaneId(nav.browse);
+    usePkgNav.getState().set({ browse: '' });
+  }, [nav.browse]);
   const sel = nav.selected;
   const select = (id: string): void => usePkgNav.getState().set({ selected: id });
   const problems = useMemo(() => (items ?? []).filter(problem), [items]);

@@ -19,6 +19,11 @@ import { useSessions, useUi } from '../../state/stores';
 import { showConnected } from '../../state/controller';
 import { squatterLabel } from '../../lib/tfcontrol';
 import { Dialog, Field } from './Dialog';
+import { HeadBody, WorldHead } from './WorldHead';
+import { isLoopback } from '../../lib/loopback';
+import { onlineHost, PUBLIC_RELAY, PUBLIC_VIA, routeName } from '../../lib/online';
+import { RouteMenu, useRouteChoice } from '../online/RouteMenu';
+import { useQuickRoute } from '../online/useQuickRoute';
 import { fieldValue, selectOptions, withFieldValue } from '../../lib/worldFields';
 import { host, hostSupport } from '../../lib/host';
 import { showMudlet } from '../../lib/features';
@@ -440,6 +445,13 @@ export function WorldManager() {
   const groups = useMemo(() => groupWorlds(worlds, filter, extraGroups), [worlds, filter, extraGroups]);
   const groupNames = useMemo(() => groups.map(([g]) => g), [groups]);
   const close = (): void => useUi.getState().openDialog(null);
+  const online = onlineHost();
+  const onlineInfo = online?.useInfo();
+  const [quickRoute, pickRoute] = useQuickRoute();
+  // localhost and 127.x open here, whatever was picked last
+  const quickVia = isLoopback(qcHost) ? 'direct' : quickRoute;
+  const quickChoice = useRouteChoice(online, quickVia);
+  const editChoice = useRouteChoice(online, draft?.via || 'direct');
   // what a host build adds to this dialog (the override is set before the app renders, so the hook is stable)
   const extension = uiOverrides().worldManager;
   const extensionScreen = extension?.useScreen() ?? false;
@@ -520,6 +532,8 @@ export function WorldManager() {
       open(null);
       setRelaySel(sel.kind === 'world' ? { ...sel, seq: ++relayOpens.current } : sel);
     });
+
+  const manageRelays = (): void => pickRelay({ kind: 'pair' }, 'manage relays');
 
   useEffect(() => {
     // "Edit world..." from a tab: select that world when the dialog opens
@@ -729,7 +743,12 @@ export function WorldManager() {
       return;
     }
     try {
-      const info = await engine.connect({ host: h, port: p, tls: qcTls });
+      if (online && quickVia === PUBLIC_VIA && onlineInfo?.relay !== 'ready') {
+        setQcErr(`Sign in to use the ${PUBLIC_RELAY}, or choose another route.`);
+        online.signIn();
+        return;
+      }
+      const info = await engine.connect({ host: h, port: p, tls: qcTls, ...(online && quickVia !== 'direct' ? { via: quickVia } : {}) });
       close();
       showConnected(engine, info);
     } catch (x) {
@@ -737,14 +756,17 @@ export function WorldManager() {
     }
   };
 
-  const connect = async (w: WorldConfig): Promise<void> => {
+  // via: this once, by the route chosen on the button; nothing is saved
+  const connect = async (w: WorldConfig, via?: string): Promise<void> => {
     if (!engine || !w.id) return;
     try {
-      const info = await engine.connect({ worldId: w.id });
+      const info = await engine.connect({ worldId: w.id, ...(via ? { via } : {}) });
       close();
       showConnected(engine, info); // the world you connected to is the one in front
     } catch (x) {
-      fail(x);
+      // from the list's ▶ the failing world may not be the one in the editor
+      if (draft?.id !== w.id) setErr(`${displayWorldName(w.name)}: ${x instanceof Error ? x.message : String(x)}`);
+      else fail(x);
     }
   };
 
@@ -777,6 +799,57 @@ export function WorldManager() {
     return def ? (parseLimit(def, limits[n] ?? '').error ?? '') : '';
   };
 
+  // a fixed header over the selected world, and ▶ in the list (the wide window only)
+  const pinned = !!uiOverrides().pinnedHeader && !compact;
+  const messages = (
+    <>
+      {err && (
+        <p role="alert" className="err wide">
+          {err}
+        </p>
+      )}
+      {note && !err && (
+        <p role="status" className="hint wide">
+          {note}
+        </p>
+      )}
+      {nameOpen && !err && (
+        <p role="status" className="hint wide wm-nameopen">
+          {nameOpen.from} is open at this address.{' '}
+          <button
+            type="button"
+            onClick={() => {
+              const o = nameOpen;
+              setNameOpen(null);
+              engine
+                ?.renameSession(o.id, o.to)
+                .then(() => setNote(`The open connection is now called ${o.to}.`))
+                .catch(fail);
+            }}
+          >
+            Use this name for the open connection
+          </button>
+        </p>
+      )}
+    </>
+  );
+  const connectButton = (className?: string): ReactNode =>
+    !!draft?.id && (
+      <span className={editChoice && !live ? 'split' : undefined}>
+        <button type="button" className={className} onClick={() => void connect(draft)}>
+          {live ? 'Show' : online && !editChoice ? 'Direct Connect' : 'Connect'}
+        </button>
+        {online && editChoice && !live && (
+          <RouteMenu host={online} arrow label="Connect once through" value={draft.via || 'direct'} onPick={(via) => void connect(draft, via)} onManage={manageRelays} />
+        )}
+      </span>
+    );
+  const goButton = (name: string, on: boolean, run: () => void): ReactNode => (
+    <button type="button" className="wm-go" aria-label={on ? `Show ${name}` : `Connect to ${name}`} title={on ? 'Show' : 'Connect'} onClick={run}>
+      <span aria-hidden="true">▶</span>
+    </button>
+  );
+
   // the parts both the wide window and the compact one show
   const qcFields = (
     <>
@@ -797,9 +870,21 @@ export function WorldManager() {
           <input type="checkbox" checked={qcTls} onChange={(e) => setQcTls(e.target.checked)} />{' '}
           <span title={!can('directConnect') ? WEB_TLS_TITLE : undefined}>{!can('directConnect') ? 'TLS to game' : 'TLS'}</span>
         </label>
-        <button type="button" className="primary" onClick={() => void quickConnect()}>
-          Connect now
-        </button>
+        {online && quickChoice ? (
+          <>
+            <span className="split">
+              <button type="button" className="primary" onClick={() => void quickConnect()}>
+                Connect now
+              </button>
+              <RouteMenu host={online} arrow label="Connect through" value={quickVia} onPick={pickRoute} onManage={manageRelays} />
+            </span>
+            {quickVia !== 'direct' && <span className="split-via">via {routeName(quickVia, squatters)}</span>}
+          </>
+        ) : (
+          <button type="button" className="primary" onClick={() => void quickConnect()}>
+            Connect now
+          </button>
+        )}
         {qcErr && (
           <span role="alert" className="err">
             {qcErr}
@@ -871,6 +956,11 @@ export function WorldManager() {
   );
   const askUi = (
     <>
+          {pinned && !draft && err && (
+            <p role="alert" className="err">
+              {err}
+            </p>
+          )}
           {ask && (
             <div className="wm-ask" role="alertdialog" aria-label={ask.yes}>
               <p>{ask.text}</p>
@@ -926,11 +1016,24 @@ export function WorldManager() {
             )
           ) : draft ? (
             <form
-              className={compact ? 'form wm-sheetform' : 'form grid'}
+              className={compact ? 'form wm-sheetform' : pinned ? 'form wm-pinform' : 'form grid'}
               onSubmit={(e) => void save(e)}
               aria-label="Edit world"
               noValidate
             >
+              {pinned && (
+                <WorldHead
+                  name={draft.name || 'New world'}
+                  sub={[draft.host && `${draft.host}:${draft.port}${draft.tls ? ' TLS' : ''}`, live?.gameTypeName || gameTypeName(draft.gameType)].filter(Boolean).join(' · ')}
+                  note={(err || note || nameOpen) && messages}
+                >
+                  {connectButton('primary')}
+                  <button type="submit" className={draft.id ? undefined : 'primary'}>
+                    Save
+                  </button>
+                </WorldHead>
+              )}
+              <HeadBody key={pinned ? draft.id || 'new' : 'body'} on={pinned}>
               {extension && <extension.EditorTop ctx={extensionCtx} world={draft} />}
               <Section title="Connection">
                 <Field label="Name">
@@ -969,25 +1072,35 @@ export function WorldManager() {
                     onChange={(e) => set('port', Number(e.target.value))}
                   />
                 </Field>
-                {!hidden('via') && (
-                  <Field
-                    label="Connect via"
-                    hint="Direct, or through a relay (a relay group in this list, paired with New group... then Relay): the relay keeps the world connected while this window is closed."
-                  >
-                    <select
-                      aria-label="Connect via"
-                      value={draft.via}
-                      onChange={(e) => set('via', e.target.value)}
+                {!hidden('via') &&
+                  (!online || editChoice) &&
+                  (online ? (
+                    <div className="field">
+                      <span className="lbl">Connect via</span>
+                      <RouteMenu host={online} label="Connect via" value={draft.via || 'direct'} onPick={(via) => set('via', via)} onManage={manageRelays} />
+                      <span className="hint">
+                        Direct, or through a relay, which keeps the world connected while this window is closed.
+                      </span>
+                    </div>
+                  ) : (
+                    <Field
+                      label="Connect via"
+                      hint="Direct, or through a relay (a relay group in this list, paired with New group... then Relay): the relay keeps the world connected while this window is closed."
                     >
-                      <option value="direct">Direct</option>
-                      {squatters.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {squatterLabel(s)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
+                      <select
+                        aria-label="Connect via"
+                        value={draft.via}
+                        onChange={(e) => set('via', e.target.value)}
+                      >
+                        <option value="direct">Direct</option>
+                        {squatters.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {squatterLabel(s)}
+                          </option>
+                          ))}
+                        </select>
+                      </Field>
+                  ))}
                 <Field
                   label="Text encoding"
                   hint={ENCODING_HINT}
@@ -1403,34 +1516,7 @@ export function WorldManager() {
                 </Section>
               )}
 
-              {err && (
-                <p role="alert" className="err wide">
-                  {err}
-                </p>
-              )}
-              {note && !err && (
-                <p role="status" className="hint wide">
-                  {note}
-                </p>
-              )}
-              {nameOpen && !err && (
-                <p role="status" className="hint wide wm-nameopen">
-                  {nameOpen.from} is open at this address.{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const o = nameOpen;
-                      setNameOpen(null);
-                      engine
-                        ?.renameSession(o.id, o.to)
-                        .then(() => setNote(`The open connection is now called ${o.to}.`))
-                        .catch(fail);
-                    }}
-                  >
-                    Use this name for the open connection
-                  </button>
-                </p>
-              )}
+              {!pinned && messages}
               {compact ? (
                 <div className="actions wide wm-bar">
                   {offerWorldFile && worldFile && (
@@ -1476,16 +1562,15 @@ export function WorldManager() {
                     Save to {worldFile.name}
                   </label>
                 )}
-                {draft.id && (
-                  <button type="button" onClick={() => void connect(draft)}>
-                    {live ? 'Show' : 'Connect'}
+                {!pinned && connectButton()}
+                {!pinned && (
+                  <button type="submit" className="primary">
+                    Save
                   </button>
                 )}
-                <button type="submit" className="primary">
-                  Save
-                </button>
               </div>
               )}
+              </HeadBody>
             </form>
           ) : worlds.length === 0 ? (
             <EmptyArt art="worlds">
@@ -1779,7 +1864,7 @@ export function WorldManager() {
     );
 
   return (
-    <Dialog title="Worlds" onClose={close} wide>
+    <Dialog title="Worlds" onClose={close} wide className={pinned ? 'wm-pinned' : undefined}>
       <div className="wm-quickbar" role="group" aria-label="Quick Connect">
         <span className="wm-quickbar-title">Quick Connect</span>
         {qcFields}
@@ -1827,7 +1912,7 @@ export function WorldManager() {
                   const on = liveSession(sessions, w.id);
                   const kind = on?.gameTypeName || gameTypeName(w.gameType);
                   return (
-                    <li key={w.id}>
+                    <li key={w.id} className={pinned ? 'wm-row' : undefined}>
                       <button
                         type="button"
                         draggable
@@ -1861,6 +1946,7 @@ export function WorldManager() {
                         {kind && <span className="wm-kind">{kind}</span>}
                         <RelayLinkBadge worldId={w.id} />
                       </button>
+                      {pinned && goButton(displayWorldName(w.name), !!on, () => void connect(w))}
                     </li>
                   );
                 })}
@@ -1910,7 +1996,7 @@ export function WorldManager() {
                     <ul>
                       {ws.length === 0 && <li className="hint dropHint">No worlds</li>}
                       {ws.map((w: RelayWorld) => (
-                        <li key={w.name}>
+                        <li key={w.name} className={pinned ? 'wm-row' : undefined}>
                           <button
                             type="button"
                             draggable
@@ -1948,6 +2034,7 @@ export function WorldManager() {
                             </span>
                             {w.gameType && <span className="wm-kind">{gameTypeName(w.gameType)}</span>}
                           </button>
+                          {pinned && goButton(displayWorldName(w.name), !!w.session, () => void openRelayWorld(q.id, w.name).catch(fail))}
                         </li>
                       ))}
                     </ul>

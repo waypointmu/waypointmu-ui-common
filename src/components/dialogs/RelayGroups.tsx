@@ -6,6 +6,10 @@ import type { RelayBook, RelayWorld, SquatterConfig, WorldConfig } from '../../a
 import { useSettings, useUi } from '../../state/stores';
 import { showConnected } from '../../state/controller';
 import { Field } from './Dialog';
+import { HeadBody, WorldHead } from './WorldHead';
+import { uiOverrides } from '../../lib/ui';
+import { onlineHost } from '../../lib/online';
+import { AccountRelayList, AccountRelayWarning } from './AccountRelays';
 
 /*
  * The World manager's relay groups (waypointmu docs/design/27): every paired relay is a group whose worlds are
@@ -128,6 +132,7 @@ export function RelayPairForm({
           the worlds defined on it, and its sessions open as tabs.
         </p>
       )}
+      {!again && !pending && onlineHost()?.relays && <AccountRelayList relays={onlineHost()!.relays!} onDone={onDone} />}
       {pending ? (
         <div role="group" aria-label="Confirm fingerprint" className="wide">
           <p>
@@ -328,6 +333,7 @@ export function RelayGroupEditor({
         )}
       </h3>
       {relay.message && relay.state !== 'connected' && <p className="err wide">{relay.message}</p>}
+      {onlineHost()?.relays && <AccountRelayWarning relays={onlineHost()!.relays!} relay={relay} />}
       {book?.role && <p className="hint wide">{roleText(book.role)}</p>}
       {book?.error && <p className="hint wide">{book.error}</p>}
       {relay.fingerprint && (
@@ -596,8 +602,50 @@ export function RelayWorldEditor({
     }
   };
 
+  // the Worlds window's fixed header (UIOverrides.pinnedHeader): Connect and Save live there
+  const pinned = !!uiOverrides().pinnedHeader;
+  const messages = (
+    <>
+      {err && (
+        <p role="alert" className="err wide">
+          {err}
+        </p>
+      )}
+      {note && !err && (
+        <p role="status" className="hint wide">
+          {note}
+        </p>
+      )}
+    </>
+  );
+  const buttons = (primary: boolean) => (
+    <>
+      {orig && (
+        <button type="button" className={primary ? 'primary' : undefined} onClick={connect}>
+          {orig.session ? 'Show' : 'Connect'}
+        </button>
+      )}
+      {editable && (
+        <button type="submit" className={!primary || !orig ? 'primary' : undefined}>
+          Save
+        </button>
+      )}
+    </>
+  );
+
   return (
-    <form className="form grid" onSubmit={(e) => void submit(e)} aria-label="Edit relay world" noValidate>
+    <form className={pinned ? 'form wm-pinform' : 'form grid'} onSubmit={(e) => void submit(e)} aria-label="Edit relay world" noValidate>
+      {pinned && (
+        <WorldHead
+          name={name === null ? `A new world on ${relay.name}` : (orig?.name ?? name)}
+          sub={[draft.host && `${draft.host}:${draft.port}${draft.tls ? ' TLS' : ''}`, GAME_TYPES.find((g) => g.type === draft.gameType)?.name, name === null ? '' : `on ${relay.name}`].filter(Boolean).join(' · ')}
+          note={(err || note) && messages}
+        >
+          {buttons(true)}
+        </WorldHead>
+      )}
+      <HeadBody on={pinned}>
+      {!pinned && (
       <h3 className="wide">
         {name === null ? `A new world on ${relay.name}` : `${orig?.name ?? name} on ${relay.name}`}
         {orig?.session && (
@@ -609,6 +657,7 @@ export function RelayWorldEditor({
           />
         )}
       </h3>
+      )}
       {!editable && (
         <p className="hint wide" data-testid="relay-readonly">
           Read-only: {book?.error ? book.error : `this device is not ${relay.name}'s admin.`} Change it on the
@@ -739,16 +788,7 @@ export function RelayWorldEditor({
           </div>
         </div>
       )}
-      {err && (
-        <p role="alert" className="err wide">
-          {err}
-        </p>
-      )}
-      {note && !err && (
-        <p role="status" className="hint wide">
-          {note}
-        </p>
-      )}
+      {!pinned && messages}
       <div className="actions wide">
         {editable && orig && (
           <button type="button" className="danger" onClick={() => setAsk(true)}>
@@ -765,17 +805,9 @@ export function RelayWorldEditor({
             relay&apos;s world file
           </label>
         )}
-        {orig && (
-          <button type="button" onClick={connect}>
-            {orig.session ? 'Show' : 'Connect'}
-          </button>
-        )}
-        {editable && (
-          <button type="submit" className="primary">
-            Save
-          </button>
-        )}
+        {!pinned && buttons(false)}
       </div>
+      </HeadBody>
     </form>
   );
 }

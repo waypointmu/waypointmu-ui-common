@@ -4,6 +4,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { handleMenuAction, showConnected } from '../../state/controller';
 import { useControllerRef } from '../../state/controller-context';
 import { useSessions, useUi } from '../../state/stores';
+import { onlineHost, type OnlineHost } from '../../lib/online';
 import type { MenuSection, MenuSectionItem } from '../../api/types';
 import { useMenuSections } from '../menu/menuSections';
 import { useChromeCommandSets } from './useChromeCommands';
@@ -83,6 +84,32 @@ function useAppLine(): string {
   return [version, relay ? `relay ${relay}` : ''].filter(Boolean).join(' · ');
 }
 
+/** Waypoint Online: one plain line signed out; Account and Sign Out signed in. */
+function OnlineLines({ host, onClose }: { host: OnlineHost; onClose(): void }) {
+  const info = host.useInfo();
+  const line = (label: string, run: () => void) => (
+    <button
+      type="button"
+      className="lp-row"
+      onClick={() => {
+        onClose();
+        run();
+      }}
+    >
+      <span className="lp-ico" aria-hidden="true" />
+      <span className="lp-name">{label}</span>
+    </button>
+  );
+  return info.signedIn ? (
+    <>
+      {line('Account…', host.openAccount)}
+      {line('Sign Out', host.signOut)}
+    </>
+  ) : (
+    line('Sign In to Waypoint Online', host.signIn)
+  );
+}
+
 /**
  * The brand launcher: the one panel the WaypointMU button opens on every platform (the desktop's
  * header, macOS included, and the browser). From the top: the app name, version and relay; THIS
@@ -94,6 +121,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
   const controller = useControllerRef();
   const engine = useUi((s) => s.engine);
   const fg = useSessions((s) => (s.fg && s.sessions[s.fg] ? s.sessions[s.fg] : null));
+  const online = onlineHost();
   const sections = useMenuSections();
   const recent = useRecentWorlds(true);
   const updates = usePackageUpdates(true);
@@ -256,6 +284,7 @@ export function Launcher({ onClose, extra }: { onClose(): void; extra?: ReactNod
           Worlds…
         </button>
       </div>
+      {online && <OnlineLines host={online} onClose={onClose} />}
 
       {blocks.map((blk, i) => (
         <div key={blk.key} className="lp-block" data-testid={blk.key.startsWith('pkg:') ? 'launcher-packages' : undefined}>

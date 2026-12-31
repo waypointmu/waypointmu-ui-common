@@ -70,6 +70,10 @@ button.primary {
   color: var(--ui-accent-text);
   border-color: var(--ui-accent);
 }
+/* the filled button stays readable when it is off */
+button.primary:disabled {
+  opacity: 0.7;
+}
 button.danger {
   color: var(--ui-danger);
 }
@@ -563,6 +567,8 @@ textarea {
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius, 8px);
   width: min(460px, 94vw);
+  /* also caps a size the player gave it in a larger app window */
+  max-width: 100vw;
   max-height: 90vh;
   display: flex;
   flex-direction: column;

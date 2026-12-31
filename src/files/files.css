@@ -52,7 +52,7 @@ body:has(.wpf) {
   border-color: var(--ui-accent);
 }
 .wpf button.danger {
-  color: var(--ui-accent-text);
+  color: var(--ui-danger-text);
   background: var(--ui-danger);
   border-color: var(--ui-danger);
 }
@@ -827,3 +827,23 @@ body:has(.wpf) {
 .wpa :is(input, textarea, pre, code, samp, td, th, dd, [role='status'], [role='alert'], [contenteditable], .cm-editor, .cm-content, .wpf-selectable) { -webkit-user-select: text; user-select: text; }
 .wpf :is(button, summary, label, select, [role='tab'], [role='tablist'], [role='menu'], [role='menuitem'], h1, h2, h3, h4, h5) { -webkit-user-select: none; user-select: none; }
 .wpf .cm-gutters, .wpf .cm-gutters *, .wpa .cm-gutters, .wpa .cm-gutters * { -webkit-user-select: none; user-select: none; }
+
+/* ---- a window inside the app (FilesPanel `windowed`): its place and size are set inline */
+/* the app stays visible, dimmed, around it (--ui-scrim alone can be opaque) */
+.wpf.wpf-hosted { background: color-mix(in srgb, var(--ui-scrim, black) 55%, transparent); }
+.wpf-windowed .wpf-card { box-shadow: 0 12px 40px #0009; } /* theme-ok: shadow */
+.wpf-windowed .wpf-head { cursor: move; user-select: none; touch-action: none; }
+.wpf-footer { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 8px 28px 8px 12px; border-top: 1px solid var(--ui-border); }
+.wpf-grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--ui-border) 50%); }
+/* a list made very wide keeps its columns together */
+.wpf-windowed.wpf-bare .wpf-listbox { max-width: 1000px; }
+/* the host's loading and "choose a folder" card */
+.wpf-small { align-items: center; }
+.wpf-small .wpf-card { width: min(560px, 100%); max-height: 100%; padding-bottom: 12px; }
+/* a windowed host, the file list expanded: the list alone, nothing of the editor beside it */
+.wpf-hosted .wpa-expanded .wpa-files { width: 100% !important; border-right: 0; }
+.wpf-hosted .wpa-expanded .wpa-editor, .wpf-hosted .wpa-expanded .wpa-statusbar { display: none; }
+/* and a long path takes a second line instead of scrolling sideways */
+.wpf-hosted .wpf-path { flex-wrap: wrap; overflow: visible; }
+.wpf-hosted .wpf-path button { max-width: 100%; }
+.wpf-hosted .wpf-path button span { overflow: hidden; text-overflow: ellipsis; }

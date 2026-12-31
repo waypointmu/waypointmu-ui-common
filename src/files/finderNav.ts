@@ -171,18 +171,17 @@ export async function completions(gp: GotoPath, backend: FileBackend, typed: str
   const seg = typed.slice(cut + 1);
   if (seg === '..' || (cut < 0 && (seg.startsWith('~') || /^[A-Za-z]:/.test(seg)))) return [];
   const dir = gp.resolve(head === '' ? '.' : head, cwd);
-  if (dir === null || (dir !== '' && !safePath(dir))) return [];
-  let list;
+  if (dir === null ? !gp.outside : dir !== '' && !safePath(dir)) return [];
+  let names: string[];
   try {
-    list = await backend.list(dir);
+    names = dir === null ? await gp.outside!.folders(head, cwd) : (await backend.list(dir)).filter((e) => e.dir && !e.private).map((e) => e.name);
   } catch {
     return [];
   }
   const norm = (s: string): string => (ci ? s.toLowerCase() : s);
   const want = norm(seg);
-  return list
-    .filter((e) => e.dir && !e.private && (seg.startsWith('.') || !e.name.startsWith('.')) && norm(e.name).startsWith(want))
-    .map((e) => e.name)
+  return names
+    .filter((n) => (seg.startsWith('.') || !n.startsWith('.')) && norm(n).startsWith(want))
     .sort((a, b) => a.localeCompare(b))
     .slice(0, max)
     .map((n) => `${head}${n}/`);

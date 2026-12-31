@@ -127,3 +127,23 @@ describe('Dialog dragging', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('Dialog stays inside the app window', () => {
+  it('cannot be dragged past an edge', () => {
+    // jsdom has no layout: give the dialog a 400x300 box in the middle of the 1024x768 window
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const m = /translate\((-?\d+)px, (-?\d+)px\)/.exec(this.style.transform);
+      return { left: 312 + Number(m?.[1] ?? 0), top: 234 + Number(m?.[2] ?? 0), width: 400, height: 300 } as DOMRect;
+    });
+    render(
+      <Dialog title="Stay inside" onClose={() => undefined}>
+        <p>c</p>
+      </Dialog>,
+    );
+    fireEvent.mouseDown(head(), { button: 0, clientX: 500, clientY: 500 });
+    fireEvent.mouseMove(document, { clientX: -2000, clientY: -2000 });
+    fireEvent.mouseUp(document);
+    expect(dlg().style.transform).toBe('translate(-312px, -234px)');
+    spy.mockRestore();
+  });
+});

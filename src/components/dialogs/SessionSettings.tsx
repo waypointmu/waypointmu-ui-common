@@ -6,6 +6,7 @@ import { useSessions, useUi } from '../../state/stores';
 import { showConnected } from '../../state/controller';
 import { GAME_TYPES } from '../../lib/modules';
 import { squatterLabel } from '../../lib/tfcontrol';
+import { DIRECT, onlineHost, PUBLIC_RELAY, PUBLIC_VIA, routeName as namedRoute } from '../../lib/online';
 import type { RelayBook, WorldConfig } from '../../api/types';
 import { isGameTypeChoice } from '../../api/types';
 import { detectedLabel } from './WorldManager';
@@ -60,7 +61,9 @@ export function SessionSettings() {
     );
   }
   const live = s.state !== 'ended';
+  const online = onlineHost();
   const routeName = (via: string): string => {
+    if (online) return namedRoute(via, squatters);
     if (via === 'direct') return 'Direct';
     const q = squatters.find((x) => x.id === via);
     return q ? squatterLabel(q) : `Waypoint Relay: ${via}`;
@@ -148,10 +151,11 @@ export function SessionSettings() {
               routeName(s.via || 'direct')
             ) : (
               <select aria-label="Route" value={route} onChange={(e) => setRoute(e.target.value)}>
-                <option value="direct">Direct</option>
+                <option value="direct">{online ? DIRECT : 'Direct'}</option>
+                {online && <option value={PUBLIC_VIA}>{PUBLIC_RELAY}</option>}
                 {squatters.map((q) => (
                   <option key={q.id} value={q.id}>
-                    {squatterLabel(q)}
+                    {online ? q.name : squatterLabel(q)}
                   </option>
                 ))}
               </select>

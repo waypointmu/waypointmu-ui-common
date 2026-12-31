@@ -7,6 +7,7 @@
 //
 // The data parts are plain values or small functions so that a shell can build them from its own
 // storage (the desktop app persists recents and bookmarks) and tests can pass literals.
+import type { ReactNode } from 'react';
 import type { MenuItem } from './ContextMenu';
 import type { FileEntry } from './backend';
 import type { UploadTarget } from './project/plugin';
@@ -51,6 +52,13 @@ export interface GotoPath {
   resolve(typed: string, cwd: string): string | null;
   /** A backend path as the user would type it (the path bar's text). */
   display(path: string): string;
+  /** A host that can show other places than the one the backend serves (the desktop: anywhere the player can). */
+  outside?: {
+    /** The names of the folders in `head`, a typed folder that resolve() does not know. */
+    folders(head: string, cwd: string): Promise<string[]>;
+    /** Shows what was typed, a folder or a file; throws with why it cannot. */
+    go(typed: string, cwd: string): Promise<void>;
+  };
 }
 
 export interface UploadToWorld {
@@ -86,6 +94,8 @@ export interface ShellCapabilities {
   rootLabel?: string;
   /** A folder of the shell's own data in the root: shown like any folder, but changing it is asked about. */
   appDataDir?: string;
+  /** Dot files are shown until the user says otherwise. */
+  showHidden?: boolean;
   /** Files came into the root through the panel (an upload, an import): the shell may want to react. */
   wrote?(paths: string[]): void;
   /** The start of a downloaded zip's name. Default "files". */
@@ -103,6 +113,14 @@ export interface ShellCapabilities {
    * owns that key) has the button and Ctrl+L only. Needs gotoPath.
    */
   gotoShortcut?: string;
+  /** A status icon beside rows (cloud sync). The list draws again when version() answers differently. */
+  marks?: {
+    subscribe(changed: () => void): () => void;
+    version(): unknown;
+    of(entry: FileEntry): ReactNode;
+  };
+  /** Up from the top of what the backend serves, where the host can show the folder above. */
+  above?(): void;
   /** Finder-style keys and buttons: Back / Forward through the folders visited, parent, home (and the shortcuts help). */
   navKeys?: boolean;
   /** A menu of recent and bookmarked folders. */

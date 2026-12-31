@@ -92,6 +92,11 @@ export function GotoFolder({ backend, gotoPath, quickGoto, cwd, shortcut, ci, on
     setBusy(true);
     setError(null);
     try {
+      if (gotoPath.outside && gotoPath.resolve(typed.trim(), cwd) === null) {
+        await gotoPath.outside.go(typed.trim(), cwd);
+        onCancel();
+        return;
+      }
       const target = await resolveTarget(gotoPath, backend, typed, cwd);
       await onGo(target, typed);
     } catch (e) {
