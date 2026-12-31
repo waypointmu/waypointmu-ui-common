@@ -107,7 +107,7 @@ export const REPORT_KINDS: readonly (readonly [ReportKind, string])[] = [
   ['other', 'Something else'],
 ];
 
-export type Sort = 'relevance' | 'popular' | 'newest' | 'name' | 'activity' | 'active';
+export type Sort = 'relevance' | 'popular' | 'newest' | 'name' | 'activity' | 'measured' | 'active' | 'checked' | 'since';
 
 export interface Filters {
   codebase?: string;
