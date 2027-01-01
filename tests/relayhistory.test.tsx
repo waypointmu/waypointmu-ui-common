@@ -270,9 +270,8 @@ describe("cloud history off (the desktop's default)", () => {
 });
 
 describe("relay compression setting", () => {
-  it("is a shared check, off by default, saved through the engine", async () => {
+  it("is a shared check, off by default; it reports the change and the editor's Apply saves it", async () => {
     const { SharedCheck } = await import("../src/components/dialogs/RelayGroups");
-    const { useSettings } = await import("../src/state/stores");
     const { DEFAULT_SETTINGS } = await import("../src/api/types");
     expect(DEFAULT_SETTINGS.relayCompression).toBe(false);
     const eng = new MockEngine();
@@ -281,12 +280,12 @@ describe("relay compression setting", () => {
       saved.push(s.relayCompression);
     };
     useUi.setState({ engine: eng });
-    useSettings.setState({ settings: { ...DEFAULT_SETTINGS } });
-    render(<SharedCheck name="relayCompression" label="Compress the link to relays" hint="h" />);
+    const changed = vi.fn();
+    render(<SharedCheck checked={false} onChange={changed} label="Compress the link to relays" hint="h" />);
     const box = screen.getByLabelText(/Compress the link to relays/) as HTMLInputElement;
     expect(box.checked).toBe(false);
     fireEvent.click(box);
-    await waitFor(() => expect(saved).toEqual([true]));
-    expect(useSettings.getState().settings.relayCompression).toBe(true);
+    expect(changed).toHaveBeenCalledWith(true);
+    expect(saved).toEqual([]);
   });
 });

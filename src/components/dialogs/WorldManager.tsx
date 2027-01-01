@@ -1026,11 +1026,15 @@ export function WorldManager() {
                   name={draft.name || 'New world'}
                   sub={[draft.host && `${draft.host}:${draft.port}${draft.tls ? ' TLS' : ''}`, live?.gameTypeName || gameTypeName(draft.gameType)].filter(Boolean).join(' · ')}
                   note={(err || note || nameOpen) && messages}
+                  aside={
+                    dirty || !draft.id ? (
+                      <button type="submit" className={draft.id ? 'wm-save-changed' : 'primary'} title={draft.id ? 'Save the changes to this world' : 'Save this new world'}>
+                        Save{draft.id && dirty ? ' changes' : ''}
+                      </button>
+                    ) : undefined
+                  }
                 >
                   {connectButton('primary')}
-                  <button type="submit" className={draft.id ? undefined : 'primary'}>
-                    Save
-                  </button>
                 </WorldHead>
               )}
               <HeadBody key={pinned ? draft.id || 'new' : 'body'} on={pinned}>

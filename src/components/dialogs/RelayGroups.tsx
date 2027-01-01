@@ -212,63 +212,32 @@ export function RelayPairForm({
 
 // ---------------------------------------------------------------- the relay group's editor
 
-/** A setting every relay shares (kept in Preferences' settings file), shown in each relay group. */
+/** A setting every relay shares. It only shows and reports a change: the editor applies it with its button. */
 export function SharedCheck({
-  name,
+  checked,
   label,
   hint,
+  onChange,
 }: {
-  name: 'autoReconnectSquatters' | 'relayCompression' | 'showGagged' | 'tfHideQueries';
+  checked: boolean;
   label: string;
   hint: string;
+  onChange: (on: boolean) => void;
 }) {
-  const settings = useSettings((s) => s.settings);
-  const on = !!settings[name];
   return (
     <label className="check wide" title={hint}>
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => {
-          const next = { ...settings, [name]: e.target.checked };
-          useSettings.getState().set(next);
-          void useUi
-            .getState()
-            .engine?.saveSettings(next)
-            .catch(() => undefined);
-        }}
-      />{' '}
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{' '}
       {label}
     </label>
   );
 }
 
-/** This device's name (Settings.clientLabel): what the player's other sessions are told when this one takes control from them. Empty unless typed; saved when the field is left. */
-export function DeviceNameField() {
-  const settings = useSettings((s) => s.settings);
-  const [text, setText] = useState(settings.clientLabel ?? '');
-  const save = (): void => {
-    const next = { ...settings, clientLabel: text.trim() };
-    useSettings.getState().set(next);
-    void useUi
-      .getState()
-      .engine?.saveSettings(next)
-      .catch(() => undefined);
-  };
+/** This device's name (Settings.clientLabel): what the player's other sessions are told when this one takes control from them. Empty unless typed. The editor applies it with its button. */
+export function DeviceNameField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
   return (
     <label className="wide" title="Shown to your other sessions when this device takes control from them, for example “WaypointMU Desktop (Home Mac) has taken control of this session”. Leave it empty to show only the kind of app. Never filled in for you; applies the next time a link connects.">
       This device&apos;s name (shown to your other sessions when it takes control){' '}
-      <input
-        type="text"
-        value={text}
-        maxLength={40}
-        placeholder="none"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') save();
-        }}
-      />
+      <input type="text" value={value} maxLength={40} placeholder="none" onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
@@ -285,7 +254,12 @@ export function RelayGroupEditor({
 }) {
   const engine = useUi((s) => s.engine);
   const book = useUi((s) => s.relayBooks[relay.id]);
-  const [via, setVia] = useState('');
+  const [via, setVia] = useState(''); // the saved default relay
+  const [viaDraft, setViaDraft] = useState(''); // the default as the editor shows it, until Apply
+  const saved = useSettings((s) => s.settings);
+  const [auto, setAuto] = useState(!!saved.autoReconnectSquatters);
+  const [compress, setCompress] = useState(!!saved.relayCompression);
+  const [label, setLabel] = useState(saved.clientLabel ?? '');
   const [again, setAgain] = useState(false);
   const [ask, setAsk] = useState(false);
   const [err, setErr] = useState('');
@@ -294,7 +268,11 @@ export function RelayGroupEditor({
     let live = true;
     void engine
       .connectSettings()
-      .then((cs) => live && setVia(cs.via ?? ''))
+      .then((cs) => {
+        if (!live) return;
+        setVia(cs.via ?? '');
+        setViaDraft(cs.via ?? '');
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -303,10 +281,38 @@ export function RelayGroupEditor({
   const refresh = async (): Promise<void> => {
     if (engine) useUi.getState().setSquatters(await engine.listSquatters());
   };
-  const setDefault = (on: boolean): void => {
-    const v = on ? relay.id : '';
-    setVia(v);
-    void engine?.setConnectVia(v).catch((x: unknown) => setErr(errText(x)));
+  const setDefault = (on: boolean): void => setViaDraft(on ? relay.id : '');
+  const dirty =
+    auto !== !!saved.autoReconnectSquatters ||
+    compress !== !!saved.relayCompression ||
+    label.trim() !== (saved.clientLabel ?? '').trim() ||
+    viaDraft !== via;
+  const revert = (): void => {
+    setAuto(!!saved.autoReconnectSquatters);
+    setCompress(!!saved.relayCompression);
+    setLabel(saved.clientLabel ?? '');
+    setViaDraft(via);
+    setErr('');
+  };
+  const apply = async (): Promise<void> => {
+    setErr('');
+    try {
+      if (viaDraft !== via) {
+        await engine?.setConnectVia(viaDraft);
+        setVia(viaDraft);
+      }
+      const next = {
+        ...useSettings.getState().settings,
+        autoReconnectSquatters: auto,
+        relayCompression: compress,
+        clientLabel: label.trim(),
+      };
+      useSettings.getState().set(next);
+      await engine?.saveSettings(next);
+      setLabel(label.trim());
+    } catch (x) {
+      setErr(errText(x));
+    }
   };
   if (again)
     return (
@@ -345,7 +351,7 @@ export function RelayGroupEditor({
         <input
           type="checkbox"
           aria-label={`Open new worlds on ${relay.name}`}
-          checked={via === relay.id}
+          checked={viaDraft === relay.id}
           onChange={(e) => setDefault(e.target.checked)}
         />{' '}
         Open new worlds on {relay.name}
@@ -358,17 +364,28 @@ export function RelayGroupEditor({
       <fieldset className="wm-sec wide">
         <legend>Every relay</legend>
         <SharedCheck
-          name="autoReconnectSquatters"
+          checked={auto}
+          onChange={setAuto}
           label="Reconnect to relays automatically"
           hint="After sleep or a network drop."
         />
         <SharedCheck
-          name="relayCompression"
+          checked={compress}
+          onChange={setCompress}
           label="Compress the link to relays"
           hint="Offer each relay per-message compression (zlink) to save bandwidth on slow links. A relay that does not support it is unaffected. Off by default; it applies the next time a link connects."
         />
-        <DeviceNameField />
+        <DeviceNameField value={label} onChange={setLabel} />
       </fieldset>
+      <div className="wide" role="group" aria-label="Apply settings">
+        <button type="button" className="primary" disabled={!dirty} onClick={() => void apply()}>
+          Apply settings
+        </button>{' '}
+        <button type="button" disabled={!dirty} onClick={revert}>
+          Revert
+        </button>{' '}
+        <span className="hint">{dirty ? 'Unsaved changes: they take effect when you press Apply settings.' : 'Nothing to apply.'}</span>
+      </div>
       {ask && (
         <div className="wm-ask wide" role="alertdialog" aria-label="Forget">
           <p>
@@ -625,9 +642,13 @@ export function RelayWorldEditor({
           {orig.session ? 'Show' : 'Connect'}
         </button>
       )}
-      {editable && (
-        <button type="submit" className={!primary || !orig ? 'primary' : undefined}>
-          Save
+      {editable && (!orig || dirty) && (
+        <button
+          type="submit"
+          className={orig ? 'wm-save-changed' : 'primary'}
+          title={orig ? 'Save the changes to this relay world' : 'Save this new relay world'}
+        >
+          {orig ? 'Save changes' : 'Save'}
         </button>
       )}
     </>
